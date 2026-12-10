@@ -1,0 +1,77 @@
+-- TagAgitator – Konfiguration
+-- Lädt alle Settings aus minetest.settings in die Tabelle TagAgitator.config.
+
+TagAgitator.config = TagAgitator.config or {}
+
+local settings = minetest.settings
+
+local function get_int(key, default)
+	local raw = settings:get(key)
+	if raw ~= nil then
+		local value = tonumber(raw)
+		if value then
+			return math.floor(value)
+		end
+		minetest.log("warning", ("[tag_agitator] Ungueltiger Wert fuer %s: %q – nutze Default %s")
+			:format(key, raw, tostring(default)))
+	end
+	return default
+end
+
+local function get_float(key, default)
+	local raw = settings:get(key)
+	if raw ~= nil then
+		local value = tonumber(raw)
+		if value then
+			return value
+		end
+		minetest.log("warning", ("[tag_agitator] Ungueltiger Wert fuer %s: %q – nutze Default %s")
+			:format(key, raw, tostring(default)))
+	end
+	return default
+end
+
+local function get_bool(key, default)
+	local raw = settings:get(key)
+	if raw ~= nil then
+		return raw == "true" or raw == "1"
+	end
+	return default
+end
+
+local function get_string(key, default)
+	return settings:get(key) or default
+end
+
+local function parse_pos(str, fallback)
+	local x, y, z = str:match("^%s*(-?[%d%.]+)%s*,%s*(-?[%d%.]+)%s*,%s*(-?[%d%.]+)%s*$")
+	if x then
+		return vector.new(tonumber(x), tonumber(y), tonumber(z))
+	end
+	minetest.log("warning", ("[tag_agitator] Ungueltige Position %q – nutze Default %s")
+		:format(str, fallback))
+	return vector.new(0, 10, 0)
+end
+
+local function load_config()
+	local c = TagAgitator.config
+	c.police_sight_range = get_int("tag_agitator.police_sight_range", 15)
+	c.police_fov_deg = get_int("tag_agitator.police_fov_deg", 90)
+	c.police_patrol_speed = get_float("tag_agitator.police_patrol_speed", 2.0)
+	c.police_chase_speed = get_float("tag_agitator.police_chase_speed", 3.5)
+	c.spray_duration = get_float("tag_agitator.spray_duration", 3.0)
+	c.spray_cooldown = get_float("tag_agitator.spray_cooldown", 1.0)
+	c.enable_hud = get_bool("tag_agitator.enable_hud", true)
+	c.debug = get_bool("tag_agitator.debug", false)
+	c.spawn_pos = parse_pos(get_string("tag_agitator.spawn_pos", "0,10,0"), "0,10,0")
+	c.police_suspicion_sound = get_string("tag_agitator.police_suspicion_sound", "was-ist-da")
+	c.police_chase_sound = get_string("tag_agitator.police_chase_sound", "halt-stehenbleiben")
+	c.police_sound_gain = get_float("tag_agitator.police_sound_gain", 1.0)
+	c.patrol_rect_size = get_int("tag_agitator.patrol_rect_size", 10)
+end
+
+function TagAgitator.config.reload()
+	load_config()
+end
+
+load_config()

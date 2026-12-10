@@ -1,9 +1,9 @@
--- Lunati – Polizei-Patrouillen
+-- TagAgitator – Polizei-Patrouillen
 -- Entity mit Zustandsmaschine: PATROL -> SUSPICIOUS -> CHASE -> ARREST -> RETURN.
 
-Lunati.police = {}
+TagAgitator.police = {}
 
-Lunati.police.STATE = {
+TagAgitator.police.STATE = {
 	PATROL = "PATROL",
 	SUSPICIOUS = "SUSPICIOUS",
 	CHASE = "CHASE",
@@ -11,7 +11,7 @@ Lunati.police.STATE = {
 	RETURN = "RETURN",
 }
 
-local STATE = Lunati.police.STATE
+local STATE = TagAgitator.police.STATE
 
 local SUSPICION_TIME = 1.5
 local SUSPICION_LOST_TIME = 2.0
@@ -30,7 +30,7 @@ local BLOCKED_FACTOR = 0.5
 local JUMP_COOLDOWN = 0.3
 
 local function cfg(key, default)
-	local value = Lunati.config[key]
+	local value = TagAgitator.config[key]
 	if value == nil then
 		return default
 	end
@@ -38,20 +38,20 @@ local function cfg(key, default)
 end
 
 -- Verfuegbare Sounds: Nur .ogg-Dateien im Ordner sounds/ werden von Luanti geladen.
-Lunati.police.sound_available = {}
+TagAgitator.police.sound_available = {}
 
 local function register_sound(setting_key, default)
 	local name = cfg(setting_key, default)
 	if name == "" then
 		return
 	end
-	local path = minetest.get_modpath("lunati") .. "/sounds/" .. name .. ".ogg"
+	local path = minetest.get_modpath("tag_agitator") .. "/sounds/" .. name .. ".ogg"
 	local file = io.open(path, "rb")
 	if file then
 		file:close()
-		Lunati.police.sound_available[name] = true
+		TagAgitator.police.sound_available[name] = true
 	else
-		minetest.log("warning", ("[lunati] Sound %q nicht gefunden (sounds/%s.ogg) – " ..
+		minetest.log("warning", ("[tag_agitator] Sound %q nicht gefunden (sounds/%s.ogg) – " ..
 			"Luanti unterstuetzt nur Ogg Vorbis, MP3 wird ignoriert. Sound ist deaktiviert.")
 			:format(name, name))
 	end
@@ -59,7 +59,7 @@ end
 
 local function play_state_sound(setting_key, default, pos)
 	local name = cfg(setting_key, default)
-	if name == "" or not Lunati.police.sound_available[name] then
+	if name == "" or not TagAgitator.police.sound_available[name] then
 		return
 	end
 	minetest.sound_play(name, {
@@ -77,7 +77,7 @@ local function set_state(self, new_state)
 	self.state = new_state
 	if old_state ~= new_state then
 		local pos = self.object:get_pos()
-		minetest.log("action", ("[lunati] Patrouille %s: %s -> %s"):format(
+		minetest.log("action", ("[tag_agitator] Patrouille %s: %s -> %s"):format(
 			pos and minetest.pos_to_string(pos, 1) or "?", tostring(old_state),
 			tostring(new_state)))
 	end
@@ -92,8 +92,8 @@ local function find_visible_player(self)
 	for _, player in ipairs(minetest.get_connected_players()) do
 		if player:get_hp() > 0 then
 			local ppos = player:get_pos()
-			if Lunati.detection.can_see(pos, yaw, ppos) then
-				local d = Lunati.detection.distance(pos, ppos)
+			if TagAgitator.detection.can_see(pos, yaw, ppos) then
+				local d = TagAgitator.detection.distance(pos, ppos)
 				if not best or d < best_dist then
 					best = player
 					best_dist = d
@@ -192,7 +192,7 @@ local function enter_patrol(self)
 	set_state(self, STATE.PATROL)
 	local player = self.target
 	if player and player:is_player() then
-		Lunati.hud.set_alarm(player, "GRUEN – Sicher", 0x55ff55)
+		TagAgitator.hud.set_alarm(player, "GRUEN – Sicher", 0x55ff55)
 	end
 	self.target = nil
 	self.last_known = nil
@@ -224,7 +224,7 @@ local function patrol_step(self, dtime)
 		self.lost_timer = 0
 		self.target = player
 		self.last_known = player:get_pos()
-		Lunati.hud.set_alarm(player, "GELB – Verdacht", 0xffaa00)
+		TagAgitator.hud.set_alarm(player, "GELB – Verdacht", 0xffaa00)
 		play_state_sound("police_suspicion_sound", "was-ist-da", self.object:get_pos())
 		return
 	end
@@ -248,7 +248,7 @@ local function suspicious_step(self, dtime)
 		if self.suspicion_timer >= SUSPICION_TIME then
 			set_state(self, STATE.CHASE)
 			self.lost_timer = 0
-			Lunati.hud.set_alarm(player, "ROT – Verfolgung!", 0xff5555)
+			TagAgitator.hud.set_alarm(player, "ROT – Verfolgung!", 0xff5555)
 			play_state_sound("police_chase_sound", "halt-stehenbleiben", self.object:get_pos())
 		end
 	else
@@ -277,7 +277,7 @@ local function chase_step(self, dtime)
 	local dist = vector.distance(pos, target)
 	if player and dist < ARREST_DIST then
 		set_state(self, STATE.ARREST)
-		Lunati.police.arrest_player(player)
+		TagAgitator.police.arrest_player(player)
 		enter_return(self)
 		return
 	end
@@ -349,32 +349,32 @@ local function on_step(self, dtime)
 		return_step(self, dtime)
 	end
 
-	if Lunati.config.debug then
+	if TagAgitator.config.debug then
 		debug_step(self, dtime)
 		self.status_timer = (self.status_timer or 0) + dtime
 		if self.status_timer >= STATUS_INTERVAL then
 			self.status_timer = 0
 			local player = self.target
-			minetest.log("action", ("[lunati] Status: state=%s pos=%s yaw=%.2f " ..
+			minetest.log("action", ("[tag_agitator] Status: state=%s pos=%s yaw=%.2f " ..
 				"ziel=%s sichtbar=%s distanz=%s"):format(
 				tostring(self.state),
 				pos and minetest.pos_to_string(pos, 1) or "?",
 				self.object:get_yaw(),
 				player and player:get_player_name() or "-",
 				tostring(player ~= nil),
-				player and ("%.1f"):format(Lunati.detection.distance(pos,
+				player and ("%.1f"):format(TagAgitator.detection.distance(pos,
 					player:get_pos())) or "-"))
 		end
 	end
 end
 
-local model_file = io.open(minetest.get_modpath("lunati") .. "/models/police.obj", "r")
+local model_file = io.open(minetest.get_modpath("tag_agitator") .. "/models/police.obj", "r")
 local has_model = model_file ~= nil
 if model_file then
 	model_file:close()
 end
 if not has_model then
-	minetest.log("warning", "[lunati] models/police.obj fehlt – " ..
+	minetest.log("warning", "[tag_agitator] models/police.obj fehlt – " ..
 		"Patrouille verwendet Fallback-Sprite.")
 end
 
@@ -399,7 +399,7 @@ local visual_properties = has_model and {
 	static_save = false,
 }
 
-minetest.register_entity("lunati:police", {
+minetest.register_entity("tag_agitator:police", {
 	initial_properties = visual_properties,
 
 	state = STATE.PATROL,
@@ -414,7 +414,7 @@ minetest.register_entity("lunati:police", {
 		self.object:set_acceleration(vector.new(0, -9.81, 0))
 		self.object:set_velocity(vector.new(0, 0, 0))
 		local pos = self.object:get_pos()
-		minetest.log("action", ("[lunati] Patrouille aktiviert bei %s " ..
+		minetest.log("action", ("[tag_agitator] Patrouille aktiviert bei %s " ..
 			"(visual=%s, modell=%s, texturen=%d): %s"):format(
 			pos and minetest.pos_to_string(pos, 1) or "?",
 			tostring(visual_properties.visual), tostring(has_model),
@@ -428,7 +428,7 @@ minetest.register_entity("lunati:police", {
 -- TODO(spec): Bezugspunkt fuer remove_nearby ist hier die Festnahme-Position
 -- (Tatort vor der Teleportation), da der Akzeptanztest 5 den "Umkreis von 30"
 -- auf den Ort des Geschehens bezieht.
-function Lunati.police.arrest_player(player)
+function TagAgitator.police.arrest_player(player)
 	if not player or not player:is_player() then
 		return false
 	end
@@ -439,29 +439,29 @@ function Lunati.police.arrest_player(player)
 	local arrest_pos = player:get_pos()
 	minetest.chat_send_player(name,
 		minetest.colorize("#ff5555", "Verhaftet! Du wurdest von einer Patrouille gestellt."))
-	player:set_pos(Lunati.config.spawn_pos)
+	player:set_pos(TagAgitator.config.spawn_pos)
 	player:set_hp(ARREST_MIN_HP)
-	if Lunati.graffiti and Lunati.graffiti.remove_nearby then
-		Lunati.graffiti.remove_nearby(arrest_pos, ARREST_CLEAR_RADIUS)
+	if TagAgitator.graffiti and TagAgitator.graffiti.remove_nearby then
+		TagAgitator.graffiti.remove_nearby(arrest_pos, ARREST_CLEAR_RADIUS)
 	end
 	return true
 end
 
-function Lunati.police.spawn(pos, waypoints)
+function TagAgitator.police.spawn(pos, waypoints)
 	waypoints = waypoints or {}
 	if #waypoints == 0 then
-		minetest.log("warning", "[lunati] spawn(): keine Wegpunkte uebergeben – " ..
+		minetest.log("warning", "[tag_agitator] spawn(): keine Wegpunkte uebergeben – " ..
 			"Patrouille bleibt auf PATROL stehen.")
 	end
-	local obj = minetest.add_entity(pos, "lunati:police")
+	local obj = minetest.add_entity(pos, "tag_agitator:police")
 	if not obj then
-		minetest.log("error", "[lunati] spawn(): Entity konnte nicht erzeugt werden.")
+		minetest.log("error", "[tag_agitator] spawn(): Entity konnte nicht erzeugt werden.")
 		return nil
 	end
 	local luaentity = obj:get_luaentity()
 	luaentity.waypoints = waypoints
 	luaentity.waypoint_index = 1
-	minetest.log("action", ("[lunati] Patrouille gespawnt bei %s (visual=%s, " ..
+	minetest.log("action", ("[tag_agitator] Patrouille gespawnt bei %s (visual=%s, " ..
 		"wegpunkte=%d, erster=%s)"):format(
 		minetest.pos_to_string(pos), tostring(visual_properties.visual),
 		#waypoints, waypoints[1] and minetest.pos_to_string(waypoints[1]) or "-"))

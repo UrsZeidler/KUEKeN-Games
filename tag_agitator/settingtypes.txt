@@ -1,0 +1,40 @@
+# TagAgitator-Einstellungen
+
+# Max. Sichtweite der Patrouillen in Nodes
+tag_agitator.police_sight_range (Patrouillen-Sichtweite (Nodes)) int 15 1 50
+
+# Voller Sichtkegel-Winkel der Patrouillen in Grad
+tag_agitator.police_fov_deg (Patrouillen-Sichtkegel (Grad)) int 90 10 360
+
+# Geschwindigkeit der Patrouille beim Patrouillieren (Nodes/Sekunde)
+tag_agitator.police_patrol_speed (Patrouillen-Tempo (Nodes/s)) float 2.0 0.1 10.0
+
+# Geschwindigkeit der Patrouille bei Verfolgung (Nodes/Sekunde)
+tag_agitator.police_chase_speed (Verfolgungs-Tempo (Nodes/s)) float 3.5 0.1 20.0
+
+# Dauer des Spruehvorgangs in Sekunden (Risikofenster)
+tag_agitator.spray_duration (Spruehzeit (Sekunden)) float 3.0 0.0 30.0
+
+# Abklingzeit nach dem Spruehen in Sekunden
+tag_agitator.spray_cooldown (Sprueh-Abklingzeit (Sekunden)) float 1.0 0.0 60.0
+
+# HUD-Anzeige (Alarm-Level, Sprueh-Fortschritt) aktivieren
+tag_agitator.enable_hud (HUD-Anzeige aktivieren) bool true
+
+# Sichtkegel der Patrouillen als Partikel darstellen (Debug)
+tag_agitator.debug (Sichtkegel-Debug (Partikel)) bool false
+
+# Position, zu der verhaftete Spieler teleportiert werden (Format "x,y,z")
+tag_agitator.spawn_pos (Verhaftungs-Spawn (x,y,z)) string 0,10,0
+
+# Sound beim Uebergang zu SUSPICIOUS (Name ohne .ogg, leer = aus)
+tag_agitator.police_suspicion_sound (Verdacht-Sound) string was-ist-da
+
+# Sound beim Uebergang zu CHASE (Name ohne .ogg, leer = aus)
+tag_agitator.police_chase_sound (Verfolgungs-Sound) string halt-stehenbleiben
+
+# Lautstaerke der Patrouillen-Sounds
+tag_agitator.police_sound_gain (Sound-Lautstaerke) float 1.0 0.0 2.0
+
+# Kantenlaenge des Rechtecks (Nodes), das /tag_agitator spawn als Wegpunkte erzeugt
+tag_agitator.patrol_rect_size (Patrouillen-Rechteck (Nodes)) int 10 2 100

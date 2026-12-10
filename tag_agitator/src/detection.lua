@@ -1,18 +1,18 @@
--- Lunati – Detektion
+-- TagAgitator – Detektion
 -- Sichtkegel (FOV), Sichtlinie und Distanz-Pruefungen fuer Polizei-Patrouillen.
 
-Lunati.detection = {}
+TagAgitator.detection = {}
 
 local function add_eye_height(pos)
 	return vector.add(pos, vector.new(0, 1.6, 0))
 end
 
-function Lunati.detection.distance(pos1, pos2)
+function TagAgitator.detection.distance(pos1, pos2)
 	return vector.distance(pos1, pos2)
 end
 
 -- Prueft die Sichtlinie auf Augenhoehe (Observer + 1.6 -> Ziel + 1.6).
-function Lunati.detection.has_line_of_sight(pos1, pos2)
+function TagAgitator.detection.has_line_of_sight(pos1, pos2)
 	if vector.distance(pos1, pos2) < 0.001 then
 		return false
 	end
@@ -22,7 +22,7 @@ end
 -- Prueft, ob target_pos im horizontalen Sichtkegel liegt.
 -- Minetest-Konvention: yaw = 0 blickt nach +Z (wie minetest.yaw_to_dir),
 -- Blickrichtung = (-sin(yaw), 0, cos(yaw)).
-function Lunati.detection.in_fov(observer_pos, observer_yaw, target_pos, fov_deg)
+function TagAgitator.detection.in_fov(observer_pos, observer_yaw, target_pos, fov_deg)
 	local to_target = vector.subtract(target_pos, observer_pos)
 	to_target.y = 0
 	if vector.length(to_target) < 0.001 then
@@ -37,14 +37,14 @@ function Lunati.detection.in_fov(observer_pos, observer_yaw, target_pos, fov_deg
 end
 
 -- Kombiniert Distanz, FOV und Sichtlinie.
-function Lunati.detection.can_see(observer_pos, observer_yaw, target_pos)
-	local range = Lunati.config.police_sight_range or 15
-	if Lunati.detection.distance(observer_pos, target_pos) > range then
+function TagAgitator.detection.can_see(observer_pos, observer_yaw, target_pos)
+	local range = TagAgitator.config.police_sight_range or 15
+	if TagAgitator.detection.distance(observer_pos, target_pos) > range then
 		return false
 	end
-	local fov = Lunati.config.police_fov_deg or 90
-	if not Lunati.detection.in_fov(observer_pos, observer_yaw, target_pos, fov) then
+	local fov = TagAgitator.config.police_fov_deg or 90
+	if not TagAgitator.detection.in_fov(observer_pos, observer_yaw, target_pos, fov) then
 		return false
 	end
-	return Lunati.detection.has_line_of_sight(observer_pos, target_pos)
+	return TagAgitator.detection.has_line_of_sight(observer_pos, target_pos)
 end

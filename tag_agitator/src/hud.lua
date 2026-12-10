@@ -1,7 +1,7 @@
--- Lunati – HUD
+-- TagAgitator – HUD
 -- Alarm-Statuszeile und Fortschrittsbalken waehrend des Spruehens.
 
-Lunati.hud = {}
+TagAgitator.hud = {}
 
 local players = {}
 
@@ -11,7 +11,7 @@ local ALARM_DEFAULT_COLOR = 0x55ff55
 local function alarm_def(text, color)
 	return {
 		type = "text",
-		name = "lunati_alarm",
+		name = "tag_agitator_alarm",
 		position = { x = 0, y = 0 },
 		offset = { x = 20, y = 20 },
 		alignment = { x = 1, y = 1 },
@@ -25,7 +25,7 @@ end
 local function progress_def()
 	return {
 		type = "image",
-		name = "lunati_progress",
+		name = "tag_agitator_progress",
 		position = { x = 0.5, y = 0.9 },
 		alignment = { x = 1, y = 1 },
 		scale = { x = 0, y = 0.02 },
@@ -43,8 +43,8 @@ local function get_state(name)
 	return state
 end
 
-function Lunati.hud.set_alarm(player, text, color)
-	if not Lunati.config.enable_hud then
+function TagAgitator.hud.set_alarm(player, text, color)
+	if not TagAgitator.config.enable_hud then
 		return
 	end
 	if not player or not player:is_player() then
@@ -60,8 +60,8 @@ function Lunati.hud.set_alarm(player, text, color)
 	end
 end
 
-function Lunati.hud.show_progress(player, duration)
-	if not Lunati.config.enable_hud then
+function TagAgitator.hud.show_progress(player, duration)
+	if not TagAgitator.config.enable_hud then
 		return
 	end
 	if not player or not player:is_player() then
@@ -94,7 +94,7 @@ function Lunati.hud.show_progress(player, duration)
 	end
 end
 
-function Lunati.hud.hide_progress(player)
+function TagAgitator.hud.hide_progress(player)
 	if not player or not player:is_player() then
 		return
 	end
@@ -110,7 +110,7 @@ function Lunati.hud.hide_progress(player)
 	end
 end
 
-function Lunati.hud.clear(player)
+function TagAgitator.hud.clear(player)
 	local name = player:get_player_name()
 	local state = players[name]
 	if not state then
@@ -126,9 +126,9 @@ function Lunati.hud.clear(player)
 end
 
 minetest.register_on_joinplayer(function(player)
-	Lunati.hud.set_alarm(player, ALARM_DEFAULT_TEXT, ALARM_DEFAULT_COLOR)
+	TagAgitator.hud.set_alarm(player, ALARM_DEFAULT_TEXT, ALARM_DEFAULT_COLOR)
 end)
 
 minetest.register_on_leaveplayer(function(player)
-	Lunati.hud.clear(player)
+	TagAgitator.hud.clear(player)
 end)

@@ -1,4 +1,4 @@
--- Lunati – Detection-Unit-Test
+-- TagAgitator – Detection-Unit-Test
 -- Eigenstaendig ausfuehrbar: lua tests/detection.lua  (Exit-Code 0 bei Erfolg)
 -- Stubbt die Minetest-Umgebung (vector, core/minetest) und prueft die
 -- Funktionen aus src/detection.lua.
@@ -85,7 +85,7 @@ _G.vector = vector
 
 -- ---- Modul laden ---------------------------------------------------------
 
-Lunati = {
+TagAgitator = {
 	config = {
 		police_sight_range = 15,
 		police_fov_deg = 90,
@@ -94,7 +94,7 @@ Lunati = {
 
 dofile(modpath .. "/detection.lua")
 
-local detection = Lunati.detection
+local detection = TagAgitator.detection
 
 -- ---- Testlauf ------------------------------------------------------------
 

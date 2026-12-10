@@ -1,4 +1,4 @@
-# Lunati
+# Tag-Agitator
 
 Minetest/Luanti-Mod (5.8+): Du bist ein Untergrund-Agitator. Sprühe
 regimekritische Symbole an Wände – während Polizei-Patrouillen mit
@@ -6,12 +6,12 @@ Sichtkegeln durch das Gebiet streifen und dich bei Entdeckung jagen.
 
 ## Installation
 
-1. Ordner `lunati` in das `mods`-Verzeichnis von Minetest kopieren
+1. Ordner `tag_agitator` in das `mods`-Verzeichnis von Minetest kopieren
    (bzw. in `worldmods` für eine einzelne Welt).
 2. Welt/Server starten – der Mod lädt auch ohne den `default`-Mod
    (`optional_depends = default`).
-3. Sprühdose per Chat erhalten: `/giveme lunati:spray_can`.
-4. Patrouille (Server-Privileg) spawnen: `/lunati spawn <x> <y> <z>`.
+3. Sprühdose per Chat erhalten: `/giveme tag_agitator:spray_can`.
+4. Patrouille (Server-Privileg) spawnen: `/tag_agitator spawn <x> <y> <z>`.
 
 Fehlt `textures/symbol_100mm.png`, stürzt der Mod nicht ab: Es wird eine
 Warnung geloggt und eine einfarbige Fallback-Textur verwendet.
@@ -31,19 +31,19 @@ Warnung geloggt und eine einfarbige Fallback-Textur verwendet.
 
 | Setting | Typ | Default | Bedeutung |
 |---|---|---|---|
-| `lunati.police_sight_range` | int | 15 | Max. Sichtweite in Nodes |
-| `lunati.police_fov_deg` | int | 90 | Voller Sichtkegel-Winkel in Grad |
-| `lunati.police_patrol_speed` | float | 2.0 | Nodes/s beim Patrouillieren |
-| `lunati.police_chase_speed` | float | 3.5 | Nodes/s beim Verfolgen |
-| `lunati.spray_duration` | float | 3.0 | Sekunden Sprühzeit (Risiko) |
-| `lunati.spray_cooldown` | float | 1.0 | Abklingzeit zwischen Sprühvorgängen |
-| `lunati.enable_hud` | bool | true | HUD-Anzeige (Alarm-Level, Fortschritt) |
-| `lunati.debug` | bool | false | Zeichnet Sichtkegel-Ränder als Partikel |
-| `lunati.spawn_pos` | string | "0,10,0" | Teleport-Ziel nach Verhaftung, `"x,y,z"` |
-| `lunati.police_suspicion_sound` | string | "was-ist-da" | Sound bei SUSPICIOUS (Name ohne `.ogg`, leer = aus) |
-| `lunati.police_chase_sound` | string | "halt-stehenbleiben" | Sound bei CHASE (Name ohne `.ogg`, leer = aus) |
-| `lunati.police_sound_gain` | float | 1.0 | Lautstärke der Patrouillen-Sounds |
-| `lunati.patrol_rect_size` | int | 10 | Kantenlänge (Nodes) des Wegpunkte-Rechtecks bei `/lunati spawn` |
+| `tag_agitator.police_sight_range` | int | 15 | Max. Sichtweite in Nodes |
+| `tag_agitator.police_fov_deg` | int | 90 | Voller Sichtkegel-Winkel in Grad |
+| `tag_agitator.police_patrol_speed` | float | 2.0 | Nodes/s beim Patrouillieren |
+| `tag_agitator.police_chase_speed` | float | 3.5 | Nodes/s beim Verfolgen |
+| `tag_agitator.spray_duration` | float | 3.0 | Sekunden Sprühzeit (Risiko) |
+| `tag_agitator.spray_cooldown` | float | 1.0 | Abklingzeit zwischen Sprühvorgängen |
+| `tag_agitator.enable_hud` | bool | true | HUD-Anzeige (Alarm-Level, Fortschritt) |
+| `tag_agitator.debug` | bool | false | Zeichnet Sichtkegel-Ränder als Partikel |
+| `tag_agitator.spawn_pos` | string | "0,10,0" | Teleport-Ziel nach Verhaftung, `"x,y,z"` |
+| `tag_agitator.police_suspicion_sound` | string | "was-ist-da" | Sound bei SUSPICIOUS (Name ohne `.ogg`, leer = aus) |
+| `tag_agitator.police_chase_sound` | string | "halt-stehenbleiben" | Sound bei CHASE (Name ohne `.ogg`, leer = aus) |
+| `tag_agitator.police_sound_gain` | float | 1.0 | Lautstärke der Patrouillen-Sounds |
+| `tag_agitator.patrol_rect_size` | int | 10 | Kantenlänge (Nodes) des Wegpunkte-Rechtecks bei `/tag_agitator spawn` |
 
 ## Sounds
 
@@ -63,23 +63,23 @@ Fehlt die `.ogg`-Datei, schreibt der Mod beim Start eine Warnung und
 
 | Command | Privileg | Wirkung |
 |---|---|---|
-| `/lunati spawn <x> <y> <z>` | server | Spawnt Patrouille mit Wegpunkt `<pos> + (10,0,0)` |
-| `/lunati cleargraffiti` | server | Entfernt alle Graffiti weltweit |
-| `/lunati reload` | server | Lädt die Settings neu |
-| `/lunati debug` | server | Schaltet den Debug-Partikelmodus um |
+| `/tag_agitator spawn <x> <y> <z>` | server | Spawnt Patrouille mit Wegpunkt `<pos> + (10,0,0)` |
+| `/tag_agitator cleargraffiti` | server | Entfernt alle Graffiti weltweit |
+| `/tag_agitator reload` | server | Lädt die Settings neu |
+| `/tag_agitator debug` | server | Schaltet den Debug-Partikelmodus um |
 
 ## Fehlersuche
 
 Der Mod schreibt Diagnose-Ausgaben in die Logdatei (`debug.txt`):
 
-- `[lunati] Patrouille gespawnt bei ... (visual=...)` – wurde die Patrouille erzeugt?
+- `[tag_agitator] Patrouille gespawnt bei ... (visual=...)` – wurde die Patrouille erzeugt?
   `visual=mesh` heißt, `models/police.obj` wurde gefunden (sonst `visual=sprite`).
-- `[lunati] Patrouille aktiviert bei ... (visual=..., modell=..., texturen=...)` –
+- `[tag_agitator] Patrouille aktiviert bei ... (visual=..., modell=..., texturen=...)` –
   die Entity wurde auf dem Server aktiviert.
-- `[lunati] Patrouille <pos>: A -> B` – Zustandsübergänge
+- `[tag_agitator] Patrouille <pos>: A -> B` – Zustandsübergänge
   (PATROL → SUSPICIOUS → CHASE → ARREST → RETURN).
-- Mit aktiviertem Debug-Modus (`/lunati debug`) zusätzlich alle 5 Sekunden:
-  `[lunati] Status: state=... pos=... ziel=... distanz=...`.
+- Mit aktiviertem Debug-Modus (`/tag_agitator debug`) zusätzlich alle 5 Sekunden:
+  `[tag_agitator] Status: state=... pos=... ziel=... distanz=...`.
 
 Bleibt der Polizist unsichtbar, obwohl der Server ihn aktiviert hat, im
 Client-Log nach `Could not load mesh` oder `Invalid vertex index` suchen –
@@ -98,12 +98,12 @@ geprüft werden `in_fov` (0°/45°-Rand/89°/90°/180°), `distance`,
 ## Architektur
 
 - `init.lua` – Einstiegspunkt, Lade-Reihenfolge, Persistenz-Hooks
-- `src/config.lua` – Settings nach `Lunati.config` (inkl. `reload`)
+- `src/config.lua` – Settings nach `TagAgitator.config` (inkl. `reload`)
 - `src/detection.lua` – FOV, Sichtlinie, `can_see`
-- `src/police.lua` – Entity `lunati:police`, Zustandsmaschine, Festnahme
+- `src/police.lua` – Entity `tag_agitator:police`, Zustandsmaschine, Festnahme
 - `src/graffiti.lua` – Sprühdose, Decal-Entity, Storage, Anti-Spam
 - `src/hud.lua` – Alarm-Statuszeile und Sprüh-Fortschrittsbalken
-- `src/commands.lua` – `/lunati`-Subcommands
+- `src/commands.lua` – `/tag_agitator`-Subcommands
 
 ## Textures & Modell
 
