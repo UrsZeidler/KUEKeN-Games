@@ -271,7 +271,7 @@ local visual_properties = has_model and {
 	collide_with_objects = true,
 	collisionbox = { -0.3, 0, -0.3, 0.3, 1.9, 0.3 },
 	visual = "mesh",
-	meshes = { "police.obj" },
+	mesh = "police.obj",
 	textures = { "police_skin.png" },
 	visual_size = { x = 0.9, y = 0.9 },
 	hp_max = 20,
