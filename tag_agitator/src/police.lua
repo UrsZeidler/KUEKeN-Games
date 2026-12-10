@@ -69,6 +69,37 @@ local function play_state_sound(setting_key, default, pos)
 	}, false)
 end
 
+local model_file = io.open(minetest.get_modpath("tag_agitator") .. "/models/police.b3d", "r")
+local has_model = model_file ~= nil
+if model_file then
+	model_file:close()
+end
+if not has_model then
+	minetest.log("warning", "[tag_agitator] models/police.b3d fehlt – " ..
+		"Patrouille verwendet Fallback-Sprite ohne Animation.")
+end
+
+-- Animationen (police.b3d, ein Track): Idle = Engine-Frames 0..24,
+-- Gehzyklus = 24..72. set_animation haelt den Zustand und startet nur um.
+local ANIM_STAND = { x = 0, y = 24 }
+local ANIM_WALK = { x = 24, y = 72 }
+local STAND_SPEED = 15
+local WALK_SPEED_PATROL = 20
+local WALK_SPEED_CHASE = 32
+
+local function set_animation(self, name, speed)
+	if not has_model then
+		return
+	end
+	if self.anim_name == name and self.anim_speed == speed then
+		return
+	end
+	self.anim_name = name
+	self.anim_speed = speed
+	local range = name == "walk" and ANIM_WALK or ANIM_STAND
+	self.object:set_animation(range, speed, 0.2, true)
+end
+
 register_sound("police_suspicion_sound", "was-ist-da")
 register_sound("police_chase_sound", "halt-stehenbleiben")
 
@@ -372,16 +403,6 @@ local function on_step(self, dtime)
 	end
 end
 
-local model_file = io.open(minetest.get_modpath("tag_agitator") .. "/models/police.b3d", "r")
-local has_model = model_file ~= nil
-if model_file then
-	model_file:close()
-end
-if not has_model then
-	minetest.log("warning", "[tag_agitator] models/police.b3d fehlt – " ..
-		"Patrouille verwendet Fallback-Sprite ohne Animation.")
-end
-
 local visual_properties = has_model and {
 	physical = true,
 	collide_with_objects = true,
@@ -402,27 +423,6 @@ local visual_properties = has_model and {
 	hp_max = 20,
 	static_save = false,
 }
-
--- Animationen (police.b3d, ein Track): Idle = Engine-Frames 0..24,
--- Gehzyklus = 24..72. set_animation haelt den Zustand und startet nur um.
-local ANIM_STAND = { x = 0, y = 24 }
-local ANIM_WALK = { x = 24, y = 72 }
-local STAND_SPEED = 15
-local WALK_SPEED_PATROL = 20
-local WALK_SPEED_CHASE = 32
-
-local function set_animation(self, name, speed)
-	if not has_model then
-		return
-	end
-	if self.anim_name == name and self.anim_speed == speed then
-		return
-	end
-	self.anim_name = name
-	self.anim_speed = speed
-	local range = name == "walk" and ANIM_WALK or ANIM_STAND
-	self.object:set_animation(range, speed, 0.2, true)
-end
 
 minetest.register_entity("tag_agitator:police", {
 	initial_properties = visual_properties,
