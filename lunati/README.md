@@ -74,3 +74,8 @@ geprüft werden `in_fov` (0°/45°-Rand/89°/90°/180°), `distance`,
 
 `symbol_100mm.png` ist ein Platzhalter (die SVG-Vorlage lag nicht vor) und
 soll vor dem Einsatz durch die konvertierte Original-Grafik ersetzt werden.
+
+SVG-Quelldateien für eigene Anpassungen liegen ebenfalls in `textures/`
+(`spray_can.svg`, `police_front.svg`) – daraus lässt sich das jeweilige PNG
+erzeugen (z. B. 128×128 für die Sprühdose, 64×128 für den Polizisten)
+und die Platzhalter ersetzen.
