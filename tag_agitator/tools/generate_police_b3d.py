@@ -180,9 +180,14 @@ def build(verts, uvs, faces):
                  chunk('TRIS', tris_c))
 
     def keys_chunk(bone):
-        data = struct.pack('<i', 0)  # KEYS-Flags: 0 -> pro Key Flags folgen
+        # Luantis B3D-Loader kennt keine per-Key-Flags: Die KEYS-Flags gelten
+        # fuer alle Keys im Chunk, jeder Key ist frame + Daten.
+        common = 0
+        for _, kflags, _, _ in KEYS[bone]:
+            common |= kflags
+        data = struct.pack('<i', common)
         for frame, kflags, pos, rot in KEYS[bone]:
-            data += struct.pack('<2i', frame, kflags)
+            data += struct.pack('<i', frame)
             if kflags & 1:
                 data += f3(pos)
             if kflags & 4:
