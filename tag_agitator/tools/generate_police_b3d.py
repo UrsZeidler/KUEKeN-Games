@@ -210,8 +210,9 @@ def build(verts, uvs, faces):
     root += anim + mesh + body_n + leg_l_n + leg_r_n
     root_c = chunk('NODE', root)
 
-    return b'BB3D' + struct.pack('<i', 1) + chunk('TEXS', texs) + \
-        chunk('BRUS', brus) + root_c
+    # BB3D ist selbst ein Chunk: Tag + Laenge (Version + Sub-Chunks) + Version.
+    body = struct.pack('<i', 1) + chunk('TEXS', texs) + chunk('BRUS', brus) + root_c
+    return b'BB3D' + struct.pack('<I', len(body)) + body
 
 if __name__ == '__main__':
     obj_path, out_path = sys.argv[1], sys.argv[2]
