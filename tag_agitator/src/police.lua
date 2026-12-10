@@ -235,9 +235,11 @@ local function patrol_step(self, dtime)
 			self.waypoint_index = (self.waypoint_index % #self.waypoints) + 1
 		end
 	end
+	set_animation(self, wp and "walk" or "stand", WALK_SPEED_PATROL)
 end
 
 local function suspicious_step(self, dtime)
+	set_animation(self, "stand", STAND_SPEED)
 	local player = find_visible_player(self)
 	if player then
 		self.suspicion_timer = self.suspicion_timer + dtime
@@ -287,9 +289,11 @@ local function chase_step(self, dtime)
 		return
 	end
 	move_towards(self, target, cfg("police_chase_speed", 3.5), dtime)
+	set_animation(self, "walk", WALK_SPEED_CHASE)
 end
 
 local function return_step(self, dtime)
+	set_animation(self, "walk", WALK_SPEED_PATROL)
 	local wp = self.waypoints and self.waypoints[self.waypoint_index]
 	if not wp then
 		enter_patrol(self)
@@ -368,14 +372,14 @@ local function on_step(self, dtime)
 	end
 end
 
-local model_file = io.open(minetest.get_modpath("tag_agitator") .. "/models/police.obj", "r")
+local model_file = io.open(minetest.get_modpath("tag_agitator") .. "/models/police.b3d", "r")
 local has_model = model_file ~= nil
 if model_file then
 	model_file:close()
 end
 if not has_model then
-	minetest.log("warning", "[tag_agitator] models/police.obj fehlt – " ..
-		"Patrouille verwendet Fallback-Sprite.")
+	minetest.log("warning", "[tag_agitator] models/police.b3d fehlt – " ..
+		"Patrouille verwendet Fallback-Sprite ohne Animation.")
 end
 
 local visual_properties = has_model and {
@@ -383,7 +387,7 @@ local visual_properties = has_model and {
 	collide_with_objects = true,
 	collisionbox = { -0.3, 0, -0.3, 0.3, 1.9, 0.3 },
 	visual = "mesh",
-	mesh = "police.obj",
+	mesh = "police.b3d",
 	textures = { "police_skin.png" },
 	visual_size = { x = 0.9, y = 0.9 },
 	hp_max = 20,
@@ -399,6 +403,27 @@ local visual_properties = has_model and {
 	static_save = false,
 }
 
+-- Animationen (police.b3d, ein Track): Idle = Engine-Frames 0..24,
+-- Gehzyklus = 24..72. set_animation haelt den Zustand und startet nur um.
+local ANIM_STAND = { x = 0, y = 24 }
+local ANIM_WALK = { x = 24, y = 72 }
+local STAND_SPEED = 15
+local WALK_SPEED_PATROL = 20
+local WALK_SPEED_CHASE = 32
+
+local function set_animation(self, name, speed)
+	if not has_model then
+		return
+	end
+	if self.anim_name == name and self.anim_speed == speed then
+		return
+	end
+	self.anim_name = name
+	self.anim_speed = speed
+	local range = name == "walk" and ANIM_WALK or ANIM_STAND
+	self.object:set_animation(range, speed, 0.2, true)
+end
+
 minetest.register_entity("tag_agitator:police", {
 	initial_properties = visual_properties,
 
@@ -413,6 +438,9 @@ minetest.register_entity("tag_agitator:police", {
 	on_activate = function(self)
 		self.object:set_acceleration(vector.new(0, -9.81, 0))
 		self.object:set_velocity(vector.new(0, 0, 0))
+		self.anim_name = nil
+		self.anim_speed = nil
+		set_animation(self, "stand", STAND_SPEED)
 		local pos = self.object:get_pos()
 		minetest.log("action", ("[tag_agitator] Patrouille aktiviert bei %s " ..
 			"(visual=%s, modell=%s, texturen=%d): %s"):format(

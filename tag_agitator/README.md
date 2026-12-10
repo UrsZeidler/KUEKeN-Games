@@ -23,6 +23,9 @@ Warnung geloggt und eine einfarbige Fallback-Textur verwendet.
   Sprühvorgang ab.
 - Patrouillen sehen im 90°-Sichtkegel bis 15 Nodes weit (Sichtlinie auf
   Augenhöhe). Erst Verdacht (GELB), nach 1,5 s Verfolgung (ROT).
+- Der Polizist ist ein animiertes B3D-Modell (`models/police.b3d`,
+  Minecraft-Skin-Layout): Idle-Animation wenn er steht und sucht,
+  Gehzyklus beim Patrouillieren (schneller bei Verfolgung).
 - Bei Festnahme: Teleport zum Spawn, HP auf 5, Graffiti im Umkreis von
   30 Nodes werden entfernt.
 - Graffiti bleiben über Serverneustarts erhalten (`mod_storage`).
@@ -73,7 +76,7 @@ Fehlt die `.ogg`-Datei, schreibt der Mod beim Start eine Warnung und
 Der Mod schreibt Diagnose-Ausgaben in die Logdatei (`debug.txt`):
 
 - `[tag_agitator] Patrouille gespawnt bei ... (visual=...)` – wurde die Patrouille erzeugt?
-  `visual=mesh` heißt, `models/police.obj` wurde gefunden (sonst `visual=sprite`).
+  `visual=mesh` heißt, `models/police.b3d` wurde gefunden (sonst `visual=sprite`).
 - `[tag_agitator] Patrouille aktiviert bei ... (visual=..., modell=..., texturen=...)` –
   die Entity wurde auf dem Server aktiviert.
 - `[tag_agitator] Patrouille <pos>: A -> B` – Zustandsübergänge
