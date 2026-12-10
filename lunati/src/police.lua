@@ -23,6 +23,7 @@ local ARREST_CLEAR_RADIUS = 30
 local WAYPOINT_REACH_DIST = 1.0
 local TURN_SPEED = 6
 local DEBUG_INTERVAL = 0.5
+local SOUND_MAX_HEAR_DISTANCE = 25
 
 local function cfg(key, default)
 	local value = Lunati.config[key]
@@ -31,6 +32,41 @@ local function cfg(key, default)
 	end
 	return value
 end
+
+-- Verfuegbare Sounds: Nur .ogg-Dateien im Ordner sounds/ werden von Luanti geladen.
+Lunati.police.sound_available = {}
+
+local function register_sound(setting_key, default)
+	local name = cfg(setting_key, default)
+	if name == "" then
+		return
+	end
+	local path = minetest.get_modpath("lunati") .. "/sounds/" .. name .. ".ogg"
+	local file = io.open(path, "rb")
+	if file then
+		file:close()
+		Lunati.police.sound_available[name] = true
+	else
+		minetest.log("warning", ("[lunati] Sound %q nicht gefunden (sounds/%s.ogg) – " ..
+			"Luanti unterstuetzt nur Ogg Vorbis, MP3 wird ignoriert. Sound ist deaktiviert.")
+			:format(name, name))
+	end
+end
+
+local function play_state_sound(setting_key, default, pos)
+	local name = cfg(setting_key, default)
+	if name == "" or not Lunati.police.sound_available[name] then
+		return
+	end
+	minetest.sound_play(name, {
+		pos = pos,
+		gain = cfg("police_sound_gain", 1.0),
+		max_hear_distance = SOUND_MAX_HEAR_DISTANCE,
+	}, false)
+end
+
+register_sound("police_suspicion_sound", "was-ist-da")
+register_sound("police_chase_sound", "halt-stehenbleiben")
 
 local function set_state(self, new_state)
 	local old_state = self.state
@@ -142,6 +178,7 @@ local function patrol_step(self, dtime)
 		self.target = player
 		self.last_known = player:get_pos()
 		Lunati.hud.set_alarm(player, "GELB – Verdacht", 0xffaa00)
+		play_state_sound("police_suspicion_sound", "was-ist-da", self.object:get_pos())
 		return
 	end
 	local wp = self.waypoints and self.waypoints[self.waypoint_index]
@@ -165,6 +202,7 @@ local function suspicious_step(self, dtime)
 			set_state(self, STATE.CHASE)
 			self.lost_timer = 0
 			Lunati.hud.set_alarm(player, "ROT – Verfolgung!", 0xff5555)
+			play_state_sound("police_chase_sound", "halt-stehenbleiben", self.object:get_pos())
 		end
 	else
 		self.lost_timer = self.lost_timer + dtime

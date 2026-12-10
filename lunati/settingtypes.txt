@@ -26,3 +26,12 @@ lunati.debug (Sichtkegel-Debug (Partikel)) bool false
 
 # Position, zu der verhaftete Spieler teleportiert werden (Format "x,y,z")
 lunati.spawn_pos (Verhaftungs-Spawn (x,y,z)) string 0,10,0
+
+# Sound beim Uebergang zu SUSPICIOUS (Name ohne .ogg, leer = aus)
+lunati.police_suspicion_sound (Verdacht-Sound) string was-ist-da
+
+# Sound beim Uebergang zu CHASE (Name ohne .ogg, leer = aus)
+lunati.police_chase_sound (Verfolgungs-Sound) string halt-stehenbleiben
+
+# Lautstaerke der Patrouillen-Sounds
+lunati.police_sound_gain (Sound-Lautstaerke) float 1.0 0.0 2.0

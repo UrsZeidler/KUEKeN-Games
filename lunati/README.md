@@ -40,6 +40,23 @@ Warnung geloggt und eine einfarbige Fallback-Textur verwendet.
 | `lunati.enable_hud` | bool | true | HUD-Anzeige (Alarm-Level, Fortschritt) |
 | `lunati.debug` | bool | false | Zeichnet Sichtkegel-Ränder als Partikel |
 | `lunati.spawn_pos` | string | "0,10,0" | Teleport-Ziel nach Verhaftung, `"x,y,z"` |
+| `lunati.police_suspicion_sound` | string | "was-ist-da" | Sound bei SUSPICIOUS (Name ohne `.ogg`, leer = aus) |
+| `lunati.police_chase_sound` | string | "halt-stehenbleiben" | Sound bei CHASE (Name ohne `.ogg`, leer = aus) |
+| `lunati.police_sound_gain` | float | 1.0 | Lautstärke der Patrouillen-Sounds |
+
+## Sounds
+
+Patrouillen spielen beim Übergang zu SUSPICIOUS (`was-ist-da`) und CHASE
+(`halt-stehenbleiben`) einen Sound. Luanti unterstützt **nur Ogg Vorbis**
+(`sounds/*.ogg`), MP3 wird ignoriert – die Quelldateien liegen als MP3 im
+Ordner `sounds/` und müssen für den Mod nicht mitgeliefert werden:
+
+```
+ffmpeg -i sound/name.mp3 -ac 1 -c:a libvorbis -q:a 4 sounds/name.ogg
+```
+
+Fehlt die `.ogg`-Datei, schreibt der Mod beim Start eine Warnung und
+überspringt den Sound.
 
 ## Commands
 
