@@ -256,16 +256,37 @@ local function on_step(self, dtime)
 	end
 end
 
+local model_file = io.open(minetest.get_modpath("lunati") .. "/models/police.obj", "r")
+local has_model = model_file ~= nil
+if model_file then
+	model_file:close()
+end
+if not has_model then
+	minetest.log("warning", "[lunati] models/police.obj fehlt – " ..
+		"Patrouille verwendet Fallback-Sprite.")
+end
+
+local visual_properties = has_model and {
+	physical = true,
+	collide_with_objects = true,
+	collisionbox = { -0.3, 0, -0.3, 0.3, 1.9, 0.3 },
+	visual = "mesh",
+	meshes = { "police.obj" },
+	textures = { "police_skin.png" },
+	visual_size = { x = 0.9, y = 0.9 },
+	hp_max = 20,
+} or {
+	physical = true,
+	collide_with_objects = true,
+	collisionbox = { -0.4, -0.4, -0.4, 0.4, 0.8, 0.4 },
+	visual = "sprite",
+	textures = { "police_front.png" },
+	visual_size = { x = 1, y = 2 },
+	hp_max = 20,
+}
+
 minetest.register_entity("lunati:police", {
-	initial_properties = {
-		physical = true,
-		collide_with_objects = true,
-		collisionbox = { -0.4, -0.4, -0.4, 0.4, 0.8, 0.4 },
-		visual = "sprite",
-		textures = { "police_front.png" },
-		visual_size = { x = 1, y = 2 },
-		hp_max = 20,
-	},
+	initial_properties = visual_properties,
 
 	static_save = false,
 

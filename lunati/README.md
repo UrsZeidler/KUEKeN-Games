@@ -70,12 +70,16 @@ geprüft werden `in_fov` (0°/45°-Rand/89°/90°/180°), `distance`,
 - `src/hud.lua` – Alarm-Statuszeile und Sprüh-Fortschrittsbalken
 - `src/commands.lua` – `/lunati`-Subcommands
 
-## Textures
+## Textures & Modell
 
 `symbol_100mm.png` ist ein Platzhalter (die SVG-Vorlage lag nicht vor) und
 soll vor dem Einsatz durch die konvertierte Original-Grafik ersetzt werden.
 
-SVG-Quelldateien für eigene Anpassungen liegen ebenfalls in `textures/`
-(`spray_can.svg`, `police_front.svg`) – daraus lässt sich das jeweilige PNG
-erzeugen (z. B. 128×128 für die Sprühdose, 64×128 für den Polizisten)
-und die Platzhalter ersetzen.
+Der Polizist ist ein Humanoid-Mesh (`models/police.obj`, Blickrichtung +Z,
+1 px = 1/16) mit einer Skin-Textur im klassischen 64×64-Skin-Layout
+(`textures/police_skin.png`). Fehlt das Modell, greift automatisch der
+Fallback-Sprite (`police_front.png`).
+
+SVG-Quelldateien für eigene Anpassungen liegen in `textures/`
+(`spray_can.svg` 128×128, `police_skin.svg` 64×64) – daraus lässt sich das
+jeweilige PNG erzeugen und die Platzhalter ersetzen.
