@@ -43,6 +43,7 @@ Warnung geloggt und eine einfarbige Fallback-Textur verwendet.
 | `lunati.police_suspicion_sound` | string | "was-ist-da" | Sound bei SUSPICIOUS (Name ohne `.ogg`, leer = aus) |
 | `lunati.police_chase_sound` | string | "halt-stehenbleiben" | Sound bei CHASE (Name ohne `.ogg`, leer = aus) |
 | `lunati.police_sound_gain` | float | 1.0 | Lautstärke der Patrouillen-Sounds |
+| `lunati.patrol_rect_size` | int | 10 | Kantenlänge (Nodes) des Wegpunkte-Rechtecks bei `/lunati spawn` |
 
 ## Sounds
 

@@ -35,3 +35,6 @@ lunati.police_chase_sound (Verfolgungs-Sound) string halt-stehenbleiben
 
 # Lautstaerke der Patrouillen-Sounds
 lunati.police_sound_gain (Sound-Lautstaerke) float 1.0 0.0 2.0
+
+# Kantenlaenge des Rechtecks (Nodes), das /lunati spawn als Wegpunkte erzeugt
+lunati.patrol_rect_size (Patrouillen-Rechteck (Nodes)) int 10 2 100

@@ -67,6 +67,7 @@ local function load_config()
 	c.police_suspicion_sound = get_string("lunati.police_suspicion_sound", "was-ist-da")
 	c.police_chase_sound = get_string("lunati.police_chase_sound", "halt-stehenbleiben")
 	c.police_sound_gain = get_float("lunati.police_sound_gain", 1.0)
+	c.patrol_rect_size = get_int("lunati.patrol_rect_size", 10)
 end
 
 function Lunati.config.reload()

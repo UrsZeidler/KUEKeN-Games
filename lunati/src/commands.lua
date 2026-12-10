@@ -17,13 +17,19 @@ minetest.register_chatcommand("lunati", {
 				return false, "Benutzung: /lunati spawn <x> <y> <z>"
 			end
 			local pos = vector.new(tonumber(x), tonumber(y), tonumber(z))
-			local waypoint = vector.offset(pos, 10, 0, 0)
-			local obj = Lunati.police.spawn(pos, { waypoint })
+			local d = Lunati.config.patrol_rect_size or 10
+			local waypoints = {
+				vector.offset(pos, d, 0, 0),
+				vector.offset(pos, d, 0, d),
+				vector.offset(pos, 0, 0, d),
+				pos,
+			}
+			local obj = Lunati.police.spawn(pos, waypoints)
 			if not obj then
 				return false, "Patrouille konnte nicht gespawnt werden."
 			end
-			return true, ("Patrouille gespawnt bei %s, Wegpunkt %s.")
-				:format(minetest.pos_to_string(pos), minetest.pos_to_string(waypoint))
+			return true, ("Patrouille gespawnt bei %s, Patrouillen-Rechteck %dx%d Nodes.")
+				:format(minetest.pos_to_string(pos), d, d)
 
 		elseif sub == "cleargraffiti" then
 			local removed = Lunati.graffiti.clear_all()
