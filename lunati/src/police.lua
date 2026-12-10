@@ -32,6 +32,19 @@ local function cfg(key, default)
 	return value
 end
 
+local function set_state(self, new_state)
+	local old_state = self.state
+	self.state = new_state
+	if old_state ~= new_state then
+		local pos = self.object:get_pos()
+		minetest.log("action", ("[lunati] Patrouille %s: %s -> %s"):format(
+			pos and minetest.pos_to_string(pos, 1) or "?", tostring(old_state),
+			tostring(new_state)))
+	end
+end
+
+local STATUS_INTERVAL = 5.0
+
 local function find_visible_player(self)
 	local pos = self.object:get_pos()
 	local yaw = self.object:get_yaw()
@@ -93,7 +106,7 @@ local function move_towards(self, target_pos, speed, dtime)
 end
 
 local function enter_patrol(self)
-	self.state = STATE.PATROL
+	set_state(self, STATE.PATROL)
 	local player = self.target
 	if player and player:is_player() then
 		Lunati.hud.set_alarm(player, "GRUEN – Sicher", 0x55ff55)
@@ -104,7 +117,7 @@ local function enter_patrol(self)
 end
 
 local function enter_return(self)
-	self.state = STATE.RETURN
+	set_state(self, STATE.RETURN)
 	self.target = nil
 	self.last_known = nil
 	self.lost_timer = 0
@@ -123,7 +136,7 @@ end
 local function patrol_step(self, dtime)
 	local player = find_visible_player(self)
 	if player then
-		self.state = STATE.SUSPICIOUS
+		set_state(self, STATE.SUSPICIOUS)
 		self.suspicion_timer = 0
 		self.lost_timer = 0
 		self.target = player
@@ -149,7 +162,7 @@ local function suspicious_step(self, dtime)
 		self.last_known = player:get_pos()
 		face_towards(self, player:get_pos(), dtime)
 		if self.suspicion_timer >= SUSPICION_TIME then
-			self.state = STATE.CHASE
+			set_state(self, STATE.CHASE)
 			self.lost_timer = 0
 			Lunati.hud.set_alarm(player, "ROT – Verfolgung!", 0xff5555)
 		end
@@ -178,7 +191,7 @@ local function chase_step(self, dtime)
 	local pos = self.object:get_pos()
 	local dist = vector.distance(pos, target)
 	if player and dist < ARREST_DIST then
-		self.state = STATE.ARREST
+		set_state(self, STATE.ARREST)
 		Lunati.police.arrest_player(player)
 		enter_return(self)
 		return
@@ -253,6 +266,20 @@ local function on_step(self, dtime)
 
 	if Lunati.config.debug then
 		debug_step(self, dtime)
+		self.status_timer = (self.status_timer or 0) + dtime
+		if self.status_timer >= STATUS_INTERVAL then
+			self.status_timer = 0
+			local player = self.target
+			minetest.log("action", ("[lunati] Status: state=%s pos=%s yaw=%.2f " ..
+				"ziel=%s sichtbar=%s distanz=%s"):format(
+				tostring(self.state),
+				pos and minetest.pos_to_string(pos, 1) or "?",
+				self.object:get_yaw(),
+				player and player:get_player_name() or "-",
+				tostring(player ~= nil),
+				player and ("%.1f"):format(Lunati.detection.distance(pos,
+					player:get_pos())) or "-"))
+		end
 	end
 end
 
@@ -275,6 +302,7 @@ local visual_properties = has_model and {
 	textures = { "police_skin.png" },
 	visual_size = { x = 0.9, y = 0.9 },
 	hp_max = 20,
+	static_save = false,
 } or {
 	physical = true,
 	collide_with_objects = true,
@@ -283,12 +311,11 @@ local visual_properties = has_model and {
 	textures = { "police_front.png" },
 	visual_size = { x = 1, y = 2 },
 	hp_max = 20,
+	static_save = false,
 }
 
 minetest.register_entity("lunati:police", {
 	initial_properties = visual_properties,
-
-	static_save = false,
 
 	state = STATE.PATROL,
 	waypoints = {},
@@ -301,6 +328,13 @@ minetest.register_entity("lunati:police", {
 	on_activate = function(self)
 		self.object:set_acceleration(vector.new(0, -9.81, 0))
 		self.object:set_velocity(vector.new(0, 0, 0))
+		local pos = self.object:get_pos()
+		minetest.log("action", ("[lunati] Patrouille aktiviert bei %s " ..
+			"(visual=%s, modell=%s, texturen=%d): %s"):format(
+			pos and minetest.pos_to_string(pos, 1) or "?",
+			tostring(visual_properties.visual), tostring(has_model),
+			#(visual_properties.textures or {}),
+			table.concat(visual_properties.textures or {}, ", ")))
 	end,
 
 	on_step = on_step,
@@ -342,5 +376,9 @@ function Lunati.police.spawn(pos, waypoints)
 	local luaentity = obj:get_luaentity()
 	luaentity.waypoints = waypoints
 	luaentity.waypoint_index = 1
+	minetest.log("action", ("[lunati] Patrouille gespawnt bei %s (visual=%s, " ..
+		"wegpunkte=%d, erster=%s)"):format(
+		minetest.pos_to_string(pos), tostring(visual_properties.visual),
+		#waypoints, waypoints[1] and minetest.pos_to_string(waypoints[1]) or "-"))
 	return obj
 end

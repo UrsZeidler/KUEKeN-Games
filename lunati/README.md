@@ -50,6 +50,23 @@ Warnung geloggt und eine einfarbige Fallback-Textur verwendet.
 | `/lunati reload` | server | Lädt die Settings neu |
 | `/lunati debug` | server | Schaltet den Debug-Partikelmodus um |
 
+## Fehlersuche
+
+Der Mod schreibt Diagnose-Ausgaben in die Logdatei (`debug.txt`):
+
+- `[lunati] Patrouille gespawnt bei ... (visual=...)` – wurde die Patrouille erzeugt?
+  `visual=mesh` heißt, `models/police.obj` wurde gefunden (sonst `visual=sprite`).
+- `[lunati] Patrouille aktiviert bei ... (visual=..., modell=..., texturen=...)` –
+  die Entity wurde auf dem Server aktiviert.
+- `[lunati] Patrouille <pos>: A -> B` – Zustandsübergänge
+  (PATROL → SUSPICIOUS → CHASE → ARREST → RETURN).
+- Mit aktiviertem Debug-Modus (`/lunati debug`) zusätzlich alle 5 Sekunden:
+  `[lunati] Status: state=... pos=... ziel=... distanz=...`.
+
+Bleibt der Polizist unsichtbar, obwohl der Server ihn aktiviert hat, im
+Client-Log nach `Could not load mesh` oder `Invalid vertex index` suchen –
+das Laden von Modellen passiert clientseitig und wird dort geloggt.
+
 ## Tests
 
 ```bash
