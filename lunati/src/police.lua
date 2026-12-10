@@ -24,6 +24,8 @@ local WAYPOINT_REACH_DIST = 1.0
 local TURN_SPEED = 6
 local DEBUG_INTERVAL = 0.5
 local SOUND_MAX_HEAR_DISTANCE = 25
+local JUMP_SPEED = 5.5
+local OBSTACLE_CHECK_DIST = 0.7
 
 local function cfg(key, default)
 	local value = Lunati.config[key]
@@ -125,6 +127,27 @@ local function face_towards(self, target_pos, dtime)
 	self.object:set_yaw(current + (diff < 0 and -step or step))
 end
 
+-- Springt, wenn ein 1 Node hoher, begehbarer Block den Weg versperrt und
+-- die Patrouille am Boden steht (Sprunghoehe ca. 1.5 Nodes bei g = 9.81).
+local function jump_if_blocked(self, pos, dir, vel)
+	if vel.y < -0.2 or vel.y > 1.0 then
+		return
+	end
+	local front = vector.round(vector.add(pos, vector.multiply(dir, OBSTACLE_CHECK_DIST)))
+	local feet_y = math.floor(pos.y + 0.1)
+	local node = minetest.get_node(vector.new(front.x, feet_y, front.z))
+	local def = minetest.registered_nodes[node.name]
+	if not def or not def.walkable then
+		return
+	end
+	local head = minetest.get_node(vector.new(front.x, feet_y + 1, front.z))
+	local head_def = minetest.registered_nodes[head.name]
+	if head_def and head_def.walkable then
+		return
+	end
+	self.object:set_velocity(vector.new(vel.x, JUMP_SPEED, vel.z))
+end
+
 local function move_towards(self, target_pos, speed, dtime)
 	local pos = self.object:get_pos()
 	local dir = vector.subtract(target_pos, pos)
@@ -138,6 +161,7 @@ local function move_towards(self, target_pos, speed, dtime)
 	dir = vector.normalize(dir)
 	face_towards(self, target_pos, dtime)
 	self.object:set_velocity(vector.new(dir.x * speed, math.max(vel.y, -1), dir.z * speed))
+	jump_if_blocked(self, pos, dir, vel)
 	return dist
 end
 
