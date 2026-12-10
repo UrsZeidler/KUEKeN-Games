@@ -1,0 +1,76 @@
+# Lunati
+
+Minetest/Luanti-Mod (5.8+): Du bist ein Untergrund-Agitator. Sprühe
+regimekritische Symbole an Wände – während Polizei-Patrouillen mit
+Sichtkegeln durch das Gebiet streifen und dich bei Entdeckung jagen.
+
+## Installation
+
+1. Ordner `lunati` in das `mods`-Verzeichnis von Minetest kopieren
+   (bzw. in `worldmods` für eine einzelne Welt).
+2. Welt/Server starten – der Mod lädt auch ohne den `default`-Mod
+   (`optional_depends = default`).
+3. Sprühdose per Chat erhalten: `/giveme lunati:spray_can`.
+4. Patrouille (Server-Privileg) spawnen: `/lunati spawn <x> <y> <z>`.
+
+Fehlt `textures/symbol_100mm.png`, stürzt der Mod nicht ab: Es wird eine
+Warnung geloggt und eine einfarbige Fallback-Textur verwendet.
+
+## Spielweise
+
+- Die Sprühdose auf eine Wand anwenden: Der Spieler steht 3 Sekunden
+  (Standard) still – Aufenthaltsdauer ist Risiko. Schaden bricht den
+  Sprühvorgang ab.
+- Patrouillen sehen im 90°-Sichtkegel bis 15 Nodes weit (Sichtlinie auf
+  Augenhöhe). Erst Verdacht (GELB), nach 1,5 s Verfolgung (ROT).
+- Bei Festnahme: Teleport zum Spawn, HP auf 5, Graffiti im Umkreis von
+  30 Nodes werden entfernt.
+- Graffiti bleiben über Serverneustarts erhalten (`mod_storage`).
+
+## Settings
+
+| Setting | Typ | Default | Bedeutung |
+|---|---|---|---|
+| `lunati.police_sight_range` | int | 15 | Max. Sichtweite in Nodes |
+| `lunati.police_fov_deg` | int | 90 | Voller Sichtkegel-Winkel in Grad |
+| `lunati.police_patrol_speed` | float | 2.0 | Nodes/s beim Patrouillieren |
+| `lunati.police_chase_speed` | float | 3.5 | Nodes/s beim Verfolgen |
+| `lunati.spray_duration` | float | 3.0 | Sekunden Sprühzeit (Risiko) |
+| `lunati.spray_cooldown` | float | 1.0 | Abklingzeit zwischen Sprühvorgängen |
+| `lunati.enable_hud` | bool | true | HUD-Anzeige (Alarm-Level, Fortschritt) |
+| `lunati.debug` | bool | false | Zeichnet Sichtkegel-Ränder als Partikel |
+| `lunati.spawn_pos` | string | "0,10,0" | Teleport-Ziel nach Verhaftung, `"x,y,z"` |
+
+## Commands
+
+| Command | Privileg | Wirkung |
+|---|---|---|
+| `/lunati spawn <x> <y> <z>` | server | Spawnt Patrouille mit Wegpunkt `<pos> + (10,0,0)` |
+| `/lunati cleargraffiti` | server | Entfernt alle Graffiti weltweit |
+| `/lunati reload` | server | Lädt die Settings neu |
+| `/lunati debug` | server | Schaltet den Debug-Partikelmodus um |
+
+## Tests
+
+```bash
+lua tests/detection.lua   # Exit-Code 0 bei Erfolg
+```
+
+Das Skript ist eigenständig ausführbar und stubbt die Minetest-Umgebung;
+geprüft werden `in_fov` (0°/45°-Rand/89°/90°/180°), `distance`,
+`has_line_of_sight` (freie Sicht, Wand, identische Position) und `can_see`.
+
+## Architektur
+
+- `init.lua` – Einstiegspunkt, Lade-Reihenfolge, Persistenz-Hooks
+- `src/config.lua` – Settings nach `Lunati.config` (inkl. `reload`)
+- `src/detection.lua` – FOV, Sichtlinie, `can_see`
+- `src/police.lua` – Entity `lunati:police`, Zustandsmaschine, Festnahme
+- `src/graffiti.lua` – Sprühdose, Decal-Entity, Storage, Anti-Spam
+- `src/hud.lua` – Alarm-Statuszeile und Sprüh-Fortschrittsbalken
+- `src/commands.lua` – `/lunati`-Subcommands
+
+## Textures
+
+`symbol_100mm.png` ist ein Platzhalter (die SVG-Vorlage lag nicht vor) und
+soll vor dem Einsatz durch die konvertierte Original-Grafik ersetzt werden.

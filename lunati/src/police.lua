@@ -1,0 +1,325 @@
+-- Lunati – Polizei-Patrouillen
+-- Entity mit Zustandsmaschine: PATROL -> SUSPICIOUS -> CHASE -> ARREST -> RETURN.
+
+Lunati.police = {}
+
+Lunati.police.STATE = {
+	PATROL = "PATROL",
+	SUSPICIOUS = "SUSPICIOUS",
+	CHASE = "CHASE",
+	ARREST = "ARREST",
+	RETURN = "RETURN",
+}
+
+local STATE = Lunati.police.STATE
+
+local SUSPICION_TIME = 1.5
+local SUSPICION_LOST_TIME = 2.0
+local CHASE_GIVE_UP_DIST = 20
+local CHASE_LOST_TIME = 5.0
+local ARREST_DIST = 1.5
+local ARREST_MIN_HP = 5
+local ARREST_CLEAR_RADIUS = 30
+local WAYPOINT_REACH_DIST = 1.0
+local TURN_SPEED = 6
+local DEBUG_INTERVAL = 0.5
+
+local function cfg(key, default)
+	local value = Lunati.config[key]
+	if value == nil then
+		return default
+	end
+	return value
+end
+
+local function find_visible_player(self)
+	local pos = self.object:get_pos()
+	local yaw = self.object:get_yaw()
+	local best, best_dist
+	for _, player in ipairs(minetest.get_connected_players()) do
+		if player:get_hp() > 0 then
+			local ppos = player:get_pos()
+			if Lunati.detection.can_see(pos, yaw, ppos) then
+				local d = Lunati.detection.distance(pos, ppos)
+				if not best or d < best_dist then
+					best = player
+					best_dist = d
+				end
+			end
+		end
+	end
+	return best, best_dist
+end
+
+local function normalize_angle_diff(diff)
+	while diff > math.pi do
+		diff = diff - 2 * math.pi
+	end
+	while diff < -math.pi do
+		diff = diff + 2 * math.pi
+	end
+	return diff
+end
+
+local function face_towards(self, target_pos, dtime)
+	local pos = self.object:get_pos()
+	local dir = vector.subtract(target_pos, pos)
+	dir.y = 0
+	if vector.length(dir) < 0.01 then
+		return
+	end
+	dir = vector.normalize(dir)
+	local target_yaw = math.atan2(-dir.x, dir.z)
+	local current = self.object:get_yaw()
+	local diff = normalize_angle_diff(target_yaw - current)
+	local step = math.min(math.abs(diff), TURN_SPEED * dtime)
+	self.object:set_yaw(current + (diff < 0 and -step or step))
+end
+
+local function move_towards(self, target_pos, speed, dtime)
+	local pos = self.object:get_pos()
+	local dir = vector.subtract(target_pos, pos)
+	dir.y = 0
+	local dist = vector.length(dir)
+	local vel = self.object:get_velocity()
+	if dist < 0.1 then
+		self.object:set_velocity(vector.new(0, math.max(vel.y, -1), 0))
+		return dist
+	end
+	dir = vector.normalize(dir)
+	face_towards(self, target_pos, dtime)
+	self.object:set_velocity(vector.new(dir.x * speed, math.max(vel.y, -1), dir.z * speed))
+	return dist
+end
+
+local function enter_patrol(self)
+	self.state = STATE.PATROL
+	local player = self.target
+	if player and player:is_player() then
+		Lunati.hud.set_alarm(player, "GRUEN – Sicher", 0x55ff55)
+	end
+	self.target = nil
+	self.last_known = nil
+	self.lost_timer = 0
+end
+
+local function enter_return(self)
+	self.state = STATE.RETURN
+	self.target = nil
+	self.last_known = nil
+	self.lost_timer = 0
+	local pos = self.object:get_pos()
+	local best_index, best_dist
+	for index, wp in ipairs(self.waypoints or {}) do
+		local d = vector.distance(pos, wp)
+		if not best_dist or d < best_dist then
+			best_index = index
+			best_dist = d
+		end
+	end
+	self.waypoint_index = best_index or 1
+end
+
+local function patrol_step(self, dtime)
+	local player = find_visible_player(self)
+	if player then
+		self.state = STATE.SUSPICIOUS
+		self.suspicion_timer = 0
+		self.lost_timer = 0
+		self.target = player
+		self.last_known = player:get_pos()
+		Lunati.hud.set_alarm(player, "GELB – Verdacht", 0xffaa00)
+		return
+	end
+	local wp = self.waypoints and self.waypoints[self.waypoint_index]
+	if wp then
+		local d = move_towards(self, wp, cfg("police_patrol_speed", 2.0), dtime)
+		if d < WAYPOINT_REACH_DIST then
+			self.waypoint_index = (self.waypoint_index % #self.waypoints) + 1
+		end
+	end
+end
+
+local function suspicious_step(self, dtime)
+	local player = find_visible_player(self)
+	if player then
+		self.suspicion_timer = self.suspicion_timer + dtime
+		self.lost_timer = 0
+		self.target = player
+		self.last_known = player:get_pos()
+		face_towards(self, player:get_pos(), dtime)
+		if self.suspicion_timer >= SUSPICION_TIME then
+			self.state = STATE.CHASE
+			self.lost_timer = 0
+			Lunati.hud.set_alarm(player, "ROT – Verfolgung!", 0xff5555)
+		end
+	else
+		self.lost_timer = self.lost_timer + dtime
+		if self.lost_timer >= SUSPICION_LOST_TIME then
+			enter_patrol(self)
+		end
+	end
+end
+
+local function chase_step(self, dtime)
+	local player = find_visible_player(self)
+	if player then
+		self.lost_timer = 0
+		self.target = player
+		self.last_known = player:get_pos()
+	else
+		self.lost_timer = self.lost_timer + dtime
+	end
+	local target = player and player:get_pos() or self.last_known
+	if not target then
+		enter_patrol(self)
+		return
+	end
+	local pos = self.object:get_pos()
+	local dist = vector.distance(pos, target)
+	if player and dist < ARREST_DIST then
+		self.state = STATE.ARREST
+		Lunati.police.arrest_player(player)
+		enter_return(self)
+		return
+	end
+	if (player and dist > CHASE_GIVE_UP_DIST)
+			or (not player and self.lost_timer >= CHASE_LOST_TIME) then
+		enter_patrol(self)
+		return
+	end
+	move_towards(self, target, cfg("police_chase_speed", 3.5), dtime)
+end
+
+local function return_step(self, dtime)
+	local wp = self.waypoints and self.waypoints[self.waypoint_index]
+	if not wp then
+		enter_patrol(self)
+		return
+	end
+	local d = move_towards(self, wp, cfg("police_patrol_speed", 2.0), dtime)
+	if d < WAYPOINT_REACH_DIST then
+		enter_patrol(self)
+	end
+end
+
+local function debug_step(self, dtime)
+	self.debug_timer = (self.debug_timer or 0) + dtime
+	if self.debug_timer < DEBUG_INTERVAL then
+		return
+	end
+	self.debug_timer = 0
+	local pos = self.object:get_pos()
+	local yaw = self.object:get_yaw()
+	local fov = math.rad(cfg("police_fov_deg", 90))
+	local range = cfg("police_sight_range", 15)
+	for _, offset in ipairs({ -fov / 2, fov / 2 }) do
+		local dir_yaw = yaw + offset
+		local dir = vector.new(-math.sin(dir_yaw), 0, math.cos(dir_yaw))
+		minetest.add_particle({
+			pos = vector.add(vector.add(pos, vector.new(0, 1.6, 0)),
+				vector.multiply(dir, range)),
+			velocity = vector.new(0, 0, 0),
+			acceleration = vector.new(0, 0, 0),
+			expirationtime = DEBUG_INTERVAL,
+			size = 2,
+			texture = "debug_particle.png",
+		})
+	end
+end
+
+local function on_step(self, dtime)
+	local pos = self.object:get_pos()
+	if not pos then
+		return
+	end
+
+	if self.state ~= STATE.CHASE then
+		local wp = self.waypoints and self.waypoints[self.waypoint_index]
+		if wp and (self.state == STATE.PATROL or self.state == STATE.RETURN) then
+			face_towards(self, wp, dtime)
+		end
+	end
+
+	if self.state == STATE.PATROL then
+		patrol_step(self, dtime)
+	elseif self.state == STATE.SUSPICIOUS then
+		suspicious_step(self, dtime)
+	elseif self.state == STATE.CHASE then
+		chase_step(self, dtime)
+	elseif self.state == STATE.RETURN then
+		return_step(self, dtime)
+	end
+
+	if Lunati.config.debug then
+		debug_step(self, dtime)
+	end
+end
+
+minetest.register_entity("lunati:police", {
+	initial_properties = {
+		physical = true,
+		collide_with_objects = true,
+		collisionbox = { -0.4, -0.4, -0.4, 0.4, 0.8, 0.4 },
+		visual = "sprite",
+		textures = { "police_front.png" },
+		visual_size = { x = 1, y = 2 },
+		hp_max = 20,
+	},
+
+	static_save = false,
+
+	state = STATE.PATROL,
+	waypoints = {},
+	waypoint_index = 1,
+	suspicion_timer = 0,
+	lost_timer = 0,
+	target = nil,
+	last_known = nil,
+
+	on_activate = function(self)
+		self.object:set_acceleration(vector.new(0, -9.81, 0))
+		self.object:set_velocity(vector.new(0, 0, 0))
+	end,
+
+	on_step = on_step,
+})
+
+-- TODO(spec): Bezugspunkt fuer remove_nearby ist hier die Festnahme-Position
+-- (Tatort vor der Teleportation), da der Akzeptanztest 5 den "Umkreis von 30"
+-- auf den Ort des Geschehens bezieht.
+function Lunati.police.arrest_player(player)
+	if not player or not player:is_player() then
+		return false
+	end
+	if player:get_hp() <= 0 then
+		return false
+	end
+	local name = player:get_player_name()
+	local arrest_pos = player:get_pos()
+	minetest.chat_send_player(name,
+		minetest.colorize("#ff5555", "Verhaftet! Du wurdest von einer Patrouille gestellt."))
+	player:set_pos(Lunati.config.spawn_pos)
+	player:set_hp(ARREST_MIN_HP)
+	if Lunati.graffiti and Lunati.graffiti.remove_nearby then
+		Lunati.graffiti.remove_nearby(arrest_pos, ARREST_CLEAR_RADIUS)
+	end
+	return true
+end
+
+function Lunati.police.spawn(pos, waypoints)
+	waypoints = waypoints or {}
+	if #waypoints == 0 then
+		minetest.log("warning", "[lunati] spawn(): keine Wegpunkte uebergeben – " ..
+			"Patrouille bleibt auf PATROL stehen.")
+	end
+	local obj = minetest.add_entity(pos, "lunati:police")
+	if not obj then
+		minetest.log("error", "[lunati] spawn(): Entity konnte nicht erzeugt werden.")
+		return nil
+	end
+	local luaentity = obj:get_luaentity()
+	luaentity.waypoints = waypoints
+	luaentity.waypoint_index = 1
+	return obj
+end
