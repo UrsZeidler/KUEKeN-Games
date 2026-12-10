@@ -93,10 +93,11 @@ geprüft werden `in_fov` (0°/45°-Rand/89°/90°/180°), `distance`,
 soll vor dem Einsatz durch die konvertierte Original-Grafik ersetzt werden.
 
 Der Polizist ist ein Humanoid-Mesh (`models/police.obj`, Blickrichtung +Z,
-1 px = 1/160 – die Engine skaliert OBJ-Meshes 10×, „10 units = 1 node")
-mit einer Skin-Textur im klassischen 64×64-Skin-Layout
-(`textures/police_skin.png`). Fehlt das Modell, greift automatisch der
-Fallback-Sprite (`police_front.png`).
+1 px = 0.625 Einheiten – Mesh-Koordinaten laufen in internen Einheiten mit
+10 Einheiten = 1 Node, das Modell ist also 2.0 Nodes hoch) mit einer
+Skin-Textur im klassischen 64×64-Skin-Layout (`textures/police_skin.png`).
+Fehlt das Modell, greift automatisch der Fallback-Sprite
+(`police_front.png`).
 
 SVG-Quelldateien für eigene Anpassungen liegen in `textures/`
 (`spray_can.svg` 128×128, `police_skin.svg` 64×64) – daraus lässt sich das
