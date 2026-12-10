@@ -26,6 +26,8 @@ local DEBUG_INTERVAL = 0.5
 local SOUND_MAX_HEAR_DISTANCE = 25
 local JUMP_SPEED = 5.5
 local OBSTACLE_CHECK_DIST = 0.7
+local BLOCKED_FACTOR = 0.5
+local JUMP_COOLDOWN = 0.3
 
 local function cfg(key, default)
 	local value = Lunati.config[key]
@@ -127,25 +129,44 @@ local function face_towards(self, target_pos, dtime)
 	self.object:set_yaw(current + (diff < 0 and -step or step))
 end
 
--- Springt, wenn ein 1 Node hoher, begehbarer Block den Weg versperrt und
--- die Patrouille am Boden steht (Sprunghoehe ca. 1.5 Nodes bei g = 9.81).
-local function jump_if_blocked(self, pos, dir, vel)
-	if vel.y < -0.2 or vel.y > 1.0 then
-		return
-	end
+-- Prueft, ob in Laufrichtung ein 1 Node hohes Hindernis steht, auf das
+-- gesprungen werden kann (Knoten darueber frei).
+local function jumpable_obstacle_ahead(pos, dir)
 	local front = vector.round(vector.add(pos, vector.multiply(dir, OBSTACLE_CHECK_DIST)))
 	local feet_y = math.floor(pos.y + 0.1)
 	local node = minetest.get_node(vector.new(front.x, feet_y, front.z))
 	local def = minetest.registered_nodes[node.name]
 	if not def or not def.walkable then
-		return
+		return false
 	end
 	local head = minetest.get_node(vector.new(front.x, feet_y + 1, front.z))
 	local head_def = minetest.registered_nodes[head.name]
-	if head_def and head_def.walkable then
+	return not (head_def and head_def.walkable)
+end
+
+-- Springt nur, wenn die Patrouille tatsaechlich an einem Hindernis festhaengt
+-- (horizontal kaum vorangekommen seit dem letzten Tick) und davor ein
+-- ueberspringbarer Block ist. Verhindert Huepfer bei normaler Bewegung.
+local function jump_if_blocked(self, pos, dir, vel, speed, dtime)
+	self.jump_timer = math.max((self.jump_timer or 0) - dtime, 0)
+	if self.jump_timer > 0 or vel.y < -0.2 or vel.y > 1.0 then
+		return
+	end
+	local last_pos = self.last_move_pos
+	local last_dtime = self.last_move_dtime
+	if not last_pos or not last_dtime or last_dtime <= 0 then
+		return
+	end
+	local moved = vector.distance(vector.new(pos.x, 0, pos.z),
+		vector.new(last_pos.x, 0, last_pos.z))
+	if moved >= speed * last_dtime * BLOCKED_FACTOR then
+		return
+	end
+	if not jumpable_obstacle_ahead(pos, dir) then
 		return
 	end
 	self.object:set_velocity(vector.new(vel.x, JUMP_SPEED, vel.z))
+	self.jump_timer = JUMP_COOLDOWN
 end
 
 local function move_towards(self, target_pos, speed, dtime)
@@ -161,7 +182,9 @@ local function move_towards(self, target_pos, speed, dtime)
 	dir = vector.normalize(dir)
 	face_towards(self, target_pos, dtime)
 	self.object:set_velocity(vector.new(dir.x * speed, math.max(vel.y, -1), dir.z * speed))
-	jump_if_blocked(self, pos, dir, vel)
+	jump_if_blocked(self, pos, dir, vel, speed, dtime)
+	self.last_move_pos = pos
+	self.last_move_dtime = dtime
 	return dist
 end
 
