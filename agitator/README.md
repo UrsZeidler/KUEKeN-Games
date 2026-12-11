@@ -28,12 +28,16 @@ das Amenaza-Beispiel aus dem Luanti Game Jam 2026. Es nutzt die Mod
 
 ## Level
 
-Drei prozedural gebaute Stadt-Level (feste Seeds, `singlenode`-Mapgen,
-je 128×128 Nodes, umgeben von einer unüberwindbaren Perimeter-Mauer):
-Straßengitter aus drei breiten Boulevards pro Achse (7 Nodes, Bordstein,
-Mittellinie, Laternen), Häuserblocks mit Kopfsteinpflaster-Gassen, 2–4
-Stockwerke hohe Häuser (Sockel, Fensterraster, Gesims, Dachrand), Höfe,
-Parks mit Hecke und Bäumen sowie ein zentraler Platz:
+Die Level werden aus Textkarten gelesen: `mods/agitator_mapgen/levels/level<N>.txt`
+beschreibt die Sicht von oben (1 Zeichen = 1 Node, Legende siehe Kopf von
+`mods/agitator_mapgen/init.lua`). Zeitlimit, Symbole, Cops und Passanten stehen
+als `!-Zeilen` im Kopf der Datei. **Neues Level anfügen = neue Datei
+`level<N>.txt`**, mehr ist nicht nötig. Die drei Startlevel (je 128×128 Nodes,
+umgeben von einer unüberwindbaren Perimeter-Mauer: Strassengitter mit breiten
+Boulevards, Häuserblocks mit Kopfsteinpflaster-Gassen, 2–4 Stockwerke hohe
+Häuser mit Sockel/Fenstern/Gesims/Dachrand, Parks, zentraler Platz) lassen sich
+mit `python3 agitator/tools/gen_level_maps.py` neu erzeugen oder direkt
+bearbeiten:
 
 | Level | Zeitlimit | Symbole | Cops | Passanten |
 |-------|-----------|---------|------|-----------|
