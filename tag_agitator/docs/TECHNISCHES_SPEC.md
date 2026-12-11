@@ -133,6 +133,13 @@ Graffiti-Decals sind `upright_sprite`-Entities. Fallstricke:
     „widerstand" umbenennen, das Setting hat denselben Namen)
   - Sprühdose: `shake_can` (~10 s lang), Setting `spray_shake_duration` steuert,
     wie lange das Schütteln dauert (Default 10,0 s = Soundlänge).
+  - **Hörendes Verhalten**: `TagAgitator.police.hear_sound(pos)` (aufgerufen beim
+    Dosenschütteln) lässt Patrouillen im `police_hearing_radius` (Default 12, 0 =
+    aus) sich zur Quelle drehen. Falle: Ein instant `set_yaw` reicht **nicht** –
+    `on_step` dreht bei PATROL/RETURN jeden Tick zurück zum Wegpunkt. Stattdessen
+    setzt `hear_sound` nur `look_target`/`look_timer`; `on_step` gibt der
+    Blickrichtung für `HEAR_TURN_TIME` (3 s) Vorrang. CHASE/ARREST werden nicht
+    abgelenkt (die folgen bereits einem Spieler).
 
 ---
 

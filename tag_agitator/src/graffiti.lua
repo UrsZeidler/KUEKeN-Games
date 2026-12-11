@@ -243,6 +243,11 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing)
 			gain = 1.0,
 			max_hear_distance = SOUND_MAX_HEAR_DISTANCE,
 		}, false)
+		-- Der Polizist hoert das Schuetteln und dreht sich in die Richtung.
+		local user_pos = user:get_pos()
+		if TagAgitator.police and TagAgitator.police.hear_sound then
+			TagAgitator.police.hear_sound(user_pos)
+		end
 	end
 	TagAgitator.hud.show_progress(user, shake_duration)
 

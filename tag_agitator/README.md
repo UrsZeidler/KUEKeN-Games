@@ -26,7 +26,9 @@ Werkzeuge): [docs/TECHNISCHES_SPEC.md](docs/TECHNISCHES_SPEC.md).
   dann steht der Spieler 3 Sekunden (Standard) still – Aufenthaltsdauer ist Risiko.
   Schaden bricht den Sprühvorgang ab.
 - Patrouillen sehen im 90°-Sichtkegel bis 15 Nodes weit (Sichtlinie auf
-  Augenhöhe). Erst Verdacht (GELB), nach 1,5 s Verfolgung (ROT).
+  Augenhöhe). Erst Verdacht (GELB), nach 1,5 s Verfolgung (ROT). Das
+  Dosenschütteln ist zu hören: Patrouillen im Umkreis von 12 Nodes (Standard)
+  drehen sich in die Richtung des Sprühers.
 - Der Polizist ist ein animiertes B3D-Modell (`models/police.b3d`,
   Minecraft-Skin-Layout): Idle-Animation wenn er steht und sucht,
   Gehzyklus beim Patrouillieren (schneller bei Verfolgung).
@@ -52,6 +54,7 @@ Werkzeuge): [docs/TECHNISCHES_SPEC.md](docs/TECHNISCHES_SPEC.md).
 | `tag_agitator.police_suspicion_sound` | string | "was-ist-da,sie_da_stehen_bleiben" | Sounds bei SUSPICIOUS, kommagetrennt – einer wird zufällig gespielt (Namen ohne `.ogg`, leer = aus) |
 | `tag_agitator.police_chase_sound` | string | "halt-stehenbleiben,wir_kriegen_dich,ich_rufe_meine_kollegen" | Sounds bei CHASE, kommagetrennt – einer wird zufällig gespielt |
 | `tag_agitator.police_punch_sound` | string | "wiederstand_staatsgewalt" | Sounds wenn ein Spieler eine Patrouille schlägt, kommagetrennt |
+| `tag_agitator.police_hearing_radius` | int | 12 | Radius (Nodes) in dem Patrouillen das Dosenschütteln hören (0 = aus) |
 | `tag_agitator.police_sound_gain` | float | 1.0 | Lautstärke der Patrouillen-Sounds |
 | `tag_agitator.patrol_rect_size` | int | 10 | Kantenlänge (Nodes) des Wegpunkte-Rechtecks bei `/tag_agitator spawn` |
 

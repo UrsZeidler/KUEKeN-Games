@@ -129,6 +129,31 @@ local function set_state(self, new_state)
 	end
 end
 
+local HEAR_TURN_TIME = 3.0
+
+-- Laute Geraeusche (z. B. Dosenschuetteln): Patrouillen im Hör-Radius merken
+-- sich die Richtung und drehen sich ueber face_towards dorthin (Blick bleibt
+-- fuer HEAR_TURN_TIME Sekunden erhalten, bevor die Patrouille weitergeht).
+-- Verfolgende (CHASE) und verhaftende (ARREST) Patrouillen werden nicht
+-- abgelenkt.
+function TagAgitator.police.hear_sound(pos)
+	local radius = cfg("police_hearing_radius", 12)
+	if radius <= 0 then
+		return 0
+	end
+	local turned = 0
+	for _, obj in ipairs(minetest.get_objects_inside_radius(pos, radius)) do
+		local ent = obj and obj:get_luaentity()
+		if ent and ent.name == "tag_agitator:police"
+			and (ent.state == STATE.PATROL or ent.state == STATE.RETURN) then
+			ent.look_target = vector.new(pos.x, pos.y, pos.z)
+			ent.look_timer = HEAR_TURN_TIME
+			turned = turned + 1
+		end
+	end
+	return turned
+end
+
 local STATUS_INTERVAL = 5.0
 
 local function find_visible_player(self)
@@ -161,6 +186,13 @@ local function normalize_angle_diff(diff)
 end
 
 local function face_towards(self, target_pos, dtime)
+	-- Gehoerters Geraeusch (look_target) hat bei PATROL/RETURN Vorrang vor
+	-- jeder anderen Blickrichtung (z. B. Wegpunkt in move_towards).
+	if (self.look_timer or 0) > 0 and self.look_target
+		and (self.state == STATE.PATROL or self.state == STATE.RETURN)
+		and target_pos ~= self.look_target then
+		return
+	end
 	local pos = self.object:get_pos()
 	local dir = vector.subtract(target_pos, pos)
 	dir.y = 0
@@ -382,7 +414,13 @@ local function on_step(self, dtime)
 		return
 	end
 
-	if self.state ~= STATE.CHASE then
+	if (self.look_timer or 0) > 0 and self.look_target then
+		-- Gehoerters Geraeusch: Blickrichtung hat Vorrang vor dem Wegpunkt.
+		self.look_timer = self.look_timer - dtime
+		if self.state == STATE.PATROL or self.state == STATE.RETURN then
+			face_towards(self, self.look_target, dtime)
+		end
+	elseif self.state ~= STATE.CHASE then
 		local wp = self.waypoints and self.waypoints[self.waypoint_index]
 		if wp and (self.state == STATE.PATROL or self.state == STATE.RETURN) then
 			face_towards(self, wp, dtime)
