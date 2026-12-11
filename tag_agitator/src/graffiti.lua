@@ -55,11 +55,25 @@ minetest.register_entity("tag_agitator:graffiti_decal", {
 	end,
 })
 
+-- Rotation des Decals je nach Flaeche: Wand (senkrecht), Boden oder Decke
+-- (um 90 Grad gekippt). Die Quad-Normale des upright_sprite ist lokal +Z.
+local function decal_rotation(dir)
+	if dir.y > 0.5 then
+		-- Boden: flach legen, Normale zeigt nach oben
+		return { x = math.pi / 2, y = 0, z = 0 }
+	elseif dir.y < -0.5 then
+		-- Decke: flach legen, Normale zeigt nach unten
+		return { x = -math.pi / 2, y = 0, z = 0 }
+	end
+	-- Wand: Normale (+Z lokal) in Richtung der Wandflaeche drehen
+	return { x = 0, y = math.atan2(-dir.x, dir.z), z = 0 }
+end
+
 function TagAgitator.graffiti.spawn_decal(pos, dir, texture)
 	local obj = minetest.add_entity(pos, "tag_agitator:graffiti_decal",
 		texture or decal_texture)
 	if obj then
-		obj:set_yaw(math.atan2(-dir.x, dir.z))
+		obj:set_rotation(decal_rotation(dir))
 	end
 	return obj
 end

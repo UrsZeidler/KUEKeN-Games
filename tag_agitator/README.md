@@ -18,7 +18,7 @@ Warnung geloggt und eine einfarbige Fallback-Textur verwendet.
 
 ## Spielweise
 
-- Die Sprühdose auf eine Wand anwenden: Der Spieler steht 3 Sekunden
+- Die Sprühdose auf eine Wand, den Boden oder die Decke anwenden: Der Spieler steht 3 Sekunden
   (Standard) still – Aufenthaltsdauer ist Risiko. Schaden bricht den
   Sprühvorgang ab.
 - Patrouillen sehen im 90°-Sichtkegel bis 15 Nodes weit (Sichtlinie auf
