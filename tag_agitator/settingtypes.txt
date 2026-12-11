@@ -16,7 +16,7 @@ tag_agitator.police_chase_speed (Verfolgungs-Tempo (Nodes/s)) float 3.5 0.1 20.0
 tag_agitator.spray_duration (Spruehzeit (Sekunden)) float 3.0 0.0 30.0
 
 # Dauer des Schuettelns vor dem Spruehen in Sekunden (Dose ist dabei nicht bereit)
-tag_agitator.spray_shake_duration (Schuettelzeit (Sekunden)) float 10.0 0.0 30.0
+tag_agitator.spray_shake_duration (Schuettelzeit (Sekunden)) float 5.0 0.0 30.0
 
 # Sound beim Schuetteln (Name ohne .ogg, leer = aus)
 tag_agitator.spray_shake_sound (Schuettel-Sound) string shake_can

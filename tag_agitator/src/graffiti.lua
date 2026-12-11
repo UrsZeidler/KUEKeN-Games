@@ -113,9 +113,8 @@ minetest.register_entity("tag_agitator:graffiti_decal", {
 		visual = "upright_sprite",
 		textures = { decal_texture },
 		visual_size = { x = 1, y = 1 },
+		static_save = false,
 	},
-
-	static_save = false,
 
 	on_activate = function(self, staticdata)
 		if staticdata and staticdata ~= "" then
