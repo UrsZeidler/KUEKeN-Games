@@ -18,9 +18,10 @@ Warnung geloggt und eine einfarbige Fallback-Textur verwendet.
 
 ## Spielweise
 
-- Die Sprühdose auf eine Wand, den Boden oder die Decke anwenden: Der Spieler steht 3 Sekunden
-  (Standard) still – Aufenthaltsdauer ist Risiko. Schaden bricht den
-  Sprühvorgang ab.
+- Die Sprühdose auf eine Wand, den Boden oder die Decke anwenden: Zuerst wird die Dose
+  geschüttelt (`shake_can.ogg`, 10 s Standard – sprühen ist vorher nicht bereit),
+  dann steht der Spieler 3 Sekunden (Standard) still – Aufenthaltsdauer ist Risiko.
+  Schaden bricht den Sprühvorgang ab.
 - Patrouillen sehen im 90°-Sichtkegel bis 15 Nodes weit (Sichtlinie auf
   Augenhöhe). Erst Verdacht (GELB), nach 1,5 s Verfolgung (ROT).
 - Der Polizist ist ein animiertes B3D-Modell (`models/police.b3d`,
@@ -39,12 +40,15 @@ Warnung geloggt und eine einfarbige Fallback-Textur verwendet.
 | `tag_agitator.police_patrol_speed` | float | 2.0 | Nodes/s beim Patrouillieren |
 | `tag_agitator.police_chase_speed` | float | 3.5 | Nodes/s beim Verfolgen |
 | `tag_agitator.spray_duration` | float | 3.0 | Sekunden Sprühzeit (Risiko) |
+| `tag_agitator.spray_shake_duration` | float | 10.0 | Sekunden Schütteln vor dem Sprühen |
+| `tag_agitator.spray_shake_sound` | string | "shake_can" | Sound beim Schütteln (Name ohne `.ogg`, leer = aus) |
 | `tag_agitator.spray_cooldown` | float | 1.0 | Abklingzeit zwischen Sprühvorgängen |
 | `tag_agitator.enable_hud` | bool | true | HUD-Anzeige (Alarm-Level, Fortschritt) |
 | `tag_agitator.debug` | bool | false | Zeichnet Sichtkegel-Ränder als Partikel |
 | `tag_agitator.spawn_pos` | string | "0,10,0" | Teleport-Ziel nach Verhaftung, `"x,y,z"` |
-| `tag_agitator.police_suspicion_sound` | string | "was-ist-da" | Sound bei SUSPICIOUS (Name ohne `.ogg`, leer = aus) |
-| `tag_agitator.police_chase_sound` | string | "halt-stehenbleiben" | Sound bei CHASE (Name ohne `.ogg`, leer = aus) |
+| `tag_agitator.police_suspicion_sound` | string | "was-ist-da,sie_da_stehen_bleiben" | Sounds bei SUSPICIOUS, kommagetrennt – einer wird zufällig gespielt (Namen ohne `.ogg`, leer = aus) |
+| `tag_agitator.police_chase_sound` | string | "halt-stehenbleiben,wir_kriegen_dich,ich_rufe_meine_kollegen" | Sounds bei CHASE, kommagetrennt – einer wird zufällig gespielt |
+| `tag_agitator.police_punch_sound` | string | "wiederstand_staatsgewalt" | Sounds wenn ein Spieler eine Patrouille schlägt, kommagetrennt |
 | `tag_agitator.police_sound_gain` | float | 1.0 | Lautstärke der Patrouillen-Sounds |
 | `tag_agitator.patrol_rect_size` | int | 10 | Kantenlänge (Nodes) des Wegpunkte-Rechtecks bei `/tag_agitator spawn` |
 

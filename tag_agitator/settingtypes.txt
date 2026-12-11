@@ -15,6 +15,12 @@ tag_agitator.police_chase_speed (Verfolgungs-Tempo (Nodes/s)) float 3.5 0.1 20.0
 # Dauer des Spruehvorgangs in Sekunden (Risikofenster)
 tag_agitator.spray_duration (Spruehzeit (Sekunden)) float 3.0 0.0 30.0
 
+# Dauer des Schuettelns vor dem Spruehen in Sekunden (Dose ist dabei nicht bereit)
+tag_agitator.spray_shake_duration (Schuettelzeit (Sekunden)) float 10.0 0.0 30.0
+
+# Sound beim Schuetteln (Name ohne .ogg, leer = aus)
+tag_agitator.spray_shake_sound (Schuettel-Sound) string shake_can
+
 # Abklingzeit nach dem Spruehen in Sekunden
 tag_agitator.spray_cooldown (Sprueh-Abklingzeit (Sekunden)) float 1.0 0.0 60.0
 
@@ -27,11 +33,14 @@ tag_agitator.debug (Sichtkegel-Debug (Partikel)) bool false
 # Position, zu der verhaftete Spieler teleportiert werden (Format "x,y,z")
 tag_agitator.spawn_pos (Verhaftungs-Spawn (x,y,z)) string 0,10,0
 
-# Sound beim Uebergang zu SUSPICIOUS (Name ohne .ogg, leer = aus)
-tag_agitator.police_suspicion_sound (Verdacht-Sound) string was-ist-da
+# Sounds beim Uebergang zu SUSPICIOUS, kommagetrennt (einer wird zufaellig gespielt, leer = aus)
+tag_agitator.police_suspicion_sound (Verdacht-Sounds) string was-ist-da,sie_da_stehen_bleiben
 
-# Sound beim Uebergang zu CHASE (Name ohne .ogg, leer = aus)
-tag_agitator.police_chase_sound (Verfolgungs-Sound) string halt-stehenbleiben
+# Sounds beim Uebergang zu CHASE, kommagetrennt (einer wird zufaellig gespielt, leer = aus)
+tag_agitator.police_chase_sound (Verfolgungs-Sounds) string halt-stehenbleiben,wir_kriegen_dich,ich_rufe_meine_kollegen
+
+# Sounds wenn ein Spieler eine Patrouille schlaegt, kommagetrennt (einer wird zufaellig gespielt, leer = aus)
+tag_agitator.police_punch_sound (Schlag-Sounds) string wiederstand_staatsgewalt
 
 # Lautstaerke der Patrouillen-Sounds
 tag_agitator.police_sound_gain (Sound-Lautstaerke) float 1.0 0.0 2.0

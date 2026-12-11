@@ -15,6 +15,7 @@ local STORAGE_KEY = "graffiti"
 local SYMBOL_TEXTURE = "symbol_100mm.png"
 local FALLBACK_TEXTURE = "[combine:16x16:0,0=blank.png^[colorize:#ff0000:200"
 local DECAL_OFFSET = 0.51
+local SOUND_MAX_HEAR_DISTANCE = 25
 
 local symbol_path = minetest.get_modpath("tag_agitator") .. "/textures/symbol_100mm.png"
 local file = io.open(symbol_path, "r")
@@ -26,6 +27,14 @@ else
 	decal_texture = FALLBACK_TEXTURE
 	minetest.log("warning", "[tag_agitator] textures/symbol_100mm.png fehlt – " ..
 		"verwende Fallback-Textur.")
+end
+
+local shake_sound_path = minetest.get_modpath("tag_agitator") .. "/sounds/" ..
+	"shake_can.ogg"
+local shake_sound_file = io.open(shake_sound_path, "rb")
+local has_shake_sound = shake_sound_file ~= nil
+if shake_sound_file then
+	shake_sound_file:close()
 end
 
 local function pos_key(pos)
@@ -216,30 +225,53 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing)
 
 	local duration = TagAgitator.config.spray_duration
 	local cooldown = TagAgitator.config.spray_cooldown
+	local shake_duration = TagAgitator.config.spray_shake_duration
+	local shake_sound = TagAgitator.config.spray_shake_sound
 	TagAgitator.graffiti.cooldowns[name] =
-		now + math.ceil(duration + cooldown)
+		now + math.ceil(shake_duration + duration + cooldown)
 
 	local old_speed = user:get_physics_override().speed or 1
 	local job = { finished = false, old_speed = old_speed }
 	TagAgitator.graffiti.active[name] = job
 
 	user:set_physics_override({ speed = 0 })
-	TagAgitator.hud.show_progress(user, duration)
 
-	minetest.after(duration, function()
+	-- Phase 1: Dose schuetteln – erst danach ist das Spruehen bereit.
+	if shake_sound ~= "" and has_shake_sound then
+		minetest.sound_play(shake_sound, {
+			object = user,
+			gain = 1.0,
+			max_hear_distance = SOUND_MAX_HEAR_DISTANCE,
+		}, false)
+	end
+	TagAgitator.hud.show_progress(user, shake_duration)
+
+	minetest.after(shake_duration, function()
 		if job.finished then
 			return
 		end
-		job.finished = true
-		TagAgitator.graffiti.active[name] = nil
+		-- Phase 2: Spruehen (Risikofenster, danach erscheint das Symbol).
 		local p = minetest.get_player_by_name(name)
-		if p then
-			p:set_physics_override({ speed = old_speed })
+		if not p or p:get_hp() <= 0 then
+			TagAgitator.graffiti.cancel_spray(p or user)
+			return
 		end
-		TagAgitator.hud.hide_progress(p)
-		if TagAgitator.graffiti.place_graffiti(node_pos, face_dir, name) then
-			minetest.chat_send_player(name, "Symbol gesprueht.")
-		end
+		TagAgitator.hud.show_progress(p, duration)
+		minetest.after(duration, function()
+			if job.finished then
+				return
+			end
+			job.finished = true
+			TagAgitator.graffiti.active[name] = nil
+			local p2 = minetest.get_player_by_name(name)
+			if p2 then
+				p2:set_physics_override({ speed = old_speed })
+			end
+			TagAgitator.hud.hide_progress(p2)
+			if TagAgitator.graffiti.place_graffiti(node_pos, face_dir, name) then
+				minetest.chat_send_player(name, "Symbol gesprueht.")
+			end
+		end)
 	end)
 	return itemstack
 end

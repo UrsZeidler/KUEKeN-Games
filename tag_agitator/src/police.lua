@@ -40,29 +40,43 @@ end
 -- Verfuegbare Sounds: Nur .ogg-Dateien im Ordner sounds/ werden von Luanti geladen.
 TagAgitator.police.sound_available = {}
 
-local function register_sound(setting_key, default)
-	local name = cfg(setting_key, default)
-	if name == "" then
-		return
+-- Setting-Werte sind kommagetrennte Listen von Soundnamen (ohne .ogg).
+local function parse_sound_list(value)
+	local list = {}
+	for name in string.gmatch(value or "", "[^,%s]+") do
+		list[#list + 1] = name
 	end
-	local path = minetest.get_modpath("tag_agitator") .. "/sounds/" .. name .. ".ogg"
-	local file = io.open(path, "rb")
-	if file then
-		file:close()
-		TagAgitator.police.sound_available[name] = true
-	else
-		minetest.log("warning", ("[tag_agitator] Sound %q nicht gefunden (sounds/%s.ogg) – " ..
-			"Luanti unterstuetzt nur Ogg Vorbis, MP3 wird ignoriert. Sound ist deaktiviert.")
-			:format(name, name))
+	return list
+end
+
+local function register_sound_list(setting_key, default)
+	for _, name in ipairs(parse_sound_list(cfg(setting_key, default))) do
+		local path = minetest.get_modpath("tag_agitator") .. "/sounds/" .. name .. ".ogg"
+		local file = io.open(path, "rb")
+		if file then
+			file:close()
+			TagAgitator.police.sound_available[name] = true
+		else
+			minetest.log("warning", ("[tag_agitator] Sound %q nicht gefunden (sounds/%s.ogg) – " ..
+				"Luanti unterstuetzt nur Ogg Vorbis, MP3 wird ignoriert. Sound ist deaktiviert.")
+				:format(name, name))
+		end
 	end
 end
 
+-- Spielt einen zufaellig gewaehlten, verfuegbaren Sound aus der Liste,
+-- damit nicht immer derselbe abgespielt wird.
 local function play_state_sound(setting_key, default, pos)
-	local name = cfg(setting_key, default)
-	if name == "" or not TagAgitator.police.sound_available[name] then
+	local candidates = {}
+	for _, name in ipairs(parse_sound_list(cfg(setting_key, default))) do
+		if TagAgitator.police.sound_available[name] then
+			candidates[#candidates + 1] = name
+		end
+	end
+	if #candidates == 0 then
 		return
 	end
-	minetest.sound_play(name, {
+	minetest.sound_play(candidates[math.random(#candidates)], {
 		pos = pos,
 		gain = cfg("police_sound_gain", 1.0),
 		max_hear_distance = SOUND_MAX_HEAR_DISTANCE,
@@ -100,8 +114,9 @@ local function set_animation(self, name, speed)
 	self.object:set_animation(range, speed, 0.2, true)
 end
 
-register_sound("police_suspicion_sound", "was-ist-da")
-register_sound("police_chase_sound", "halt-stehenbleiben")
+register_sound_list("police_suspicion_sound", "was-ist-da,sie_da_stehen_bleiben")
+register_sound_list("police_chase_sound", "halt-stehenbleiben,wir_kriegen_dich,ich_rufe_meine_kollegen")
+register_sound_list("police_punch_sound", "wiederstand_staatsgewalt")
 
 local function set_state(self, new_state)
 	local old_state = self.state
@@ -451,6 +466,14 @@ minetest.register_entity("tag_agitator:police", {
 	end,
 
 	on_step = on_step,
+
+	-- Schlag eines Spielers: Widerstands-Sound (zufaellig aus der Liste).
+	on_punch = function(self, puncher)
+		if puncher and puncher:is_player() then
+			play_state_sound("police_punch_sound", "wiederstand_staatsgewalt",
+				self.object:get_pos())
+		end
+	end,
 })
 
 -- TODO(spec): Bezugspunkt fuer remove_nearby ist hier die Festnahme-Position

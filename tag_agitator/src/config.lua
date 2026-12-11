@@ -61,11 +61,17 @@ local function load_config()
 	c.police_chase_speed = get_float("tag_agitator.police_chase_speed", 3.5)
 	c.spray_duration = get_float("tag_agitator.spray_duration", 3.0)
 	c.spray_cooldown = get_float("tag_agitator.spray_cooldown", 1.0)
+	c.spray_shake_duration = get_float("tag_agitator.spray_shake_duration", 10.0)
+	c.spray_shake_sound = get_string("tag_agitator.spray_shake_sound", "shake_can")
 	c.enable_hud = get_bool("tag_agitator.enable_hud", true)
 	c.debug = get_bool("tag_agitator.debug", false)
 	c.spawn_pos = parse_pos(get_string("tag_agitator.spawn_pos", "0,10,0"), "0,10,0")
-	c.police_suspicion_sound = get_string("tag_agitator.police_suspicion_sound", "was-ist-da")
-	c.police_chase_sound = get_string("tag_agitator.police_chase_sound", "halt-stehenbleiben")
+	c.police_suspicion_sound = get_string("tag_agitator.police_suspicion_sound",
+		"was-ist-da,sie_da_stehen_bleiben")
+	c.police_chase_sound = get_string("tag_agitator.police_chase_sound",
+		"halt-stehenbleiben,wir_kriegen_dich,ich_rufe_meine_kollegen")
+	c.police_punch_sound = get_string("tag_agitator.police_punch_sound",
+		"wiederstand_staatsgewalt")
 	c.police_sound_gain = get_float("tag_agitator.police_sound_gain", 1.0)
 	c.patrol_rect_size = get_int("tag_agitator.patrol_rect_size", 10)
 end
