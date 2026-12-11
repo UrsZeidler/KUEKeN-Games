@@ -21,6 +21,9 @@ tag_agitator.spray_shake_duration (Schuettelzeit (Sekunden)) float 10.0 0.0 30.0
 # Sound beim Schuetteln (Name ohne .ogg, leer = aus)
 tag_agitator.spray_shake_sound (Schuettel-Sound) string shake_can
 
+# Sound beim Spruehen (Name ohne .ogg, leer = aus)
+tag_agitator.spray_sound (Sprueh-Sound) string spray_hiss
+
 # Abklingzeit nach dem Spruehen in Sekunden
 tag_agitator.spray_cooldown (Sprueh-Abklingzeit (Sekunden)) float 1.0 0.0 60.0
 

@@ -131,8 +131,24 @@ Graffiti-Decals sind `upright_sprite`-Entities. Fallstricke:
   - CHASE: `halt-stehenbleiben`, `wir_kriegen_dich`, `ich_rufe_meine_kollegen`
   - Punch durch Spieler: `wiederstand_staatsgewalt` (Dateiname mit „ie" – nicht
     „widerstand" umbenennen, das Setting hat denselben Namen)
-  - Sprühdose: `shake_can` (~10 s lang), Setting `spray_shake_duration` steuert,
-    wie lange das Schütteln dauert (Default 10,0 s = Soundlänge).
+  - Sprühdose: `shake_can` (~10 s lang, Schütteln) und `spray_hiss`
+    (~3,4 s synthetisiertes Sprüh-Zischen, Phase 2), Settings
+    `spray_shake_sound`/`spray_sound` (`spray_shake_duration` steuert die
+    Schütteldauer, Default 10,0 s = Soundlänge).
+- **Hand-Wackeln beim Schütteln**: Server-seitige relative
+  Bone-Overrides (`set_bone_override("Arm_Right", { rotation = { vec = ...,
+  absolute = false } })`, per `minetest.after`-Kette alle 0,1 s neu gesetzt,
+  Ende: `set_bone_override(bone, nil)`). Fallstricke:
+  - **Nicht** `Arm_Right_Pitch_Control` verwenden – diesen Bone setzt
+    mcl_player in jedem Globalstep selbst (Bogen/Punch/Item-Haltung) und würde
+    das Override sofort überschreiben. Der übergeordnete `Arm_Right` bleibt
+    frei; `absolute = false` legt unser Wackeln komponierend über die Pose.
+  - Bone-Overrides greifen laut Engine-Quelle (content_cao.cpp,
+    onAnimateCallback) auch am lokalen Spieler – die erste-Person-Hand ist der
+    Arm des Spielermodells.
+  - Lifecycle: Wackeln hängt am Spray-Job; `cancel_spray`, Phasenwechsel und
+    Ausloggen beenden die after-Kette und löschen den Override (sonst wackelt
+    der Arm ewig weiter).
   - **Hörendes Verhalten**: `TagAgitator.police.hear_sound(pos)` (aufgerufen beim
     Dosenschütteln) lässt Patrouillen im `police_hearing_radius` (Default 12, 0 =
     aus) sich zur Quelle drehen. Falle: Ein instant `set_yaw` reicht **nicht** –

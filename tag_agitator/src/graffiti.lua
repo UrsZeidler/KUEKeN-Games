@@ -37,6 +37,71 @@ if shake_sound_file then
 	shake_sound_file:close()
 end
 
+local spray_sound_path = minetest.get_modpath("tag_agitator") .. "/sounds/" ..
+	"spray_hiss.ogg"
+local spray_sound_file = io.open(spray_sound_path, "rb")
+local has_spray_sound = spray_sound_file ~= nil
+if spray_sound_file then
+	spray_sound_file:close()
+end
+
+-- Hand-Wackeln waehrend des Schuettelns: relative Rotations-Overrides auf dem
+-- Arm-Knochen (erste-Person-Hand ist der Arm des Spielermodells). Absichtlich
+-- "Arm_Right" statt Mineclonias "Arm_Right_Pitch_Control" – jenen setzt
+-- mcl_player jeden Globalstep selbst und wuerde unser Override ueberschreiben.
+-- absolute=false laesst den Override ueber der Animation/mcl_player-Pose liegen.
+local WOBBLE_BONE = "Arm_Right"
+local WOBBLE_INTERVAL = 0.1
+local WOBBLE_HZ = 3.0
+local WOBBLE_AMPLITUDE = math.rad(15)
+
+local function wobble_clear(player_name)
+	local p = minetest.get_player_by_name(player_name)
+	if p and p.set_bone_override then
+		p:set_bone_override(WOBBLE_BONE, nil)
+	end
+end
+
+local function wobble_start(job, player_name)
+	if not job or job.wobble_active then
+		return
+	end
+	local probe = minetest.get_player_by_name(player_name)
+	if not probe or not probe.set_bone_override then
+		return
+	end
+	job.wobble_active = true
+	local t = 0
+	local function tick()
+		if not job.wobble_active then
+			return
+		end
+		local p = minetest.get_player_by_name(player_name)
+		if not p then
+			job.wobble_active = false
+			return
+		end
+		t = t + WOBBLE_INTERVAL
+		local angle = math.sin(t * math.pi * 2 * WOBBLE_HZ) * WOBBLE_AMPLITUDE
+		p:set_bone_override(WOBBLE_BONE, {
+			rotation = {
+				vec = vector.new(angle, 0, angle * 0.4),
+				interpolation = WOBBLE_INTERVAL,
+				absolute = false,
+			},
+		})
+		minetest.after(WOBBLE_INTERVAL, tick)
+	end
+	minetest.after(WOBBLE_INTERVAL, tick)
+end
+
+local function wobble_stop(job, player_name)
+	if job and job.wobble_active then
+		job.wobble_active = false
+		wobble_clear(player_name)
+	end
+end
+
 local function pos_key(pos)
 	return minetest.pos_to_string(pos)
 end
@@ -189,6 +254,7 @@ function TagAgitator.graffiti.cancel_spray(player)
 	end
 	job.finished = true
 	TagAgitator.graffiti.active[name] = nil
+	wobble_stop(job, name)
 	local p = minetest.get_player_by_name(name)
 	if p then
 		p:set_physics_override({ speed = job.old_speed })
@@ -237,6 +303,7 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing)
 	user:set_physics_override({ speed = 0 })
 
 	-- Phase 1: Dose schuetteln – erst danach ist das Spruehen bereit.
+	wobble_start(job, name)
 	if shake_sound ~= "" and has_shake_sound then
 		minetest.sound_play(shake_sound, {
 			object = user,
@@ -256,10 +323,19 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing)
 			return
 		end
 		-- Phase 2: Spruehen (Risikofenster, danach erscheint das Symbol).
+		wobble_stop(job, name)
 		local p = minetest.get_player_by_name(name)
 		if not p or p:get_hp() <= 0 then
 			TagAgitator.graffiti.cancel_spray(p or user)
 			return
+		end
+		local spray_sound = TagAgitator.config.spray_sound
+		if spray_sound ~= "" and has_spray_sound then
+			minetest.sound_play(spray_sound, {
+				object = p,
+				gain = 1.0,
+				max_hear_distance = SOUND_MAX_HEAR_DISTANCE,
+			}, false)
 		end
 		TagAgitator.hud.show_progress(p, duration)
 		minetest.after(duration, function()

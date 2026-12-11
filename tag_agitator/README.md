@@ -22,8 +22,9 @@ Technische Details und gesammelte Fallstricke (B3D-Format, Rotationen, Sounds,
 Werkzeuge): [docs/TECHNISCHES_SPEC.md](docs/TECHNISCHES_SPEC.md).
 
 - Die Sprühdose auf eine Wand, den Boden oder die Decke anwenden: Zuerst wird die Dose
-  geschüttelt (`shake_can.ogg`, 10 s Standard – sprühen ist vorher nicht bereit),
-  dann steht der Spieler 3 Sekunden (Standard) still – Aufenthaltsdauer ist Risiko.
+  geschüttelt (`shake_can.ogg`, 10 s Standard – sprühen ist vorher nicht bereit, die Hand
+  wackelt mit), dann steht der Spieler 3 Sekunden (Standard) still und sprüht
+  (`spray_hiss.ogg`) – Aufenthaltsdauer ist Risiko.
   Schaden bricht den Sprühvorgang ab.
 - Patrouillen sehen im 90°-Sichtkegel bis 15 Nodes weit (Sichtlinie auf
   Augenhöhe). Erst Verdacht (GELB), nach 1,5 s Verfolgung (ROT). Das
@@ -47,6 +48,7 @@ Werkzeuge): [docs/TECHNISCHES_SPEC.md](docs/TECHNISCHES_SPEC.md).
 | `tag_agitator.spray_duration` | float | 3.0 | Sekunden Sprühzeit (Risiko) |
 | `tag_agitator.spray_shake_duration` | float | 10.0 | Sekunden Schütteln vor dem Sprühen |
 | `tag_agitator.spray_shake_sound` | string | "shake_can" | Sound beim Schütteln (Name ohne `.ogg`, leer = aus) |
+| `tag_agitator.spray_sound` | string | "spray_hiss" | Sound beim Sprühen (Name ohne `.ogg`, leer = aus) |
 | `tag_agitator.spray_cooldown` | float | 1.0 | Abklingzeit zwischen Sprühvorgängen |
 | `tag_agitator.enable_hud` | bool | true | HUD-Anzeige (Alarm-Level, Fortschritt) |
 | `tag_agitator.debug` | bool | false | Zeichnet Sichtkegel-Ränder als Partikel |
