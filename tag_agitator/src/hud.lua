@@ -22,32 +22,41 @@ local function alarm_def(text, color)
 	}
 end
 
--- Fortschrittsbalken als statbar-Paar (Vordergrund + Hintergrund).
--- Fallstrick: Bei HUD-Images skaliert "scale" die Texturgröße (1 = Original in
--- Pixeln), kein Fortschritt möglich. Ein statbar zeichnet "number" Halb-Texturen
--- nebeneinander – der Balken wächst also segmentweise von links nach rechts.
-local PROGRESS_MAX_HALF = 40
+-- Fortschrittsbalken als Bild-Paar (Hintergrund + Vordergrund), Muster wie die
+-- XP-Leiste aus Mineclonia (mcl_experience): type "image" mit fester Skalierung,
+-- der Fuellstand wird über hud_change("scale", ...) geändert. alignment.x = 1
+-- verankert die linke Kante an position+offset – der Balken wächst also nach
+-- rechts. Fallstricke: Bei Images skaliert "scale" die Texturgröße (1 =
+-- Original in Pixeln, negativ = Prozent der Bildschirmkante); statbar wurde
+-- probehalber genutzt, zeigte aber in der Praxis nicht zuverlässig an.
+local PROGRESS_BAR_WIDTH = 200
+local PROGRESS_BAR_HEIGHT = 16
 local PROGRESS_STEPS = 20
-local PROGRESS_SIZE = 10
-local PROGRESS_BAR_WIDTH = (PROGRESS_MAX_HALF / 2) * PROGRESS_SIZE
-local PROGRESS_BG_TEX = "hud_bar.png^[colorize:#333333:180"
 
-local function progress_fg_tex(color)
-	return "hud_bar.png^[colorize:#" .. string.format("%06x", color) .. ":255"
-end
-
-local function progress_bar_def(texture, z_index)
+local function progress_bg_def()
 	return {
-		type = "statbar",
-		name = "tag_agitator_progress",
+		type = "image",
+		name = "tag_agitator_progress_bg",
 		position = { x = 0.5, y = 0.88 },
 		offset = { x = -PROGRESS_BAR_WIDTH / 2, y = 0 },
-		alignment = { x = -1, y = 0 },
-		direction = 0,
-		size = { x = PROGRESS_SIZE, y = PROGRESS_SIZE },
-		text = texture,
-		number = 0,
-		z_index = z_index,
+		alignment = { x = 1, y = 0 },
+		scale = { x = PROGRESS_BAR_WIDTH / 8, y = PROGRESS_BAR_HEIGHT / 8 },
+		text = "hud_bar.png^[colorize:#333333:180",
+		z_index = 10,
+	}
+end
+
+local function progress_fg_def(color)
+	return {
+		type = "image",
+		name = "tag_agitator_progress_fg",
+		position = { x = 0.5, y = 0.88 },
+		offset = { x = -PROGRESS_BAR_WIDTH / 2, y = 0 },
+		alignment = { x = 1, y = 0 },
+		scale = { x = 0, y = PROGRESS_BAR_HEIGHT / 8 },
+		text = "hud_bar.png^[colorize:#" ..
+			string.format("%06x", color) .. ":255",
+		z_index = 11,
 	}
 end
 
@@ -56,12 +65,12 @@ local function progress_label_def(label, color)
 		type = "text",
 		name = "tag_agitator_progress_label",
 		position = { x = 0.5, y = 0.88 },
-		offset = { x = 0, y = -20 },
+		offset = { x = 0, y = -24 },
 		alignment = { x = 0, y = 0 },
 		size = { x = 1, y = 1 },
 		number = color,
 		text = label,
-		z_index = 1,
+		z_index = 12,
 	}
 end
 
@@ -111,10 +120,13 @@ function TagAgitator.hud.show_progress(player, duration, label, color)
 		return
 	end
 	local s = players[name]
-	s.progress_bg_id = p:hud_add(progress_bar_def(PROGRESS_BG_TEX, 0))
-	p:hud_change(s.progress_bg_id, "number", PROGRESS_MAX_HALF)
-	s.progress_id = p:hud_add(progress_bar_def(progress_fg_tex(color), 1))
+	s.progress_bg_id = p:hud_add(progress_bg_def())
+	s.progress_id = p:hud_add(progress_fg_def(color))
 	s.progress_label_id = p:hud_add(progress_label_def(label, color))
+	if TagAgitator.config.debug then
+		minetest.log("action", "[tag_agitator] HUD-Fortschritt fuer " .. name ..
+			" angezeigt (Phase: " .. label .. ", " .. duration .. "s)")
+	end
 	for i = 1, PROGRESS_STEPS do
 		minetest.after(duration * i / PROGRESS_STEPS, function()
 			local st = players[name]
@@ -126,8 +138,10 @@ function TagAgitator.hud.show_progress(player, duration, label, color)
 				return
 			end
 			local fraction = i / PROGRESS_STEPS
-			pl:hud_change(st.progress_id, "number",
-				math.floor(fraction * PROGRESS_MAX_HALF + 0.5))
+			pl:hud_change(st.progress_id, "scale", {
+				x = (PROGRESS_BAR_WIDTH / 8) * fraction,
+				y = PROGRESS_BAR_HEIGHT / 8,
+			})
 			pl:hud_change(st.progress_label_id, "text",
 				label .. " " .. math.floor(fraction * 100 + 0.5) .. " %")
 		end)

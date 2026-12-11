@@ -189,13 +189,16 @@ den State-Funktionen definiert → beim ersten Aufruf
   ersten Laufs (sonst bleibt der alte Balken eingefroren auf dem Schirm).
 - **HUD-Fallstrick Fortschrittsbalken**: Bei HUD-Elementen vom Typ `image`
   skaliert `scale` die **Texturgröße** (`{x=1,y=1}` = Original in Pixeln, negativ
-  = Prozent der Bildschirmbreite) – ein Balken lässt sich damit nicht füllen
+  = Prozent der Bildschirmkante) – ein Balken lässt sich damit nicht füllen
   (alter Code: 8-px-Textur mit `scale {x = fraction, y = 0.02}` → max. 8 px
-  breit, 0,16 px hoch → unsichtbar). Stattdessen `statbar` verwenden: zeichnet
-  `number` Halb-Texturen nebeneinander (direction 0 = links nach rechts),
-  `size` erzwingt die Bildgröße, Hintergrund als zweites statbar mit
-  colorize-Textur. Label mit Prozentanzeige als `text`-Element darüber;
-  Farbe pro Phase über `[colorize` auf der Balken-Textur.
+  breit, 0,16 px hoch → unsichtbar). Bewährtes Muster (wie Mineclonias
+  XP-Leiste, `mcl_experience`): `image`-Paar mit fester Größe, Füllstand über
+  `hud_change(id, "scale", {x = breite * fraction, y = hoehe})`; `alignment.x =
+  1` verankert die linke Kante an `position + offset`, der Balken wächst also
+  nach rechts. Label mit Prozentanzeige als `text`-Element darüber; Farbe pro
+  Phase über `[colorize` auf der Balken-Textur. Ein `statbar`-Ansatz
+  (Segmentleiste, number zählt Halb-Texturen) zeigte in der Praxis nicht
+  zuverlässig etwas an – bei Problemen zuerst das Bild-Muster verwenden.
 - Cooldown wird beim **Start** gesetzt: `now + ceil(shake + spray + cooldown)`.
 - Schaden-Abbruch hängt an `register_on_player_hpchange(..., false)`; die Speed-
   Sperre (`set_physics_override { speed = 0 }`) wird in jedem Abbruchweg
