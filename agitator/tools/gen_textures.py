@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Erzeugt die simplen Textur-PNGs fuer das Agitator-Spiel (ohne PIL):
-Nodes als geflammte Farbflaechen, Passanten als 16x32-Pixel-Sprites.
+"""Erzeugt die Textur-PNGs fuer das Agitator-Spiel (ohne PIL):
+Nodes als geflammte Farbflaechen, Passanten als 64x32-Skins im klassischen
+Minecraft-Layout (passend zu models/character.b3d, wie im Amenaza-Beispiel).
 Aufruf: python3 tools/gen_textures.py  (aus agitator/ oder agitator/tools/)
 """
 import os
@@ -52,46 +53,79 @@ def noise_texture(path, base, variance, size=16, seed=1, blotches=None):
     write_png(path, size, size, pixels)
 
 
-def person_texture(path, body, hair, mood):
-    """16x32 Sprite: Kopf, Koerper, Beine. mood aendert Mund + Haltungsfarbe."""
-    w, h = 16, 32
-    px = [[(0, 0, 0, 0)] * w for _ in range(h)]
+def character_skin(path, shirt, pants, hair, mood, seed):
+    """64x32 Skin im klassischen MC-Layout, passend zum Standard-character.b3d:
+    Kopf 8x8 (Front 8,8-15,15), Koerper 8x12 (Front 20,20-27,31),
+    Arm 4x12 (Front 44,20-47,31), Bein 4x12 (Front 4,20-7,31).
+    mood: "sad" = gedeckt, haengender Mund; "happy" = warm, laechelnd."""
+    rng = random.Random(seed)
+
+    def clamp(v):
+        return max(0, min(255, int(v)))
+
+    def shade(c, f):
+        return (clamp(c[0] * f), clamp(c[1] * f), clamp(c[2] * f), c[3])
+
+    px = [[(0, 0, 0, 0)] * 64 for _ in range(32)]
+    skin = (222, 184, 140, 255)
+    shoes = (40, 38, 36, 255)
+    white = (240, 240, 240, 255)
+    pupil = (40, 40, 46, 255)
+    mouth = (120, 70, 60, 255)
 
     def rect(x0, y0, x1, y1, color):
         for y in range(y0, y1 + 1):
             for x in range(x0, x1 + 1):
                 px[y][x] = color
 
-    def dot(x, y, color):
-        px[y][x] = color
+    def part(top, side_y, w, h, base):
+        # top = (x0, y0) der Top-Flaeche (w breit, 4 hoch), side = Rundum-Streifen
+        tx, ty = top
+        rect(tx, ty, tx + w - 1, ty + 3, shade(base, 0.85))
+        rect(tx + w, ty, tx + 2 * w - 1, ty + 3, shade(base, 0.55))
+        x0 = tx - w
+        rect(x0, side_y, x0 + w - 1, side_y + h - 1, shade(base, 0.8))
+        rect(x0 + w, side_y, x0 + 2 * w - 1, side_y + h - 1, base)
+        rect(x0 + 2 * w, side_y, x0 + 3 * w - 1, side_y + h - 1, shade(base, 0.9))
+        rect(x0 + 3 * w, side_y, x0 + 4 * w - 1, side_y + h - 1, shade(base, 0.7))
 
-    skin = (222, 184, 140, 255)
-    rect(5, 2, 10, 8, skin)                 # Kopf
-    rect(4, 1, 11, 3, hair)                 # Haare
-    rect(5, 8, 10, 18, body)                # Torso
-    rect(3, 9, 4, 15, body)                 # Arm links
-    rect(11, 9, 12, 15, body)               # Arm rechts
-    rect(6, 19, 7, 28, (40, 40, 60, 255))   # Bein links
-    rect(8, 19, 9, 28, (40, 40, 60, 255))   # Bein rechts
-    rect(5, 29, 7, 30, (20, 20, 20, 255))   # Schuhe
-    rect(8, 29, 10, 30, (20, 20, 20, 255))
+    part((8, 0), 8, 8, 8, skin)       # Kopf: Top (8,0), Rundum (0,8)-(31,15)
+    part((20, 16), 20, 8, 12, shirt)  # Koerper: Top (20,16), Rundum (16,20)-(39,31)
+    part((44, 16), 20, 4, 12, shirt)  # Arm: Top (44,16), Rundum (40,20)-(55,31)
+    part((4, 16), 20, 4, 12, pants)   # Bein: Top (4,16), Rundum (0,20)-(15,31)
+    rect(0, 29, 15, 31, shoes)        # Schuhe unten am Bein
+
+    # Gesicht auf der Kopf-Front (8..15, 8..15)
+    rect(8, 8, 15, 9, hair)
+    px[12][10] = white
+    px[12][11] = pupil
+    px[12][13] = pupil
+    px[12][14] = white
     if mood == "sad":
-        # haengende Mundwinkel, leicht gebeugt (Kopf tiefer)
-        dot(6, 7, (60, 40, 30, 255))
-        dot(9, 7, (60, 40, 30, 255))
-        dot(7, 8, (60, 40, 30, 255))
-        dot(8, 8, (60, 40, 30, 255))
-        dot(6, 5, (20, 20, 30, 255))
-        dot(9, 5, (20, 20, 30, 255))
+        px[13][10] = mouth     # haengende Mundwinkel
+        px[14][11] = mouth
+        px[14][12] = mouth
+        px[13][13] = mouth
     else:
-        # laechelnd, Arme angehoben
-        dot(6, 6, (60, 40, 30, 255))
-        dot(9, 6, (60, 40, 30, 255))
-        dot(7, 7, (60, 40, 30, 255))
-        dot(8, 7, (60, 40, 30, 255))
-        rect(2, 7, 3, 8, body)
-        rect(12, 7, 13, 8, body)
-    write_png(path, w, h, px)
+        px[13][11] = mouth
+        px[13][12] = mouth
+
+    # Haare: Kopf-Top und oberer Rand der Rundum-Streifen
+    for y in range(0, 8):
+        for x in range(8, 24):
+            px[y][x] = shade(hair, rng.uniform(0.85, 1.1))
+    for x in range(0, 32):
+        px[8][x] = shade(hair, rng.uniform(0.85, 1.1))
+
+    # dezentes Rauschen auf Torso/Beinen
+    for _ in range(40):
+        x, y = rng.randrange(16, 40), rng.randrange(20, 32)
+        px[y][x] = shade(shirt, rng.uniform(0.8, 1.15))
+    for _ in range(25):
+        x, y = rng.randrange(0, 16), rng.randrange(20, 29)
+        px[y][x] = shade(pants, rng.uniform(0.8, 1.15))
+
+    write_png(path, 64, 32, px)
 
 
 def main():
@@ -121,10 +155,12 @@ def main():
     noise_texture(os.path.join(NODES, "agitator_base.png"),
                   (46, 44, 42), 6, seed=88)
 
-    person_texture(os.path.join(NPCS, "agitator_person_sad.png"),
-                   (70, 76, 92, 255), (50, 40, 34, 255), "sad")
-    person_texture(os.path.join(NPCS, "agitator_person_happy.png"),
-                   (190, 120, 60, 255), (50, 40, 34, 255), "happy")
+    character_skin(os.path.join(NPCS, "agitator_person_sad.png"),
+                   shirt=(70, 76, 92, 255), pants=(48, 48, 56, 255),
+                   hair=(50, 40, 34, 255), mood="sad", seed=101)
+    character_skin(os.path.join(NPCS, "agitator_person_happy.png"),
+                   shirt=(196, 122, 58, 255), pants=(70, 60, 90, 255),
+                   hair=(50, 40, 34, 255), mood="happy", seed=102)
 
 
 if __name__ == "__main__":

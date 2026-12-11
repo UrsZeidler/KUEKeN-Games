@@ -365,6 +365,15 @@ Mod-Load-Reihenfolge über `depends` in den mod.conf-Dateien:
   und seine Mods unter `mods/`; `minetest.conf` des Games setzt die Welt-
   Defaults. Textur-Pfade in Entities sind mod-relativ ohne Mod-Präfix
   (`person_sad.png` im npcs-Mod), Node-Texturen ebenfalls.
+- **Charaktere rendern (Passanten):** Das Standard-`character.b3d` (aus dem
+  Amenaza-Beispiel übernommen) mit `visual = "mesh"` nutzen, nicht Sprites.
+  Animationframes dieses Modells: Stand 0–79, Walk 168–187
+  (`set_animation({x=168, y=187}, speed*9.5, 0)`), Walk-FPS an die
+  Ist-Geschwindigkeit koppeln. `set_animation` nur bei Animationswechsel
+  aufrufen (jeden Step = Flackern/Performance). Texturen sind 64×32-Skins im
+  klassischen MC-Layout (Kopf-Front 8,8–15,15; Körper-Front 20,20–27,31;
+  Arm 44,20–47,31; Bein 4,20–7,31), generiert von `tools/gen_textures.py`;
+  sad/happy-Wechsel bleibt ein `set_properties({textures = ...})`.
 
 ### 12.3 Tests
 

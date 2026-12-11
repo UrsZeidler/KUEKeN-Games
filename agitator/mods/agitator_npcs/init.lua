@@ -13,6 +13,10 @@ local CHECK_INTERVAL = 1.0
 local WALK_SPEED = 1.2
 local HAPPY_SPEED = 1.9
 
+-- Animationframes des Standard-character.b3d (wie im Amenaza-Beispiel)
+local ANIM_STAND = { x = 0, y = 79 }
+local ANIM_WALK = { x = 168, y = 187 }
+
 local function count_graffiti_near(pos, radius)
 	local storage = TagAgitator and TagAgitator.graffiti
 		and TagAgitator.graffiti.storage
@@ -45,11 +49,11 @@ minetest.register_entity("agitator_npcs:passant", {
 	initial_properties = {
 		physical = true,
 		collide_with_objects = false,
-		collisionbox = { -0.3, 0, -0.3, 0.3, 1.8, 0.3 },
-		visual = "sprite",
+		collisionbox = { -0.3, 0, -0.3, 0.3, 1.7, 0.3 },
+		visual = "mesh",
+		mesh = "character.b3d",
 		textures = { SAD_TEX },
-		visual_size = { x = 1.1, y = 2.2 },
-		spritediv = { x = 1, y = 1 },
+		visual_size = { x = 1, y = 1 },
 		hp_max = 10,
 		gravity = 1,
 	},
@@ -70,6 +74,8 @@ minetest.register_entity("agitator_npcs:passant", {
 		end
 		self.object:set_velocity(vector.new(0, 0, 0))
 		self.check_timer = math.random() * CHECK_INTERVAL
+		self.anim = "stand"
+		self.object:set_animation(ANIM_STAND, 15, 0)
 	end,
 
 	get_staticdata = function(self)
@@ -131,6 +137,21 @@ minetest.register_entity("agitator_npcs:passant", {
 		self.object:set_velocity(vector.new(dir.x * speed,
 			math.max(vel.y, -2), dir.z * speed))
 		self.object:set_yaw(math.atan2(-dir.x, dir.z))
+
+		-- Animation nur bei Wechsel umstellen (FPS an Geschwindigkeit gekoppelt)
+		local want = "walk"
+		if vector.length(vector.new(vel.x, 0, vel.z)) < 0.1 then
+			want = "stand"
+		end
+		if want ~= self.anim then
+			self.anim = want
+			if want == "walk" then
+				self.object:set_animation(ANIM_WALK,
+					math.floor(speed * 9.5), 0)
+			else
+				self.object:set_animation(ANIM_STAND, 15, 0)
+			end
+		end
 	end,
 })
 
