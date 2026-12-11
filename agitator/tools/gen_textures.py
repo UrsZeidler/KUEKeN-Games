@@ -159,6 +159,63 @@ def main():
     noise_texture(os.path.join(NODES, "agitator_base.png"),
                   (46, 44, 42), 6, seed=88)
 
+    # Altstadt-Detailnodes (Amenaza-Stil)
+    noise_texture(os.path.join(NODES, "agitator_curb.png"),
+                  (168, 164, 154), 7, seed=91,
+                  blotches=[((150, 146, 136, 255), 8)])
+    noise_texture(os.path.join(NODES, "agitator_cobble.png"),
+                  (118, 116, 112), 12, seed=92,
+                  blotches=[((96, 94, 90, 255), 30), ((136, 134, 128, 255), 20),
+                            ((84, 82, 78, 255), 10)])
+    noise_texture(os.path.join(NODES, "agitator_cobble_trim.png"),
+                  (146, 142, 134), 10, seed=93,
+                  blotches=[((124, 120, 112, 255), 20),
+                            ((164, 160, 150, 255), 12)])
+    noise_texture(os.path.join(NODES, "agitator_window.png"),
+                  (42, 52, 72), 8, seed=94,
+                  blotches=[((96, 92, 84, 255), 14), ((60, 70, 92, 255), 8)])
+    noise_texture(os.path.join(NODES, "agitator_window_lit.png"),
+                  (244, 204, 122), 10, seed=95,
+                  blotches=[((255, 224, 150, 255), 6),
+                            ((96, 92, 84, 255), 12)])
+    noise_texture(os.path.join(NODES, "agitator_cornice.png"),
+                  (186, 180, 168), 7, seed=96,
+                  blotches=[((160, 154, 142, 255), 10)])
+    noise_texture(os.path.join(NODES, "agitator_wall_cream.png"),
+                  (202, 186, 142), 9, seed=97,
+                  blotches=[((180, 164, 120, 255), 8)])
+    noise_texture(os.path.join(NODES, "agitator_wall_ochre.png"),
+                  (192, 142, 82), 10, seed=98,
+                  blotches=[((168, 120, 66, 255), 8)])
+    noise_texture(os.path.join(NODES, "agitator_wall_terra.png"),
+                  (172, 92, 72), 10, seed=99,
+                  blotches=[((146, 74, 58, 255), 8)])
+    noise_texture(os.path.join(NODES, "agitator_wall_slate.png"),
+                  (112, 118, 130), 9, seed=100,
+                  blotches=[((92, 98, 110, 255), 8)])
+    noise_texture(os.path.join(NODES, "agitator_rusticated.png"),
+                  (132, 126, 114), 16, seed=101,
+                  blotches=[((106, 100, 90, 255), 24),
+                            ((154, 148, 134, 255), 12)])
+    noise_texture(os.path.join(NODES, "agitator_roof.png"),
+                  (88, 64, 58), 10, seed=102,
+                  blotches=[((70, 50, 46, 255), 14), ((104, 78, 68, 255), 10)])
+    noise_texture(os.path.join(NODES, "agitator_lantern_post.png"),
+                  (44, 44, 50), 6, seed=103,
+                  blotches=[((34, 34, 40, 255), 8)])
+    noise_texture(os.path.join(NODES, "agitator_lantern_on.png"),
+                  (255, 222, 140), 12, seed=104)
+    noise_texture(os.path.join(NODES, "agitator_grass.png"),
+                  (94, 142, 72), 14, seed=105,
+                  blotches=[((80, 126, 60, 255), 16),
+                            ((110, 158, 84, 255), 10)])
+    noise_texture(os.path.join(NODES, "agitator_tree_trunk.png"),
+                  (94, 66, 46), 10, seed=106,
+                  blotches=[((76, 52, 36, 255), 10)])
+    noise_texture(os.path.join(NODES, "agitator_tree_leaves.png"),
+                  (62, 112, 52), 16, seed=107,
+                  blotches=[((50, 94, 42, 255), 20), ((78, 130, 62, 255), 14)])
+
     sad_variants = [
         ((70, 76, 92, 255), (48, 48, 56, 255), (50, 40, 34, 255)),
         ((88, 84, 78, 255), (58, 52, 46, 255), (30, 26, 22, 255)),

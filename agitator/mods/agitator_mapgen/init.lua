@@ -116,14 +116,35 @@ function agitator_mapgen.build_level(level_index, on_done)
 			facade2 = N .. "facade2",
 			courtyard = N .. "courtyard",
 			perimeter = N .. "perimeter",
+			curbs = N .. "curb",
+			cobble = N .. "cobble",
+			cobble_trim = N .. "cobble_trim",
+			window = N .. "window",
+			window_lit = N .. "window_lit",
+			cornice = N .. "cornice",
+			wall_cream = N .. "wall_cream",
+			wall_ochre = N .. "wall_ochre",
+			wall_terra = N .. "wall_terra",
+			wall_slate = N .. "wall_slate",
+			rusticated = N .. "rusticated",
+			roof = N .. "roof",
+			grass = N .. "grass",
+			trunk = N .. "tree_trunk",
+			leaves = N .. "tree_leaves",
+			lantern_post = N .. "lantern_post",
+			lantern_on = N .. "lantern_on",
 		}) do
 			cid[key] = minetest.get_content_id(name)
 		end
+		cid.palettes = { cid.wall_cream, cid.wall_ochre, cid.wall_terra,
+			cid.wall_slate, cid.facade, cid.facade2 }
 
+		-- Wie VoxelArea:index: 1-basiert (+1), sonst landet jeder Node
+		-- 1 Node nach links (Karte gegenueber Spawn/Levelgrenzen verschoben).
 		local pos_index = function(x, y, z)
 			return (z - emin.z) * (emax.y - emin.y + 1) * (emax.x - emin.x + 1)
 				+ (y - emin.y) * (emax.x - emin.x + 1)
-				+ (x - emin.x)
+				+ (x - emin.x) + 1
 		end
 
 		local set = function(x, y, z, c)
@@ -154,16 +175,171 @@ function agitator_mapgen.build_level(level_index, on_done)
 			end
 		end
 
-		-- Haeuserblocks: geschlossene Haeuser mit Tuerluecken, Hoefe, Ruinen
+		-- Bordsteine: Buergersteig-Kante direkt an den Strassen (Kreuzungen
+		-- bleiben Asphalt/Markierung)
+		for _, r in ipairs(streets) do
+			local edge = { r[1] - 1, r[2] + 1 }
+			for _, e in ipairs(edge) do
+				if e >= 0 and e <= size - 1 then
+					for v = 0, size - 1 do
+						if not in_ranges(v, streets) then
+							set(lx(e), ground_y, lz(v), cid.curbs)
+							set(lx(v), ground_y, lz(e), cid.curbs)
+						end
+					end
+				end
+			end
+		end
+
+		-- Gestrichelte Mittellinien auf den Strassen (nicht an Kreuzungen)
+		for _, r in ipairs(streets) do
+			local mid = r[1] + 1
+			for v = 0, size - 1 do
+				if not in_ranges(v, streets) then
+					if v % 4 < 2 then
+						set(lx(mid), ground_y, lz(v), cid.street_line)
+						set(lx(v), ground_y, lz(mid), cid.street_line)
+					end
+				end
+			end
+		end
+
+		-- Laternen auf dem Buergersteig neben den Strassen; Versatz 6 mod 12,
+		-- damit sie nicht auf den Patrouillenlinien (Strassenmitte) stehen.
+		local function place_lantern(x, z)
+			if x < 0 or x > size - 1 or z < 0 or z > size - 1 then
+				return
+			end
+			for h = 1, 3 do
+				set(lx(x), ground_y + h, lz(z), cid.lantern_post)
+			end
+			set(lx(x), ground_y + 4, lz(z), cid.lantern_on)
+		end
+		for _, r in ipairs(streets) do
+			local e0, e1 = r[1] - 1, r[2] + 1
+			for v = 6, size - 1, 12 do
+				place_lantern(e0, v)
+				place_lantern(e1, v)
+				place_lantern(v, e0)
+				place_lantern(v, e1)
+			end
+		end
+
+		-- Haeuserblocks: grosse Bloecke werden per Kopfsteinpflaster-Gassen
+		-- in Viertel geteilt; jeder Teilblock wird Platz, Hof oder Haus
+		-- (Sockel, Fensterraster, Gesims, Fassaden-Palette).
+		local center_block = nil
+		local anchor = { x = math.floor(size / 2) + 2,
+			z = math.floor(size / 2) + 2 }
+		local leaves = {}
+		local function split_block(bx0, bz0, bx1, bz1)
+			local w, d = bx1 - bx0, bz1 - bz0
+			local mx, mz = bx0 + math.floor(w / 2), bz0 + math.floor(d / 2)
+			if w > 14 and d > 14 then
+				for x = mx, mx + 1 do
+					for z = bz0, bz1 do
+						set(lx(x), ground_y, lz(z), cid.cobble)
+					end
+				end
+				for z = mz, mz + 1 do
+					for x = bx0, bx1 do
+						set(lx(x), ground_y, lz(z), cid.cobble)
+					end
+				end
+				split_block(bx0, bz0, mx - 1, mz - 1)
+				split_block(mx + 2, bz0, bx1, mz - 1)
+				split_block(bx0, mz + 2, mx - 1, bz1)
+				split_block(mx + 2, mz + 2, bx1, bz1)
+			elseif w > 22 then
+				for x = mx, mx + 1 do
+					for z = bz0, bz1 do
+						set(lx(x), ground_y, lz(z), cid.cobble)
+					end
+				end
+				split_block(bx0, bz0, mx - 1, bz1)
+				split_block(mx + 2, bz0, bx1, bz1)
+			elseif d > 22 then
+				for z = mz, mz + 1 do
+					for x = bx0, bx1 do
+						set(lx(x), ground_y, lz(z), cid.cobble)
+					end
+				end
+				split_block(bx0, bz0, bx1, mz - 1)
+				split_block(bx0, mz + 2, bx1, bz1)
+			else
+				if bx0 <= anchor.x and anchor.x <= bx1
+					and bz0 <= anchor.z and anchor.z <= bz1 then
+					center_block = { bx0, bz0, bx1, bz1 }
+				end
+				leaves[#leaves + 1] = { bx0, bz0, bx1, bz1 }
+			end
+		end
 		for bi, area in ipairs(areas) do
+			split_block(area[1], area[2], area[3], area[4])
+		end
+
+		local function place_tree(x, z, r)
+			local s = 1 + r(3) -- 1..3 hoch (r liefert 0..n-1)
+			for h = 1, s do
+				set(lx(x), ground_y + h, lz(z), cid.trunk)
+			end
+			for dy = 0, 1 do
+				local y = ground_y + s + dy
+				local rad = (dy == 0) and 1 or 0
+				for dx = -rad, rad do
+					for dz = -rad, rad do
+						if not (dx == 0 and dz == 0 and dy == 0) then
+							set(lx(x + dx), y, lz(z + dz), cid.leaves)
+						end
+					end
+				end
+			end
+		end
+
+		for _, area in ipairs(leaves) do
 			local bx0, bz0, bx1, bz1 = area[1], area[2], area[3], area[4]
-			local r = rng_for(level_index, bi, 1)
+			-- Gebaeude 1 Node zuruecksetzen: 1 breiter Buergersteig rundum,
+			-- dort stehen auch die Laternen frei.
+			if not (center_block and area[1] == center_block[1]
+					and area[2] == center_block[2] and area[3] == center_block[3]
+					and area[4] == center_block[4]) then
+				bx0, bz0, bx1, bz1 = bx0 + 1, bz0 + 1, bx1 - 1, bz1 - 1
+			end
+			local r = rng_for(level_index, area[1] * 97 + area[2], 7)
+			local is_plaza = center_block
+				and area[1] == center_block[1] and area[2] == center_block[2]
+				and area[3] == center_block[3] and area[4] == center_block[4]
 			local kind = r(10)
-			if kind < 2 then
-				-- Hof: niedrige Mauer als Deckung
+			if is_plaza then
+				-- Zentraler Platz: Pflaster, Randring, Laternen, Baeume
 				for x = bx0, bx1 do
 					for z = bz0, bz1 do
-						set(lx(x), ground_y, lz(z), cid.courtyard)
+						set(lx(x), ground_y, lz(z), cid.cobble)
+					end
+				end
+				for x = bx0, bx1 do
+					set(lx(x), ground_y, lz(bz0), cid.cobble_trim)
+					set(lx(x), ground_y, lz(bz1), cid.cobble_trim)
+				end
+				for z = bz0, bz1 do
+					set(lx(bx0), ground_y, lz(z), cid.cobble_trim)
+					set(lx(bx1), ground_y, lz(z), cid.cobble_trim)
+				end
+				local cx, cz = math.floor((bx0 + bx1) / 2),
+					math.floor((bz0 + bz1) / 2)
+				local corners = { { -3, -3 }, { 3, -3 }, { -3, 3 }, { 3, 3 } }
+				for _, c in ipairs(corners) do
+					if cx + c[1] > bx0 and cx + c[1] < bx1
+						and cz + c[2] > bz0 and cz + c[2] < bz1 then
+						place_tree(cx + c[1], cz + c[2], r)
+					end
+				end
+			elseif kind < 2 then
+				-- Hof: niedrige Mauer als Deckung, Boden aus Gras/Pflaster
+				for x = bx0, bx1 do
+					for z = bz0, bz1 do
+						set(lx(x), ground_y, lz(z),
+							((x + z) % 5 == 0) and cid.cobble or cid.courtyard)
 					end
 				end
 				for x = bx0, bx1 do
@@ -174,9 +350,15 @@ function agitator_mapgen.build_level(level_index, on_done)
 					set(lx(bx0), ground_y + 1, lz(z), cid.facade2)
 					set(lx(bx1), ground_y + 1, lz(z), cid.facade2)
 				end
+				local cx, cz = math.floor((bx0 + bx1) / 2),
+					math.floor((bz0 + bz1) / 2)
+				if bx1 - bx0 >= 4 and bz1 - bz0 >= 4 then
+					place_tree(cx, cz, r)
+				end
 			else
-				-- Haus: Fassade mit Tuerluecken (2 Nodes breit, bis zum Boden)
-				local facade = (r(2) == 0) and cid.facade or cid.facade2
+				-- Haus: Sockel, Fensterraster, Gesims, Tuerluecke; Innenhof
+				-- mit Gras, Pflasterweg zur Tuer und Baum.
+				local wall = cid.palettes[r(#cid.palettes) + 1]
 				local height = 4 + r(3)
 				local gap_side = r(4)
 				local door_pos = 2 + r(math.max(1, (bx1 - bx0) - 4))
@@ -199,26 +381,68 @@ function agitator_mapgen.build_level(level_index, on_done)
 				for h = 1, height do
 					local y = ground_y + h
 					for x = bx0, bx1 do
-						set(lx(x), y, lz(bz0), facade)
-						set(lx(x), y, lz(bz1), facade)
+						set(lx(x), y, lz(bz0), wall)
+						set(lx(x), y, lz(bz1), wall)
 					end
 					for z = bz0, bz1 do
-						set(lx(bx0), y, lz(z), facade)
-						set(lx(bx1), y, lz(z), facade)
+						set(lx(bx0), y, lz(z), wall)
+						set(lx(bx1), y, lz(z), wall)
+					end
+					-- Fensterraster: zwei Node hohe Fenster, teils erleuchtet
+					-- (vor Gesims/Sockel, damit das Band oben gewinnt)
+					if h >= 3 and h % 4 >= 2 then
+						for i = 1, side_len - 1 do
+							if i % 3 == 1 then
+								local lit = (i + h) % 5 == 0
+								local wcid = lit and cid.window_lit or cid.window
+								local wx, wz = wall_coord(i, (gap_side + 2) % 4)
+								local wx2, wz2 = wall_coord(i, gap_side)
+								set(wx2, y, wz2, wcid)
+								set(wx, y, wz, wcid)
+							end
+						end
+					end
+					-- Sockel im Erdgeschoss, Gesims oben
+					if h == 1 or h == height then
+						local band = (h == 1) and cid.rusticated or cid.cornice
+						for x = bx0, bx1 do
+							set(lx(x), y, lz(bz0), band)
+							set(lx(x), y, lz(bz1), band)
+						end
+						for z = bz0, bz1 do
+							set(lx(bx0), y, lz(z), band)
+							set(lx(bx1), y, lz(z), band)
+						end
 					end
 				end
-				-- Tuerluecke in der gewaehlten Wand
+				-- Tuerluecke in der gewaehlten Wand, Pflasterweg in den Hof
+				local inward = { { 0, 1 }, { -1, 0 }, { 0, -1 }, { 1, 0 } }
+				local dxi = inward[gap_side + 1][1]
+				local dzi = inward[gap_side + 1][2]
 				for d = 0, 1 do
 					local gx, gz = wall_coord(door_pos + d, gap_side)
 					for h = 1, 2 do
 						set(gx, ground_y + h, gz, cid.air)
 					end
+					for s = 1, math.min(4, math.max(bx1 - bx0, bz1 - bz0) - 2) do
+						set(gx + dxi * s, ground_y, gz + dzi * s, cid.cobble)
+					end
 				end
-				-- Innenhof-Boden
+				-- Innenhof-Boden: Gras mit Pflaster-Ring am Rand
 				for x = bx0 + 1, bx1 - 1 do
 					for z = bz0 + 1, bz1 - 1 do
 						set(lx(x), ground_y, lz(z), cid.courtyard)
 					end
+				end
+				local cx, cz = math.floor((bx0 + bx1) / 2),
+					math.floor((bz0 + bz1) / 2)
+				if bx1 - bx0 >= 5 and bz1 - bz0 >= 5 then
+					for x = cx - 1, cx + 1 do
+						for z = cz - 1, cz + 1 do
+							set(lx(x), ground_y, lz(z), cid.grass)
+						end
+					end
+					place_tree(cx, cz, r)
 				end
 			end
 		end
@@ -237,6 +461,11 @@ function agitator_mapgen.build_level(level_index, on_done)
 		end
 
 		vm:set_data(data)
+		-- Licht neu berechnen: Laternen und erleuchtete Fenster leuchten,
+		-- Haeuser werfen Schatten (Stub im Test hat kein calc_lighting).
+		if vm.calc_lighting then
+			vm:calc_lighting()
+		end
 		vm:write_to_map()
 		vm:update_map()
 

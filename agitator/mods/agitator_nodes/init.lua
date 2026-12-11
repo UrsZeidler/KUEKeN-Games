@@ -1,6 +1,6 @@
 -- Agitator – Stadt-Nodes
 -- Einfache, nicht abbaubare Stadt-Bausteine: Strassen, Buergersteige,
--- Fassaden (Spruehflaechen), Hofsboeden und die unueberwindbare Level-Mauer.
+-- Fassaden (Spruehflaechen), Hofboeden und die unueberwindbare Level-Mauer.
 
 local function city_node(name, desc, texture, opts)
 	local def = {
@@ -27,6 +27,34 @@ city_node("agitator_nodes:facade", "Fassade", "agitator_facade.png")
 city_node("agitator_nodes:facade2", "Fassade (hell)", "agitator_facade2.png")
 city_node("agitator_nodes:courtyard", "Hofboden", "agitator_courtyard.png")
 city_node("agitator_nodes:base", "Fundament", "agitator_base.png")
+
+-- Altstadt-Detailnodes (Amenaza-Stil): Bordsteine, Pflaster, Fenster,
+-- Gesimse, Fassaden-Palette, Laternen, Baeume.
+city_node("agitator_nodes:curb", "Bordstein", "agitator_curb.png")
+city_node("agitator_nodes:cobble", "Kopfsteinpflaster", "agitator_cobble.png")
+city_node("agitator_nodes:cobble_trim", "Pflasterring",
+	"agitator_cobble_trim.png")
+city_node("agitator_nodes:window", "Fenster", "agitator_window.png")
+city_node("agitator_nodes:window_lit", "Fenster (erleuchtet)",
+	"agitator_window_lit.png", { light_source = 6 })
+city_node("agitator_nodes:cornice", "Gesims", "agitator_cornice.png")
+city_node("agitator_nodes:wall_cream", "Fassade (creme)",
+	"agitator_wall_cream.png")
+city_node("agitator_nodes:wall_ochre", "Fassade (ocker)",
+	"agitator_wall_ochre.png")
+city_node("agitator_nodes:wall_terra", "Fassade (terracotta)",
+	"agitator_wall_terra.png")
+city_node("agitator_nodes:wall_slate", "Fassade (schiefer)",
+	"agitator_wall_slate.png")
+city_node("agitator_nodes:rusticated", "Sockel", "agitator_rusticated.png")
+city_node("agitator_nodes:roof", "Dach", "agitator_roof.png")
+city_node("agitator_nodes:lantern_post", "Laternenmast",
+	"agitator_lantern_post.png")
+city_node("agitator_nodes:lantern_on", "Laterne", "agitator_lantern_on.png",
+	{ light_source = 9 })
+city_node("agitator_nodes:grass", "Rasen", "agitator_grass.png")
+city_node("agitator_nodes:tree_trunk", "Stamm", "agitator_tree_trunk.png")
+city_node("agitator_nodes:tree_leaves", "Laub", "agitator_tree_leaves.png")
 
 -- Level-Aussenmauer: unzerstoerbar, unkletterbar (walkable, ohne Climb).
 city_node("agitator_nodes:perimeter", "Level-Mauer", "agitator_wall.png", {

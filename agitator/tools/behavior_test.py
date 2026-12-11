@@ -305,6 +305,39 @@ for x = 0, s do
 end
 check("Perimeter-Mauer vorhanden", wall_found)
 
+-- Stadt-Details (Amenaza-Stil): neue Nodes im gebauten Level vorhanden?
+local node_counts = {}
+for cid, name in pairs(cid_name) do node_counts[name] = 0 end
+for _, c in ipairs(vm_last.data) do
+  local n = cid_name[c]
+  if n and node_counts[n] then node_counts[n] = node_counts[n] + 1 end
+end
+local function count_of(n) return node_counts[n] or 0 end
+check("Bordsteine vorhanden", count_of("agitator_nodes:curb") > 100,
+  "curb=" .. count_of("agitator_nodes:curb"))
+check("Pflaster vorhanden", count_of("agitator_nodes:cobble") > 100,
+  "cobble=" .. count_of("agitator_nodes:cobble"))
+check("Fenster vorhanden",
+  count_of("agitator_nodes:window") + count_of("agitator_nodes:window_lit") > 30,
+  "window=" .. count_of("agitator_nodes:window") .. " lit="
+    .. count_of("agitator_nodes:window_lit"))
+check("Laternen vorhanden", count_of("agitator_nodes:lantern_on") >= 12,
+  "lantern=" .. count_of("agitator_nodes:lantern_on"))
+check("Baeume vorhanden", count_of("agitator_nodes:tree_leaves") >= 8,
+  "leaves=" .. count_of("agitator_nodes:tree_leaves"))
+check("Fassaden-Palette genutzt",
+  count_of("agitator_nodes:wall_cream") + count_of("agitator_nodes:wall_ochre")
+    + count_of("agitator_nodes:wall_terra")
+    + count_of("agitator_nodes:wall_slate") > 200,
+  "palette=" .. (count_of("agitator_nodes:wall_cream")
+    + count_of("agitator_nodes:wall_ochre")
+    + count_of("agitator_nodes:wall_terra")
+    + count_of("agitator_nodes:wall_slate")))
+check("Sockel vorhanden", count_of("agitator_nodes:rusticated") > 50,
+  "rusticated=" .. count_of("agitator_nodes:rusticated"))
+check("Gesims vorhanden", count_of("agitator_nodes:cornice") > 50,
+  "cornice=" .. count_of("agitator_nodes:cornice"))
+
 -- Graffiti-Zaehlung: innerhalb Level
 local inside = vector.new(origin.x + 20, 1, origin.z + 20)
 local before = agitator.level.symbols

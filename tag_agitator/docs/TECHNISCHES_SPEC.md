@@ -346,9 +346,12 @@ Mod-Load-Reihenfolge über `depends` in den mod.conf-Dateien:
   `vm:get_emerged_area()` – nie die angefragten Koordinaten für den
   Daten-Index benutzen (die Engine kann erweitern, Index-Verrechnung mit den
   falschen Grenzen = korrupte Karte).
-- **VoxelArea-Index:** Daten-Layout ist x schnellstens, dann y, dann z:
-  `idx = (z-emin.z)*H*W + (y-emin.y)*W + (x-emin.x)`. Vertauscht man y/z,
-  stehen die Blöcke versetzt.
+- **VoxelArea-Index:** Daten-Layout ist x schnellstens, dann y, dann z, und
+  **1-basiert** (wie `VoxelArea:index`): `idx = (z-emin.z)*H*W + (y-emin.y)*W
+  + (x-emin.x) + 1`. Ohne das `+1` landet jeder Node 1 Node nach links – die
+  Karte war im Spiel gegenueber Spawn, `street_points` und Levelgrenzen um
+  1 Node in x verschoben (im Stub nicht aufgefallen, weil Stub-`node_at`
+  dieselbe Formel benutzte). Vertauscht man y/z, stehen die Blöcke versetzt.
 - **Graffiti-Zählung per Wrapper:** `agitator_core` wrappt
   `TagAgitator.graffiti.place_graffiti` (Aufruf über die Tabelle, deshalb
   greift der Wrapper auch für den Dosen-Use in `src/graffiti.lua`). Ein
