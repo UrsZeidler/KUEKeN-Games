@@ -29,7 +29,11 @@ das Amenaza-Beispiel aus dem Luanti Game Jam 2026. Es nutzt die Mod
 ## Level
 
 Drei prozedural gebaute Stadt-Level (feste Seeds, `singlenode`-Mapgen,
-je 96×96 Nodes, umgeben von einer unüberwindbaren Perimeter-Mauer):
+je 128×128 Nodes, umgeben von einer unüberwindbaren Perimeter-Mauer):
+Straßengitter aus drei breiten Boulevards pro Achse (7 Nodes, Bordstein,
+Mittellinie, Laternen), Häuserblocks mit Kopfsteinpflaster-Gassen, 2–4
+Stockwerke hohe Häuser (Sockel, Fensterraster, Gesims, Dachrand), Höfe,
+Parks mit Hecke und Bäumen sowie ein zentraler Platz:
 
 | Level | Zeitlimit | Symbole | Cops | Passanten |
 |-------|-----------|---------|------|-----------|

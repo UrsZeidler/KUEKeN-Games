@@ -7,8 +7,9 @@ agitator_mapgen = {}
 
 local N = "agitator_nodes:"
 
-agitator_mapgen.LEVEL_SIZE = 96
+agitator_mapgen.LEVEL_SIZE = 128
 agitator_mapgen.WALL_HEIGHT = 6
+agitator_mapgen.BUILD_MAX_Y = 21
 agitator_mapgen.GROUND_Y = 0
 agitator_mapgen.LEVEL_SPACING = 300
 
@@ -35,12 +36,13 @@ local function rng_for(level_index, a, b)
 	end
 end
 
--- Strassen: drei vertikale und drei horizontale Gassen (je 4 Nodes breit).
+-- Strassen: drei vertikale und drei horizontale Boulevards (je 7 Nodes
+-- breit, wie Nebenstrassen bei Amenaza; Buergersteig durch den Block-Abstand).
 local function street_ranges(size)
 	local ranges = {}
-	local positions = { 10, math.floor(size / 2) - 2, size - 14 }
+	local positions = { 12, math.floor(size / 2) - 4, size - 22 }
 	for _, p in ipairs(positions) do
-		ranges[#ranges + 1] = { p, p + 3 }
+		ranges[#ranges + 1] = { p, p + 6 }
 	end
 	return ranges
 end
@@ -91,7 +93,8 @@ function agitator_mapgen.build_level(level_index, on_done)
 	local wall_h = agitator_mapgen.WALL_HEIGHT
 
 	local min = vector.offset(origin, -1, -1, -1)
-	local max = vector.offset(origin, size + 1, wall_h + 1, size + 1)
+	local max = vector.offset(origin, size + 1,
+		agitator_mapgen.BUILD_MAX_Y, size + 1)
 
 	-- Achtung: emerge_area ruft den Callback EINMAL PRO 16x16x16-Map-Block
 	-- auf (Parameter: blockpos, action, calls_remaining). Nur beim letzten
@@ -193,7 +196,7 @@ function agitator_mapgen.build_level(level_index, on_done)
 
 		-- Gestrichelte Mittellinien auf den Strassen (nicht an Kreuzungen)
 		for _, r in ipairs(streets) do
-			local mid = r[1] + 1
+			local mid = r[1] + 3
 			for v = 0, size - 1 do
 				if not in_ranges(v, streets) then
 					if v % 4 < 2 then
@@ -226,45 +229,44 @@ function agitator_mapgen.build_level(level_index, on_done)
 		end
 
 		-- Haeuserblocks: grosse Bloecke werden per Kopfsteinpflaster-Gassen
-		-- in Viertel geteilt; jeder Teilblock wird Platz, Hof oder Haus
-		-- (Sockel, Fensterraster, Gesims, Fassaden-Palette).
+		-- (3 breit) in Viertel geteilt; jeder Teilblock wird Platz, Hof, Park
+		-- oder Haus (Sockel, Fensterraster, Gesims, Dachrand).
 		local center_block = nil
-		local anchor = { x = math.floor(size / 2) + 2,
-			z = math.floor(size / 2) + 2 }
+		local anchor = { x = streets[2][2] + 3, z = streets[2][2] + 3 }
 		local leaves = {}
 		local function split_block(bx0, bz0, bx1, bz1)
 			local w, d = bx1 - bx0, bz1 - bz0
 			local mx, mz = bx0 + math.floor(w / 2), bz0 + math.floor(d / 2)
-			if w > 14 and d > 14 then
-				for x = mx, mx + 1 do
+			if w > 24 and d > 24 then
+				for x = mx - 1, mx + 1 do
 					for z = bz0, bz1 do
 						set(lx(x), ground_y, lz(z), cid.cobble)
 					end
 				end
-				for z = mz, mz + 1 do
+				for z = mz - 1, mz + 1 do
 					for x = bx0, bx1 do
 						set(lx(x), ground_y, lz(z), cid.cobble)
 					end
 				end
-				split_block(bx0, bz0, mx - 1, mz - 1)
-				split_block(mx + 2, bz0, bx1, mz - 1)
-				split_block(bx0, mz + 2, mx - 1, bz1)
+				split_block(bx0, bz0, mx - 2, mz - 2)
+				split_block(mx + 2, bz0, bx1, mz - 2)
+				split_block(bx0, mz + 2, mx - 2, bz1)
 				split_block(mx + 2, mz + 2, bx1, bz1)
-			elseif w > 22 then
-				for x = mx, mx + 1 do
+			elseif w > 24 then
+				for x = mx - 1, mx + 1 do
 					for z = bz0, bz1 do
 						set(lx(x), ground_y, lz(z), cid.cobble)
 					end
 				end
-				split_block(bx0, bz0, mx - 1, bz1)
+				split_block(bx0, bz0, mx - 2, bz1)
 				split_block(mx + 2, bz0, bx1, bz1)
-			elseif d > 22 then
-				for z = mz, mz + 1 do
+			elseif d > 24 then
+				for z = mz - 1, mz + 1 do
 					for x = bx0, bx1 do
 						set(lx(x), ground_y, lz(z), cid.cobble)
 					end
 				end
-				split_block(bx0, bz0, bx1, mz - 1)
+				split_block(bx0, bz0, bx1, mz - 2)
 				split_block(bx0, mz + 2, bx1, bz1)
 			else
 				if bx0 <= anchor.x and anchor.x <= bx1
@@ -298,17 +300,18 @@ function agitator_mapgen.build_level(level_index, on_done)
 
 		for _, area in ipairs(leaves) do
 			local bx0, bz0, bx1, bz1 = area[1], area[2], area[3], area[4]
-			-- Gebaeude 1 Node zuruecksetzen: 1 breiter Buergersteig rundum,
-			-- dort stehen auch die Laternen frei.
-			if not (center_block and area[1] == center_block[1]
-					and area[2] == center_block[2] and area[3] == center_block[3]
-					and area[4] == center_block[4]) then
-				bx0, bz0, bx1, bz1 = bx0 + 1, bz0 + 1, bx1 - 1, bz1 - 1
-			end
-			local r = rng_for(level_index, area[1] * 97 + area[2], 7)
-			local is_plaza = center_block
+			local is_plaza = center_block ~= nil
 				and area[1] == center_block[1] and area[2] == center_block[2]
 				and area[3] == center_block[3] and area[4] == center_block[4]
+			-- Gebaeude zuruecksetzen: breite Buergersteige an grossen
+			-- Blocks, kleinere Blocks dichter an der Strasse.
+			if not is_plaza then
+				local inset = (area[3] - area[1] > 16 and area[4] - area[2] > 16)
+					and 3 or 2
+				bx0, bz0, bx1, bz1 = bx0 + inset, bz0 + inset,
+					bx1 - inset, bz1 - inset
+			end
+			local r = rng_for(level_index, area[1] * 97 + area[2], 7)
 			local kind = r(10)
 			if is_plaza then
 				-- Zentraler Platz: Pflaster, Randring, Laternen, Baeume
@@ -355,11 +358,66 @@ function agitator_mapgen.build_level(level_index, on_done)
 				if bx1 - bx0 >= 4 and bz1 - bz0 >= 4 then
 					place_tree(cx, cz, r)
 				end
+			elseif kind == 9 and bx1 - bx0 >= 6 and bz1 - bz0 >= 6 then
+				-- Park: Gras mit Kreuzwegen aus Pflaster, Hecke mit
+				-- Durchgaengen an den Wegen, Baeume im Raster.
+				for x = bx0, bx1 do
+					for z = bz0, bz1 do
+						set(lx(x), ground_y, lz(z), cid.grass)
+					end
+				end
+				local cx = math.floor((bx0 + bx1) / 2)
+				local cz = math.floor((bz0 + bz1) / 2)
+				for x = bx0, bx1 do
+					set(lx(x), ground_y, lz(cz), cid.cobble)
+					set(lx(x), ground_y, lz(cz + 1), cid.cobble)
+				end
+				for z = bz0, bz1 do
+					set(lx(cx), ground_y, lz(z), cid.cobble)
+					set(lx(cx + 1), ground_y, lz(z), cid.cobble)
+				end
+				local function hedge(i, side)
+					if side % 2 == 0 and (i == cx - bx0
+						or i == cx - bx0 + 1) then
+						return
+					end
+					if side % 2 == 1 and (i == cz - bz0
+						or i == cz - bz0 + 1) then
+						return
+					end
+					local hx, hz
+					if side == 0 then
+						hx, hz = bx0 + i, bz0
+					elseif side == 1 then
+						hx, hz = bx1, bz0 + i
+					elseif side == 2 then
+						hx, hz = bx0 + i, bz1
+					else
+						hx, hz = bx0, bz0 + i
+					end
+					set(lx(hx), ground_y + 1, lz(hz), cid.facade2)
+				end
+				for i = 0, bx1 - bx0 do
+					hedge(i, 0)
+					hedge(i, 2)
+				end
+				for i = 0, bz1 - bz0 do
+					hedge(i, 1)
+					hedge(i, 3)
+				end
+				for x = bx0 + 2, bx1 - 2, 4 do
+					for z = bz0 + 2, bz1 - 2, 4 do
+						if math.abs(x - cx) > 2 and math.abs(z - cz) > 2 then
+							place_tree(x, z, r)
+						end
+					end
+				end
 			else
 				-- Haus: Sockel, Fensterraster, Gesims, Tuerluecke; Innenhof
-				-- mit Gras, Pflasterweg zur Tuer und Baum.
+				-- mit Gras, Pflasterweg zur Tuer und Baum. 2-4 Stockwerke
+				-- a 4 Nodes, oben Mansard-Dachrand aus Dachziegeln.
 				local wall = cid.palettes[r(#cid.palettes) + 1]
-				local height = 4 + r(3)
+				local height = (2 + r(3)) * 4
 				local gap_side = r(4)
 				local door_pos = 2 + r(math.max(1, (bx1 - bx0) - 4))
 				local function wall_coord(i, side)
@@ -413,6 +471,25 @@ function agitator_mapgen.build_level(level_index, on_done)
 							set(lx(bx0), y, lz(z), band)
 							set(lx(bx1), y, lz(z), band)
 						end
+					end
+				end
+				-- Dachrand: zwei abgestufte Ringe aus Dachziegeln
+				for x = bx0, bx1 do
+					set(lx(x), ground_y + height + 1, lz(bz0), cid.roof)
+					set(lx(x), ground_y + height + 1, lz(bz1), cid.roof)
+				end
+				for z = bz0, bz1 do
+					set(lx(bx0), ground_y + height + 1, lz(z), cid.roof)
+					set(lx(bx1), ground_y + height + 1, lz(z), cid.roof)
+				end
+				if bx1 - bx0 >= 3 and bz1 - bz0 >= 3 then
+					for x = bx0 + 1, bx1 - 1 do
+						set(lx(x), ground_y + height + 2, lz(bz0 + 1), cid.roof)
+						set(lx(x), ground_y + height + 2, lz(bz1 - 1), cid.roof)
+					end
+					for z = bz0 + 1, bz1 - 1 do
+						set(lx(bx0 + 1), ground_y + height + 2, lz(z), cid.roof)
+						set(lx(bx1 - 1), ground_y + height + 2, lz(z), cid.roof)
 					end
 				end
 				-- Tuerluecke in der gewaehlten Wand, Pflasterweg in den Hof
@@ -484,7 +561,7 @@ function agitator_mapgen.street_points(level_index)
 	local size = agitator_mapgen.LEVEL_SIZE
 	local origin = agitator_mapgen.level_origin(level_index)
 	local streets = street_ranges(size)
-	local mid = function(r) return r[1] + 2 end
+	local mid = function(r) return r[1] + 3 end
 	local points = {}
 	for _, sx in ipairs(streets) do
 		for _, sz in ipairs(streets) do
