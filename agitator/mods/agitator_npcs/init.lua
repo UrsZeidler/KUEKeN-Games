@@ -29,9 +29,10 @@ if #happy_textures == 0 then
 	happy_textures[1] = "agitator_person_happy.png"
 end
 
--- Animationframes des Standard-character.b3d (wie im Amenaza-Beispiel)
-local ANIM_STAND = { x = 0, y = 79 }
-local ANIM_WALK = { x = 168, y = 187 }
+-- Animationframes des person.b3d (police.b3d-Geometrie, Idle 0-24,
+-- Walk 24-72 - gleiche verifizierte Pipeline wie beim Polizisten)
+local ANIM_STAND = { x = 0, y = 24 }
+local ANIM_WALK = { x = 24, y = 72 }
 
 local function count_graffiti_near(pos, radius)
 	local storage = TagAgitator and TagAgitator.graffiti
@@ -67,9 +68,9 @@ minetest.register_entity("agitator_npcs:passant", {
 		collide_with_objects = false,
 		collisionbox = { -0.3, 0, -0.3, 0.3, 1.7, 0.3 },
 		visual = "mesh",
-		mesh = "character.b3d",
+		mesh = "person.b3d",
 		textures = { sad_textures[1] },
-		visual_size = { x = 1, y = 1 },
+		visual_size = { x = 0.9, y = 0.9 },
 		hp_max = 10,
 		gravity = 1,
 	},
@@ -167,7 +168,7 @@ minetest.register_entity("agitator_npcs:passant", {
 			self.anim = want
 			if want == "walk" then
 				self.object:set_animation(ANIM_WALK,
-					math.floor(speed * 9.5), 0)
+					math.floor(speed * 15), 0)
 			else
 				self.object:set_animation(ANIM_STAND, 15, 0)
 			end
@@ -179,6 +180,7 @@ minetest.register_entity("agitator_npcs:passant", {
 function agitator_npcs.spawn_civilians(level_index, count)
 	local points = agitator_mapgen.street_points(level_index)
 	if #points == 0 then
+		minetest.log("warning", "[agitator] spawn_civilians: keine Strassenpunkte")
 		return 0
 	end
 	local spawned = 0
@@ -192,6 +194,8 @@ function agitator_npcs.spawn_civilians(level_index, count)
 			spawned = spawned + 1
 		end
 	end
+	minetest.log("action", ("[agitator] %d/%d Passanten gespawnt (Modell=%s, Texturen=%d)")
+		:format(spawned, count, "person.b3d", #sad_textures))
 	return spawned
 end
 

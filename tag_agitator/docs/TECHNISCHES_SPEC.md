@@ -365,15 +365,23 @@ Mod-Load-Reihenfolge über `depends` in den mod.conf-Dateien:
   und seine Mods unter `mods/`; `minetest.conf` des Games setzt die Welt-
   Defaults. Textur-Pfade in Entities sind mod-relativ ohne Mod-Präfix
   (`person_sad.png` im npcs-Mod), Node-Texturen ebenfalls.
-- **Charaktere rendern (Passanten):** Das Standard-`character.b3d` (aus dem
-  Amenaza-Beispiel übernommen) mit `visual = "mesh"` nutzen, nicht Sprites.
-  Animationframes dieses Modells: Stand 0–79, Walk 168–187
-  (`set_animation({x=168, y=187}, speed*9.5, 0)`), Walk-FPS an die
-  Ist-Geschwindigkeit koppeln. `set_animation` nur bei Animationswechsel
-  aufrufen (jeden Step = Flackern/Performance). Texturen sind 64×32-Skins im
-  klassischen MC-Layout (Kopf-Front 8,8–15,15; Körper-Front 20,20–27,31;
-  Arm 44,20–47,31; Bein 4,20–7,31), generiert von `tools/gen_textures.py`;
-  sad/happy-Wechsel bleibt ein `set_properties({textures = ...})`.
+- **Charaktere rendern (Passanten):** Fuer die Passanten wird dieselbe
+  verifizierte Modell-Pipeline wie beim Polizisten benutzt:
+  `agitator_npcs/models/person.b3d` ist eine Kopie von `police.b3d`, nur die
+  Skin-Textur unterscheidet sich (zivile Farben, `tools/gen_textures.py`).
+  Animationframes dieses Modells: Idle/Stand 0–24, Walk 24–72. `set_animation`
+  nur bei Animationswechsel aufrufen (jeden Step = Flackern/Performance).
+- **UV-Fallstrick person.b3d:** Das Modell sampelt per UV nur die **obere
+  Bildhaelfte** der Textur (OBJ-v in [0.5, 1] → B3D-v in [0, 0.5]). Skins
+  muessen daher 64×64 sein mit dem klassischen 64×32-MC-Layout in den Zeilen
+  0..31, unten transparent – eine echte 64×32-Textur wuerde nur den
+  Kopf-Bereich zeigen. Vor Verwendung fremder Skins den UV-Bereich des
+  Modells pruefen (vt-Werte im OBJ auswerten).
+- **Fremde B3D-Modelle:** Das `character.b3d` aus dem Amenaza-Beispiel wurde
+  im Client nicht gerendert (unsichtbare Entities, keine Fehlermeldung).
+  Lieber die eigene Generator-Pipeline nutzen; bei Fremdmodellen zuerst
+  Chunk-Struktur (BB3D-Header, KEYS-Layout, Bones) und UV-Bereich mit einem
+  Parser-Skript pruefen, bevor man sie einbaut.
 
 ### 12.3 Tests
 

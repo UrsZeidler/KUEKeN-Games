@@ -55,7 +55,7 @@ minetest.conf                 – singlenode, enable_damage, kein Kreativmodus
 menu/icon.png                 – Menü-Icon
 mods/agitator_nodes/          – Stadt-Nodes (asphalt, facade, perimeter, ...)
 mods/agitator_mapgen/         – Level-Bau (VoxelManip), LEVELS-Tabelle, Seeds
-mods/agitator_npcs/           – Passanten (character.b3d, sad -> happy nahe Graffiti)
+mods/agitator_npcs/           – Passanten (person.b3d, sad -> happy nahe Graffiti)
 mods/agitator_core/           – Level-Zustandsmaschine, Timer, HUD, Commands
 mods/tag_agitator/            – Kopie des Mods (Dose, Graffiti, Polizei)
 tools/gen_textures.py         – erzeugt Node-Texturen und Passanten-Sprites

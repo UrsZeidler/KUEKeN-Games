@@ -125,7 +125,11 @@ def character_skin(path, shirt, pants, hair, mood, seed):
         x, y = rng.randrange(0, 16), rng.randrange(20, 29)
         px[y][x] = shade(pants, rng.uniform(0.8, 1.15))
 
-    write_png(path, 64, 32, px)
+    # Auf 64x64 erweitern: Das person.b3d-Modell (police.b3d-Geometrie)
+    # sampelt per UV nur die obere Bildhaelfte (v in [0, 0.5]) - das
+    # klassische 64x32-Layout liegt also in den Zeilen 0..31, unten transparent.
+    big = [row[:] + [(0, 0, 0, 0)] * 0 for row in px] + [[(0, 0, 0, 0)] * 64 for _ in range(32)]
+    write_png(path, 64, 64, big)
 
 
 def main():
