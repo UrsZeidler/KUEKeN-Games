@@ -114,7 +114,9 @@ minetest = {
     end
     return l
   end,
-  emerge_area = function(p1, p2, cb) cb() end,
+  emerge_area = function(p1, p2, cb)
+    for i = 1, 42 do cb(nil, nil, 42 - i) end
+  end,
 }
 
 node_at = function() return 0 end

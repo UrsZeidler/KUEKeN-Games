@@ -93,7 +93,14 @@ function agitator_mapgen.build_level(level_index, on_done)
 	local min = vector.offset(origin, -1, -1, -1)
 	local max = vector.offset(origin, size + 1, wall_h + 1, size + 1)
 
-	minetest.emerge_area(min, max, function()
+	-- Achtung: emerge_area ruft den Callback EINMAL PRO 16x16x16-Map-Block
+	-- auf (Parameter: blockpos, action, calls_remaining). Nur beim letzten
+	-- Aufruf (calls_remaining == 0) bauen, sonst laeuft der Levelbau pro
+	-- Block erneut (mehrere Level, mehrfache NPCs).
+	minetest.emerge_area(min, max, function(_, _, calls_remaining)
+		if calls_remaining and calls_remaining > 0 then
+			return
+		end
 		local vm = minetest.get_voxel_manip(min, max)
 		local emin, emax = vm:get_emerged_area()
 		local data = vm:get_data()

@@ -331,6 +331,15 @@ Mod-Load-Reihenfolge über `depends` in den mod.conf-Dateien:
 
 ### 12.2 Fallstricke
 
+- **`emerge_area` ruft den Callback EINMAL PRO MAP-BLOCK auf:** Der Callback
+  von `minetest.emerge_area(min, max, cb)` hat die Signatur
+  `cb(blockpos, action, calls_remaining)` und wird für **jeden** 16×16×16-
+  Map-Block der Area aufgerufen, nicht einmal für die ganze Area. Der
+  Levelbau (VoxelManip + Spawnen) lief dadurch pro Block ein weiteres Mal:
+  Dutzende Level, 84 Cops statt 2, 210 Passanten statt 5, Log-Spam. Fix:
+  im Callback nur bei `calls_remaining == 0` (letzter Aufruf) bauen und
+  spawnen; die behavior_test-Stubs rufen den Callback jetzt pro Block
+  auf, damit die bestehenden Anzahl-Checks diesen Fehler abdecken.
 - **singlenode + VoxelManip:** Das Game nutzt `mg_name = singlenode`. Level
   werden erst bei `/agitator start` gebaut: `minetest.emerge_area(min, max,
   cb)` und **in** `cb` erst `get_voxel_manip` holen. Die echten Grenzen liefert
