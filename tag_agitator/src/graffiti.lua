@@ -316,7 +316,7 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing)
 			TagAgitator.police.hear_sound(user_pos)
 		end
 	end
-	TagAgitator.hud.show_progress(user, shake_duration)
+	TagAgitator.hud.show_progress(user, shake_duration, "Dose schuetteln", 0xffcc00)
 
 	minetest.after(shake_duration, function()
 		if job.finished then
@@ -337,7 +337,7 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing)
 				max_hear_distance = SOUND_MAX_HEAR_DISTANCE,
 			}, false)
 		end
-		TagAgitator.hud.show_progress(p, duration)
+		TagAgitator.hud.show_progress(p, duration, "Spruehen", 0x00e5ff)
 		minetest.after(duration, function()
 			if job.finished then
 				return

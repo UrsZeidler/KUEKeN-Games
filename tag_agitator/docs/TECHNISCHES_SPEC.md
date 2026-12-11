@@ -19,7 +19,7 @@ tools/generate_police_b3d.py – Erzeugt models/police.b3d aus models/police.obj
 tests/detection.lua – 12 Unit-Tests für die Detection (lauffähig über Lupa)
 ```
 
-Globaler Namespace: `TagAgitator` (nicht mehr `Lunati` – siehe Abschnitt 7).
+Globaler Namespace: `TagAgitator` (nicht mehr `Lunati` – siehe Abschnitt 8).
 
 ---
 
@@ -185,7 +185,17 @@ den State-Funktionen definiert → beim ersten Aufruf
 - `hud.show_progress` arbeitet mit einem Generations-Zähler: Ein zweiter Aufruf
   (Beginn der Sprüh-Phase) invalidiert die Rest-Schritte des ersten Laufs. Bei
   Erweiterungen daran denken – doppelte HUD-Elemente entstehen genau dann, wenn
-  man den Zähler umgeht.
+  man den Zähler umgeht. Der zweite Aufruf entfernt zusätzlich die Elemente des
+  ersten Laufs (sonst bleibt der alte Balken eingefroren auf dem Schirm).
+- **HUD-Fallstrick Fortschrittsbalken**: Bei HUD-Elementen vom Typ `image`
+  skaliert `scale` die **Texturgröße** (`{x=1,y=1}` = Original in Pixeln, negativ
+  = Prozent der Bildschirmbreite) – ein Balken lässt sich damit nicht füllen
+  (alter Code: 8-px-Textur mit `scale {x = fraction, y = 0.02}` → max. 8 px
+  breit, 0,16 px hoch → unsichtbar). Stattdessen `statbar` verwenden: zeichnet
+  `number` Halb-Texturen nebeneinander (direction 0 = links nach rechts),
+  `size` erzwingt die Bildgröße, Hintergrund als zweites statbar mit
+  colorize-Textur. Label mit Prozentanzeige als `text`-Element darüber;
+  Farbe pro Phase über `[colorize` auf der Balken-Textur.
 - Cooldown wird beim **Start** gesetzt: `now + ceil(shake + spray + cooldown)`.
 - Schaden-Abbruch hängt an `register_on_player_hpchange(..., false)`; die Speed-
   Sperre (`set_physics_override { speed = 0 }`) wird in jedem Abbruchweg
@@ -239,7 +249,7 @@ Fallstricke:
 
 ---
 
-## 8. Persistenz & Kern-API-Fallstricke
+## 9. Persistenz & Kern-API-Fallstricke
 
 - Persistenz über `minetest.serialize`/`deserialize` (Mod-Storage), **nicht** JSON:
   Tabellen mit String-Keys und Zahlen überleben nur so einen Neustart.
@@ -254,7 +264,7 @@ Fallstricke:
 
 ---
 
-## 9. Werkzeuge & Teststrategie (Sandbox)
+## 10. Werkzeuge & Teststrategie (Sandbox)
 
 - Kein `lua`-Binary in der Sandbox → Lua-Syntax **und** Runtime-Checks über
   **lupa** (Python-Bindings). Achtung beim Stub-Bau:
@@ -278,7 +288,7 @@ Fallstricke:
 
 ---
 
-## 10. Checkliste für künftige Änderungen
+## 11. Checkliste für künftige Änderungen
 
 1. **Vor dem Push:** `git fetch origin <branch>`; falls der User eigene Commits
    gepusht hat, rebase (kein Force-Push); lokale Commits nur behalten, wenn ihr
