@@ -103,6 +103,17 @@ minetest = {
   line_of_sight = function() return true end,
   get_node_or_nil = function(p) return {name = "air"} end,
   get_gametime = function() return clock end,
+  get_dir_list = function(_, file)
+    local l = {}
+    for _, n in ipairs({"agitator_person_sad_1.png", "agitator_person_sad_2.png",
+        "agitator_person_sad_3.png", "agitator_person_sad_4.png",
+        "agitator_person_sad_5.png", "agitator_person_happy_1.png",
+        "agitator_person_happy_2.png", "agitator_person_happy_3.png",
+        "agitator_person_happy_4.png", "agitator_person_happy_5.png"}) do
+      l[#l+1] = n
+    end
+    return l
+  end,
   emerge_area = function(p1, p2, cb) cb() end,
 }
 
@@ -319,7 +330,7 @@ passant.object:set_pos(inside)
 registered_entities["agitator_npcs:passant"].on_step(passant, 2.0)
 check("Passant gluecklich nahe Graffiti", passant.happy == true)
 local tex = passant.object.props and passant.object.props.textures
-check("Textur gewechselt", tex and tex[1] == "agitator_person_happy.png",
+check("Textur gewechselt", tex and tostring(tex[1]):find("^agitator_person_happy_") ~= nil,
   tostring(tex and tex[1]))
 
 -- Timer-Globalstep: Zeit laeuft ab

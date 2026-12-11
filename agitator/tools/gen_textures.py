@@ -155,12 +155,28 @@ def main():
     noise_texture(os.path.join(NODES, "agitator_base.png"),
                   (46, 44, 42), 6, seed=88)
 
-    character_skin(os.path.join(NPCS, "agitator_person_sad.png"),
-                   shirt=(70, 76, 92, 255), pants=(48, 48, 56, 255),
-                   hair=(50, 40, 34, 255), mood="sad", seed=101)
-    character_skin(os.path.join(NPCS, "agitator_person_happy.png"),
-                   shirt=(196, 122, 58, 255), pants=(70, 60, 90, 255),
-                   hair=(50, 40, 34, 255), mood="happy", seed=102)
+    sad_variants = [
+        ((70, 76, 92, 255), (48, 48, 56, 255), (50, 40, 34, 255)),
+        ((88, 84, 78, 255), (58, 52, 46, 255), (30, 26, 22, 255)),
+        ((76, 88, 78, 255), (44, 50, 58, 255), (66, 52, 38, 255)),
+        ((96, 78, 82, 255), (54, 44, 52, 255), (84, 84, 88, 255)),
+        ((64, 70, 84, 255), (60, 64, 60, 255), (40, 30, 26, 255)),
+    ]
+    for i, (shirt, pants, hair) in enumerate(sad_variants, 1):
+        character_skin(os.path.join(NPCS, "agitator_person_sad_%d.png" % i),
+                       shirt=shirt, pants=pants, hair=hair, mood="sad",
+                       seed=100 + i)
+    happy_variants = [
+        ((196, 122, 58, 255), (70, 60, 90, 255), (50, 40, 34, 255)),
+        ((210, 170, 70, 255), (60, 90, 70, 255), (30, 26, 22, 255)),
+        ((120, 160, 90, 255), (80, 70, 110, 255), (66, 52, 38, 255)),
+        ((100, 140, 190, 255), (90, 80, 70, 255), (84, 84, 88, 255)),
+        ((190, 100, 100, 255), (60, 70, 100, 255), (40, 30, 26, 255)),
+    ]
+    for i, (shirt, pants, hair) in enumerate(happy_variants, 1):
+        character_skin(os.path.join(NPCS, "agitator_person_happy_%d.png" % i),
+                       shirt=shirt, pants=pants, hair=hair, mood="happy",
+                       seed=200 + i)
 
 
 if __name__ == "__main__":

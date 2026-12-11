@@ -6,12 +6,28 @@
 
 agitator_npcs = {}
 
-local SAD_TEX = "agitator_person_sad.png"
-local HAPPY_TEX = "agitator_person_happy.png"
+local MODPATH = minetest.get_modpath("agitator_npcs")
 local HAPPY_RADIUS = 12
 local CHECK_INTERVAL = 1.0
 local WALK_SPEED = 1.2
 local HAPPY_SPEED = 1.9
+
+-- Skin-Varianten aus textures/ einsammeln (agitator_person_sad_N /
+-- agitator_person_happy_N, siehe tools/gen_textures.py)
+local sad_textures, happy_textures = {}, {}
+for _, fname in ipairs(minetest.get_dir_list(MODPATH .. "/textures", false)) do
+	if fname:find("^agitator_person_sad_") then
+		sad_textures[#sad_textures + 1] = fname
+	elseif fname:find("^agitator_person_happy_") then
+		happy_textures[#happy_textures + 1] = fname
+	end
+end
+if #sad_textures == 0 then
+	sad_textures[1] = "agitator_person_sad.png"
+end
+if #happy_textures == 0 then
+	happy_textures[1] = "agitator_person_happy.png"
+end
 
 -- Animationframes des Standard-character.b3d (wie im Amenaza-Beispiel)
 local ANIM_STAND = { x = 0, y = 79 }
@@ -52,7 +68,7 @@ minetest.register_entity("agitator_npcs:passant", {
 		collisionbox = { -0.3, 0, -0.3, 0.3, 1.7, 0.3 },
 		visual = "mesh",
 		mesh = "character.b3d",
-		textures = { SAD_TEX },
+		textures = { sad_textures[1] },
 		visual_size = { x = 1, y = 1 },
 		hp_max = 10,
 		gravity = 1,
@@ -72,6 +88,8 @@ minetest.register_entity("agitator_npcs:passant", {
 		if not self.home_origin then
 			self.home_origin = self.object:get_pos()
 		end
+		self._texture = sad_textures[math.random(#sad_textures)]
+		self.object:set_properties({ textures = { self._texture } })
 		self.object:set_velocity(vector.new(0, 0, 0))
 		self.check_timer = math.random() * CHECK_INTERVAL
 		self.anim = "stand"
@@ -96,8 +114,10 @@ minetest.register_entity("agitator_npcs:passant", {
 			local near = count_graffiti_near(pos, HAPPY_RADIUS)
 			if (near > 0) ~= self.happy then
 				self.happy = near > 0
+				local list = self.happy and happy_textures or sad_textures
+				self._texture = list[math.random(#list)]
 				self.object:set_properties({
-					textures = { self.happy and HAPPY_TEX or SAD_TEX },
+					textures = { self._texture },
 				})
 			end
 			if math.random() < 0.25 then
