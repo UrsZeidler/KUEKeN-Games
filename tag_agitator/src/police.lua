@@ -26,7 +26,6 @@ local DEBUG_INTERVAL = 0.5
 local SOUND_MAX_HEAR_DISTANCE = 25
 local JUMP_SPEED = 5.5
 local OBSTACLE_CHECK_DIST = 0.7
-local BLOCKED_FACTOR = 0.5
 local JUMP_COOLDOWN = 0.3
 
 local function cfg(key, default)
@@ -207,44 +206,45 @@ local function face_towards(self, target_pos, dtime)
 	self.object:set_yaw(current + (diff < 0 and -step or step))
 end
 
--- Prueft, ob in Laufrichtung ein 1 Node hohes Hindernis steht, auf das
--- gesprungen werden kann (Knoten darueber frei).
-local function jumpable_obstacle_ahead(pos, dir)
+-- Prueft den Weg vor der Patrouille: "free", "jump" (ueberspringbares
+-- 1-Node-Hindernis, Kopf frei) oder "blocked" (Wand, Überhang oder
+-- Wasser/Lava – Fluessigkeiten werden grundsätzlich gemieden).
+local function check_path(pos, dir)
 	local front = vector.round(vector.add(pos, vector.multiply(dir, OBSTACLE_CHECK_DIST)))
 	local feet_y = math.floor(pos.y + 0.1)
-	local node = minetest.get_node(vector.new(front.x, feet_y, front.z))
-	local def = minetest.registered_nodes[node.name]
-	if not def or not def.walkable then
-		return false
+
+	local function node_def(x, y, z)
+		local node = minetest.get_node(vector.new(x, y, z))
+		return minetest.registered_nodes[node.name]
 	end
-	local head = minetest.get_node(vector.new(front.x, feet_y + 1, front.z))
-	local head_def = minetest.registered_nodes[head.name]
-	return not (head_def and head_def.walkable)
+
+	local feet_def = node_def(front.x, feet_y, front.z)
+	if feet_def and feet_def.walkable then
+		local head_def = node_def(front.x, feet_y + 1, front.z)
+		if head_def and (head_def.walkable or head_def.liquidtype ~= "none") then
+			return "blocked"
+		end
+		return "jump"
+	end
+	if feet_def and feet_def.liquidtype ~= "none" then
+		return "blocked"
+	end
+	-- Loch/Abbruch vor uns: darunter Wasser? Nicht hineinlaufen.
+	local below_def = node_def(front.x, feet_y - 1, front.z)
+	if below_def and below_def.liquidtype ~= "none" then
+		return "blocked"
+	end
+	local head_def = node_def(front.x, feet_y + 1, front.z)
+	if head_def and head_def.walkable then
+		return "blocked"
+	end
+	return "free"
 end
 
--- Springt nur, wenn die Patrouille tatsaechlich an einem Hindernis festhaengt
--- (horizontal kaum vorangekommen seit dem letzten Tick) und davor ein
--- ueberspringbarer Block ist. Verhindert Huepfer bei normaler Bewegung.
-local function jump_if_blocked(self, pos, dir, vel, speed, dtime)
-	self.jump_timer = math.max((self.jump_timer or 0) - dtime, 0)
-	if self.jump_timer > 0 or vel.y < -0.2 or vel.y > 1.0 then
-		return
-	end
-	local last_pos = self.last_move_pos
-	local last_dtime = self.last_move_dtime
-	if not last_pos or not last_dtime or last_dtime <= 0 then
-		return
-	end
-	local moved = vector.distance(vector.new(pos.x, 0, pos.z),
-		vector.new(last_pos.x, 0, last_pos.z))
-	if moved >= speed * last_dtime * BLOCKED_FACTOR then
-		return
-	end
-	if not jumpable_obstacle_ahead(pos, dir) then
-		return
-	end
-	self.object:set_velocity(vector.new(vel.x, JUMP_SPEED, vel.z))
-	self.jump_timer = JUMP_COOLDOWN
+-- Eine Drehung nach rechts (aus Sicht der Laufrichtung):
+-- Blick +Z (0,1) -> rechts +X (1,0), Blick +X -> rechts -Z.
+local function rotate_right(dir)
+	return vector.new(dir.z, 0, -dir.x)
 end
 
 local function move_towards(self, target_pos, speed, dtime)
@@ -258,9 +258,38 @@ local function move_towards(self, target_pos, speed, dtime)
 		return dist
 	end
 	dir = vector.normalize(dir)
-	face_towards(self, target_pos, dtime)
-	self.object:set_velocity(vector.new(dir.x * speed, math.max(vel.y, -1), dir.z * speed))
-	jump_if_blocked(self, pos, dir, vel, speed, dtime)
+
+	self.jump_timer = math.max((self.jump_timer or 0) - dtime, 0)
+
+	-- Weg pruefen; bei einer Wand/Wasser immer nach rechts ausweichen
+	-- (Rechts-hand-Regel, max. drei 90-Grad-Drehungen).
+	local status = check_path(pos, dir)
+	local move_dir = dir
+	if status == "blocked" then
+		for _ = 1, 3 do
+			move_dir = rotate_right(move_dir)
+			status = check_path(pos, move_dir)
+			if status ~= "blocked" then
+				break
+			end
+		end
+		if status == "blocked" then
+			-- allseitig versperrt: stehenbleiben
+			self.object:set_velocity(vector.new(0, math.max(vel.y, -1), 0))
+			self.last_move_pos = pos
+			self.last_move_dtime = dtime
+			return dist
+		end
+	end
+
+	face_towards(self, vector.add(pos, move_dir), dtime)
+	local on_ground = vel.y > -0.2 and vel.y < 1.0
+	if status == "jump" and on_ground and (self.jump_timer or 0) <= 0 then
+		self.object:set_velocity(vector.new(move_dir.x * speed, JUMP_SPEED, move_dir.z * speed))
+		self.jump_timer = JUMP_COOLDOWN
+	else
+		self.object:set_velocity(vector.new(move_dir.x * speed, math.max(vel.y, -1), move_dir.z * speed))
+	end
 	self.last_move_pos = pos
 	self.last_move_dtime = dtime
 	return dist
@@ -414,16 +443,14 @@ local function on_step(self, dtime)
 		return
 	end
 
-	if (self.look_timer or 0) > 0 and self.look_target then
-		-- Gehoerters Geraeusch: Blickrichtung hat Vorrang vor dem Wegpunkt.
+	if (self.look_timer or 0) > 0 then
+		-- Gehoerters Geraeusch: Blickrichtung hat Vorrang. Die Laufrichtung
+		-- (inkl. Ausweichen) richtet move_towards; face_towards blockt dort
+		-- solange der Timer laeuft.
 		self.look_timer = self.look_timer - dtime
-		if self.state == STATE.PATROL or self.state == STATE.RETURN then
+		if self.look_target
+			and (self.state == STATE.PATROL or self.state == STATE.RETURN) then
 			face_towards(self, self.look_target, dtime)
-		end
-	elseif self.state ~= STATE.CHASE then
-		local wp = self.waypoints and self.waypoints[self.waypoint_index]
-		if wp and (self.state == STATE.PATROL or self.state == STATE.RETURN) then
-			face_towards(self, wp, dtime)
 		end
 	end
 

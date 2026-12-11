@@ -193,7 +193,38 @@ den State-Funktionen definiert → beim ersten Aufruf
 
 ---
 
-## 7. Naming & Umbenennungen
+## 7. Bewegungslogik der Patrouille (Weg-Prüfung)
+
+`move_towards` prüft vor jedem Bewegungsschritt den Weg (`check_path`):
+
+- `"free"`: normal laufen.
+- `"jump"`: 1 Node hohes Hindernis mit freiem Kopf → springen (proaktiv, mit
+  `JUMP_COOLDOWN` 0,3 s und Boden-Prüfung über `vel.y`, damit keine Hüpfer-Ketten
+  entstehen). Auch bei Sprung wird geprüft, dass über dem Hindernis keine
+  Flüssigkeit steht.
+- `"blocked"`: Wand, Überhang oder Flüssigkeit → **immer nach rechts**
+  ausweichen (Rechte-Hand-Regel): bis zu drei 90-Grad-Drehungen pro Tick, erste
+  freie Richtung wird genommen, sonst stehenbleiben.
+
+Fallstricke:
+
+- **Rechts-Drehung der Blickrichtung**: In Luanti ist `look = (−sin yaw, 0,
+  cos yaw)`. Eine Drehung nach rechts (aus Sicht der Laufrichtung) ist
+  `yaw − 90°`, als Vektorform `(x, z) → (z, −x)`. Vorzeichen hier sind leicht
+  verdreht – mit den zwei Beispielen +Z→+X und +X→−Z gegenprüfen.
+- **`on_step` und `move_towards` haben beide `face_towards` aufgerufen** (Wegpunkt
+  vs. Laufrichtung) – beim Ausweichen kämpfen die gegeneinander und das Yaw
+  zappelt. Lösung: nur `move_towards` richtet die Laufrichtung; `on_step` kümmert
+  sich nur noch um den Hör-Blick (look_target/look_timer, Vorrang über den Guard
+  in `face_towards`).
+- Wasser-Erkennung über `def.liquidtype ~= "none"` (deckt auch Lava ab), nicht
+  über `groups.water` – Mod-Flüssigkeiten haben nicht immer die Water-Group.
+  Geprüft wird die Node auf Fußhöhe **und** eine Stufe darunter (sonst läuft die
+  Patrouille von der Kante direkt ins Wasser).
+
+
+
+## 8. Naming & Umbenennungen
 
 - Luanti-Modnamen erlauben nur `[a-z0-9_]` – deshalb `lunati` → `tag_agitator`
   (Titel in mod.conf darf „Tag-Agitator" sein).

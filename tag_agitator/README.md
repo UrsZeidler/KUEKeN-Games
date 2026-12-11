@@ -30,6 +30,9 @@ Werkzeuge): [docs/TECHNISCHES_SPEC.md](docs/TECHNISCHES_SPEC.md).
   Augenhöhe). Erst Verdacht (GELB), nach 1,5 s Verfolgung (ROT). Das
   Dosenschütteln ist zu hören: Patrouillen im Umkreis von 12 Nodes (Standard)
   drehen sich in die Richtung des Sprühers.
+- Bewegung: Der Weg vor der Patrouille wird geprüft. Ein überspringbares
+  1-Node-Hindernis wird übersprungen, bei einer Wand weicht sie immer nach
+  rechts aus, Wasser (und andere Flüssigkeiten) meidet sie.
 - Der Polizist ist ein animiertes B3D-Modell (`models/police.b3d`,
   Minecraft-Skin-Layout): Idle-Animation wenn er steht und sucht,
   Gehzyklus beim Patrouillieren (schneller bei Verfolgung).
