@@ -162,7 +162,7 @@ local function find_visible_player(self)
 	for _, player in ipairs(minetest.get_connected_players()) do
 		if player:get_hp() > 0 then
 			local ppos = player:get_pos()
-			if TagAgitator.detection.can_see(pos, yaw, ppos) then
+			if TagAgitator.detection.can_see(pos, yaw, ppos, player) then
 				local d = TagAgitator.detection.distance(pos, ppos)
 				if not best or d < best_dist then
 					best = player

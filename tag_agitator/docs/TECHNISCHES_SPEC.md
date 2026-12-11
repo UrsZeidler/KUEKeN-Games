@@ -305,3 +305,72 @@ Fallstricke:
    `respawn_all` denken.
 6. Tests: detection.lua (lupa) grün; für neue Logik einen Minimal-Stub-Test
    ergänzen statt „sieht ok aus".
+
+---
+
+## 12. Agitator-Spiel (eigenständiges Game)
+
+Das Verzeichnis `agitator/` ist ein eigenständiges Luanti-**Game** (kein Mod),
+angelehnt an das Amenaza-Game-Jam-Beispiel. Es baut auf dieser Mod auf; der Mod
+liegt als Kopie in `agitator/mods/tag_agitator/`.
+
+### 12.1 Aufbau und Verantwortlichkeiten
+
+```
+game.conf                     – name = Agitator, min_minetest_version 5.8
+minetest.conf                 – mg_name = singlenode, enable_damage = true
+mods/agitator_nodes/          – Stadt-Nodes (Gruppe unbreakable für Perimeter)
+mods/agitator_mapgen/         – build_level() via VoxelManip, LEVELS-Tabelle
+mods/agitator_npcs/           – Passant-Entity (sad -> happy nahe Graffiti)
+mods/agitator_core/           – Level-Zustandsmaschine, Timer, HUD, /agitator
+mods/tag_agitator/            – Kopie dieses Mods (bitte synchron halten!)
+```
+
+Mod-Load-Reihenfolge über `depends` in den mod.conf-Dateien:
+`tag_agitator -> agitator_nodes -> agitator_mapgen -> agitator_npcs -> agitator_core`.
+
+### 12.2 Fallstricke
+
+- **singlenode + VoxelManip:** Das Game nutzt `mg_name = singlenode`. Level
+  werden erst bei `/agitator start` gebaut: `minetest.emerge_area(min, max,
+  cb)` und **in** `cb` erst `get_voxel_manip` holen. Die echten Grenzen liefert
+  `vm:get_emerged_area()` – nie die angefragten Koordinaten für den
+  Daten-Index benutzen (die Engine kann erweitern, Index-Verrechnung mit den
+  falschen Grenzen = korrupte Karte).
+- **VoxelArea-Index:** Daten-Layout ist x schnellstens, dann y, dann z:
+  `idx = (z-emin.z)*H*W + (y-emin.y)*W + (x-emin.x)`. Vertauscht man y/z,
+  stehen die Blöcke versetzt.
+- **Graffiti-Zählung per Wrapper:** `agitator_core` wrappt
+  `TagAgitator.graffiti.place_graffiti` (Aufruf über die Tabelle, deshalb
+  greift der Wrapper auch für den Dosen-Use in `src/graffiti.lua`). Ein
+  direkter lokaler Referenz-Aufruf (`local place = TagAgitator.graffiti.
+  place_graffiti` in anderem Code) würde den Wrapper umgehen – wie in Abschnitt
+  5, nur als API-Variante.
+- **Mod-Kopie:** `agitator/mods/tag_agitator/` ist eine Kopie. Änderungen am
+  Mod immer in beide Kopien (`tag_agitator/` und `agitator/mods/tag_agitator/`)
+  übernehmen; die detection-Tests existieren in beiden Kopien.
+- **Prozedurale Level müssen deterministisch sein:** eigener LCG
+  (`rng_for(level, a, b)`) statt `math.random` für die Mapgen-Entscheidungen;
+  `math.randomseed` wird nur fürs Spawnen von Entities benutzt.
+- **Entity-Aufräumen beim Levelwechsel:** Entities mit `static_save = false`
+  (Passanten) und die Polizei werden über
+  `get_objects_inside_radius(Levelmitte, LEVEL_SIZE)` gesucht und entfernt –
+  Radius groß genug wählen, sonst überleben Rand-Entities den Reset.
+- **Sneak-Verstecken:** `detection.can_see` nimmt seit dieser Änderung einen
+  optionalen vierten Parameter `target_player`; bei `sneak` wird die
+  Sichtweite mit `tag_agitator.police_sneak_range_factor` (Default 0.4)
+  multipliziert. Rückwärtskompatibel – alte Aufrufe mit 3 Argumenten bleiben
+  gültig.
+- **Game-Struktur:** Ein Luanti-Game braucht zwingend `game.conf` (mit `name`)
+  und seine Mods unter `mods/`; `minetest.conf` des Games setzt die Welt-
+  Defaults. Textur-Pfade in Entities sind mod-relativ ohne Mod-Präfix
+  (`person_sad.png` im npcs-Mod), Node-Texturen ebenfalls.
+
+### 12.3 Tests
+
+- `agitator/tools/behavior_test.py` (Lupa-Stub, siehe Abschnitt 10): lädt alle 5 Mods,
+  startet Level 1, prüft Levelbau (vm_written, Perimeter-Mauer, Spawnpunkt auf
+  Platte), Cop-/Passanten-Spawns, Graffiti-Zählung in/außerhalb des Levels,
+  Passanten-happy-Wechsel, Timer (Abbau, Sieg mit Auto-Next auf Level 2,
+  Niederlage) und die Sneak-Sichtweite.
+- detection-Tests: 12/12 in beiden Mod-Kopien (`cd <mod>/tests && lua/Lupa`).

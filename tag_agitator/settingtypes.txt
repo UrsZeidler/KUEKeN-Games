@@ -3,6 +3,10 @@
 # Max. Sichtweite der Patrouillen in Nodes
 tag_agitator.police_sight_range (Patrouillen-Sichtweite (Nodes)) int 15 1 50
 
+# Wie viel Prozent der Sichtweite ein geduckter (Sneak) Spieler noch hat
+# (Verstecken: ducken + Deckung)
+tag_agitator.police_sneak_range_factor (Sichtweite geduckt (Faktor)) float 0.4 0.05 1.0
+
 # Voller Sichtkegel-Winkel der Patrouillen in Grad
 tag_agitator.police_fov_deg (Patrouillen-Sichtkegel (Grad)) int 90 10 360
 

@@ -1,0 +1,68 @@
+# Agitator – Ein Luanti-Spiel
+
+Untergrund-Agitator in einer überwachten Stadt: Sprühe mit der Spraydose das
+Symbol an Wände, ohne dich von den Polizisten erwischen zu lassen. Passanten
+laufen traurig durch die Straßen – kommen sie an einem Tag vorbei, werden sie
+aufgehellt und glücklich.
+
+Das Spiel ist als eigenständiges Luanti-**Game** (5.17+) gebaut, angelehnt an
+das Amenaza-Beispiel aus dem Luanti Game Jam 2026. Es nutzt die Mod
+`tag_agitator` (Dose, Graffiti, Polizei), die als Kopie unter
+`mods/tag_agitator/` mitgeliefert wird.
+
+## Installation
+
+1. Dieses Verzeichnis (`agitator/`) als Ganzes ins `games/`-Verzeichnis der
+   Luanti-Installation kopieren (z. B. `~/.minetest/games/agitator`).
+2. Luanti neu starten, neues Spiel „Agitator" anlegen (Mapgen wird vom Spiel
+   vorgegeben: `singlenode`, Schaden an, kein Kreativmodus).
+3. Losspielen – die Spraydose bekommt jeder Spieler automatisch.
+
+## Steuern
+
+- **Sprühdose benutzen** (Linksklick): erst schütteln (Hand wackelt,
+  `shake_can.ogg`), dann sprühen (`spray_hiss.ogg`).
+- **Ducken (Sneak, Shift):** hinter soliden Blöcken verstecken; die Polizei
+  sieht geduckte Spieler nur noch mit reduzierter Sichtweite.
+- **Laufen/Springen:** wie üblich; Wände blockieren die Sichtlinie.
+
+## Level
+
+Drei prozedural gebaute Stadt-Level (feste Seeds, `singlenode`-Mapgen,
+je 96×96 Nodes, umgeben von einer unüberwindbaren Perimeter-Mauer):
+
+| Level | Zeitlimit | Symbole | Cops | Passanten |
+|-------|-----------|---------|------|-----------|
+| 1     | 5:00      | 4       | 2    | 5         |
+| 2     | 6:00      | 5       | 3    | 6         |
+| 3     | 7:00      | 6       | 4    | 8         |
+
+Ziel: die geforderte Anzahl Symbole sprühen, bevor die Zeit abläuft. Geschafft
+→ nächstes Level (automatisch nach 4 s). Alle drei geschafft → Sieg.
+Erwischt → Rück teleport zum Spawnpunkt, Graffiti in der Nähe wird entfernt.
+
+## Chatcommands
+
+- `/agitator start <1-3>` – Level starten (Privileg `server`)
+- `/agitator restart` – aktuelles Level neu bauen
+- `/agitator status` – Symbole und Restzeit anzeigen
+
+## Aufbau
+
+```
+game.conf                     – Spielname, Mindestversion
+minetest.conf                 – singlenode, enable_damage, kein Kreativmodus
+menu/icon.png                 – Menü-Icon
+mods/agitator_nodes/          – Stadt-Nodes (asphalt, facade, perimeter, ...)
+mods/agitator_mapgen/         – Level-Bau (VoxelManip), LEVELS-Tabelle, Seeds
+mods/agitator_npcs/           – Passanten (sad -> happy nahe Graffiti)
+mods/agitator_core/           – Level-Zustandsmaschine, Timer, HUD, Commands
+mods/tag_agitator/            – Kopie des Mods (Dose, Graffiti, Polizei)
+tools/gen_textures.py         – erzeugt Node-Texturen und Passanten-Sprites
+```
+
+## Hinweis zur Mod-Kopie
+
+`mods/tag_agitator/` ist eine bewusste Kopie des Mod-Stands aus dem Repo-Wurzel
+`tag_agitator/` (der bleibt für Mineclonia-Tests). Änderungen am Mod müssen in
+beide Kopien übernommen werden – siehe `docs/TECHNISCHES_SPEC.md` im Mod.

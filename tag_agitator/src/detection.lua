@@ -36,9 +36,18 @@ function TagAgitator.detection.in_fov(observer_pos, observer_yaw, target_pos, fo
 	return angle <= fov_deg / 2 + 1e-9
 end
 
--- Kombiniert Distanz, FOV und Sichtlinie.
-function TagAgitator.detection.can_see(observer_pos, observer_yaw, target_pos)
+-- Kombiniert Distanz, FOV und Sichtlinie. Deckung (Solide Nodes zwischen
+-- Observer und Ziel) unterbricht die Sichtlinie. Duckt sich das Ziel
+-- (target_player uebergeben, control.sneak), verkuerzt sich die effektive
+-- Sichtweite – geduckte Spieler sind deutlich spaeter zu erkennen.
+function TagAgitator.detection.can_see(observer_pos, observer_yaw, target_pos,
+		target_player)
 	local range = TagAgitator.config.police_sight_range or 15
+	if target_player and target_player:get_player_control()
+		and target_player:get_player_control().sneak then
+		local factor = TagAgitator.config.police_sneak_range_factor or 0.4
+		range = range * factor
+	end
 	if TagAgitator.detection.distance(observer_pos, target_pos) > range then
 		return false
 	end

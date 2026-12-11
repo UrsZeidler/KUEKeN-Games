@@ -1,0 +1,306 @@
+-- Agitator – Kern
+-- Level-Zustandsmaschine: Level bauen, Spieler teleportieren, Polizei und
+-- Passanten spawnen, Zeitlimit und Symbol-Ziel ueberwachen, HUD-Anzeige,
+-- Sieg und Niederlage. Nutzt tag_agitator (Dose, Graffiti, Polizei) und
+-- agitator_mapgen (Level-Inseln).
+
+agitator = { level = {} }
+
+agitator.current_level = nil
+agitator.level.time_left = 0
+agitator.level.symbols = 0
+agitator.level.running = false
+
+local modpath = minetest.get_modpath("agitator_core")
+
+local function log(msg)
+	minetest.log("action", "[agitator] " .. msg)
+end
+
+-- ---------------------------------------------------------------------------
+-- HUD: Level-Zeile unter dem Alarm-Status (Eigenes text-Element pro Spieler).
+-- ---------------------------------------------------------------------------
+
+local LEVEL_HUD_COLOR = 0xffffff
+local hud_ids = {}
+
+local function level_hud_def()
+	return {
+		type = "text",
+		name = "agitator_level",
+		position = { x = 0, y = 0 },
+		offset = { x = 20, y = 44 },
+		alignment = { x = 1, y = 1 },
+		size = { x = 2, y = 2 },
+		number = LEVEL_HUD_COLOR,
+		text = "",
+		z_index = 0,
+	}
+end
+
+local function hud_for(player)
+	local name = player:get_player_name()
+	if not hud_ids[name] then
+		hud_ids[name] = player:hud_add(level_hud_def())
+	end
+	return hud_ids[name]
+end
+
+local function update_hud(player)
+	if not agitator.level.running then
+		return
+	end
+	local cfg = agitator_mapgen.LEVELS[agitator.current_level]
+	local minutes = math.floor(agitator.level.time_left / 60)
+	local seconds = math.floor(agitator.level.time_left % 60)
+	player:hud_change(hud_for(player), "text", ("Level %d | Symbole %d/%d | Zeit %d:%02d")
+		:format(agitator.current_level, agitator.level.symbols,
+			cfg.required_symbols, minutes, seconds))
+end
+
+local function clear_hud(player)
+	local name = player:get_player_name()
+	if hud_ids[name] then
+		player:hud_remove(hud_ids[name])
+		hud_ids[name] = nil
+	end
+end
+
+-- ---------------------------------------------------------------------------
+-- Symbole zaehlen: place_graffiti wird wrappt (der Mod ruft es ueber die
+-- Tabelle auf, daher greift der Wrapper auch fuer den Dosen-Use).
+-- ---------------------------------------------------------------------------
+
+local function in_level_area(pos)
+	if not agitator.current_level then
+		return false
+	end
+	local origin = agitator_mapgen.level_origin(agitator.current_level)
+	local s = agitator_mapgen.LEVEL_SIZE
+	return pos.x >= origin.x and pos.x < origin.x + s
+		and pos.z >= origin.z and pos.z < origin.z + s
+end
+
+local orig_place_graffiti = TagAgitator.graffiti.place_graffiti
+TagAgitator.graffiti.place_graffiti = function(pos, dir, player_name)
+	local ok = orig_place_graffiti(pos, dir, player_name)
+	if ok and agitator.level.running and in_level_area(pos) then
+		agitator.level.symbols = agitator.level.symbols + 1
+		log(("Symbol in Level %d gezaehlt (%d/%d)"):format(
+			agitator.current_level, agitator.level.symbols,
+			agitator_mapgen.LEVELS[agitator.current_level].required_symbols))
+	end
+	return ok
+end
+
+-- ---------------------------------------------------------------------------
+-- Level starten / beenden
+-- ---------------------------------------------------------------------------
+
+local function remove_old_level_entities(old_origin)
+	if not old_origin then
+		return
+	end
+	local center = vector.offset(old_origin, agitator_mapgen.LEVEL_SIZE / 2, 0,
+		agitator_mapgen.LEVEL_SIZE / 2)
+	for _, obj in ipairs(minetest.get_objects_inside_radius(center,
+			agitator_mapgen.LEVEL_SIZE)) do
+		local ent = obj and obj:get_luaentity()
+		if ent and (ent.name == "tag_agitator:police"
+				or ent.name == "agitator_npcs:passant") then
+			obj:remove()
+		end
+	end
+end
+
+local function spawn_cops(level_index, cfg)
+	local points = agitator_mapgen.street_points(level_index)
+	math.randomseed(level_index * 104729 + 7)
+	for i = 1, cfg.cops do
+		local pos = points[(i - 1) % #points + 1]
+		local d = 12
+		local waypoints = {
+			vector.offset(pos, d, 0, 0),
+			vector.offset(pos, d, 0, d),
+			vector.offset(pos, 0, 0, d),
+			pos,
+		}
+		TagAgitator.police.spawn(pos, waypoints)
+	end
+end
+
+function agitator.start_level(level_index)
+	if not agitator_mapgen.LEVELS[level_index] then
+		return false, "Unbekanntes Level: " .. tostring(level_index)
+	end
+
+	local old_origin = agitator.current_level
+		and agitator_mapgen.level_origin(agitator.current_level) or nil
+	remove_old_level_entities(old_origin)
+	TagAgitator.graffiti.clear_all()
+
+	agitator.current_level = level_index
+	agitator.level.symbols = 0
+	agitator.level.running = false
+
+	local cfg = agitator_mapgen.LEVELS[level_index]
+	agitator_mapgen.build_level(level_index, function(spawn)
+		agitator.level.spawn_pos = spawn
+		TagAgitator.config.spawn_pos = spawn
+		agitator.level.time_left = cfg.time_limit
+		agitator.level.running = true
+
+		for _, player in ipairs(minetest.get_connected_players()) do
+			player:set_pos(spawn)
+			player:set_hp(20)
+			if not player:get_inventory():contains_item("main",
+					"tag_agitator:spray_can") then
+				player:get_inventory():add_item("main", "tag_agitator:spray_can")
+			end
+			update_hud(player)
+		end
+
+		spawn_cops(level_index, cfg)
+		agitator_npcs.spawn_civilians(level_index, cfg.civilians)
+
+		minetest.chat_send_all(minetest.colorize("#55ff55",
+			("Level %d: Spruehe %d Symbole in %d:%02d Minuten!"):format(
+				level_index, cfg.required_symbols,
+				math.floor(cfg.time_limit / 60), cfg.time_limit % 60)))
+		log(("Level %d gestartet, Spawn %s"):format(level_index,
+			minetest.pos_to_string(spawn)))
+	end)
+	return true
+end
+
+function agitator.win_level()
+	agitator.level.running = false
+	local level_index = agitator.current_level
+	for _, player in ipairs(minetest.get_connected_players()) do
+		clear_hud(player)
+	end
+	if level_index >= #agitator_mapgen.LEVELS then
+		minetest.chat_send_all(minetest.colorize("#55ff55",
+			"Alle Level geschafft! Die Stadt ist voller Symbole. Sieg!"))
+		log("Sieg: alle Level geschafft")
+		return
+	end
+	minetest.chat_send_all(minetest.colorize("#55ff55",
+		("Level %d geschafft! Weiter geht's ..."):format(level_index)))
+	minetest.after(4, function()
+		agitator.start_level(level_index + 1)
+	end)
+end
+
+function agitator.lose_level(reason)
+	agitator.level.running = false
+	for _, player in ipairs(minetest.get_connected_players()) do
+		clear_hud(player)
+		minetest.chat_send_player(player:get_player_name(),
+			minetest.colorize("#ff5555", "Level verloren: " .. reason
+				.. " – Nochmal mit /agitator restart"))
+	end
+	log("Level verloren: " .. reason)
+end
+
+-- ---------------------------------------------------------------------------
+-- Timer-Globalstep
+-- ---------------------------------------------------------------------------
+
+local hud_timer = 0
+
+minetest.register_globalstep(function(dtime)
+	if not agitator.level.running then
+		return
+	end
+	agitator.level.time_left = agitator.level.time_left - dtime
+	if agitator.level.time_left <= 0 then
+		agitator.level.time_left = 0
+		agitator.lose_level("Zeit abgelaufen")
+		return
+	end
+
+	local cfg = agitator_mapgen.LEVELS[agitator.current_level]
+	if agitator.level.symbols >= cfg.required_symbols then
+		agitator.win_level()
+		return
+	end
+
+	hud_timer = hud_timer - dtime
+	if hud_timer <= 0 then
+		hud_timer = 1.0
+		for _, player in ipairs(minetest.get_connected_players()) do
+			update_hud(player)
+		end
+	end
+end)
+
+-- ---------------------------------------------------------------------------
+-- Spieler-Verwaltung: Dose geben, Himmel/Atmosphaere, HUD neu aufbauen
+-- ---------------------------------------------------------------------------
+
+minetest.register_on_newplayer(function(player)
+	player:get_inventory():add_item("main", "tag_agitator:spray_can")
+end)
+
+minetest.register_on_joinplayer(function(player)
+	player:set_sky({
+		base_color = "#3a3f4a",
+		type = "plain",
+		clouds = false,
+	})
+	player:set_clouds({ density = 0 })
+	player:set_moon({ visible = false })
+	player:set_sun({ visible = true, sunrise_visible = false })
+	player:set_stars({ visible = false })
+	player:set_physics_override({ speed = 1.15 })
+	hud_for(player)
+	if agitator.level.running then
+		update_hud(player)
+	end
+end)
+
+minetest.register_on_leaveplayer(function(player)
+	clear_hud(player)
+end)
+
+-- ---------------------------------------------------------------------------
+-- Chatcommands: /agitator start <1-3> | restart | status
+-- ---------------------------------------------------------------------------
+
+minetest.register_chatcommand("agitator", {
+	params = "start <1-3> | restart | status",
+	description = "Agitator-Level steuern",
+	privs = { server = true },
+
+	func = function(name, param)
+		local sub = param:match("^(%S*)%s*")
+		sub = (sub or ""):lower()
+		local args = param:sub(#sub + 1):match("^%s*(.-)%s*$")
+
+		if sub == "start" then
+			local n = tonumber(args)
+			if not n then
+				return false, "Benutzung: /agitator start <1-3>"
+			end
+			local ok, err = agitator.start_level(n)
+			return ok, ok and ("Level %d wird gebaut ..."):format(n) or err
+
+		elseif sub == "restart" then
+			local n = agitator.current_level or 1
+			local ok, err = agitator.start_level(n)
+			return ok, ok and ("Level %d wird neu gebaut ..."):format(n) or err
+
+		elseif sub == "status" then
+			if not agitator.level.running then
+				return true, "Kein Level aktiv. (/agitator start 1)"
+			end
+			return true, ("Level %d, Symbole %d, Zeit %.0fs"):format(
+				agitator.current_level, agitator.level.symbols,
+				agitator.level.time_left)
+		end
+		return false, "Benutzung: /agitator start <1-3> | restart | status"
+	end,
+})
+
+log("geladen")

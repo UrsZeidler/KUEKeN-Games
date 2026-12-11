@@ -56,6 +56,7 @@ end
 local function load_config()
 	local c = TagAgitator.config
 	c.police_sight_range = get_int("tag_agitator.police_sight_range", 15)
+	c.police_sneak_range_factor = get_float("tag_agitator.police_sneak_range_factor", 0.4)
 	c.police_fov_deg = get_int("tag_agitator.police_fov_deg", 90)
 	c.police_patrol_speed = get_float("tag_agitator.police_patrol_speed", 2.0)
 	c.police_chase_speed = get_float("tag_agitator.police_chase_speed", 3.5)
