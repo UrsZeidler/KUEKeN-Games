@@ -292,6 +292,13 @@ check("Cops gespawnt", cops == agitator_mapgen.LEVELS[1].cops, "cops=" .. cops
 check("Passanten gespawnt", passants == agitator_mapgen.LEVELS[1].civilians,
   "passants=" .. passants .. " erwartet=" .. agitator_mapgen.LEVELS[1].civilians)
 
+-- Patrouille huepft nicht: stepheight hoch genug fuer Bordsteine, damit
+-- Stufen gegangen statt gesprungen werden (wie bei den Passanten).
+local police_def = registered_entities["tag_agitator:police"]
+local pstep = police_def and police_def.initial_properties
+  and police_def.initial_properties.stepheight or 0
+check("Polizist steigt Stufen (stepheight >= 1)", pstep >= 1, "stepheight=" .. tostring(pstep))
+
 -- Levelgeometrie: Perimeter-Mauer vorhanden (Ecke des Levels)
 local origin = agitator_mapgen.level_origin(1)
 local s = agitator_mapgen.LEVEL_SIZE

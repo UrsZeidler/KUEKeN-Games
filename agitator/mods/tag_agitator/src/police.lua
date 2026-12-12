@@ -204,9 +204,11 @@ local function face_towards(self, target_pos, dtime)
 	self.object:set_yaw(current + (diff < 0 and -step or step))
 end
 
--- Prueft den Weg vor der Patrouille: "free", "jump" (ueberspringbares
--- 1-Node-Hindernis, Kopf frei) oder "blocked" (Wand, Überhang oder
--- Wasser/Lava – Fluessigkeiten werden grundsätzlich gemieden).
+-- Prueft den Weg vor der Patrouille: "free" oder "blocked" (Wand, Überhang
+-- oder Wasser/Lava – Fluessigkeiten werden grundsätzlich gemieden).
+-- Ueberspringbare 1-Node-Stufen (z. B. Bordsteine) gelten als frei: die
+-- Patrouille springt nicht, sie steigt per stepheight hoch (wie die
+-- Passanten, die auch nicht huepfen).
 local function check_path(pos, dir)
 	local front = vector.round(vector.add(pos, vector.multiply(dir, OBSTACLE_CHECK_DIST)))
 	local feet_y = math.floor(pos.y + 0.1)
@@ -222,7 +224,7 @@ local function check_path(pos, dir)
 		if head_def and (head_def.walkable or head_def.liquidtype ~= "none") then
 			return "blocked"
 		end
-		return "jump"
+		return "free"
 	end
 	if feet_def and feet_def.liquidtype ~= "none" then
 		return "blocked"
@@ -257,8 +259,6 @@ local function move_towards(self, target_pos, speed, dtime)
 	end
 	dir = vector.normalize(dir)
 
-	self.jump_timer = math.max((self.jump_timer or 0) - dtime, 0)
-
 	-- Weg pruefen; bei einer Wand/Wasser immer nach rechts ausweichen
 	-- (Rechts-hand-Regel, max. drei 90-Grad-Drehungen).
 	local status = check_path(pos, dir)
@@ -281,16 +281,11 @@ local function move_towards(self, target_pos, speed, dtime)
 	end
 
 	face_towards(self, vector.add(pos, move_dir), dtime)
-	local on_ground = vel.y > -0.2 and vel.y < 1.0
-	if status == "jump" and on_ground and (self.jump_timer or 0) <= 0 then
-		-- Nur ueberspringbare 1-Node-Hindernisse: kleiner Hupf, mit
-		-- Abklingzeit, damit Patrouillen nicht staendig huepfen.
-		self.object:set_velocity(vector.new(move_dir.x * speed,
-			cfg("police_jump_speed", 4.2), move_dir.z * speed))
-		self.jump_timer = cfg("police_jump_cooldown", 0.8)
-	else
-		self.object:set_velocity(vector.new(move_dir.x * speed, math.max(vel.y, -1), move_dir.z * speed))
-	end
+	-- Kein Springen (wie die Passanten): Stufen bis 1 Node steigt die
+	-- Patrouille per stepheight, alles andere umgeht sie ueber das
+	-- Rechts-Ausweichen oben.
+	self.object:set_velocity(vector.new(move_dir.x * speed,
+		math.max(vel.y, -1), move_dir.z * speed))
 	self.last_move_pos = pos
 	self.last_move_dtime = dtime
 	return dist
@@ -488,6 +483,7 @@ local visual_properties = has_model and {
 	physical = true,
 	collide_with_objects = true,
 	collisionbox = { -0.3, 0, -0.3, 0.3, 1.9, 0.3 },
+	stepheight = 1.1,
 	visual = "mesh",
 	mesh = "police.b3d",
 	textures = { "police_skin.png" },
@@ -498,6 +494,7 @@ local visual_properties = has_model and {
 	physical = true,
 	collide_with_objects = true,
 	collisionbox = { -0.4, -0.4, -0.4, 0.4, 0.8, 0.4 },
+	stepheight = 1.1,
 	visual = "sprite",
 	textures = { "police_front.png" },
 	visual_size = { x = 1, y = 2 },
