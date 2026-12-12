@@ -206,6 +206,11 @@ function make_player(name, pos)
   function p:set_stars(t) self.stars = t end
   function p:set_physics_override(t) self.physics = t end
   function p:get_physics_override() return self.physics or {} end
+  function p:set_properties(props) self.props = props end
+  function p:get_properties() return self.props or {} end
+  function p:set_local_animation(idle, walk, dig, walk_dig, fs)
+    self.local_anim = { idle = idle, walk = walk, dig = dig, fs = fs }
+  end
   function p:get_player_control() return self.controls or {} end
   function p:set_controls(t) self.controls = t end
   function p:get_look_yaw() return 0 end
@@ -456,6 +461,29 @@ for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
 check("Sprint: Loslassen setzt zurueck",
   urs.physics and urs.physics.speed == 1.0,
   tostring(urs.physics and urs.physics.speed))
+
+-- Spieler-Figur: Join-Callback setzt Mesh-Charakter mit Hoodie-Skin
+-- und lokale Animation (person.b3d-Layout: stehen 0..24, laufen 24..72).
+urs.props = nil
+urs.local_anim = nil
+for _, f in ipairs(registered_on_join) do f(urs) end
+check("Spieler-Figur: Mesh gesetzt", urs.props and urs.props.mesh
+  == "agitator_player.b3d", tostring(urs.props and urs.props.mesh))
+check("Spieler-Figur: Hoodie-Textur", urs.props and urs.props.textures
+  and urs.props.textures[1] == "agitator_player_hoodie.png",
+  tostring(urs.props and urs.props.textures
+  and urs.props.textures[1]))
+check("Spieler-Figur: lokale Animation", urs.local_anim ~= nil
+  and urs.local_anim.walk and urs.local_anim.walk.x == 24,
+  tostring(urs.local_anim and urs.local_anim.walk and urs.local_anim.walk.x))
+local texf = io.open(minetest.get_modpath("agitator_core")
+  .. "/textures/agitator_player_hoodie.png", "rb")
+check("Hoodie-Textur vorhanden", texf ~= nil)
+if texf then texf:close() end
+local modelf = io.open(minetest.get_modpath("agitator_core")
+  .. "/models/agitator_player.b3d", "rb")
+check("Spieler-Modell vorhanden", modelf ~= nil)
+if modelf then modelf:close() end
 
 local fails = 0
 for _, r in ipairs(results) do

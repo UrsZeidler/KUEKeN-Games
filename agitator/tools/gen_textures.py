@@ -13,6 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 GAME = os.path.dirname(HERE)
 NODES = os.path.join(GAME, "mods", "agitator_nodes", "textures")
 NPCS = os.path.join(GAME, "mods", "agitator_npcs", "textures")
+CORE = os.path.join(GAME, "mods", "agitator_core", "textures")
 
 
 def write_png(path, width, height, pixels):
@@ -132,6 +133,94 @@ def character_skin(path, shirt, pants, hair, mood, seed):
     write_png(path, 64, 64, big)
 
 
+def player_skin(path, hoodie, jeans, skin, seed):
+    """64x32-Skin fuer den Spieler (agitaror_player.b3d = person.b3d-Layout):
+    Hoodie mit Kapuze (Kopf), Kängurutasche und Kordeln (Torso), Aermel
+    mit Buendchen, Jeans und Sneaker. Gesicht schaut unter der Kapuze hervor.
+    """
+    rng = random.Random(seed)
+
+    def clamp(v):
+        return max(0, min(255, int(v)))
+
+    def shade(c, f):
+        return (clamp(c[0] * f), clamp(c[1] * f), clamp(c[2] * f), c[3])
+
+    px = [[(0, 0, 0, 0)] * 64 for _ in range(32)]
+    white = (238, 238, 238, 255)
+    pupil = (38, 38, 46, 255)
+    mouth = (130, 80, 70, 255)
+    hoodie_dark = shade(hoodie, 0.7)
+    hood_in = shade(hoodie, 0.45)
+
+    def rect(x0, y0, x1, y1, color):
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                px[y][x] = color
+
+    def part(top, side_y, w, h, base):
+        tx, ty = top
+        rect(tx, ty, tx + w - 1, ty + 3, shade(base, 0.85))
+        rect(tx + w, ty, tx + 2 * w - 1, ty + 3, shade(base, 0.55))
+        x0 = tx - w
+        rect(x0, side_y, x0 + w - 1, side_y + h - 1, shade(base, 0.8))
+        rect(x0 + w, side_y, x0 + 2 * w - 1, side_y + h - 1, base)
+        rect(x0 + 2 * w, side_y, x0 + 3 * w - 1, side_y + h - 1, shade(base, 0.9))
+        rect(x0 + 3 * w, side_y, x0 + 4 * w - 1, side_y + h - 1, shade(base, 0.7))
+
+    # Koerper: Torso und Arme im Hoodie-Stoff, Beine in Jeans
+    part((20, 16), 20, 8, 12, hoodie)
+    part((44, 16), 20, 4, 12, hoodie)
+    part((4, 16), 20, 4, 12, jeans)
+
+    # Kopf: Basis Haut, danach Kapuze darueber
+    part((8, 0), 8, 8, 8, skin)
+
+    # Kapuze: Kopf-Deckel und Rueckseite/Seiten komplett, vorn nur Rand
+    for y in range(0, 8):
+        for x in range(8, 24):
+            px[y][x] = shade(hoodie, rng.uniform(0.75, 1.0))
+    for x in range(0, 32):
+        for y in (8, 9):
+            px[y][x] = shade(hoodie, rng.uniform(0.7, 1.05))
+    rect(16, 10, 31, 15, hoodie)          # Rueckseite (16..23) + rechte Seite
+    rect(0, 10, 7, 15, hoodie_dark)       # linke Seite (Schatten)
+    # Vorderseite: Stirn unter der Kapuzenkante im Schatten
+    rect(8, 10, 15, 10, hood_in)
+
+    # Gesicht (8..15, 11..15)
+    px[12][10] = white
+    px[12][11] = pupil
+    px[12][13] = pupil
+    px[12][14] = white
+    px[14][11] = mouth
+    px[14][12] = mouth
+
+    # Kapuzenkante vorn leicht gefuehrt (Kordeln am Torso)
+    rect(22, 21, 22, 23, white)
+    rect(25, 21, 25, 23, white)
+    # Kängurutasche auf der Torso-Vorderseite (20..27, 20..31)
+    rect(21, 28, 26, 31, hoodie_dark)
+    rect(21, 27, 26, 27, shade(hoodie, 0.55))
+    # Buendchen an den Aermeln (vorderer Streifen 44..47)
+    rect(40, 30, 55, 31, hoodie_dark)
+    # Sneaker unten am Bein
+    rect(0, 30, 15, 31, white)
+    rect(0, 29, 15, 29, shade(white, 0.85))
+
+    # dezentes Stoff-Rauschen auf Torso/Jeans
+    for _ in range(40):
+        x, y = rng.randrange(16, 40), rng.randrange(20, 32)
+        px[y][x] = shade(hoodie, rng.uniform(0.85, 1.1))
+    for _ in range(25):
+        x, y = rng.randrange(0, 16), rng.randrange(20, 29)
+        px[y][x] = shade(jeans, rng.uniform(0.8, 1.15))
+
+    # person.b3d sampelt nur die obere Bildhaelfte (v in [0, 0.5])
+    big = [row[:] for row in px] + [[(0, 0, 0, 0)] * 64 for _ in range(32)]
+    write_png(path, 64, 64, big)
+
+
 def main():
     os.makedirs(NODES, exist_ok=True)
     os.makedirs(NPCS, exist_ok=True)
@@ -238,6 +327,11 @@ def main():
         character_skin(os.path.join(NPCS, "agitator_person_happy_%d.png" % i),
                        shirt=shirt, pants=pants, hair=hair, mood="happy",
                        seed=200 + i)
+
+    # Spieler: Hoodie (dunkles Rot) + Jeans, Kapuze um den Kopf
+    player_skin(os.path.join(CORE, "agitator_player_hoodie.png"),
+                hoodie=(168, 54, 48, 255), jeans=(58, 66, 92, 255),
+                skin=(222, 184, 140, 255), seed=900)
 
 
 if __name__ == "__main__":

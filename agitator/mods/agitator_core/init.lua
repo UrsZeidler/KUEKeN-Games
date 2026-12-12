@@ -259,6 +259,21 @@ minetest.register_on_joinplayer(function(player)
 	player:set_sun({ visible = true, sunrise_visible = false })
 	player:set_stars({ visible = false })
 	player:set_physics_override({ speed = 1.15 })
+	-- Spieler-Figur: Mesh-Charakter mit Hoodie (singlenode hat kein
+	-- player_api; Mesh + lokale Animation reichen, person.b3d-Layout:
+	-- stehen 0..24, laufen 24..72).
+	player:set_properties({
+		visual = "mesh",
+		mesh = "agitator_player.b3d",
+		textures = { "agitator_player_hoodie.png" },
+		visual_size = { x = 0.9, y = 0.9 },
+	})
+	player:set_local_animation(
+		{ x = 0, y = 24 },
+		{ x = 24, y = 72 },
+		{ x = 24, y = 72 },
+		{ x = 24, y = 72 },
+		30)
 	hud_for(player)
 	if agitator.level.running then
 		update_hud(player)
