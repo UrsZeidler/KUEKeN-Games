@@ -125,7 +125,7 @@ end
 -- Datei fehlt.
 function agitator_mapgen.minimap_texture(level_index)
 	local path = minetest.get_modpath("agitator_mapgen")
-		.. "/textures/minimap_level" .. level_index .. ".png"
+		.. "/textures/agitator_mapgen_minimap_level" .. level_index .. ".png"
 	local fh = io.open(path, "rb")
 	if not fh then
 		return nil

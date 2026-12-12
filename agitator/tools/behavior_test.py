@@ -527,7 +527,7 @@ if themef then themef:close() end
 local map_base_ok = true
 for i = 1, 3 do
   local mf = io.open(minetest.get_modpath("agitator_mapgen")
-    .. "/textures/minimap_level" .. i .. ".png", "rb")
+    .. "/textures/agitator_mapgen_minimap_level" .. i .. ".png", "rb")
   if not mf then map_base_ok = false else mf:close() end
 end
 check("Karten-Grundriss-Texturen vorhanden (Level 1-3)", map_base_ok)
@@ -569,18 +569,18 @@ local function count(s, needle)
 end
 check("Karte zeigt Grundriss des Levels",
   mtex ~= nil and mtex:sub(1, 9) == "[combine:"
-  and mtex:find("minimap_level1.png", 1, true) ~= nil)
+  and mtex:find("agitator_mapgen_minimap_level1.png", 1, true) ~= nil)
 check("Polizist im Radius sichtbar",
-  mtex ~= nil and count(mtex, "minimap_dot_police.png") == 1)
+  mtex ~= nil and count(mtex, "agitator_core_minimap_dot_police.png") == 1)
 check("Anderer Spieler im Radius sichtbar",
-  mtex ~= nil and count(mtex, "minimap_dot_player.png") >= 1)
+  mtex ~= nil and count(mtex, "agitator_core_minimap_dot_player.png") >= 1)
 check("Eigene Position mittig",
-  mtex ~= nil and count(mtex, "minimap_dot_self.png") == 1)
+  mtex ~= nil and count(mtex, "agitator_core_minimap_dot_self.png") == 1)
 agitator.current_level = 1
 for _, gs in ipairs(registered_globalsteps) do gs(0.5) end
 check("Karte aktualisiert per Globalstep",
   map_hud.text ~= nil and map_hud.text:sub(1, 9) == "[combine:"
-  and map_hud.text:find("minimap_dot_police.png", 1, true) ~= nil)
+  and map_hud.text:find("agitator_core_minimap_dot_police.png", 1, true) ~= nil)
 agitator.current_level = old_level
 
 local fails = 0
