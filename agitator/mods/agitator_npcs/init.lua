@@ -24,10 +24,17 @@ local function node_walkable(pos)
 	return def and def.walkable
 end
 
+-- Koerper-Basiszelle: Entities ruhen im Spiel bei y=0.5 (halb in der
+-- Strassenplatte, siehe Polizisten-Log). +0.6 zeigt sicher in die
+-- Luftzelle ueber der Strasse, ob das Entity bei 0.5 oder 1.0 steht.
+local function body_base_y(pos)
+	return math.floor(pos.y + 0.6)
+end
+
 -- Fuss- und Kopfnode an einer (Boden-)Position muessen frei sein, sonst
 -- sperrt der Passant sich selbst ein (Gebaeude, Hof, Mauer).
 local function is_free_spot(pos)
-	local y = math.floor(pos.y + 0.1)
+	local y = math.floor(pos.y + 0.6)
 	if node_walkable(vector.new(pos.x, y, pos.z))
 		or node_walkable(vector.new(pos.x, y + 1, pos.z)) then
 		return false
@@ -216,9 +223,10 @@ minetest.register_entity("agitator_npcs:passant", {
 		end
 		dir = vector.normalize(dir)
 		local front = vector.round(vector.add(pos, vector.multiply(dir, 0.7)))
-		local feet = minetest.get_node(vector.new(front.x, math.floor(pos.y + 0.1), front.z))
+		local base_y = body_base_y(pos)
+		local feet = minetest.get_node(vector.new(front.x, base_y, front.z))
 		local feet_def = minetest.registered_nodes[feet.name]
-		local head = minetest.get_node(vector.new(front.x, math.floor(pos.y + 1.1), front.z))
+		local head = minetest.get_node(vector.new(front.x, base_y + 1, front.z))
 		local head_def = minetest.registered_nodes[head.name]
 		if (feet_def and feet_def.walkable) or (head_def and head_def.walkable) then
 			if self.block_log_timer <= 0 then
@@ -230,7 +238,7 @@ minetest.register_entity("agitator_npcs:passant", {
 			-- blockiert (Ecke), neues Ziel suchen statt zu pendeln
 			dir = vector.new(dir.z, 0, -dir.x)
 			local side = vector.round(vector.add(pos, vector.multiply(dir, 0.7)))
-			if node_walkable(vector.new(side.x, math.floor(pos.y + 0.1), side.z)) then
+			if node_walkable(vector.new(side.x, base_y, side.z)) then
 				self.target = wander_target(self)
 			else
 				self.target = vector.add(pos, vector.multiply(dir, 6))

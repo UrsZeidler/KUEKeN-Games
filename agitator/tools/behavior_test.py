@@ -69,7 +69,7 @@ minetest = {
     set_string = function(_, k, v) storage_data[k] = v end,
     get_string = function(_, k) return storage_data[k] or "" end,
   } end,
-  pos_to_string = function(p) return ("%d,%d,%d"):format(p.x, p.y, p.z) end,
+  pos_to_string = function(p) return ("%g,%g,%g"):format(p.x, p.y, p.z) end,
   get_connected_players = function() return players_list end,
   get_player_by_name = function(n) return players_by_name[n] end,
   sound_play = function() return -1 end, sound_stop = function() end,
@@ -370,6 +370,22 @@ for _, o in ipairs(objects_list) do
   end
 end
 check("Passanten: Spawnpunkte frei", spawn_ok)
+
+-- Die Fuss-Sonde darf bei Ruhehoehe y=0.5 (Entities ruhen halb in der
+-- Strassenplatte, wie die Polizisten im Spiel-Log) nicht auf der
+-- Strasse selbst anschlagen, sonst bleiben alle stehen.
+local sp = agitator_mapgen.street_points(1)[1]
+local low_o = minetest.add_entity({x=sp.x, y=0.5, z=sp.z}, "agitator_npcs:passant",
+  ("%d,%d,%d"):format(sp.x, sp.y, sp.z))
+local low_ent = low_o and low_o:get_luaentity()
+local low_moves = false
+if low_ent then
+  low_ent.target = vector.new(sp.x + 20, 0.5, sp.z)
+  for i = 1, 5 do passant_def.on_step(low_ent, 0.2) end
+  local v = low_o:get_velocity()
+  low_moves = math.abs(v.x) > 0.1 or math.abs(v.z) > 0.1
+end
+check("Passant: Fuss-Sonde bei Ruhehoehe y=0.5", low_moves)
 
 -- Levelgeometrie: Perimeter-Mauer vorhanden (Ecke des Levels)
 local origin = agitator_mapgen.level_origin(1)

@@ -383,6 +383,13 @@ Regeln daraus:
   (Position gegen Anker vergleichen, nach 1,5 s Wegpunkt überspringen).
 - `initial_properties` nutzen: direktes Lesen von Entity-Definitionen
   (z. B. `static_save`) erzeugt Deprecated-Warnungen ab 5.x.
+- **Ruhehoehe nicht annehmen:** Entities (Passant wie Polizist) ruhen im
+  Spiel bei `y = 0.5`, nicht auf der Node-Oberkante `y = 1.0`. Eine
+  Fuss-Sonde mit `floor(pos.y + 0.1)` zeigt damit auf die Strassenplatte
+  selbst – jede Richtung wirkt wie eine Wand, alle Entities stehen.
+  Sonden immer mit `floor(pos.y + 0.6)` (plus 1 fuer den Kopf) bauen,
+  das funktioniert fuer 0.5 und 1.0. Diagnose: Log-Zeilen
+  `blockiert ... (fuss=asphalt)` und `kein freies Wanderziel`.
 
 ### 12.5 HUD-Übersichtskarte
 
