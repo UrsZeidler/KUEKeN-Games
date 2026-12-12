@@ -4,7 +4,7 @@
 - mods/agitator_mapgen/textures/agitator_mapgen_minimap_level<N>.png:
   Draufsicht auf das
   Level aus der Textkarte levels/level<N>.txt (3 px je Node).
-- mods/agitator_core/textures/agitator_core_minimap_dot_{self,police,player}.png:
+- mods/agitator_core/textures/agitator_core_minimap_dot_{self,police,player,tag}.png:
   Markierungen fuer die eigene Position, Polizisten und andere Spieler.
 
 Alle PNGs werden im selben RGBA-Format geschrieben wie die uebrigen
@@ -112,6 +112,8 @@ def main():
                (225, 45, 45), (120, 20, 20))
     render_dot(os.path.join(CORE_TEX, "agitator_core_minimap_dot_player.png"),
                (70, 185, 255), (25, 80, 120))
+    render_dot(os.path.join(CORE_TEX, "agitator_core_minimap_dot_tag.png"),
+               (225, 80, 220), (105, 25, 100))
 
 
 if __name__ == "__main__":

@@ -576,6 +576,14 @@ check("Anderer Spieler im Radius sichtbar",
   mtex ~= nil and count(mtex, "agitator_core_minimap_dot_player.png") >= 1)
 check("Eigene Position mittig",
   mtex ~= nil and count(mtex, "agitator_core_minimap_dot_self.png") == 1)
+-- Gespruehte Symbole erscheinen auf der Karte (im ganzen Kartenfenster)
+TagAgitator.graffiti.clear_all()
+TagAgitator.graffiti.place_graffiti({x=16, y=1, z=12}, {x=0, y=0, z=1}, nil)
+TagAgitator.graffiti.place_graffiti({x=60, y=1, z=80}, {x=0, y=0, z=1}, nil)
+local tag_tex = agitator.minimap_texture(map_player)
+check("Gespruehtes Symbol auf der Karte",
+  tag_tex ~= nil and count(tag_tex, "agitator_core_minimap_dot_tag.png") == 1)
+TagAgitator.graffiti.clear_all()
 agitator.current_level = 1
 for _, gs in ipairs(registered_globalsteps) do gs(0.5) end
 check("Karte aktualisiert per Globalstep",

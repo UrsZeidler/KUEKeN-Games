@@ -31,6 +31,7 @@ function agitator.minimap_texture(player)
 		return nil
 	end
 	local pos = player:get_pos()
+	local pos0 = vector.new(pos.x, pos.y, pos.z)
 	local origin = agitator_mapgen.level_origin(level)
 	local cx = (pos.x - origin.x) * PPN
 	local cz = (pos.z - origin.z) * PPN
@@ -38,14 +39,19 @@ function agitator.minimap_texture(player)
 		math.floor(HALF_PX - cx), math.floor(HALF_PX - cz), base)
 
 	local max_d2 = (RANGE * PPN) * (RANGE * PPN)
-	local function add(texname, o, half)
-		local p = o:get_pos()
-		if not p then
+	local function add(texname, pos, half, square)
+		if not pos then
 			return
 		end
-		local dx = (p.x - pos.x) * PPN
-		local dz = (p.z - pos.z) * PPN
-		if dx * dx + dz * dz > max_d2 then
+		local dx = (pos.x - pos0.x) * PPN
+		local dz = (pos.z - pos0.z) * PPN
+		if square then
+			-- ganze Kartenfenster-Breite nutzen (eigene Tags kennt man)
+			if math.abs(dx) > HALF_PX - half
+					or math.abs(dz) > HALF_PX - half then
+				return
+			end
+		elseif dx * dx + dz * dz > max_d2 then
 			return
 		end
 		tex = tex .. ("^[combine:%dx%d:%d,%d=%s"):format(WINDOW_PX,
@@ -56,12 +62,17 @@ function agitator.minimap_texture(player)
 	for _, obj in pairs(minetest.object_refs or {}) do
 		local ent = obj and obj.get_luaentity and obj:get_luaentity()
 		if ent and ent.name == "tag_agitator:police" then
-			add("agitator_core_minimap_dot_police.png", obj, 4)
+			add("agitator_core_minimap_dot_police.png", obj:get_pos(), 4)
 		end
 	end
 	for _, other in ipairs(minetest.get_connected_players()) do
 		if other ~= player then
-			add("agitator_core_minimap_dot_player.png", other, 4)
+			add("agitator_core_minimap_dot_player.png", other:get_pos(), 4)
+		end
+	end
+	if TagAgitator and TagAgitator.graffiti then
+		for _, entry in pairs(TagAgitator.graffiti.storage) do
+			add("agitator_core_minimap_dot_tag.png", entry.pos, 4, true)
 		end
 	end
 	tex = tex .. ("^[combine:%dx%d:%d,%d=agitator_core_minimap_dot_self.png"):format(
