@@ -308,12 +308,18 @@ local pstep = police_def and police_def.initial_properties
   and police_def.initial_properties.stepheight or 0
 check("Polizist steigt Stufen (stepheight >= 1)", pstep >= 1, "stepheight=" .. tostring(pstep))
 
--- Laternenmast ist nicht begehbar: Patrouille und Passanten laufen nicht
--- an jedem Mast fest.
+-- Laternenmast: begehbar fuer Spieler (kollidiert), aber schmale
+-- Kollisionsbox (Pfosten statt Vollblock); Entities umgehen ihn ueber
+-- Sonden bzw. Stuck-Erkennung.
 local lantern_def = registered_nodes["agitator_nodes:lantern_post"]
-check("Laterne: Mast nicht begehbar",
-  lantern_def and lantern_def.walkable == false,
+check("Laterne: Mast begehbar (Spieler kollidieren)",
+  lantern_def and lantern_def.walkable == true,
   tostring(lantern_def and lantern_def.walkable))
+local lnb = lantern_def and lantern_def.node_box
+  and lantern_def.node_box.fixed and lantern_def.node_box.fixed[1]
+check("Laterne: schmale Kollisionsbox",
+  lnb and (lnb[4] - lnb[1]) < 0.4 and (lnb[6] - lnb[3]) < 0.4,
+  lnb and string.format("%.2f x %.2f", lnb[4] - lnb[1], lnb[6] - lnb[3]) or "fehlt")
 
 -- Passant bekommt Schwerkraft (sonst schwebt er auf Spawnhoehe).
 local pass_o = minetest.add_entity({x=2000, y=1, z=0}, "agitator_npcs:passant",
