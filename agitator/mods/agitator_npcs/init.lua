@@ -108,7 +108,7 @@ end
 minetest.register_entity("agitator_npcs:passant", {
 	initial_properties = {
 		physical = true,
-		collide_with_objects = false,
+		collide_with_objects = true,
 		collisionbox = { -0.3, 0, -0.3, 0.3, 1.7, 0.3 },
 		visual = "mesh",
 		mesh = "person.b3d",

@@ -748,6 +748,13 @@ check("Sprint: Erholung gibt Sprint wieder frei",
 urs:set_controls({})
 TagAgitator.hud.hide_stamina(urs)
 
+-- Passanten kollidieren mit Passanten und Spielern (kein Durchlaufen).
+local p_collide = registered_entities["agitator_npcs:passant"]
+  and registered_entities["agitator_npcs:passant"].initial_properties
+  and registered_entities["agitator_npcs:passant"].initial_properties.collide_with_objects
+check("Passant: kollidiert mit Objekten", p_collide == true,
+  tostring(p_collide))
+
 local fails = 0
 for _, r in ipairs(results) do
   print((r.ok and "PASS" or "FAIL") .. "  " .. r.name .. (r.ok and "" or ("  -- " .. r.detail)))
