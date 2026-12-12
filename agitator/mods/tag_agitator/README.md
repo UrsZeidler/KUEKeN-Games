@@ -19,7 +19,7 @@ Warnung geloggt und eine einfarbige Fallback-Textur verwendet.
 ## Spielweise
 
 Technische Details und gesammelte Fallstricke (B3D-Format, Rotationen, Sounds,
-Werkzeuge): [docs/TECHNISCHES_SPEC.md](docs/TECHNISCHES_SPEC.md).
+Werkzeuge): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.md).
 
 - Die Sprühdose auf eine Wand, den Boden oder die Decke anwenden: Zuerst wird die Dose
   geschüttelt (`shake_can.ogg`, 10 s Standard – sprühen ist vorher nicht bereit, die Hand

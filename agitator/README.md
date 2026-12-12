@@ -86,4 +86,4 @@ tools/gen_textures.py         – erzeugt Node-Texturen und Passanten-Sprites
 
 `mods/tag_agitator/` ist eine bewusste Kopie des Mod-Stands aus dem Repo-Wurzel
 `tag_agitator/` (der bleibt für Mineclonia-Tests). Änderungen am Mod müssen in
-beide Kopien übernommen werden – siehe `docs/TECHNISCHES_SPEC.md` im Mod.
+beide Kopien übernommen werden – siehe `docs/TECHNISCHES_SPEC.md`.

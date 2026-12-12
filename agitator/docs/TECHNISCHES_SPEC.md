@@ -1,9 +1,10 @@
-# TagAgitator – Technisches Spec & Fallstricke
+# Agitator – Technisches Spec & Fallstricke
 
 Dieses Dokument bündelt die technischen Grundlagen und die Fallstricke, die bei der
-Entwicklung der Mod `tag_agitator` (Minetest/Luanti 5.17+) aufgetreten sind. Ziel:
-Bugs wie „leeres Mesh", „Illegal frame number" oder „attempt to call global (a nil
-value)" nicht ein zweites Mal debuggen zu müssen.
+Entwicklung der Mod `tag_agitator` und des Spiels `agitator` (Minetest/Luanti 5.17+)
+aufgetreten sind. Ziel: Bugs wie „leeres Mesh", „Illegal frame number",
+„attempt to call global (a nil value)" oder „Could not load image" nicht ein
+zweites Mal debuggen zu müssen.
 
 ## 1. Architektur im Überblick
 
@@ -305,3 +306,134 @@ Fallstricke:
    `respawn_all` denken.
 6. Tests: detection.lua (lupa) grün; für neue Logik einen Minimal-Stub-Test
    ergänzen statt „sieht ok aus".
+
+---
+
+## 12. Fallstricke aus dem Spielbau (agitator/)
+
+Ergebnisse aus dem Bau des eigentlichen Spiels (`agitator/`: Level aus Textkarten,
+HUD-Übersichtskarte, Spieler-Figur, Hauptmenü-Assets). Alle Punkte sind im Spiel
+aufgetreten und repariert worden.
+
+### 12.1 PNG-Generierung ohne PIL (tools/gen_textures.py, tools/gen_minimap.py)
+
+Die Sandbox hat kein PIL bzw. das Spiel will keinen Build-Schritt – die Texturen
+werden mit einem Hand-Writer (struct + zlib) erzeugt. Zwei Stolperfallen, die sich
+als identisches Client-Symptom zeigten:
+
+- **IHDR-Farbtyp muss zur Bytelänge pro Pixel passen:** 3 Byte (RGB) = Farbtyp 2,
+  4 Byte (RGBA) = Farbtyp 6. Ein RGBA-Header über RGB-Daten ist ein **korruptes
+  PNG**, das jede Betrachtungsapp stillschweigend falsch (oder gar nicht) anzeigt,
+  und in Luanti genau diesen Fehler wirft:
+  `generateImagePart(): Could not load image "..." while building texture;
+  Creating a dummy image`.
+- **Pixelreihen dürfen nicht doppelt geschrieben werden** (verschachtelte
+  Skalierungs-Schleife schrieb jede Zeile 3× – Header sagte 384 px, Daten gaben
+  1152 „Pixel" pro Zeile).
+
+Regeln daraus:
+- `write_png` nimmt den Farbtyp **explizit** entgegen (nicht aus dem ersten
+  Element raten – die Zeilen sind flache Int-Listen, da ist nichts abzuleiten).
+- Generierte PNGs immer gegenprüfen: `python3 -c "from PIL import Image;
+  Image.open(f).load()"` plus Farbtyp-Byte (`data[25]`) und Strohmann-Check der
+  Rohdatenlänge (`(1 + w*bpp) * h`).
+- Reine Flächen komprimieren extrem gut: eine 384×384-Karte ist als PNG nur
+  ~3,6 KB groß – **Dateigröße ist kein Korruptionsindikator**.
+
+### 12.2 Texturname == Dateiname (Media-Index)
+
+- Der Media-Index registriert Dateien aus `mods/*/textures|sounds|media|models|
+  locale|fonts` unter ihrem **nackten Dateinamen**. Der Mod-Präfix in Namen wie
+  `agitator_mapgen_minimap_level1.png` ist **Konvention, kein Suchpfad**:
+  Der Code muss den Namen verwenden, den die Datei wirklich trägt. Ein
+  `agitator_core_minimap_dot_self.png`-Verweis auf eine Datei `minimap_dot_self.png`
+  findet nichts – Symptom: `SourceImageCache::getOrLoad(): No path found for "..."`
+  im Verbose-Log (nur mit `debug_log_level = verbose` sichtbar).
+- Server (`Server::fillMediaCache`) scannt die Mod-Ordner ohne Namensfilter,
+  kündigt alles an (`no_announce`/Sprachdateien ausgenommen); der Client
+  (Einzelspieler inklusive) lädt über die Media-Übertragung bzw. den
+  Disk-Cache (`client/media/`, Schlüssel SHA-1). Ein alter Cache ist
+  harmlos – neuer Inhalt, neuer Hash.
+- Diagnose-Werkzeug der Wahl: **Verbose-Log**. Die Kette lässt sich damit
+  Schritt für Schritt verifizieren (Server-Scan → „Loaded cached media" →
+  getOrLoad). Engine-Quelle für Details:
+  `src/server/server.cpp` (fillMediaCache/sendMediaAnnouncement),
+  `src/client/imagesource.cpp`, `src/client/texturepaths.cpp` – `getTexturePath`
+  prüft nur `texture_path` + Base-Pack, **nie** Mod-Ordner direkt.
+
+### 12.3 Hauptmenü-Assets (engine-seitig, kein Mod-Code)
+
+- Musik: `menu/theme.ogg` (Ogg Vorbis; Luanti spielt kein MP3/WAV) im
+  **Spielordner** (neben `game.conf`), wird abgespielt, sobald das Spiel
+  im Hauptmenü ausgewählt ist. Varianten: `theme.1.ogg`, `theme.2.ogg` (Zufall).
+- Bilder: `menu/background.png`, `menu/overlay.png`, `menu/header.png`,
+  `menu/footer.png`, `menu/icon.png`; mehrere Varianten als `$name.1.png` usw.
+  Vorschau-Kachel: `screenshot.png` im Spielordner.
+- Doku: https://api.luanti.org/games/ (Abschnitte „Menu images"/„Menu music").
+
+### 12.4 Entity-Physik (Passanten, Patrouille)
+
+- Entities haben **keine Schwerkraft von selbst**: ohne
+  `set_acceleration(0, -9.81, 0)` in `on_activate` schweben sie auf Spawnhöhe.
+- Kanten (Bordsteine) nicht überspringen: `stepheight = 1.1` in
+  `initial_properties` und **keine** Sprung-Logik im on_step – der alte
+  Quadrat-Patrouillierende sprang ständig.
+- Festhängen an Möbeln/Laternen: Hindernisse entweder nicht begehbar machen
+  (`walkable = false` am Laternenmast) und/oder Stuck-Erkennung einbauen
+  (Position gegen Anker vergleichen, nach 1,5 s Wegpunkt überspringen).
+- `initial_properties` nutzen: direktes Lesen von Entity-Definitionen
+  (z. B. `static_save`) erzeugt Deprecated-Warnungen ab 5.x.
+
+### 12.5 HUD-Übersichtskarte
+
+- Fenster-Ausschnitt einer großen Karte: `[combine:WxH:dx,dy=bild.png` mit
+  **negativen** Offzenswerten croppt zuverlässig; die Karte folgt dem Spieler
+  (er bleibt mittig, weißer Eigen-Punkt als letzter Combine).
+- Eingebaute Minimap ausblenden: `player:hud_set_flags({ minimap = false })`.
+- Bild-HUDs: `size` (neuere Engine) plus `scale` (ältere) beide setzen ist
+  harmlos und kompatibel.
+- Update-Takt über `minetest.register_globalstep` mit Akkumulator (Default
+  0,4 s); Settings: `agitator_minimap_range/ppn/update`.
+
+### 12.6 Test-Stub (tools/behavior_test.py)
+
+- Der Spieler-Stub muss in `players_list` stehen, sonst laufen
+  globalstep-getriebene HUD-Updates ins Leere – Klassiker: „HUD bleibt leer,
+  obwohl die Logik stimmt".
+- Registrierte Handler (globalstep/join/leave) feuern in Registrierungs-Reihen-
+  folge; Tests, die Join simulieren, müssen nach dem Anlegen des Spielers
+  feuern, nicht vorher.
+- Lupa ist Lua **5.5**: For-Schleifenvariablen sind konstant (umbenennen statt
+  zuweisen), `loadstring` heißt `load`.
+- Der Test muss aus `agitator/` laufen (`get_modpath` löst zu `mods/<mod>` auf).
+- Datei-Existenz-Checks (`io.open`) in Stubs wie im echten Spiel: Der
+  Hauptmenü-Musik-Check prüft z. B. `menu/theme.ogg` real, Mod-Texturen über
+  `minetest.get_modpath(...)`.
+
+### 12.7 Level aus Textkarten (agitator_mapgen)
+
+- 1 Zeichen = 1 Node, Draufsicht; Meta-Zeilen als `! schluessel: wert`
+  (zeit, symbole, cops, passanten). Neue Level = neue Datei `levels/level<N>.txt`.
+- `H`-Regionen werden zu Gebäuden (Sockel/Fenster/Gesims/Mansard-Dach/Hof),
+  Bordsteine setzt der Generator automatisch an Straßenkanten.
+- Patrouillen-Routen: Breitensuche über `-`-Zellen, Ecken als Wegpunkte,
+  Hin- und Rückweg bilden eine geschlossene Route – kein Quadrat mehr.
+- Karten-Draufsicht fürs HUD kommt aus **derselben** Textkarte
+  (`tools/gen_minimap.py`): Level und Karte können nicht auseinanderlaufen.
+- Harmlose Warnung im Log: `calc_lighting called for a non-mapgen VoxelManip`
+  – kommt vom VoxelManip-Bau außerhalb des Mapgens, kein Fehler.
+
+---
+
+## 13. Erweiterungen der Checkliste (Spiel)
+
+Ergänzend zu Abschnitt 11:
+
+7. Neue Map-Textur? → `python3 tools/gen_minimap.py` ausführen (aus `agitator/`),
+   PNG mit PIL validieren, **Dateiname == Texturname im Code** (12.2).
+8. Neues Entity? → Schwerkraft in `on_activate` setzen (12.4), an
+   `initial_properties` denken.
+9. Hauptmenü-Asset ergänzt? → Nur Datei ablegen und committen (12.3), kein Code.
+10. Textkarten-Charakter ergänzt? → Legende im Kopf von
+    `agitator_mapgen/init.lua`, Palette in `tools/gen_minimap.py` und
+    Renderer in `tools/gen_level_maps.py` pflegen.
