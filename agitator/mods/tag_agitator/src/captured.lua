@@ -18,7 +18,9 @@ local CHECK_INTERVAL = 0.5
 local captured = {}
 
 local PLAYER_MESH = "agitator_player.b3d"
-local PLAYER_TEXTURE = "agitator_player_hoodie.png"
+-- Skin je nach gewaehltem Geschlecht (agitator.player_gender)
+local PLAYER_TEXTURE_M = "agitator_player_hoodie.png"
+local PLAYER_TEXTURE_F = "agitator_player_hoodie_f.png"
 local PASSANT_MESH = "person.b3d"
 local PASSANT_TEXTURES = {
 	"agitator_person_sad_1.png",
@@ -121,10 +123,12 @@ local function apply_passant_look(player)
 end
 
 local function apply_player_look(player)
+	local female = agitator and agitator.player_gender
+		and agitator.player_gender(player) == "f"
 	player:set_properties({
 		visual = "mesh",
 		mesh = PLAYER_MESH,
-		textures = { PLAYER_TEXTURE },
+		textures = { female and PLAYER_TEXTURE_F or PLAYER_TEXTURE_M },
 		visual_size = { x = 0.9, y = 0.9 },
 	})
 end

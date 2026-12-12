@@ -945,6 +945,11 @@ check("Gefangen: weibliche Tarnung", gplayer.props
   and gplayer.props.mesh == "person.b3d"
   and gtex and gtex:find("_f_", 1, true) ~= nil, tostring(gtex))
 TagAgitator.captured.release_all()
+check("Gefangen: Freilassung beachtet Geschlecht",
+  gplayer.props and gplayer.props.textures
+  and gplayer.props.textures[1] == "agitator_player_hoodie_f.png",
+  tostring(gplayer.props and gplayer.props.textures
+  and gplayer.props.textures[1]))
 
 -- Passanten kollidieren mit Passanten und Spielern (kein Durchlaufen).
 local p_collide = registered_entities["agitator_npcs:passant"]
