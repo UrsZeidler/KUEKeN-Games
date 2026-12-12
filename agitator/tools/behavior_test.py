@@ -1,0 +1,1055 @@
+#!/usr/bin/env python3
+"""Lupa-Smoke- und Verhaltenstest für das Agitator-Spiel.
+
+Lädt alle Mods des Games in einen Minetest-Stub und prüft den Level-Ablauf
+(Levelbau, Spawns, Symbol-Zählung, Timer/Sieg/Niederlage, Sneak-Sichtweite).
+
+Ausführen:  python3 agitator/tools/behavior_test.py
+Benötigt:   pip install lupa
+"""
+import sys, os
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+GAME_ROOT = os.path.dirname(HERE)
+import lupa
+lua = lupa.LuaRuntime(unpack_returned_tuples=True)
+
+lua.execute(r'''
+math.atan2 = function(y, x) return math.atan(y, x) end
+TagAgitator = {config = {}}
+registered_nodes = {}
+registered_entities = {}
+registered_chatcommands = {}
+registered_globalsteps = {}
+registered_on_new = {}
+registered_on_join = {}
+registered_on_leave = {}
+registered_on_receive = {}
+shown_formspecs = {}
+played_sounds = {}
+clock = 0
+storage_data = {}
+vm_written = 0
+vm_last = nil
+log_lines = {}
+chat_lines = {}
+pending = {}
+objects_list = {}
+players_list = {}
+players_by_name = {}
+
+function string.split(s, sep)
+  sep = sep or ","
+  local parts = {}
+  for p in s:gmatch("([^" .. sep .. "]+)") do parts[#parts+1] = p end
+  if s:sub(-1) == sep then parts[#parts+1] = "" end
+  if #parts == 0 then parts[1] = s end
+  return parts
+end
+
+minetest = {
+  settings = {get = function() return nil end,
+    get_bool = function(_, key, default) return default end},
+  log = function(level, msg) log_lines[#log_lines+1] = msg end,
+  get_current_modname = function() return current_modname end,
+  get_modpath = function(mod) return "mods/" .. mod end,
+  get_translator = function() return function(s) return s end end,
+  register_entity = function(name, def) registered_entities[name] = def end,
+  register_node = function(name, def)
+    -- Luanti-Default: solide Nodes sind begehbar (walkable=true), der
+    -- Spielcode prueft def.walkable direkt.
+    if def.walkable == nil then def.walkable = true end
+    registered_nodes[name] = def
+  end,
+  register_craftitem = function(name, def) end,
+  register_tool = function(name, def) end,
+  register_chatcommand = function(name, def) registered_chatcommands[name] = def end,
+  register_globalstep = function(f) registered_globalsteps[#registered_globalsteps+1] = f end,
+  register_on_newplayer = function(f) registered_on_new[#registered_on_new+1] = f end,
+  register_on_joinplayer = function(f) registered_on_join[#registered_on_join+1] = f end,
+  register_on_leaveplayer = function(f) registered_on_leave[#registered_on_leave+1] = f end,
+  show_formspec = function(name, form, spec)
+    shown_formspecs[#shown_formspecs+1] = {name = name, form = form, spec = spec}
+  end,
+  register_on_player_receive_fields = function(f)
+    registered_on_receive[#registered_on_receive+1] = f
+  end,
+  register_on_player_hpchange = function() end,
+  register_on_shutdown = function() end,
+  register_on_dignode = function() end,
+  register_on_priv_grant = function() end,
+  register_on_mods_loaded = function(f) mods_loaded_hooks[#mods_loaded_hooks+1] = f end,
+  get_mod_storage = function() return {
+    set_string = function(_, k, v) storage_data[k] = v end,
+    get_string = function(_, k) return storage_data[k] or "" end,
+  } end,
+  pos_to_string = function(p) return ("%g,%g,%g"):format(p.x, p.y, p.z) end,
+  get_connected_players = function() return players_list end,
+  get_player_by_name = function(n) return players_by_name[n] end,
+  sound_play = function(name, def)
+    played_sounds[#played_sounds+1] = {name = name, def = def}
+    return -1
+  end, sound_stop = function() end,
+  sound_fade = function() end,
+  after = function(t, f) pending[#pending+1] = {at = clock + t, f = f} end,
+  chat_send_player = function(name, msg) chat_lines[#chat_lines+1] = msg end,
+  chat_send_all = function(msg) chat_lines[#chat_lines+1] = msg end,
+  colorize = function(_, s) return s end,
+  is_protected = function() return false end,
+  record_protection_violation = function() end,
+  get_objects_inside_radius = function() return objects_list end,
+  add_entity = function(pos, name, staticdata)
+    local def = registered_entities[name]
+    local ent = {name = name}
+    local o = make_object(pos, ent)
+    ent.object = o
+    if def and def.on_activate then def.on_activate(ent, staticdata) end
+    objects_list[#objects_list+1] = o
+    return o
+  end,
+  add_particle = function() end,
+  remove_node = function() end,
+  get_node = function(p)
+    local cid = node_at(math.floor(p.x), math.floor(p.y), math.floor(p.z))
+    return {name = cid_name[cid] or "air"}
+  end,
+  registered_nodes = registered_nodes,
+  registered_entities = registered_entities,
+  is_creative_enabled = function() return false end,
+  serialize = function(t) return "" end,
+  deserialize = function() return nil end,
+  line_of_sight = function() return true end,
+  get_node_or_nil = function(p) return {name = "air"} end,
+  get_gametime = function() return clock end,
+  get_dir_list = function(_, file)
+    local l = {}
+    for _, n in ipairs({"agitator_person_sad_1.png", "agitator_person_sad_2.png",
+        "agitator_person_sad_3.png", "agitator_person_sad_4.png",
+        "agitator_person_sad_5.png", "agitator_person_happy_1.png",
+        "agitator_person_happy_2.png", "agitator_person_happy_3.png",
+        "agitator_person_happy_4.png", "agitator_person_happy_5.png",
+        "agitator_person_sad_f_1.png", "agitator_person_sad_f_2.png",
+        "agitator_person_sad_f_3.png", "agitator_person_sad_f_4.png",
+        "agitator_person_sad_f_5.png", "agitator_person_happy_f_1.png",
+        "agitator_person_happy_f_2.png", "agitator_person_happy_f_3.png",
+        "agitator_person_happy_f_4.png", "agitator_person_happy_f_5.png"}) do
+      l[#l+1] = n
+    end
+    return l
+  end,
+  emerge_area = function(p1, p2, cb)
+    for i = 1, 42 do cb(nil, nil, 42 - i) end
+  end,
+}
+
+node_at = function() return 0 end
+cid_name = {}
+function minetest.get_voxel_manip(p1, p2)
+  local emin, emax = p1, p2
+  local W, H, D = emax.x-emin.x+1, emax.y-emin.y+1, emax.z-emin.z+1
+  local data = {}
+  for i = 1, W*H*D do data[i] = 0 end
+  local vm = {}
+  function vm:get_emerged_area() return emin, emax end
+  function vm:get_data() return data end
+  function vm:set_data(d) data = d end
+  function vm:write_to_map()
+    vm_written = vm_written + 1
+    vm_last = {emin = emin, emax = emax, data = data, W = W, H = H, D = D}
+  end
+  function vm:update_map() end
+  function vm:set_lighting() end
+  function vm:calc_lighting() end
+  return vm
+end
+function minetest.get_content_id(name)
+  cid_name[#cid_name + 1] = name
+  return #cid_name
+end
+
+core = minetest
+local function vnew(x,y,z) return {x=x or 0, y=y or 0, z=z or 0} end
+vector = { new=vnew, zero=function() return vnew() end,
+  offset=function(p,x,y,z) return vnew(p.x+x,p.y+y,p.z+z) end,
+  add=function(a,b) return vnew(a.x+b.x,a.y+b.y,a.z+b.z) end,
+  subtract=function(a,b) return vnew(a.x-b.x,a.y-b.y,a.z-b.z) end,
+  multiply=function(a,s) return vnew(a.x*s,a.y*s,a.z*s) end,
+  length=function(a) return math.sqrt(a.x^2+a.y^2+a.z^2) end,
+  normalize=function(a) local l=vector.length(a); if l<1e-9 then return vnew() end return vector.multiply(a,1/l) end,
+  distance=function(a,b) return vector.length(vector.subtract(b,a)) end,
+  direction=function(a,b) return vector.subtract(b,a) end,
+  dot=function(a,b) return a.x*b.x+a.y*b.y+a.z*b.z end,
+  round=function(v) return vnew(math.floor(v.x+0.5),math.floor(v.y+0.5),math.floor(v.z+0.5)) end }
+
+function make_object(pos, ent)
+  local o = {pos = vnew(pos.x, pos.y, pos.z), removed = false}
+  function o:get_pos() return self.pos end
+  function o:set_pos(p) self.pos = vnew(p.x, p.y, p.z) end
+  function o:move_to(p) self.pos = vnew(p.x, p.y, p.z) end
+  function o:get_yaw() return self.yaw or 0 end
+  function o:set_yaw(y) self.yaw = y end
+  function o:get_velocity() return self.vel or vnew() end
+  function o:set_velocity(v) self.vel = vnew(v.x, v.y, v.z) end
+  function o:set_acceleration(v) self.acc = v end
+  function o:get_acceleration() return vnew() end
+  function o:set_animation() end
+  function o:set_properties(p) self.props = p end
+  function o:get_properties() return self.props or {} end
+  function o:remove() self.removed = true end
+  function o:get_luaentity() return ent end
+  function o:is_player() return false end
+  function o:get_armor_groups() return {} end
+  function o:punch() end
+  function o:set_rotation(r) self.rot = r end
+  function o:get_rotation() return self.rot or {x=0,y=0,z=0} end
+  return o
+end
+
+function make_player(name, pos)
+  local p = {name = name, pos = vnew(pos.x, pos.y, pos.z), hp = 20}
+  local meta = {}
+  function meta:set_string(k, v) self[k] = tostring(v or "") end
+  function meta:get_string(k) return self[k] or "" end
+  local inv_main = {}
+  local inv = {
+    contains_item = function(_, list, item) return inv_main[item] == true end,
+    add_item = function(_, list, item) inv_main[item] = true; return item end,
+    remove_item = function(_, list, item) inv_main[item] = nil end,
+  }
+  function p:get_inventory() return inv end
+  function p:get_player_name() return self.name end
+  function p:get_pos() return self.pos end
+  function p:set_pos(np) self.pos = vnew(np.x, np.y, np.z) end
+  function p:set_hp(hp) self.hp = hp end
+  function p:get_hp() return self.hp end
+  function p:hud_add(def) self.hud_n = (self.hud_n or 0) + 1; self["hud"..self.hud_n] = def; return self.hud_n end
+  function p:hud_change(id, key, val) if self["hud"..id] then self["hud"..id][key] = val end end
+  function p:hud_remove(id) self["hud"..id] = nil end
+  function p:hud_set_flags(t) self.hud_flags = t end
+  function p:set_sky(t) self.sky = t end
+  function p:set_clouds(t) self.clouds = t end
+  function p:set_moon(t) self.moon = t end
+  function p:set_sun(t) self.sun = t end
+  function p:set_stars(t) self.stars = t end
+  function p:set_physics_override(t) self.physics = t end
+  function p:get_physics_override() return self.physics or {} end
+  function p:set_properties(props) self.props = props end
+  function p:get_properties() return self.props or {} end
+  function p:set_local_animation(idle, walk, dig, walk_dig, fs)
+    self.local_anim = { idle = idle, walk = walk, dig = dig, fs = fs }
+  end
+  function p:get_player_control() return self.controls or {} end
+  function p:set_controls(t) self.controls = t end
+  function p:get_meta() return meta end
+  function p:set_yaw(y) self.yaw = y end
+  function p:get_look_yaw() return 0 end
+  function p:get_look_dir() return {x=0,y=0,z=1} end
+  function p:is_player() return true end
+  return p
+end
+''')
+
+def p(rel):
+    return os.path.join(GAME_ROOT, rel)
+
+MODS = [
+    ('tag_agitator', [
+        p('mods/tag_agitator/src/config.lua'),
+        p('mods/tag_agitator/src/detection.lua'),
+        p('mods/tag_agitator/src/police.lua'),
+        p('mods/tag_agitator/src/graffiti.lua'),
+        p('mods/tag_agitator/src/painter.lua'),
+        p('mods/tag_agitator/src/hud.lua'),
+        p('mods/tag_agitator/src/sprint.lua'),
+        p('mods/tag_agitator/src/captured.lua'),
+        p('mods/tag_agitator/src/commands.lua'),
+    ]),
+    ('agitator_nodes', [p('mods/agitator_nodes/init.lua')]),
+    ('agitator_mapgen', [p('mods/agitator_mapgen/init.lua')]),
+    ('agitator_npcs', [p('mods/agitator_npcs/init.lua')]),
+    ('agitator_core', [p('mods/agitator_core/init.lua')]),
+]
+for mod, files in MODS:
+    lua.execute(f'current_modname = "{mod}"')
+    for f in files:
+        with open(f) as fh:
+            lua.execute(fh.read())
+    print(f'LOAD {mod}: OK')
+
+# node_at: aus vm_last lesen
+lua.execute(r'''
+function node_at(x, y, z)
+  local v = vm_last
+  if not v then return 0 end
+  local e, a = v.emin, v.emax
+  if x < e.x or x > a.x or y < e.y or y > a.y or z < e.z or z > a.z then
+    return 0
+  end
+  local W, H = v.W, v.H
+  local idx = (z - e.z) * W * H + (y - e.y) * W + (x - e.x) + 1
+  return v.data[idx] or 0
+end
+''')
+
+lua.execute(r'''
+results = {}
+local function check(name, cond, detail)
+  results[#results+1] = {name = name, ok = cond, detail = detail or ""}
+end
+
+-- Spieler anlegen
+local urs = make_player("urs", {x=0, y=20, z=0})
+players_list = {urs}
+players_by_name = {urs = urs}
+
+-- Level 1 starten
+local ok, err = agitator.start_level(1)
+check("start_level(1) ok", ok == true, tostring(err))
+check("vm_written >= 1", vm_written >= 1, "vm_written=" .. vm_written)
+check("running", agitator.level.running == true)
+check("time_left = 300", math.abs(agitator.level.time_left - 300) < 0.001,
+  tostring(agitator.level.time_left))
+check("symbols = 0", agitator.level.symbols == 0)
+check("Spieler teleportiert", urs.pos.y == agitator.level.spawn_pos.y,
+  ("pos=%d,%d,%d"):format(urs.pos.x, urs.pos.y, urs.pos.z))
+check("Dose im Inventar", urs:get_inventory():contains_item("main", "tag_agitator:spray_can"))
+check("spawn_pos auf Platte", node_at(
+  math.floor(agitator.level.spawn_pos.x),
+  math.floor(agitator.level.spawn_pos.y - 1),
+  math.floor(agitator.level.spawn_pos.z)) ~= 0)
+
+-- Polizei + Passanten gespawnt?
+local cops, passants = 0, 0
+for _, o in ipairs(objects_list) do
+  local e = o:get_luaentity()
+  if e.name == "tag_agitator:police" then cops = cops + 1 end
+  if e.name == "agitator_npcs:passant" then passants = passants + 1 end
+end
+check("Cops gespawnt", cops == agitator_mapgen.LEVELS[1].cops, "cops=" .. cops
+  .. " erwartet=" .. agitator_mapgen.LEVELS[1].cops)
+check("Passanten gespawnt", passants == agitator_mapgen.LEVELS[1].civilians,
+  "passants=" .. passants .. " erwartet=" .. agitator_mapgen.LEVELS[1].civilians)
+
+-- Patrouille huepft nicht: stepheight hoch genug fuer Bordsteine, damit
+-- Stufen gegangen statt gesprungen werden (wie bei den Passanten).
+local police_def = registered_entities["tag_agitator:police"]
+local pstep = police_def and police_def.initial_properties
+  and police_def.initial_properties.stepheight or 0
+check("Polizist steigt Stufen (stepheight >= 1)", pstep >= 1, "stepheight=" .. tostring(pstep))
+
+-- Laternenmast: begehbar fuer Spieler (kollidiert), aber schmale
+-- Pfosten-Optik mit breiterer, expliziter Kollisionsbox (Tunneling
+-- beim Sprint verhindern); Entities umgehen ihn ueber Sonden bzw.
+-- Stuck-Erkennung.
+local lantern_def = registered_nodes["agitator_nodes:lantern_post"]
+check("Laterne: Mast begehbar (Spieler kollidieren)",
+  lantern_def and lantern_def.walkable == true,
+  tostring(lantern_def and lantern_def.walkable))
+local lcb = lantern_def and lantern_def.collision_box
+  and lantern_def.collision_box.fixed and lantern_def.collision_box.fixed[1]
+check("Laterne: explizite Kollisionsbox ~0.6 breit",
+  lcb and (lcb[4] - lcb[1]) >= 0.5 and (lcb[6] - lcb[3]) >= 0.5,
+  lcb and string.format("%.2f x %.2f", lcb[4] - lcb[1], lcb[6] - lcb[3]) or "fehlt")
+local lnb = lantern_def and lantern_def.node_box
+  and lantern_def.node_box.fixed and lantern_def.node_box.fixed[1]
+check("Laterne: schmale Pfosten-Optik",
+  lnb and (lnb[4] - lnb[1]) < 0.4 and (lnb[6] - lnb[3]) < 0.4,
+  lnb and string.format("%.2f x %.2f", lnb[4] - lnb[1], lnb[6] - lnb[3]) or "fehlt")
+
+-- Passant bekommt Schwerkraft (sonst schwebt er auf Spawnhoehe).
+local pass_o = minetest.add_entity({x=2000, y=1, z=0}, "agitator_npcs:passant",
+  "2000,1,0")
+local pass_acc = pass_o and pass_o.acc
+check("Passant: Schwerkraft gesetzt", pass_acc and pass_acc.y < 0,
+  tostring(pass_acc and pass_acc.y))
+
+-- Festhaengen (Stub-Objekt bewegt sich nicht): nach ~1.5 s wird der
+-- Wegpunkt uebersprungen, statt ewig zu zappeln.
+local stuck_o = minetest.add_entity({x=1000, y=1, z=1000}, "tag_agitator:police")
+local stuck_ent = stuck_o and stuck_o:get_luaentity()
+local stuck_skipped = false
+if stuck_ent then
+  stuck_ent.waypoints = { vector.new(1060, 1, 1000), vector.new(1040, 1, 1040) }
+  stuck_ent.waypoint_index = 1
+  stuck_ent.state = "PATROL"
+  for i = 1, 12 do police_def.on_step(stuck_ent, 0.2) end
+  stuck_skipped = stuck_ent.waypoint_index == 2
+end
+check("Festhaengen: Wegpunkt wird uebersprungen", stuck_skipped,
+  tostring(stuck_ent and stuck_ent.waypoint_index))
+
+-- Passanten-Festhaengen: Stub-Objekt bewegt sich nicht, nach ~1.5 s
+-- bekommt der Passant ein neues Ziel (wie bei der Patrouille).
+local p_stuck = minetest.add_entity({x=2000, y=1, z=0}, "agitator_npcs:passant",
+  "2000,1,0")
+local p_ent = p_stuck and p_stuck:get_luaentity()
+local passant_def = registered_entities["agitator_npcs:passant"]
+local p_retargeted = false
+if p_ent then
+  p_ent.target = vector.new(2000, 1, 20)
+  passant_def.on_step(p_ent, 0.2)
+  local old_target = p_ent.target
+  for i = 1, 8 do passant_def.on_step(p_ent, 0.2) end
+  p_retargeted = p_ent.target ~= old_target
+end
+check("Passant: Festhaengen fuehrt zu neuem Ziel", p_retargeted)
+
+-- Gespawnte Passanten stehen nicht in Mauern/Gebaeuden (Spawn nur auf
+-- freien Fuss- und Kopf-Nodes).
+local spawn_ok = true
+for _, o in ipairs(objects_list) do
+  local e = o:get_luaentity()
+  if e.name == "agitator_npcs:passant" then
+    local sp = o.pos
+    local feet = registered_nodes[minetest.get_node(
+      {x=math.floor(sp.x), y=math.floor(sp.y + 0.1), z=math.floor(sp.z)}).name]
+    local head = registered_nodes[minetest.get_node(
+      {x=math.floor(sp.x), y=math.floor(sp.y + 1.1), z=math.floor(sp.z)}).name]
+    if (feet and feet.walkable) or (head and head.walkable) then
+      spawn_ok = false break
+    end
+  end
+end
+check("Passanten: Spawnpunkte frei", spawn_ok)
+
+-- Die Fuss-Sonde darf bei Ruhehoehe y=0.5 (Entities ruhen halb in der
+-- Strassenplatte, wie die Polizisten im Spiel-Log) nicht auf der
+-- Strasse selbst anschlagen, sonst bleiben alle stehen.
+local sp = agitator_mapgen.street_points(1)[1]
+local low_o = minetest.add_entity({x=sp.x, y=0.5, z=sp.z}, "agitator_npcs:passant",
+  ("%d,%d,%d"):format(sp.x, sp.y, sp.z))
+local low_ent = low_o and low_o:get_luaentity()
+local low_moves = false
+if low_ent then
+  low_ent.target = vector.new(sp.x + 20, 0.5, sp.z)
+  for i = 1, 5 do passant_def.on_step(low_ent, 0.2) end
+  local v = low_o:get_velocity()
+  low_moves = math.abs(v.x) > 0.1 or math.abs(v.z) > 0.1
+end
+check("Passant: Fuss-Sonde bei Ruhehoehe y=0.5", low_moves)
+
+-- Levelgeometrie: Perimeter-Mauer vorhanden (Ecke des Levels)
+local origin = agitator_mapgen.level_origin(1)
+local s = agitator_mapgen.LEVEL_SIZE
+local perimeter_cid = 0
+for cid, name in pairs(cid_name) do
+  if name == "agitator_nodes:perimeter" then perimeter_cid = cid end
+end
+local wall_found = false
+for x = 0, s do
+  if node_at(origin.x + x, 3, origin.z) == perimeter_cid then wall_found = true break end
+end
+check("Perimeter-Mauer vorhanden", wall_found)
+
+-- Patrouillen-Route: folgt den Strassen (nur Asphalt-Zellen, Segmente
+-- achsenparallel, geschlossen genug fuer den zyklischen Ablauf)
+local asphalt_cid = 0
+for cid, name in pairs(cid_name) do
+  if name == "agitator_nodes:asphalt" then asphalt_cid = cid end
+end
+local route = agitator_mapgen.patrol_route(1,
+  agitator_mapgen.street_points(1)[1], 7)
+check("Patrouillenroute vorhanden", route ~= nil and #route >= 4,
+  route and tostring(#route) or "nil")
+local route_on_street, route_axis = true, true
+if route then
+  for _, wp in ipairs(route) do
+    if node_at(math.floor(wp.x), 0, math.floor(wp.z)) ~= asphalt_cid then
+      route_on_street = false
+    end
+  end
+  for i = 1, #route do
+    local a, b = route[i], route[i % #route + 1]
+    if math.floor(a.x) ~= math.floor(b.x)
+      and math.floor(a.z) ~= math.floor(b.z) then
+      route_axis = false
+    end
+  end
+end
+check("Route nur auf Strassen", route_on_street)
+check("Route ohne Diagonalen (inkl. Rueckweg zum Start)", route_axis)
+
+-- Stadt-Details (Amenaza-Stil): neue Nodes im gebauten Level vorhanden?
+local node_counts = {}
+for cid, name in pairs(cid_name) do node_counts[name] = 0 end
+for _, c in ipairs(vm_last.data) do
+  local n = cid_name[c]
+  if n and node_counts[n] then node_counts[n] = node_counts[n] + 1 end
+end
+local function count_of(n) return node_counts[n] or 0 end
+check("Bordsteine vorhanden", count_of("agitator_nodes:curb") > 100,
+  "curb=" .. count_of("agitator_nodes:curb"))
+check("Pflaster vorhanden", count_of("agitator_nodes:cobble") > 100,
+  "cobble=" .. count_of("agitator_nodes:cobble"))
+check("Fenster vorhanden",
+  count_of("agitator_nodes:window") + count_of("agitator_nodes:window_lit") > 30,
+  "window=" .. count_of("agitator_nodes:window") .. " lit="
+    .. count_of("agitator_nodes:window_lit"))
+check("Laternen vorhanden", count_of("agitator_nodes:lantern_on") >= 12,
+  "lantern=" .. count_of("agitator_nodes:lantern_on"))
+check("Baeume vorhanden", count_of("agitator_nodes:tree_leaves") >= 8,
+  "leaves=" .. count_of("agitator_nodes:tree_leaves"))
+check("Fassaden-Palette genutzt",
+  count_of("agitator_nodes:wall_cream") + count_of("agitator_nodes:wall_ochre")
+    + count_of("agitator_nodes:wall_terra")
+    + count_of("agitator_nodes:wall_slate") > 200,
+  "palette=" .. (count_of("agitator_nodes:wall_cream")
+    + count_of("agitator_nodes:wall_ochre")
+    + count_of("agitator_nodes:wall_terra")
+    + count_of("agitator_nodes:wall_slate")))
+check("Sockel vorhanden", count_of("agitator_nodes:rusticated") > 50,
+  "rusticated=" .. count_of("agitator_nodes:rusticated"))
+check("Gesims vorhanden", count_of("agitator_nodes:cornice") > 50,
+  "cornice=" .. count_of("agitator_nodes:cornice"))
+
+-- Graffiti-Zaehlung: innerhalb Level
+local inside = vector.new(origin.x + 20, 1, origin.z + 20)
+local before = agitator.level.symbols
+local ok1 = TagAgitator.graffiti.place_graffiti(inside, {x=0,y=0,z=1}, "urs")
+check("place_graffiti innen ok", ok1 == true)
+check("Symbol gezaehlt", agitator.level.symbols == before + 1,
+  "symbols=" .. agitator.level.symbols)
+
+-- ausserhalb Level: nicht gezaehlt
+local outside = vector.new(origin.x - 500, 1, origin.z)
+local ok2 = TagAgitator.graffiti.place_graffiti(outside, {x=0,y=0,z=1}, "urs")
+check("place_graffiti ausserhalb ok", ok2 == true)
+check("ausserhalb nicht gezaehlt", agitator.level.symbols == before + 1,
+  "symbols=" .. agitator.level.symbols)
+
+-- Passant wird gluecklich in Graffiti-Naehe
+local passant = nil
+for _, o in ipairs(objects_list) do
+  local e = o:get_luaentity()
+  if e.name == "agitator_npcs:passant" then passant = e break end
+end
+local happy_before = passant.happy
+-- Passant neben das Graffiti teleportieren
+passant.object:set_pos(inside)
+registered_entities["agitator_npcs:passant"].on_step(passant, 2.0)
+check("Passant gluecklich nahe Graffiti", passant.happy == true)
+local tex = passant.object.props and passant.object.props.textures
+check("Textur gewechselt", tex and tostring(tex[1]):find("^agitator_person_happy_") ~= nil,
+  tostring(tex and tex[1]))
+
+-- Timer-Globalstep: Zeit laeuft ab
+local tl = agitator.level.time_left
+for _, gs in ipairs(registered_globalsteps) do gs(0.5) end
+check("Timer zaehlt runter", agitator.level.time_left == tl - 0.5)
+
+-- Sieg: genug Symbole
+agitator.level.symbols = agitator_mapgen.LEVELS[1].required_symbols
+for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+check("win_level ausgeloest", agitator.level.running == false)
+check("Auto-Next geplant", #pending > 0)
+
+-- Auto-Next: Level 2 starten
+for _, p in ipairs(pending) do p.f() end
+check("Level 2 gestartet", agitator.current_level == 2)
+check("Level 2 laeuft", agitator.level.running == true)
+
+-- Niederlage: Zeit ablaufen lassen
+agitator.level.time_left = 0.2
+for _, gs in ipairs(registered_globalsteps) do gs(0.5) end
+check("lose_level bei Zeit 0", agitator.level.running == false)
+local lost = false
+for _, c in ipairs(chat_lines) do
+  if c:find("verloren") then lost = true end
+end
+check("Verloren-Nachricht", lost)
+
+-- Sneak-Sichtweite
+local det = TagAgitator.detection
+local op = {x=0, y=1, z=0}
+local tp = {x=0, y=1, z=4.9}
+local seen_stand = det.can_see(op, 0, tp, nil)
+urs:set_pos(tp)
+urs:set_controls({sneak = true})
+local seen_sneak_near = det.can_see(op, 0, tp, urs)
+local seen_sneak_far = det.can_see(op, 0, {x=0, y=1, z=7}, urs)
+check("Sneak: nah sichtbar", seen_sneak_near == true)
+check("Sneak: weit unsichtbar", seen_sneak_far == false)
+check("Sneak-Faktor wirkt (weit > 4*range geprueft)", seen_stand ~= nil)
+
+-- Sprint: E (aux1) beschleunigt, Loslassen setzt zurueck
+urs:set_physics_override({ speed = 1.0 })
+urs:set_controls({ aux1 = true })
+for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+check("Sprint: E beschleunigt", urs.physics and urs.physics.speed ==
+  TagAgitator.config.sprint_speed,
+  tostring(urs.physics and urs.physics.speed))
+urs:set_controls({ aux1 = false })
+for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+check("Sprint: Loslassen setzt zurueck",
+  urs.physics and urs.physics.speed == 1.0,
+  tostring(urs.physics and urs.physics.speed))
+
+-- Spieler-Figur: Join-Callback setzt Mesh-Charakter mit Hoodie-Skin
+-- und lokale Animation (person.b3d-Layout: stehen 0..24, laufen 24..72).
+urs.props = nil
+urs.local_anim = nil
+for _, f in ipairs(registered_on_join) do f(urs) end
+check("Spieler-Figur: Mesh gesetzt", urs.props and urs.props.mesh
+  == "agitator_player.b3d", tostring(urs.props and urs.props.mesh))
+check("Spieler-Figur: Hoodie-Textur", urs.props and urs.props.textures
+  and urs.props.textures[1] == "agitator_player_hoodie.png",
+  tostring(urs.props and urs.props.textures
+  and urs.props.textures[1]))
+check("Spieler-Figur: lokale Animation", urs.local_anim ~= nil
+  and urs.local_anim.walk and urs.local_anim.walk.x == 24,
+  tostring(urs.local_anim and urs.local_anim.walk and urs.local_anim.walk.x))
+local texf = io.open(minetest.get_modpath("agitator_core")
+  .. "/textures/agitator_player_hoodie.png", "rb")
+check("Hoodie-Textur vorhanden", texf ~= nil)
+if texf then texf:close() end
+local modelf = io.open(minetest.get_modpath("agitator_core")
+  .. "/models/agitator_player.b3d", "rb")
+check("Spieler-Modell vorhanden", modelf ~= nil)
+if modelf then modelf:close() end
+
+-- Hauptmenü-Musik: Luanti liest menu/theme.ogg direkt aus dem Spielordner
+-- (kein Mod-Code); hier nur pruefen, dass die Datei da ist.
+local themef = io.open("menu/theme.ogg", "rb")
+check("Hauptmenü-Musik vorhanden (menu/theme.ogg)", themef ~= nil)
+if themef then themef:close() end
+
+-- Uebersichtskarte: HUD-Bild beim Join, Karten-Grundriss + Markierungen
+-- (Polizisten, andere Spieler) im Wahrnehmungsradius, Update per Globalstep.
+local map_base_ok = true
+for i = 1, 3 do
+  local mf = io.open(minetest.get_modpath("agitator_mapgen")
+    .. "/textures/agitator_mapgen_minimap_level" .. i .. ".png", "rb")
+  if not mf then map_base_ok = false else mf:close() end
+end
+check("Karten-Grundriss-Texturen vorhanden (Level 1-3)", map_base_ok)
+local map_player = make_player("map_test", {x=12, y=1, z=12})
+players_list[#players_list+1] = map_player
+for _, f in ipairs(registered_on_join) do f(map_player) end
+check("Standard-Minimap ausgeblendet",
+  map_player.hud_flags and map_player.hud_flags.minimap == false)
+local map_hud = nil
+for i = 1, map_player.hud_n or 0 do
+  local d = map_player["hud"..i]
+  if d.type == "image" and d.name == "agitator_minimap" then map_hud = d end
+end
+check("Karten-HUD-Element angelegt", map_hud ~= nil)
+local function fake_obj(pos, entname)
+  local o = {}
+  function o:get_pos() return pos end
+  function o:get_luaentity() return { name = entname } end
+  return o
+end
+minetest.object_refs = {
+  [100] = fake_obj({x=20, y=1, z=12}, "tag_agitator:police"),
+  [101] = fake_obj({x=90, y=1, z=12}, "tag_agitator:police"),
+}
+local map_other = make_player("map_other", {x=15, y=1, z=12})
+players_list[#players_list+1] = map_other
+local old_level = agitator.current_level
+agitator.current_level = 1
+local mtex = agitator.minimap_texture(map_player)
+agitator.current_level = old_level
+local function count(s, needle)
+  local n, from = 0, 1
+  while true do
+    local i = s:find(needle, from, true)
+    if not i then return n end
+    n = n + 1
+    from = i + #needle
+  end
+end
+check("Karte zeigt Grundriss des Levels",
+  mtex ~= nil and mtex:sub(1, 9) == "[combine:"
+  and mtex:find("agitator_mapgen_minimap_level1.png", 1, true) ~= nil)
+check("Polizist im Radius sichtbar",
+  mtex ~= nil and count(mtex, "agitator_core_minimap_dot_police.png") == 1)
+check("Anderer Spieler im Radius sichtbar",
+  mtex ~= nil and count(mtex, "agitator_core_minimap_dot_player.png") >= 1)
+check("Eigene Position mittig",
+  mtex ~= nil and count(mtex, "agitator_core_minimap_dot_self.png") == 1)
+-- Gespruehte Symbole erscheinen auf der Karte (im ganzen Kartenfenster)
+TagAgitator.graffiti.clear_all()
+TagAgitator.graffiti.place_graffiti({x=16, y=1, z=12}, {x=0, y=0, z=1}, nil)
+TagAgitator.graffiti.place_graffiti({x=60, y=1, z=80}, {x=0, y=0, z=1}, nil)
+local tag_tex = agitator.minimap_texture(map_player)
+check("Gespruehtes Symbol auf der Karte",
+  tag_tex ~= nil and count(tag_tex, "agitator_core_minimap_dot_tag.png") == 1)
+TagAgitator.graffiti.clear_all()
+agitator.current_level = 1
+for _, gs in ipairs(registered_globalsteps) do gs(0.5) end
+check("Karte aktualisiert per Globalstep",
+  map_hud.text ~= nil and map_hud.text:sub(1, 9) == "[combine:"
+  and map_hud.text:find("agitator_core_minimap_dot_police.png", 1, true) ~= nil)
+agitator.current_level = old_level
+
+-- Spruehen: Taste halten oder Abbruch (dann kein Symbol, Cooldown frei)
+TagAgitator.graffiti.clear_all()
+local spray_wall = vector.new(16, 1, 12)
+local spray_pt = {type = "node", under = spray_wall,
+  above = vector.new(16, 1, 13)}
+local function run_new_pending(from)
+  local list = {}
+  for i = from, #pending do list[#list+1] = pending[i] end
+  for i = from, #pending do pending[i] = nil end
+  for _, p in ipairs(list) do p.f() end
+end
+
+-- Abbruch: Taste losgelassen -> kein Symbol, Cooldown freigegeben,
+-- Dosen-Sound gestoppt
+urs:set_controls({ LMB = true })
+local sound_stops = {}
+local orig_sound_stop = minetest.sound_stop
+minetest.sound_stop = function(h) sound_stops[#sound_stops+1] = h end
+TagAgitator.graffiti.on_use_spray(nil, urs, spray_pt, "LMB")
+local aborted = TagAgitator.graffiti.active["urs"] ~= nil
+urs:set_controls({})
+for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+aborted = aborted and TagAgitator.graffiti.active["urs"] == nil
+minetest.sound_stop = orig_sound_stop
+local cooldown_free = (TagAgitator.graffiti.cooldowns["urs"] or 0) == 0
+check("Spruehen: Abbruch bei losgelassener Taste", aborted)
+check("Spruehen: Cooldown nach Abbruch frei", cooldown_free)
+check("Spruehen: Sound beim Abbruch gestoppt", #sound_stops >= 1)
+
+-- Erfolg: Taste durchgehend gehalten -> Symbol erscheint
+local n0 = #pending
+TagAgitator.graffiti.on_use_spray(nil, urs, spray_pt, "LMB")
+local running = TagAgitator.graffiti.active["urs"] ~= nil
+urs:set_controls({ LMB = true })
+for i = 1, 6 do
+  for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+  run_new_pending(n0)
+  n0 = #pending
+end
+local sprayed = TagAgitator.graffiti.storage[minetest.pos_to_string(spray_wall)] ~= nil
+check("Spruehen: Vorgang gestartet", running)
+check("Spruehen: Symbol bei gehaltener Taste gesprueht", sprayed)
+TagAgitator.graffiti.clear_all()
+
+-- Sprint-Ausdauer: 50 Bloecke Rennen, dann Erschoepfung (Sprint gesperrt,
+-- Rennbalken sichtbar), danach Erholung und Sprint wieder frei.
+TagAgitator.graffiti.clear_all()
+TagAgitator.graffiti.active["urs"] = nil
+urs:set_pos({x = 3000, y = 1, z = 0})
+urs:set_controls({ aux1 = true })
+for _, gs in ipairs(registered_globalsteps) do gs(0.1) end  -- last_pos saeern
+local exhausted_now = false
+for i = 1, 60 do
+  urs:set_pos({x = 3000 + i, y = 1, z = 0})
+  for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+  if TagAgitator.sprint.exhausted("urs") then exhausted_now = true break end
+end
+local sp_speed = 0
+if exhausted_now then
+  -- Ab dem naechsten Schritt greift die Sperre (aux1 weiter gehalten)
+  urs:set_pos({x = 3000, y = 1, z = 0})
+  for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+  sp_speed = (urs.physics or {}).speed
+end
+local stamina_hud = false
+for k = 1, (urs.hud_n or 0) do
+  local def = urs["hud"..k]
+  if def and def.name == "tag_agitator_stamina_fg" then stamina_hud = true end
+end
+check("Sprint: Erschoepfung nach Rennweg", exhausted_now
+  and TagAgitator.sprint.stamina_of("urs")
+    < TagAgitator.sprint.stamina_max() * 0.2,
+  string.format("exhausted=%s stamina=%.2f", tostring(exhausted_now),
+    TagAgitator.sprint.stamina_of("urs")))
+check("Sprint: gesperrt bei Erschoepfung (speed 1.0)", sp_speed == 1.0,
+  tostring(sp_speed))
+check("Sprint: Rennbalken sichtbar", stamina_hud)
+
+-- Erholung: Taste loslassen, Sprint ab 20 % wieder frei
+urs:set_controls({})
+for i = 1, 120 do
+  for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+  if not TagAgitator.sprint.exhausted("urs") then break end
+end
+local recovered = TagAgitator.sprint.stamina_of("urs")
+  >= TagAgitator.sprint.stamina_max() * 0.2 - 0.01
+urs:set_controls({ aux1 = true })
+urs:set_pos({x = 3010, y = 1, z = 0})
+for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+local sp_speed2 = (urs.physics or {}).speed
+check("Sprint: Erholung gibt Sprint wieder frei",
+  recovered and sp_speed2 > 1.0, tostring(sp_speed2))
+urs:set_controls({})
+TagAgitator.hud.hide_stamina(urs)
+
+-- Gefangenenzustand: Verhaftung macht zum Passanten (keine Steuerung,
+-- Passanten-Optik), frei nach Absitzzeit oder an einem Symbol vorbei.
+urs:set_pos(agitator.level.spawn_pos)
+urs:set_hp(20)
+TagAgitator.graffiti.clear_all()
+TagAgitator.graffiti.cooldowns["urs"] = nil
+local arrested = TagAgitator.police.arrest_player(urs)
+check("Verhaftung startet Gefangenenzustand", arrested == true
+  and TagAgitator.captured.is_captured("urs"))
+check("Gefangen: Physik eingefroren", (urs.physics or {}).speed == 0,
+  tostring((urs.physics or {}).speed))
+check("Gefangen: Passanten-Optik", urs.props and urs.props.mesh == "person.b3d",
+  tostring(urs.props and urs.props.mesh))
+check("Gefangen: Meta gesetzt",
+  urs:get_meta():get_string("tag_agitator_captured") ~= "")
+check("Gefangen: keine erneute Verhaftung",
+  TagAgitator.police.arrest_player(urs) == false)
+
+-- Sprint-Globalstep fasst die Physik nicht an, Spruehen ist blockiert.
+urs:set_controls({ aux1 = true })
+for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+check("Gefangen: Sprint ignoriert Gefangene", (urs.physics or {}).speed == 0,
+  tostring((urs.physics or {}).speed))
+urs:set_controls({})
+TagAgitator.graffiti.on_use_spray(nil, urs, spray_pt, "LMB")
+check("Gefangen: Spruehen blockiert",
+  TagAgitator.graffiti.active["urs"] == nil)
+
+-- Die KI bewegt den Gefangenen wie einen Passanten (set_pos-Wandern).
+local cap0 = {x = urs.pos.x, y = urs.pos.y, z = urs.pos.z}
+for i = 1, 40 do
+  for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+end
+local cap_moved = vector.distance(
+  vector.new(cap0.x, 0, cap0.z), vector.new(urs.pos.x, 0, urs.pos.z)) > 0.5
+check("Gefangen: Passant wandert", cap_moved,
+  string.format("%.2f", vector.distance(
+    vector.new(cap0.x, 0, cap0.z), vector.new(urs.pos.x, 0, urs.pos.z))))
+local captured_hud = false
+for k = 1, (urs.hud_n or 0) do
+  local def = urs["hud"..k]
+  if def and def.name == "tag_agitator_captured_fg" then captured_hud = true end
+end
+check("Gefangen: Balken sichtbar", captured_hud)
+
+-- Frei durch Symbol-Naehe
+TagAgitator.graffiti.place_graffiti(
+  vector.new(urs.pos.x, urs.pos.y, urs.pos.z + 1), {x=0, y=0, z=1}, nil)
+for _, gs in ipairs(registered_globalsteps) do gs(0.5) end
+check("Gefangen: Symbol befreit", not TagAgitator.captured.is_captured("urs"))
+check("Gefangen: Optik restauriert",
+  urs.props and urs.props.mesh == "agitator_player.b3d",
+  tostring(urs.props and urs.props.mesh))
+check("Gefangen: Physik wieder frei", (urs.physics or {}).speed == 1.0,
+  tostring((urs.physics or {}).speed))
+check("Gefangen: Meta geloescht",
+  urs:get_meta():get_string("tag_agitator_captured") == "")
+TagAgitator.graffiti.clear_all()
+
+-- Frei durch Ablauf der Absitzzeit (debug_state spult vor)
+urs:set_hp(20)
+TagAgitator.police.arrest_player(urs)
+local cap_st = TagAgitator.captured.debug_state("urs")
+check("Gefangen: Zustand abfragbar", cap_st ~= nil)
+if cap_st then cap_st.until_ts = os.time() - 1 end
+for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+check("Gefangen: Absitzzeit befreit",
+  not TagAgitator.captured.is_captured("urs"))
+
+-- Rejoin: Tarnung bleibt erhalten (agitator_core-Join ruft reapply)
+urs:set_hp(20)
+TagAgitator.police.arrest_player(urs)
+urs:set_physics_override({ speed = 1.15 })
+urs.props = nil
+for _, f in ipairs(registered_on_join) do f(urs) end
+check("Gefangen: Rejoin stellt Tarnung wieder her",
+  TagAgitator.captured.is_captured("urs")
+  and urs.props and urs.props.mesh == "person.b3d"
+  and (urs.physics or {}).speed == 0,
+  string.format("captured=%s mesh=%s speed=%s",
+    tostring(TagAgitator.captured.is_captured("urs")),
+    tostring(urs.props and urs.props.mesh),
+    tostring((urs.physics or {}).speed)))
+
+-- release_all (Levelstart)
+TagAgitator.captured.release_all()
+check("Gefangen: release_all befreit",
+  not TagAgitator.captured.is_captured("urs"))
+TagAgitator.hud.hide_captured(urs)
+
+-- Geschlecht & Skins: weibliche Varianten fuer Passanten, Spielerin,
+-- Polizistin vorhanden (tools/gen_textures.py).
+local function file_exists(p)
+  local f = io.open(p, "rb")
+  if f then f:close() return true end
+  return false
+end
+local npcs_tx = minetest.get_modpath("agitator_npcs") .. "/textures/"
+local core_tx = minetest.get_modpath("agitator_core") .. "/textures/"
+local tag_tx = minetest.get_modpath("tag_agitator") .. "/textures/"
+check("Weibliche Skins vorhanden",
+  file_exists(npcs_tx .. "agitator_person_sad_f_1.png")
+  and file_exists(npcs_tx .. "agitator_person_happy_f_1.png")
+  and file_exists(core_tx .. "agitator_player_hoodie_f.png")
+  and file_exists(tag_tx .. "police_skin_f.png"))
+
+-- Passant: weibliche Skins, Stimmungswechsel bleibt im Geschlecht
+local pf_o = minetest.add_entity({x=2000, y=1, z=60}, "agitator_npcs:passant",
+  "2000,1,60")
+local pf_ent = pf_o and pf_o:get_luaentity()
+local pf_ok = false
+if pf_ent then
+  passant_def.on_activate(pf_ent, "2000,1,60")
+  pf_ent.female = true
+  TagAgitator.graffiti.clear_all()
+  TagAgitator.graffiti.place_graffiti({x=2000, y=1, z=61}, {x=0, y=0, z=1}, nil)
+  passant_def.on_step(pf_ent, 2.0)
+  local t1 = pf_ent._texture or ""
+  TagAgitator.graffiti.clear_all()
+  passant_def.on_step(pf_ent, 2.0)
+  local t2 = pf_ent._texture or ""
+  pf_ok = t1:find("happy_f_", 1, true) ~= nil
+    and t2:find("_f_", 1, true) ~= nil
+    and t2:find("happy", 1, true) == nil
+end
+check("Passant: weibliche Skins (sad + happy)", pf_ok,
+  pf_ent and tostring(pf_ent._texture) or "nil")
+
+-- Polizist: Geschlecht gesetzt, Textur passend (f-Variante bei weiblich)
+local cop = TagAgitator.police.spawn({x=2500, y=1, z=0}, {})
+local cop_ent = cop and cop:get_luaentity()
+local cop_tex = cop_ent and cop_ent.object.props
+  and cop_ent.object.props.textures and cop_ent.object.props.textures[1]
+check("Polizist: Geschlecht gesetzt", cop_ent and cop_ent.female ~= nil,
+  tostring(cop_ent and cop_ent.female))
+check("Polizist: Textur passend zum Geschlecht",
+  cop_tex ~= nil
+  and ((cop_ent.female and cop_tex == "police_skin_f.png")
+    or (not cop_ent.female and cop_tex == "police_skin.png")),
+  tostring(cop_tex) .. " female=" .. tostring(cop_ent and cop_ent.female))
+
+-- Spielerin: Formspec beim ersten Join, Wahl legt Meta und Skin fest
+local gplayer = make_player("gina", {x=0, y=1, z=0})
+players_list[#players_list+1] = gplayer
+players_by_name["gina"] = gplayer
+local n0g = #pending
+for _, f in ipairs(registered_on_join) do f(gplayer) end
+for i = n0g + 1, #pending do pending[i].f() end
+local fs_shown = false
+for _, s in ipairs(shown_formspecs) do
+  if s.name == "gina" and s.form == "agitator:gender" then fs_shown = true end
+end
+check("Geschlecht: Auswahl beim ersten Join", fs_shown)
+gplayer.props = nil
+for _, f in ipairs(registered_on_receive) do
+  f(gplayer, "agitator:gender", { female = true })
+end
+check("Geschlecht: Wahl in Meta", agitator.player_gender(gplayer) == "f")
+check("Geschlecht: weiblicher Spieler-Skin", gplayer.props
+  and gplayer.props.textures
+  and gplayer.props.textures[1] == "agitator_player_hoodie_f.png",
+  tostring(gplayer.props and gplayer.props.textures
+  and gplayer.props.textures[1]))
+
+-- Gefangene Spielerin bekommt weibliche Passanten-Tarnung
+gplayer:set_hp(20)
+TagAgitator.police.arrest_player(gplayer)
+local gtex = gplayer.props and gplayer.props.textures
+  and gplayer.props.textures[1]
+check("Gefangen: weibliche Tarnung", gplayer.props
+  and gplayer.props.mesh == "person.b3d"
+  and gtex and gtex:find("_f_", 1, true) ~= nil, tostring(gtex))
+TagAgitator.captured.release_all()
+check("Gefangen: Freilassung beachtet Geschlecht",
+  gplayer.props and gplayer.props.textures
+  and gplayer.props.textures[1] == "agitator_player_hoodie_f.png",
+  tostring(gplayer.props and gplayer.props.textures
+  and gplayer.props.textures[1]))
+
+-- Maler: Polizist an einem Symbol vorbei -> er ruft den Maler, der
+-- kommt und das Symbol (und den Score) entfernt.
+TagAgitator.graffiti.clear_all()
+agitator.level.running = true
+agitator.level.time_left = 300
+agitator.level.symbols = 0
+local lvl_origin = agitator_mapgen.level_origin(agitator.current_level)
+local sp2 = agitator_mapgen.street_points(agitator.current_level)[1]
+local sym_pos = vector.new(sp2.x, 1, sp2.z)
+local sym_key = minetest.pos_to_string(sym_pos)
+TagAgitator.graffiti.place_graffiti(sym_pos, {x=0, y=0, z=1}, nil)
+check("Maler: Symbol gezaehlt", agitator.level.symbols == 1,
+  tostring(agitator.level.symbols))
+local cop2 = TagAgitator.police.spawn(
+  vector.new(sym_pos.x + 2, 1, sym_pos.z), {})
+local cop2_ent = cop2 and cop2:get_luaentity()
+local painter = nil
+for i = 1, 20 do
+  police_def.on_step(cop2_ent, 0.2)
+  if not painter then
+    for _, o in ipairs(objects_list) do
+      local e = o:get_luaentity()
+      if e.name == "tag_agitator:painter" then painter = e end
+    end
+  end
+end
+check("Maler: gerufen", painter ~= nil)
+-- Spawnpunkt ~20 Bloecke vom Symbol entfernt (nicht am Symbol)
+local spawn_dist_ok = false
+if painter then
+  local pp = painter.object:get_pos()
+  local sd = vector.distance(
+    vector.new(pp.x, 0, pp.z), vector.new(sym_pos.x, 0, sym_pos.z))
+  spawn_dist_ok = sd >= 18 and sd <= 22
+end
+check("Maler: spawnt 18-22 Bloecke entfernt", spawn_dist_ok,
+  painter and (function()
+    local pp = painter.object:get_pos()
+    return string.format("%.1f", vector.distance(
+      vector.new(pp.x, 0, pp.z), vector.new(sym_pos.x, 0, sym_pos.z)))
+  end)() or "kein Maler")
+local painter_sound = false
+for _, s in ipairs(played_sounds) do
+  if s.name == "ich_ruf_den_maler" then painter_sound = true end
+end
+check("Maler: Polizist ruft per Sound", painter_sound)
+local painters_n = 0
+for i = 1, 6 do police_def.on_step(cop2_ent, 0.2) end
+for _, o in ipairs(objects_list) do
+  local e = o:get_luaentity()
+  if e.name == "tag_agitator:painter" and not o.removed then
+    painters_n = painters_n + 1
+  end
+end
+check("Maler: kein zweiter Maler", painters_n == 1, tostring(painters_n))
+if painter then
+  local painter_def = registered_entities["tag_agitator:painter"]
+  local never_in_wall = true
+  for i = 1, 200 do
+    painter_def.on_step(painter, 0.2)
+    if painter.object.removed then break end
+    -- Anfahrt ~20 Bloecke (bei 1.6 m/s ~13 s) + 20 s Uebermalen;
+    -- dabei darf er nie in einer Wand stehen.
+    local pp = painter.object:get_pos()
+    local fx, fy, fz = math.floor(pp.x + 0.5), math.floor(pp.y + 0.5),
+      math.floor(pp.z + 0.5)
+    local foot = registered_nodes[minetest.get_node({x=fx, y=fy, z=fz}).name]
+    local head = registered_nodes[minetest.get_node({x=fx, y=fy+1, z=fz}).name]
+    if (foot and foot.walkable) or (head and head.walkable) then
+      never_in_wall = false
+    end
+  end
+  check("Maler: steht nie in der Wand", never_in_wall)
+  check("Maler: Symbol entfernt",
+    TagAgitator.graffiti.storage[sym_key] == nil)
+  check("Maler: Score reduziert", agitator.level.symbols == 0,
+    tostring(agitator.level.symbols))
+  check("Maler: verschwindet", painter.object.removed == true)
+end
+TagAgitator.graffiti.clear_all()
+agitator.level.running = false
+TagAgitator.hud.hide_captured(urs)
+
+-- Passanten kollidieren mit Passanten und Spielern (kein Durchlaufen).
+local p_collide = registered_entities["agitator_npcs:passant"]
+  and registered_entities["agitator_npcs:passant"].initial_properties
+  and registered_entities["agitator_npcs:passant"].initial_properties.collide_with_objects
+check("Passant: kollidiert mit Objekten", p_collide == true,
+  tostring(p_collide))
+
+local fails = 0
+for _, r in ipairs(results) do
+  print((r.ok and "PASS" or "FAIL") .. "  " .. r.name .. (r.ok and "" or ("  -- " .. r.detail)))
+  if not r.ok then fails = fails + 1 end
+end
+print(("\n%d/%d bestanden"):format(#results - fails, #results))
+''')

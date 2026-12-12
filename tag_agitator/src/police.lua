@@ -1,0 +1,585 @@
+-- TagAgitator – Polizei-Patrouillen
+-- Entity mit Zustandsmaschine: PATROL -> SUSPICIOUS -> CHASE -> ARREST -> RETURN.
+
+TagAgitator.police = {}
+
+TagAgitator.police.STATE = {
+	PATROL = "PATROL",
+	SUSPICIOUS = "SUSPICIOUS",
+	CHASE = "CHASE",
+	ARREST = "ARREST",
+	RETURN = "RETURN",
+}
+
+local STATE = TagAgitator.police.STATE
+
+local SUSPICION_TIME = 1.5
+local SUSPICION_LOST_TIME = 2.0
+local CHASE_GIVE_UP_DIST = 20
+local CHASE_LOST_TIME = 5.0
+local ARREST_DIST = 1.5
+local ARREST_MIN_HP = 5
+local ARREST_CLEAR_RADIUS = 30
+local WAYPOINT_REACH_DIST = 1.0
+local TURN_SPEED = 6
+local DEBUG_INTERVAL = 0.5
+local SOUND_MAX_HEAR_DISTANCE = 25
+local JUMP_SPEED = 5.5
+local OBSTACLE_CHECK_DIST = 0.7
+local JUMP_COOLDOWN = 0.3
+
+local function cfg(key, default)
+	local value = TagAgitator.config[key]
+	if value == nil then
+		return default
+	end
+	return value
+end
+
+-- Verfuegbare Sounds: Nur .ogg-Dateien im Ordner sounds/ werden von Luanti geladen.
+TagAgitator.police.sound_available = {}
+
+-- Setting-Werte sind kommagetrennte Listen von Soundnamen (ohne .ogg).
+local function parse_sound_list(value)
+	local list = {}
+	for name in string.gmatch(value or "", "[^,%s]+") do
+		list[#list + 1] = name
+	end
+	return list
+end
+
+local function register_sound_list(setting_key, default)
+	for _, name in ipairs(parse_sound_list(cfg(setting_key, default))) do
+		local path = minetest.get_modpath("tag_agitator") .. "/sounds/" .. name .. ".ogg"
+		local file = io.open(path, "rb")
+		if file then
+			file:close()
+			TagAgitator.police.sound_available[name] = true
+		else
+			minetest.log("warning", ("[tag_agitator] Sound %q nicht gefunden (sounds/%s.ogg) – " ..
+				"Luanti unterstuetzt nur Ogg Vorbis, MP3 wird ignoriert. Sound ist deaktiviert.")
+				:format(name, name))
+		end
+	end
+end
+
+-- Spielt einen zufaellig gewaehlten, verfuegbaren Sound aus der Liste,
+-- damit nicht immer derselbe abgespielt wird.
+local function play_state_sound(setting_key, default, pos)
+	local candidates = {}
+	for _, name in ipairs(parse_sound_list(cfg(setting_key, default))) do
+		if TagAgitator.police.sound_available[name] then
+			candidates[#candidates + 1] = name
+		end
+	end
+	if #candidates == 0 then
+		return
+	end
+	minetest.sound_play(candidates[math.random(#candidates)], {
+		pos = pos,
+		gain = cfg("police_sound_gain", 1.0),
+		max_hear_distance = SOUND_MAX_HEAR_DISTANCE,
+	}, false)
+end
+
+local model_file = io.open(minetest.get_modpath("tag_agitator") .. "/models/police.b3d", "r")
+local has_model = model_file ~= nil
+if model_file then
+	model_file:close()
+end
+if not has_model then
+	minetest.log("warning", "[tag_agitator] models/police.b3d fehlt – " ..
+		"Patrouille verwendet Fallback-Sprite ohne Animation.")
+end
+
+-- Animationen (police.b3d, ein Track): Idle = Engine-Frames 0..24,
+-- Gehzyklus = 24..72. set_animation haelt den Zustand und startet nur um.
+local ANIM_STAND = { x = 0, y = 24 }
+local ANIM_WALK = { x = 24, y = 72 }
+local STAND_SPEED = 15
+local WALK_SPEED_PATROL = 20
+local WALK_SPEED_CHASE = 32
+
+local function set_animation(self, name, speed)
+	if not has_model then
+		return
+	end
+	if self.anim_name == name and self.anim_speed == speed then
+		return
+	end
+	self.anim_name = name
+	self.anim_speed = speed
+	local range = name == "walk" and ANIM_WALK or ANIM_STAND
+	self.object:set_animation(range, speed, 0.2, true)
+end
+
+register_sound_list("police_suspicion_sound", "was-ist-da,sie_da_stehen_bleiben")
+register_sound_list("police_chase_sound", "halt-stehenbleiben,wir_kriegen_dich,ich_rufe_meine_kollegen")
+register_sound_list("police_punch_sound", "wiederstand_staatsgewalt")
+
+local function set_state(self, new_state)
+	local old_state = self.state
+	self.state = new_state
+	if old_state ~= new_state then
+		local pos = self.object:get_pos()
+		minetest.log("action", ("[tag_agitator] Patrouille %s: %s -> %s"):format(
+			pos and minetest.pos_to_string(pos, 1) or "?", tostring(old_state),
+			tostring(new_state)))
+	end
+end
+
+local HEAR_TURN_TIME = 3.0
+
+-- Laute Geraeusche (z. B. Dosenschuetteln): Patrouillen im Hör-Radius merken
+-- sich die Richtung und drehen sich ueber face_towards dorthin (Blick bleibt
+-- fuer HEAR_TURN_TIME Sekunden erhalten, bevor die Patrouille weitergeht).
+-- Verfolgende (CHASE) und verhaftende (ARREST) Patrouillen werden nicht
+-- abgelenkt.
+function TagAgitator.police.hear_sound(pos)
+	local radius = cfg("police_hearing_radius", 12)
+	if radius <= 0 then
+		return 0
+	end
+	local turned = 0
+	for _, obj in ipairs(minetest.get_objects_inside_radius(pos, radius)) do
+		local ent = obj and obj:get_luaentity()
+		if ent and ent.name == "tag_agitator:police"
+			and (ent.state == STATE.PATROL or ent.state == STATE.RETURN) then
+			ent.look_target = vector.new(pos.x, pos.y, pos.z)
+			ent.look_timer = HEAR_TURN_TIME
+			turned = turned + 1
+		end
+	end
+	return turned
+end
+
+local STATUS_INTERVAL = 5.0
+
+local function find_visible_player(self)
+	local pos = self.object:get_pos()
+	local yaw = self.object:get_yaw()
+	local best, best_dist
+	for _, player in ipairs(minetest.get_connected_players()) do
+		if player:get_hp() > 0 then
+			local ppos = player:get_pos()
+			if TagAgitator.detection.can_see(pos, yaw, ppos, player) then
+				local d = TagAgitator.detection.distance(pos, ppos)
+				if not best or d < best_dist then
+					best = player
+					best_dist = d
+				end
+			end
+		end
+	end
+	return best, best_dist
+end
+
+local function normalize_angle_diff(diff)
+	while diff > math.pi do
+		diff = diff - 2 * math.pi
+	end
+	while diff < -math.pi do
+		diff = diff + 2 * math.pi
+	end
+	return diff
+end
+
+local function face_towards(self, target_pos, dtime)
+	-- Gehoerters Geraeusch (look_target) hat bei PATROL/RETURN Vorrang vor
+	-- jeder anderen Blickrichtung (z. B. Wegpunkt in move_towards).
+	if (self.look_timer or 0) > 0 and self.look_target
+		and (self.state == STATE.PATROL or self.state == STATE.RETURN)
+		and target_pos ~= self.look_target then
+		return
+	end
+	local pos = self.object:get_pos()
+	local dir = vector.subtract(target_pos, pos)
+	dir.y = 0
+	if vector.length(dir) < 0.01 then
+		return
+	end
+	dir = vector.normalize(dir)
+	local target_yaw = math.atan2(-dir.x, dir.z)
+	local current = self.object:get_yaw()
+	local diff = normalize_angle_diff(target_yaw - current)
+	local step = math.min(math.abs(diff), TURN_SPEED * dtime)
+	self.object:set_yaw(current + (diff < 0 and -step or step))
+end
+
+-- Prueft den Weg vor der Patrouille: "free", "jump" (ueberspringbares
+-- 1-Node-Hindernis, Kopf frei) oder "blocked" (Wand, Überhang oder
+-- Wasser/Lava – Fluessigkeiten werden grundsätzlich gemieden).
+local function check_path(pos, dir)
+	local front = vector.round(vector.add(pos, vector.multiply(dir, OBSTACLE_CHECK_DIST)))
+	local feet_y = math.floor(pos.y + 0.1)
+
+	local function node_def(x, y, z)
+		local node = minetest.get_node(vector.new(x, y, z))
+		return minetest.registered_nodes[node.name]
+	end
+
+	local feet_def = node_def(front.x, feet_y, front.z)
+	if feet_def and feet_def.walkable then
+		local head_def = node_def(front.x, feet_y + 1, front.z)
+		if head_def and (head_def.walkable or head_def.liquidtype ~= "none") then
+			return "blocked"
+		end
+		return "jump"
+	end
+	if feet_def and feet_def.liquidtype ~= "none" then
+		return "blocked"
+	end
+	-- Loch/Abbruch vor uns: darunter Wasser? Nicht hineinlaufen.
+	local below_def = node_def(front.x, feet_y - 1, front.z)
+	if below_def and below_def.liquidtype ~= "none" then
+		return "blocked"
+	end
+	local head_def = node_def(front.x, feet_y + 1, front.z)
+	if head_def and head_def.walkable then
+		return "blocked"
+	end
+	return "free"
+end
+
+-- Eine Drehung nach rechts (aus Sicht der Laufrichtung):
+-- Blick +Z (0,1) -> rechts +X (1,0), Blick +X -> rechts -Z.
+local function rotate_right(dir)
+	return vector.new(dir.z, 0, -dir.x)
+end
+
+local function move_towards(self, target_pos, speed, dtime)
+	local pos = self.object:get_pos()
+	local dir = vector.subtract(target_pos, pos)
+	dir.y = 0
+	local dist = vector.length(dir)
+	local vel = self.object:get_velocity()
+	if dist < 0.1 then
+		self.object:set_velocity(vector.new(0, math.max(vel.y, -1), 0))
+		return dist
+	end
+	dir = vector.normalize(dir)
+
+	self.jump_timer = math.max((self.jump_timer or 0) - dtime, 0)
+
+	-- Weg pruefen; bei einer Wand/Wasser immer nach rechts ausweichen
+	-- (Rechts-hand-Regel, max. drei 90-Grad-Drehungen).
+	local status = check_path(pos, dir)
+	local move_dir = dir
+	if status == "blocked" then
+		for _ = 1, 3 do
+			move_dir = rotate_right(move_dir)
+			status = check_path(pos, move_dir)
+			if status ~= "blocked" then
+				break
+			end
+		end
+		if status == "blocked" then
+			-- allseitig versperrt: stehenbleiben
+			self.object:set_velocity(vector.new(0, math.max(vel.y, -1), 0))
+			self.last_move_pos = pos
+			self.last_move_dtime = dtime
+			return dist
+		end
+	end
+
+	face_towards(self, vector.add(pos, move_dir), dtime)
+	local on_ground = vel.y > -0.2 and vel.y < 1.0
+	if status == "jump" and on_ground and (self.jump_timer or 0) <= 0 then
+		self.object:set_velocity(vector.new(move_dir.x * speed, JUMP_SPEED, move_dir.z * speed))
+		self.jump_timer = JUMP_COOLDOWN
+	else
+		self.object:set_velocity(vector.new(move_dir.x * speed, math.max(vel.y, -1), move_dir.z * speed))
+	end
+	self.last_move_pos = pos
+	self.last_move_dtime = dtime
+	return dist
+end
+
+local function enter_patrol(self)
+	set_state(self, STATE.PATROL)
+	local player = self.target
+	if player and player:is_player() then
+		TagAgitator.hud.set_alarm(player, "GRUEN – Sicher", 0x55ff55)
+	end
+	self.target = nil
+	self.last_known = nil
+	self.lost_timer = 0
+end
+
+local function enter_return(self)
+	set_state(self, STATE.RETURN)
+	self.target = nil
+	self.last_known = nil
+	self.lost_timer = 0
+	local pos = self.object:get_pos()
+	local best_index, best_dist
+	for index, wp in ipairs(self.waypoints or {}) do
+		local d = vector.distance(pos, wp)
+		if not best_dist or d < best_dist then
+			best_index = index
+			best_dist = d
+		end
+	end
+	self.waypoint_index = best_index or 1
+end
+
+local function patrol_step(self, dtime)
+	local player = find_visible_player(self)
+	if player then
+		set_state(self, STATE.SUSPICIOUS)
+		self.suspicion_timer = 0
+		self.lost_timer = 0
+		self.target = player
+		self.last_known = player:get_pos()
+		TagAgitator.hud.set_alarm(player, "GELB – Verdacht", 0xffaa00)
+		play_state_sound("police_suspicion_sound", "was-ist-da", self.object:get_pos())
+		return
+	end
+	local wp = self.waypoints and self.waypoints[self.waypoint_index]
+	if wp then
+		local d = move_towards(self, wp, cfg("police_patrol_speed", 2.0), dtime)
+		if d < WAYPOINT_REACH_DIST then
+			self.waypoint_index = (self.waypoint_index % #self.waypoints) + 1
+		end
+	end
+	set_animation(self, wp and "walk" or "stand", WALK_SPEED_PATROL)
+end
+
+local function suspicious_step(self, dtime)
+	set_animation(self, "stand", STAND_SPEED)
+	local player = find_visible_player(self)
+	if player then
+		self.suspicion_timer = self.suspicion_timer + dtime
+		self.lost_timer = 0
+		self.target = player
+		self.last_known = player:get_pos()
+		face_towards(self, player:get_pos(), dtime)
+		if self.suspicion_timer >= SUSPICION_TIME then
+			set_state(self, STATE.CHASE)
+			self.lost_timer = 0
+			TagAgitator.hud.set_alarm(player, "ROT – Verfolgung!", 0xff5555)
+			play_state_sound("police_chase_sound", "halt-stehenbleiben", self.object:get_pos())
+		end
+	else
+		self.lost_timer = self.lost_timer + dtime
+		if self.lost_timer >= SUSPICION_LOST_TIME then
+			enter_patrol(self)
+		end
+	end
+end
+
+local function chase_step(self, dtime)
+	local player = find_visible_player(self)
+	if player then
+		self.lost_timer = 0
+		self.target = player
+		self.last_known = player:get_pos()
+	else
+		self.lost_timer = self.lost_timer + dtime
+	end
+	local target = player and player:get_pos() or self.last_known
+	if not target then
+		enter_patrol(self)
+		return
+	end
+	local pos = self.object:get_pos()
+	local dist = vector.distance(pos, target)
+	if player and dist < ARREST_DIST then
+		set_state(self, STATE.ARREST)
+		TagAgitator.police.arrest_player(player)
+		enter_return(self)
+		return
+	end
+	if (player and dist > CHASE_GIVE_UP_DIST)
+			or (not player and self.lost_timer >= CHASE_LOST_TIME) then
+		enter_patrol(self)
+		return
+	end
+	move_towards(self, target, cfg("police_chase_speed", 3.5), dtime)
+	set_animation(self, "walk", WALK_SPEED_CHASE)
+end
+
+local function return_step(self, dtime)
+	set_animation(self, "walk", WALK_SPEED_PATROL)
+	local wp = self.waypoints and self.waypoints[self.waypoint_index]
+	if not wp then
+		enter_patrol(self)
+		return
+	end
+	local d = move_towards(self, wp, cfg("police_patrol_speed", 2.0), dtime)
+	if d < WAYPOINT_REACH_DIST then
+		enter_patrol(self)
+	end
+end
+
+local function debug_step(self, dtime)
+	self.debug_timer = (self.debug_timer or 0) + dtime
+	if self.debug_timer < DEBUG_INTERVAL then
+		return
+	end
+	self.debug_timer = 0
+	local pos = self.object:get_pos()
+	local yaw = self.object:get_yaw()
+	local fov = math.rad(cfg("police_fov_deg", 90))
+	local range = cfg("police_sight_range", 15)
+	for _, offset in ipairs({ -fov / 2, fov / 2 }) do
+		local dir_yaw = yaw + offset
+		local dir = vector.new(-math.sin(dir_yaw), 0, math.cos(dir_yaw))
+		minetest.add_particle({
+			pos = vector.add(vector.add(pos, vector.new(0, 1.6, 0)),
+				vector.multiply(dir, range)),
+			velocity = vector.new(0, 0, 0),
+			acceleration = vector.new(0, 0, 0),
+			expirationtime = DEBUG_INTERVAL,
+			size = 2,
+			texture = "debug_particle.png",
+		})
+	end
+end
+
+local function on_step(self, dtime)
+	local pos = self.object:get_pos()
+	if not pos then
+		return
+	end
+
+	if (self.look_timer or 0) > 0 then
+		-- Gehoerters Geraeusch: Blickrichtung hat Vorrang. Die Laufrichtung
+		-- (inkl. Ausweichen) richtet move_towards; face_towards blockt dort
+		-- solange der Timer laeuft.
+		self.look_timer = self.look_timer - dtime
+		if self.look_target
+			and (self.state == STATE.PATROL or self.state == STATE.RETURN) then
+			face_towards(self, self.look_target, dtime)
+		end
+	end
+
+	if self.state == STATE.PATROL then
+		patrol_step(self, dtime)
+	elseif self.state == STATE.SUSPICIOUS then
+		suspicious_step(self, dtime)
+	elseif self.state == STATE.CHASE then
+		chase_step(self, dtime)
+	elseif self.state == STATE.RETURN then
+		return_step(self, dtime)
+	end
+
+	if TagAgitator.config.debug then
+		debug_step(self, dtime)
+		self.status_timer = (self.status_timer or 0) + dtime
+		if self.status_timer >= STATUS_INTERVAL then
+			self.status_timer = 0
+			local player = self.target
+			minetest.log("action", ("[tag_agitator] Status: state=%s pos=%s yaw=%.2f " ..
+				"ziel=%s sichtbar=%s distanz=%s"):format(
+				tostring(self.state),
+				pos and minetest.pos_to_string(pos, 1) or "?",
+				self.object:get_yaw(),
+				player and player:get_player_name() or "-",
+				tostring(player ~= nil),
+				player and ("%.1f"):format(TagAgitator.detection.distance(pos,
+					player:get_pos())) or "-"))
+		end
+	end
+end
+
+local visual_properties = has_model and {
+	physical = true,
+	collide_with_objects = true,
+	collisionbox = { -0.3, 0, -0.3, 0.3, 1.9, 0.3 },
+	visual = "mesh",
+	mesh = "police.b3d",
+	textures = { "police_skin.png" },
+	visual_size = { x = 0.9, y = 0.9 },
+	hp_max = 20,
+	static_save = false,
+} or {
+	physical = true,
+	collide_with_objects = true,
+	collisionbox = { -0.4, -0.4, -0.4, 0.4, 0.8, 0.4 },
+	visual = "sprite",
+	textures = { "police_front.png" },
+	visual_size = { x = 1, y = 2 },
+	hp_max = 20,
+	static_save = false,
+}
+
+minetest.register_entity("tag_agitator:police", {
+	initial_properties = visual_properties,
+
+	state = STATE.PATROL,
+	waypoints = {},
+	waypoint_index = 1,
+	suspicion_timer = 0,
+	lost_timer = 0,
+	target = nil,
+	last_known = nil,
+
+	on_activate = function(self)
+		self.object:set_acceleration(vector.new(0, -9.81, 0))
+		self.object:set_velocity(vector.new(0, 0, 0))
+		self.anim_name = nil
+		self.anim_speed = nil
+		set_animation(self, "stand", STAND_SPEED)
+		local pos = self.object:get_pos()
+		minetest.log("action", ("[tag_agitator] Patrouille aktiviert bei %s " ..
+			"(visual=%s, modell=%s, texturen=%d): %s"):format(
+			pos and minetest.pos_to_string(pos, 1) or "?",
+			tostring(visual_properties.visual), tostring(has_model),
+			#(visual_properties.textures or {}),
+			table.concat(visual_properties.textures or {}, ", ")))
+	end,
+
+	on_step = on_step,
+
+	-- Schlag eines Spielers: Widerstands-Sound (zufaellig aus der Liste).
+	on_punch = function(self, puncher)
+		if puncher and puncher:is_player() then
+			play_state_sound("police_punch_sound", "wiederstand_staatsgewalt",
+				self.object:get_pos())
+		end
+	end,
+})
+
+-- TODO(spec): Bezugspunkt fuer remove_nearby ist hier die Festnahme-Position
+-- (Tatort vor der Teleportation), da der Akzeptanztest 5 den "Umkreis von 30"
+-- auf den Ort des Geschehens bezieht.
+function TagAgitator.police.arrest_player(player)
+	if not player or not player:is_player() then
+		return false
+	end
+	if player:get_hp() <= 0 then
+		return false
+	end
+	local name = player:get_player_name()
+	local arrest_pos = player:get_pos()
+	minetest.chat_send_player(name,
+		minetest.colorize("#ff5555", "Verhaftet! Du wurdest von einer Patrouille gestellt."))
+	player:set_pos(TagAgitator.config.spawn_pos)
+	player:set_hp(ARREST_MIN_HP)
+	if TagAgitator.graffiti and TagAgitator.graffiti.remove_nearby then
+		TagAgitator.graffiti.remove_nearby(arrest_pos, ARREST_CLEAR_RADIUS)
+	end
+	return true
+end
+
+function TagAgitator.police.spawn(pos, waypoints)
+	waypoints = waypoints or {}
+	if #waypoints == 0 then
+		minetest.log("warning", "[tag_agitator] spawn(): keine Wegpunkte uebergeben – " ..
+			"Patrouille bleibt auf PATROL stehen.")
+	end
+	local obj = minetest.add_entity(pos, "tag_agitator:police")
+	if not obj then
+		minetest.log("error", "[tag_agitator] spawn(): Entity konnte nicht erzeugt werden.")
+		return nil
+	end
+	local luaentity = obj:get_luaentity()
+	luaentity.waypoints = waypoints
+	luaentity.waypoint_index = 1
+	minetest.log("action", ("[tag_agitator] Patrouille gespawnt bei %s (visual=%s, " ..
+		"wegpunkte=%d, erster=%s)"):format(
+		minetest.pos_to_string(pos), tostring(visual_properties.visual),
+		#waypoints, waypoints[1] and minetest.pos_to_string(waypoints[1]) or "-"))
+	return obj
+end

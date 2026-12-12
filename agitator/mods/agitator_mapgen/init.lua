@@ -1,0 +1,671 @@
+-- Prozedurale Level aus Textkarten: levels/level<N>.txt beschreibt die
+-- Sicht von oben (1 Zeichen = 1 Node). Neue Level sind damit nur eine
+-- neue Datei im levels/-Ordner. Alles wird beim Levelstart per
+-- VoxelManip gesetzt (singlenode-Welt).
+--
+-- Legende (Draufsicht):
+--   #  Perimeter-Mauer (unueberwindbar, 6 hoch)
+--   .  Buergersteig / begehbarer Boden
+--   ,  Platz (Kopfsteinpflaster)
+--   X  Pflaster-Rand (Kante eines Platzes)
+--   -  Strasse (Asphalt; Bordsteine setzt der Generator automatisch)
+--   G  Gras
+--   H  Haus: zusammenhaengende Region wird zu einem Gebaeude (Mauern
+--      mit Sockel, Fensterraster, Gesims, Mansard-Dachrand, Hof innen)
+--   S  Spruehwand: niedrige Fassade (4 Nodes hoch), gut spraybar
+--   T  Baum
+--   L  Laterne
+--   P  Spieler-Spawn
+-- Metadaten (optional, eine Angabe je Zeile):
+--   ! zeit: 300        Zeitlimit in Sekunden
+--   ! symbole: 4       noetige Graffiti-Symbole
+--   ! cops: 2          Anzahl Polizisten
+--   ! passanten: 5     Anzahl Passanten
+
+agitator_mapgen = {}
+
+local N = "agitator_nodes:"
+
+-- Bounding-Box der (quadratischen) Level; Level-Origin alle 300 Nodes.
+agitator_mapgen.LEVEL_SIZE = 128
+agitator_mapgen.WALL_HEIGHT = 6
+agitator_mapgen.BUILD_MAX_Y = 21
+agitator_mapgen.GROUND_Y = 0
+agitator_mapgen.LEVEL_SPACING = 300
+
+-- Deterministischer Zufall pro Level und Region (LCG).
+local function rng_for(level_index, a, b)
+	local seed = (level_index * 1000003 + a * 40503 + b * 65599 + 12345)
+		% 2147483647
+	return function(n)
+		seed = (seed * 1103515245 + 12345) % 2147483647
+		if not n then
+			return seed / 2147483647
+		end
+		return seed % n
+	end
+end
+
+-- ---------------------------------------------------------------------
+-- Karten-Dateien lesen
+-- ---------------------------------------------------------------------
+
+local function level_dir()
+	return minetest.get_modpath("agitator_mapgen") .. "/levels"
+end
+
+-- Liest eine Karten-Datei: Meta-Zeilen ('! schluessel: wert') und Zeilen
+-- der Draufsicht. Toleriert "..."-Zeilen mit Kommas (Lua-Tabellen-Optik).
+local function parse_level_file(path)
+	local fh = io.open(path, "r")
+	if not fh then
+		return nil
+	end
+	local meta, rows = {}, {}
+	for raw in fh:lines() do
+		local line = raw:gsub("\r$", "")
+		if line:sub(1, 1) == "!" then
+			local k, v = line:match("^!%s*([%a_]+)%s*:%s*(.-)%s*$")
+			if k and k ~= "" then
+				meta[k] = v
+			end
+		else
+			line = line:match('^%s*"(.-)"%s*,?%s*$')
+				or line:match("^%s*(.-)%s*$") or ""
+			if line ~= "" then
+				rows[#rows + 1] = line
+			end
+		end
+	end
+	fh:close()
+	if #rows == 0 then
+		return nil
+	end
+	local w = 0
+	for _, row in ipairs(rows) do
+		if #row > w then
+			w = #row
+		end
+	end
+	return { meta = meta, rows = rows, w = w, h = #rows }
+end
+
+-- Level 1..n aus levels/level<N>.txt; Ende, wenn eine Datei fehlt.
+-- Ein neues Level anfuegen = neue Datei levels/level<N>.txt.
+local function load_levels()
+	local levels = {}
+	for i = 1, 64 do
+		local parsed = parse_level_file(level_dir() .. "/level" .. i .. ".txt")
+		if not parsed then
+			break
+		end
+		local num = function(k, d)
+			return tonumber(parsed.meta[k]) or d
+		end
+		levels[#levels + 1] = {
+			time_limit = num("zeit", 300),
+			required_symbols = num("symbole", 4),
+			cops = num("cops", 2),
+			civilians = num("passanten", 5),
+			map = parsed,
+		}
+	end
+	return levels
+end
+
+agitator_mapgen.LEVELS = load_levels()
+
+function agitator_mapgen.level_origin(level_index)
+	local i = level_index - 1
+	return vector.new(i * agitator_mapgen.LEVEL_SPACING, 0, 0)
+end
+
+-- Textur der Draufsicht fuer die HUD-UEbersichtskarte (von
+-- tools/gen_minimap.py aus derselben Textkarte erzeugt); nil, wenn die
+-- Datei fehlt.
+function agitator_mapgen.minimap_texture(level_index)
+	local path = minetest.get_modpath("agitator_mapgen")
+		.. "/textures/agitator_mapgen_minimap_level" .. level_index .. ".png"
+	local fh = io.open(path, "rb")
+	if not fh then
+		return nil
+	end
+	fh:close()
+	return "agitator_mapgen_minimap_level" .. level_index .. ".png"
+end
+
+-- Groesse des Levels in Nodes (Breite, Tiefe aus der Karten-Datei).
+function agitator_mapgen.level_size(level_index)
+	local cfg = agitator_mapgen.LEVELS[level_index]
+	if not cfg then
+		return 0, 0
+	end
+	return cfg.map.w, cfg.map.h
+end
+
+local function grid_char(map, x, z)
+	local row = map.rows[z + 1]
+	if not row then
+		return "."
+	end
+	local c = row:sub(x + 1, x + 1)
+	if c == "" or c == " " then
+		return "."
+	end
+	return c
+end
+
+local function is_road_char(c)
+	return c == "-" or c == "," or c == "X"
+end
+
+-- ---------------------------------------------------------------------
+-- Levelbau
+-- ---------------------------------------------------------------------
+
+function agitator_mapgen.build_level(level_index, on_done)
+	local cfg = agitator_mapgen.LEVELS[level_index]
+	if not cfg then
+		return nil
+	end
+	local map = cfg.map
+	local w, h = map.w, map.h
+	local origin = agitator_mapgen.level_origin(level_index)
+	local ground_y = agitator_mapgen.GROUND_Y
+	local wall_h = agitator_mapgen.WALL_HEIGHT
+
+	local min = vector.offset(origin, -1, -1, -1)
+	local max = vector.offset(origin, w + 1,
+		agitator_mapgen.BUILD_MAX_Y, h + 1)
+
+	-- Achtung: emerge_area ruft den Callback EINMAL PRO 16x16x16-Map-Block
+	-- auf (Parameter: blockpos, action, calls_remaining). Nur beim letzten
+	-- Aufruf (calls_remaining == 0) bauen, sonst laeuft der Levelbau pro
+	-- Block erneut (mehrere Level, mehrfache NPCs).
+	minetest.emerge_area(min, max, function(_, _, calls_remaining)
+		if calls_remaining and calls_remaining > 0 then
+			return
+		end
+		local vm = minetest.get_voxel_manip(min, max)
+		local emin, emax = vm:get_emerged_area()
+		local data = vm:get_data()
+
+		local cid = {}
+		for key, name in pairs({
+			air = "air",
+			base = N .. "base",
+			asphalt = N .. "asphalt",
+			sidewalk = N .. "sidewalk",
+			facade = N .. "facade",
+			facade2 = N .. "facade2",
+			courtyard = N .. "courtyard",
+			perimeter = N .. "perimeter",
+			curbs = N .. "curb",
+			cobble = N .. "cobble",
+			cobble_trim = N .. "cobble_trim",
+			window = N .. "window",
+			window_lit = N .. "window_lit",
+			cornice = N .. "cornice",
+			wall_cream = N .. "wall_cream",
+			wall_ochre = N .. "wall_ochre",
+			wall_terra = N .. "wall_terra",
+			wall_slate = N .. "wall_slate",
+			rusticated = N .. "rusticated",
+			roof = N .. "roof",
+			grass = N .. "grass",
+			trunk = N .. "tree_trunk",
+			leaves = N .. "tree_leaves",
+			lantern_post = N .. "lantern_post",
+			lantern_on = N .. "lantern_on",
+		}) do
+			cid[key] = minetest.get_content_id(name)
+		end
+		cid.palettes = { cid.wall_cream, cid.wall_ochre, cid.wall_terra,
+			cid.wall_slate, cid.facade, cid.facade2 }
+
+		-- Wie VoxelArea:index: 1-basiert (+1), sonst landet jeder Node
+		-- 1 Node nach links (Karte gegenueber Spawn/Levelgrenzen verschoben).
+		local pos_index = function(x, y, z)
+			return (z - emin.z) * (emax.y - emin.y + 1) * (emax.x - emin.x + 1)
+				+ (y - emin.y) * (emax.x - emin.x + 1)
+				+ (x - emin.x) + 1
+		end
+
+		local set = function(x, y, z, c)
+			if x < emin.x or x > emax.x or y < emin.y or y > emax.y
+				or z < emin.z or z > emax.z then
+				return
+			end
+			data[pos_index(x, y, z)] = c
+		end
+
+		local lx = function(v) return origin.x + v end
+		local lz = function(v) return origin.z + v end
+
+		local rng = rng_for(level_index, 0, 0)
+
+		local function place_tree(x, z)
+			local s = 1 + rng(3) -- 1..3 hoch (r liefert 0..n-1)
+			for hh = 1, s do
+				set(lx(x), ground_y + hh, lz(z), cid.trunk)
+			end
+			for dy = 0, 1 do
+				local y = ground_y + s + dy
+				local rad = (dy == 0) and 1 or 0
+				for dx = -rad, rad do
+					for dz = -rad, rad do
+						if not (dx == 0 and dz == 0 and dy == 0) then
+							set(lx(x + dx), y, lz(z + dz), cid.leaves)
+						end
+					end
+				end
+			end
+		end
+
+		-- Charakter eindeutig indizieren (Rand-sicher, siehe unten).
+		local key = function(x, z) return (z + 1) * (w + 2) + (x + 1) end
+
+		-- Grundplatte: Boden je Kartenzeichen
+		local spawn = nil
+		for z = 0, h - 1 do
+			for x = 0, w - 1 do
+				set(lx(x), ground_y - 1, lz(z), cid.base)
+				local c = grid_char(map, x, z)
+				local g = cid.sidewalk
+				if c == "-" then
+					g = cid.asphalt
+				elseif c == "," then
+					g = cid.cobble
+				elseif c == "X" then
+					g = cid.cobble_trim
+				elseif c == "G" or c == "T" then
+					g = cid.grass
+				elseif c == "H" then
+					g = cid.courtyard
+				elseif c == "#" then
+					g = cid.base
+				end
+				set(lx(x), ground_y, lz(z), g)
+				if c == "P" and not spawn then
+					spawn = vector.new(lx(x), ground_y + 1, lz(z))
+				end
+			end
+		end
+
+		-- Bordsteine: nicht-Strasse direkt neben Strasse (Karten-Autor
+		-- muss sie nicht zeichnen)
+		for z = 0, h - 1 do
+			for x = 0, w - 1 do
+				if grid_char(map, x, z) == "-" then
+					for _, n in ipairs({ { x - 1, z }, { x + 1, z },
+							{ x, z - 1 }, { x, z + 1 } }) do
+						local nx, nz = n[1], n[2]
+						if nx >= 0 and nx < w and nz >= 0 and nz < h then
+							local nc = grid_char(map, nx, nz)
+							if nc ~= "-" and nc ~= "#" then
+								set(lx(nx), ground_y, lz(nz), cid.curbs)
+							end
+						end
+					end
+				end
+			end
+		end
+
+		-- Perimeter-Mauern, Spruehwaende, Baeume, Laternen
+		for z = 0, h - 1 do
+			for x = 0, w - 1 do
+				local c = grid_char(map, x, z)
+				if c == "#" then
+					for hh = 1, wall_h do
+						set(lx(x), ground_y + hh, lz(z), cid.perimeter)
+					end
+				elseif c == "S" then
+					set(lx(x), ground_y + 1, lz(z), cid.rusticated)
+					for hh = 2, 4 do
+						set(lx(x), ground_y + hh, lz(z), cid.facade)
+					end
+				elseif c == "L" then
+					for hh = 1, 3 do
+						set(lx(x), ground_y + hh, lz(z), cid.lantern_post)
+					end
+					set(lx(x), ground_y + 4, lz(z), cid.lantern_on)
+				elseif c == "T" then
+					place_tree(x, z)
+				end
+			end
+		end
+
+		-- Haeuser: zusammenhaengende H-Regionen flutfuellen; Zellen mit
+		-- Nicht-H-Nachbar werden Mauern (Sockel, Fensterraster, Gesims,
+		-- Dachfirst), innere Randzellen der zweite Dachring, innen Hof.
+		local seen, regions = {}, {}
+		for z = 0, h - 1 do
+			for x = 0, w - 1 do
+				if grid_char(map, x, z) == "H" and not seen[key(x, z)] then
+					local cells = { { x, z } }
+					seen[key(x, z)] = true
+					local queue = { { x, z } }
+					while #queue > 0 do
+						local cur = table.remove(queue)
+						for _, n in ipairs({ { cur[1] - 1, cur[2] },
+								{ cur[1] + 1, cur[2] },
+								{ cur[1], cur[2] - 1 },
+								{ cur[1], cur[2] + 1 } }) do
+							local nx, nz = n[1], n[2]
+							if nx >= 0 and nx < w and nz >= 0 and nz < h
+								and grid_char(map, nx, nz) == "H"
+								and not seen[key(nx, nz)] then
+								seen[key(nx, nz)] = true
+								queue[#queue + 1] = { nx, nz }
+								cells[#cells + 1] = { nx, nz }
+							end
+						end
+					end
+					regions[#regions + 1] = cells
+				end
+			end
+		end
+
+		for _, cells in ipairs(regions) do
+			local r = rng_for(level_index, cells[1][1] * 97 + cells[1][2], 7)
+			local wall = cid.palettes[r(#cid.palettes) + 1]
+			local height = (2 + r(3)) * 4 -- 2-4 Stockwerke a 4 Nodes
+			local minx, minz = cells[1][1], cells[1][2]
+			local maxx, maxz = minx, minz
+			local inregion = {}
+			for _, c in ipairs(cells) do
+				inregion[key(c[1], c[2])] = true
+				if c[1] < minx then minx = c[1] end
+				if c[1] > maxx then maxx = c[1] end
+				if c[2] < minz then minz = c[2] end
+				if c[2] > maxz then maxz = c[2] end
+			end
+			local cw, cd = maxx - minx + 1, maxz - minz + 1
+			local is_wall = {}
+			for _, c in ipairs(cells) do
+				local x, z = c[1], c[2]
+				if not inregion[key(x - 1, z)] or not inregion[key(x + 1, z)]
+					or not inregion[key(x, z - 1)]
+					or not inregion[key(x, z + 1)] then
+					is_wall[key(x, z)] = true
+				end
+			end
+
+			-- Mauern und Dach (vor dem Tuer-Ausschnitt bauen)
+			for _, c in ipairs(cells) do
+				local x, z = c[1], c[2]
+				local wx, wz = lx(x), lz(z)
+				if is_wall[key(x, z)] then
+					local along = (z == minz or z == maxz) and x or z
+					for hh = 1, height do
+						local y = ground_y + hh
+						local node = wall
+						if hh == 1 then
+							node = cid.rusticated
+						elseif hh == height then
+							node = cid.cornice
+						elseif hh >= 3 and hh % 4 >= 2 and along % 3 == 1 then
+							node = ((along + hh) % 5 == 0)
+								and cid.window_lit or cid.window
+						end
+						set(wx, y, wz, node)
+					end
+					set(wx, ground_y + height + 1, wz, cid.roof)
+				elseif not inregion[key(x - 1, z)]
+					or not inregion[key(x + 1, z)]
+					or not inregion[key(x, z - 1)]
+					or not inregion[key(x, z + 1)] then
+					-- zweite Stufe des Mansard-Dachrands
+					set(wx, ground_y + height + 2, wz, cid.roof)
+				end
+			end
+
+			-- Tuer: Mauerzelle an einer Kante mit begehbarem Aeusseren,
+			-- moeglichst nahe am Regionszentrum; Pflasterweg hinaus.
+			local function find_door(x0, z0, x1, z1, ox, oz)
+				local cx = math.floor((minx + maxx) / 2)
+				local cz = math.floor((minz + maxz) / 2)
+				local best, bestd = nil, math.huge
+				for x = x0, x1 do
+					for z = z0, z1 do
+						if is_wall[key(x, z)] then
+							local ex, ez = x + ox, z + oz
+							if ex >= 0 and ex < w and ez >= 0 and ez < h
+								and is_road_char(grid_char(map, ex, ez)) then
+								local d = math.abs(x - cx) + math.abs(z - cz)
+								if d < bestd then
+									best, bestd = { x, z }, d
+								end
+							end
+						end
+					end
+				end
+				return best
+			end
+			local door = find_door(minx, maxz, maxx, maxz, 0, 1)
+				or find_door(minx, minz, maxx, minz, 0, -1)
+				or find_door(minx, minz, minx, maxz, -1, 0)
+				or find_door(maxx, minz, maxx, maxz, 1, 0)
+			if door then
+				local dx, dz = door[1], door[2]
+				for hh = 1, 2 do
+					set(lx(dx), ground_y + hh, lz(dz), cid.air)
+				end
+				for _, o in ipairs({ { 0, 1 }, { 0, -1 }, { -1, 0 }, { 1, 0 } }) do
+					if not inregion[key(dx + o[1], dz + o[2])] then
+						for s = 1, 3 do
+							set(lx(dx + o[1] * s), ground_y,
+								lz(dz + o[2] * s), cid.cobble)
+						end
+						break
+					end
+				end
+			end
+
+			-- Innenhof: Grasfleck mit Baum bei grossen Grundrissen
+			if cw >= 5 and cd >= 5 then
+				local cx = math.floor((minx + maxx) / 2)
+				local cz = math.floor((minz + maxz) / 2)
+				for x = cx - 1, cx + 1 do
+					for z = cz - 1, cz + 1 do
+						set(lx(x), ground_y, lz(z), cid.grass)
+					end
+				end
+				place_tree(cx, cz)
+			end
+		end
+
+		-- Spawn: P-Zeichen, sonst erste begehbare Zelle, sonst Mitte
+		if not spawn then
+			for z = 0, h - 1 do
+				for x = 0, w - 1 do
+					local c = grid_char(map, x, z)
+					if c == "." or c == "," or c == "X" or c == "-" then
+						spawn = vector.new(lx(x), ground_y + 1, lz(z))
+						break
+					end
+				end
+				if spawn then
+					break
+				end
+			end
+		end
+		if not spawn then
+			spawn = vector.new(lx(math.floor(w / 2)), ground_y + 1,
+				lz(math.floor(h / 2)))
+		end
+
+		vm:set_data(data)
+		-- Licht neu berechnen: Laternen und erleuchtete Fenster leuchten,
+		-- Haeuser werfen Schatten (Stub im Test hat kein calc_lighting).
+		if vm.calc_lighting then
+			vm:calc_lighting()
+		end
+		vm:write_to_map()
+		vm:update_map()
+
+		if on_done then
+			on_done(spawn)
+		end
+	end)
+	return true
+end
+
+-- Patrouillen-Route entlang der Strassen: Breitensuche ueber die
+-- Strassenzellen ('-') der Karten-Datei vom Startpunkt zu einer 24-48
+-- Nodes entfernten Strassenzelle; nur Ecken werden als Wegpunkte
+-- uebernommen, Hin- und Rueckweg bilden eine geschlossene Route (die
+-- Patrouille laeuft Wegpunkte zyklisch ab). nil, wenn kein Weg existiert.
+function agitator_mapgen.patrol_route(level_index, start, seed)
+	local cfg = agitator_mapgen.LEVELS[level_index]
+	if not cfg then
+		return nil
+	end
+	local map = cfg.map
+	local w, h = map.w, map.h
+	local origin = agitator_mapgen.level_origin(level_index)
+	local wy = agitator_mapgen.GROUND_Y + 1
+	local function road(x, z)
+		return x >= 1 and x < w - 1 and z >= 1 and z < h - 1
+			and grid_char(map, x, z) == "-"
+	end
+	local sx = math.floor(start.x - origin.x)
+	local sz = math.floor(start.z - origin.z)
+	if not road(sx, sz) then
+		local best, bd = nil, math.huge
+		for z = 1, h - 2 do
+			for x = 1, w - 2 do
+				if road(x, z) then
+					local d = (x - sx) * (x - sx) + (z - sz) * (z - sz)
+					if d < bd then
+						best, bd = { x, z }, d
+					end
+				end
+			end
+		end
+		if not best then
+			return nil
+		end
+		sx, sz = best[1], best[2]
+	end
+
+	local key = function(x, z) return (z + 1) * (w + 2) + (x + 1) end
+	local prev = { [key(sx, sz)] = { -1, -1 } }
+	local dist = { [key(sx, sz)] = 0 }
+	local queue = { { sx, sz } }
+	local head = 1
+	while queue[head] do
+		local cur = queue[head]
+		head = head + 1
+		local cd = dist[key(cur[1], cur[2])]
+		for _, n in ipairs({ { cur[1] - 1, cur[2] }, { cur[1] + 1, cur[2] },
+				{ cur[1], cur[2] - 1 }, { cur[1], cur[2] + 1 } }) do
+			local nx, nz = n[1], n[2]
+			local k = key(nx, nz)
+			if road(nx, nz) and not prev[k] then
+				prev[k] = cur
+				dist[k] = cd + 1
+				queue[#queue + 1] = { nx, nz }
+			end
+		end
+	end
+
+	-- Ziel: Strassenzelle in sinnvoller Entfernung (24-48 Nodes BFS-Distanz),
+	-- sonst die am weitesten entfernte Zelle.
+	local r = rng_for(level_index, seed or 1, 11)
+	local candidates, far, fard = {}, nil, -1
+	for z = 1, h - 2 do
+		for x = 1, w - 2 do
+			local d = dist[key(x, z)]
+			if d then
+				if d > fard then
+					far, fard = { x, z }, d
+				end
+				if d >= 24 and d <= 48 then
+					candidates[#candidates + 1] = { x, z }
+				end
+			end
+		end
+	end
+	local target = (#candidates > 0) and candidates[r(#candidates) + 1] or far
+	if not target then
+		return nil
+	end
+
+	-- Pfad rueckverfolgen, umdrehen und auf Ecken kuerzen
+	local path = {}
+	local cur = target
+	while cur and cur[1] ~= -1 do
+		path[#path + 1] = cur
+		cur = prev[key(cur[1], cur[2])]
+	end
+	local fwd = {}
+	for i = #path, 1, -1 do
+		fwd[#fwd + 1] = path[i]
+	end
+	local corners = { fwd[1] }
+	for i = 2, #fwd - 1 do
+		local d1x = fwd[i][1] - fwd[i - 1][1]
+		local d1z = fwd[i][2] - fwd[i - 1][2]
+		local d2x = fwd[i + 1][1] - fwd[i][1]
+		local d2z = fwd[i + 1][2] - fwd[i][2]
+		if d1x ~= d2x or d1z ~= d2z then
+			corners[#corners + 1] = fwd[i]
+		end
+	end
+	corners[#corners + 1] = fwd[#fwd]
+
+	local route = {}
+	for _, c in ipairs(corners) do
+		route[#route + 1] = vector.new(origin.x + c[1], wy, origin.z + c[2])
+	end
+	for i = #corners - 1, 2, -1 do
+		local c = corners[i]
+		route[#route + 1] = vector.new(origin.x + c[1], wy, origin.z + c[2])
+	end
+	if #route < 2 then
+		return nil
+	end
+	return route
+end
+
+-- Freie Strassenpositionen fuer Spawns von Polizei und Passanten: alle
+-- 8 Nodes eine Zelle, deren 5x5-Umgebung komplett Strasse ist (Platz
+-- fuer Patrouillen-Wegpunkte um den Punkt herum).
+function agitator_mapgen.street_points(level_index)
+	local cfg = agitator_mapgen.LEVELS[level_index]
+	local points = {}
+	if not cfg then
+		return points
+	end
+	local map = cfg.map
+	local w, h = map.w, map.h
+	local origin = agitator_mapgen.level_origin(level_index)
+	local function road(x, z)
+		if x < 2 or x > w - 3 or z < 2 or z > h - 3 then
+			return false
+		end
+		return grid_char(map, x, z) == "-"
+	end
+	for z = 4, h - 5, 8 do
+		for x = 4, w - 5, 8 do
+			local open = true
+			for dx = -2, 2 do
+				for dz = -2, 2 do
+					if not road(x + dx, z + dz) then
+						open = false
+						break
+					end
+				end
+				if not open then
+					break
+				end
+			end
+			if open then
+				points[#points + 1] = vector.new(origin.x + x,
+					agitator_mapgen.GROUND_Y + 1, origin.z + z)
+			end
+		end
+	end
+	return points
+end

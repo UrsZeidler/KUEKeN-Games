@@ -1,0 +1,427 @@
+-- TagAgitator – Graffiti
+-- Spruehdose, Sprueh-Vorgang mit Abbruch bei Schaden, Decal-Entities,
+-- Anti-Spam-Regel und Persistenz ueber mod_storage.
+
+TagAgitator.graffiti = {}
+
+TagAgitator.graffiti.storage = {}
+TagAgitator.graffiti.objects = {}
+TagAgitator.graffiti.cooldowns = {}
+TagAgitator.graffiti.active = {}
+
+local mod_storage = minetest.get_mod_storage()
+local STORAGE_KEY = "graffiti"
+
+local SYMBOL_TEXTURE = "symbol_100mm.png"
+local FALLBACK_TEXTURE = "[combine:16x16:0,0=blank.png^[colorize:#ff0000:200"
+local DECAL_OFFSET = 0.51
+local SOUND_MAX_HEAR_DISTANCE = 25
+
+local symbol_path = minetest.get_modpath("tag_agitator") .. "/textures/symbol_100mm.png"
+local file = io.open(symbol_path, "r")
+local decal_texture
+if file then
+	file:close()
+	decal_texture = SYMBOL_TEXTURE
+else
+	decal_texture = FALLBACK_TEXTURE
+	minetest.log("warning", "[tag_agitator] textures/symbol_100mm.png fehlt – " ..
+		"verwende Fallback-Textur.")
+end
+
+local shake_sound_path = minetest.get_modpath("tag_agitator") .. "/sounds/" ..
+	"shake_can.ogg"
+local shake_sound_file = io.open(shake_sound_path, "rb")
+local has_shake_sound = shake_sound_file ~= nil
+if shake_sound_file then
+	shake_sound_file:close()
+end
+
+local spray_sound_path = minetest.get_modpath("tag_agitator") .. "/sounds/" ..
+	"spray_hiss.ogg"
+local spray_sound_file = io.open(spray_sound_path, "rb")
+local has_spray_sound = spray_sound_file ~= nil
+if spray_sound_file then
+	spray_sound_file:close()
+end
+
+-- Hand-Wackeln waehrend des Schuettelns: relative Rotations-Overrides auf dem
+-- Arm-Knochen (erste-Person-Hand ist der Arm des Spielermodells). Absichtlich
+-- "Arm_Right" statt Mineclonias "Arm_Right_Pitch_Control" – jenen setzt
+-- mcl_player jeden Globalstep selbst und wuerde unser Override ueberschreiben.
+-- absolute=false laesst den Override ueber der Animation/mcl_player-Pose liegen.
+local WOBBLE_BONE = "Arm_Right"
+local WOBBLE_INTERVAL = 0.1
+local WOBBLE_HZ = 3.0
+local WOBBLE_AMPLITUDE = math.rad(15)
+
+local function wobble_clear(player_name)
+	local p = minetest.get_player_by_name(player_name)
+	if p and p.set_bone_override then
+		p:set_bone_override(WOBBLE_BONE, nil)
+	end
+end
+
+local function wobble_start(job, player_name)
+	if not job or job.wobble_active then
+		return
+	end
+	local probe = minetest.get_player_by_name(player_name)
+	if not probe or not probe.set_bone_override then
+		return
+	end
+	job.wobble_active = true
+	local t = 0
+	local function tick()
+		if not job.wobble_active then
+			return
+		end
+		local p = minetest.get_player_by_name(player_name)
+		if not p then
+			job.wobble_active = false
+			return
+		end
+		t = t + WOBBLE_INTERVAL
+		local angle = math.sin(t * math.pi * 2 * WOBBLE_HZ) * WOBBLE_AMPLITUDE
+		p:set_bone_override(WOBBLE_BONE, {
+			rotation = {
+				vec = vector.new(angle, 0, angle * 0.4),
+				interpolation = WOBBLE_INTERVAL,
+				absolute = false,
+			},
+		})
+		minetest.after(WOBBLE_INTERVAL, tick)
+	end
+	minetest.after(WOBBLE_INTERVAL, tick)
+end
+
+local function wobble_stop(job, player_name)
+	if job and job.wobble_active then
+		job.wobble_active = false
+		wobble_clear(player_name)
+	end
+end
+
+local function pos_key(pos)
+	return minetest.pos_to_string(pos)
+end
+
+minetest.register_entity("tag_agitator:graffiti_decal", {
+	initial_properties = {
+		physical = false,
+		collisionbox = { 0, 0, 0, 0, 0, 0 },
+		visual = "upright_sprite",
+		textures = { decal_texture },
+		visual_size = { x = 1, y = 1 },
+		static_save = false,
+	},
+
+	on_activate = function(self, staticdata)
+		if staticdata and staticdata ~= "" then
+			self.object:set_properties({ textures = { staticdata } })
+		end
+	end,
+
+	get_staticdata = function(self)
+		local props = self.object:get_properties()
+		return (props.textures and props.textures[1]) or decal_texture
+	end,
+})
+
+-- Rotation des Decals je nach Flaeche: Wand (senkrecht), Boden oder Decke
+-- (um 90 Grad gekippt). Die Quad-Normale des upright_sprite ist lokal +Z.
+local function decal_rotation(dir)
+	if dir.y > 0.5 then
+		-- Boden: flach legen, Normale zeigt nach oben
+		return { x = math.pi / 2, y = 0, z = 0 }
+	elseif dir.y < -0.5 then
+		-- Decke: flach legen, Normale zeigt nach unten
+		return { x = -math.pi / 2, y = 0, z = 0 }
+	end
+	-- Wand: Normale (+Z lokal) in Richtung der Wandflaeche drehen
+	return { x = 0, y = math.atan2(-dir.x, dir.z), z = 0 }
+end
+
+function TagAgitator.graffiti.spawn_decal(pos, dir, texture)
+	local obj = minetest.add_entity(pos, "tag_agitator:graffiti_decal",
+		texture or decal_texture)
+	if obj then
+		obj:set_rotation(decal_rotation(dir))
+	end
+	return obj
+end
+
+-- TODO(spec): Abschnitt 6.3 nennt JSON-Serialisierung, Abschnitt 6.5
+-- minetest.serialize – implementiert ist 6.5 (minetest.serialize).
+function TagAgitator.graffiti.persist()
+	mod_storage:set_string(STORAGE_KEY, minetest.serialize(TagAgitator.graffiti.storage))
+end
+
+function TagAgitator.graffiti.load()
+	local data = mod_storage:get_string(STORAGE_KEY)
+	if data ~= "" then
+		local ok, result = pcall(minetest.deserialize, data)
+		if ok and type(result) == "table" then
+			TagAgitator.graffiti.storage = result
+		else
+			minetest.log("warning", "[tag_agitator] Gespeicherte Graffiti konnten " ..
+				"nicht gelesen werden – Start mit leerem Speicher.")
+		end
+	end
+end
+
+function TagAgitator.graffiti.place_graffiti(pos, dir, player_name)
+	local key = pos_key(pos)
+	if TagAgitator.graffiti.storage[key] then
+		if player_name then
+			minetest.chat_send_player(player_name, "Hier ist schon ein Symbol.")
+		end
+		return false
+	end
+	if player_name and minetest.is_protected(pos, player_name) then
+		minetest.record_protection_violation(pos, player_name)
+		if player_name then
+			minetest.chat_send_player(player_name, "Dieses Gebiet ist geschuetzt.")
+		end
+		return false
+	end
+	TagAgitator.graffiti.storage[key] = {
+		pos = { x = pos.x, y = pos.y, z = pos.z },
+		dir = { x = dir.x, y = dir.y, z = dir.z },
+		owner = player_name,
+		time = os.time(),
+	}
+	local decal_pos = vector.add(pos, vector.multiply(dir, DECAL_OFFSET))
+	TagAgitator.graffiti.objects[key] = TagAgitator.graffiti.spawn_decal(decal_pos, dir)
+	TagAgitator.graffiti.persist()
+	return true
+end
+
+function TagAgitator.graffiti.remove_entry(key)
+	local obj = TagAgitator.graffiti.objects[key]
+	if obj and obj:get_pos() then
+		obj:remove()
+	end
+	TagAgitator.graffiti.objects[key] = nil
+	TagAgitator.graffiti.storage[key] = nil
+end
+
+function TagAgitator.graffiti.remove_nearby(pos, radius)
+	radius = radius or 30
+	local removed = 0
+	for key, entry in pairs(TagAgitator.graffiti.storage) do
+		local entry_pos = vector.new(entry.pos.x, entry.pos.y, entry.pos.z)
+		if vector.distance(entry_pos, pos) <= radius then
+			TagAgitator.graffiti.remove_entry(key)
+			removed = removed + 1
+		end
+	end
+	if removed > 0 then
+		TagAgitator.graffiti.persist()
+	end
+	return removed
+end
+
+function TagAgitator.graffiti.clear_all()
+	local removed = 0
+	for key in pairs(TagAgitator.graffiti.storage) do
+		TagAgitator.graffiti.remove_entry(key)
+		removed = removed + 1
+	end
+	TagAgitator.graffiti.persist()
+	return removed
+end
+
+function TagAgitator.graffiti.respawn_all()
+	for key, entry in pairs(TagAgitator.graffiti.storage) do
+		local existing = TagAgitator.graffiti.objects[key]
+		if not (existing and existing:get_pos()) then
+			local pos = vector.new(entry.pos.x, entry.pos.y, entry.pos.z)
+			local dir = vector.new(entry.dir.x, entry.dir.y, entry.dir.z)
+			local decal_pos = vector.add(pos, vector.multiply(dir, DECAL_OFFSET))
+			TagAgitator.graffiti.objects[key] =
+				TagAgitator.graffiti.spawn_decal(decal_pos, dir)
+		end
+	end
+end
+
+function TagAgitator.graffiti.cancel_spray(player)
+	local name = player:get_player_name()
+	local job = TagAgitator.graffiti.active[name]
+	if not job or job.finished then
+		return
+	end
+	job.finished = true
+	TagAgitator.graffiti.active[name] = nil
+	-- Abgebrochenes Spruehen sperrt die Dose nicht: Cooldown freigeben,
+	-- damit direkt neu angesetzt werden kann.
+	TagAgitator.graffiti.cooldowns[name] = nil
+	wobble_stop(job, name)
+	-- Laufende Dosen-Sounds (Schuetteln/Spruehen) sofort stoppen.
+	for _, handle in ipairs({ job.shake_handle, job.spray_handle }) do
+		if handle then
+			minetest.sound_stop(handle)
+		end
+	end
+	local p = minetest.get_player_by_name(name)
+	if p then
+		p:set_physics_override({ speed = job.old_speed })
+	end
+	TagAgitator.hud.hide_progress(p)
+	minetest.chat_send_player(name,
+		minetest.colorize("#ffaa00", "Spruehvorgang abgebrochen."))
+end
+
+-- Taste gedrueckt halten: wird sie losgelassen, bricht der Spruehvorgang
+-- ab (ohne Symbol). on_use = linke Maustaste, on_place = rechte.
+minetest.register_globalstep(function(dtime)
+	for name, job in pairs(TagAgitator.graffiti.active) do
+		if not job.finished then
+			local p = minetest.get_player_by_name(name)
+			if not p or p:get_hp() <= 0 then
+				TagAgitator.graffiti.cancel_spray(p)
+			else
+				local ctrl = p:get_player_control()
+				local held = (job.button == "RMB") and ctrl.RMB or ctrl.LMB
+				if not held then
+					TagAgitator.graffiti.cancel_spray(p)
+				end
+			end
+		end
+	end
+end)
+
+function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing,
+		button)
+	if not user or not user:is_player() then
+		return itemstack
+	end
+	if pointed_thing.type ~= "node" then
+		return itemstack
+	end
+	local name = user:get_player_name()
+	-- Gefangene Passanten koennen nicht spruehen.
+	if TagAgitator.captured and TagAgitator.captured.is_captured(name) then
+		return itemstack
+	end
+	-- Taste halten: on_use/on_place feuern beim Halten mehrfach –
+	-- laufenden Vorgang nicht ueberschreiben.
+	local running = TagAgitator.graffiti.active[name]
+	if running and not running.finished then
+		return itemstack
+	end
+	local now = os.time()
+	if (TagAgitator.graffiti.cooldowns[name] or 0) > now then
+		minetest.chat_send_player(name, "Noch nicht bereit.")
+		return itemstack
+	end
+	local node_pos = pointed_thing.under
+	if minetest.is_protected(node_pos, name) then
+		minetest.record_protection_violation(node_pos, name)
+		minetest.chat_send_player(name, "Dieses Gebiet ist geschuetzt.")
+		return itemstack
+	end
+	local face_dir = vector.direction(pointed_thing.under, pointed_thing.above)
+	if vector.length(face_dir) < 0.01 then
+		return itemstack
+	end
+	face_dir = vector.normalize(face_dir)
+
+	local duration = TagAgitator.config.spray_duration
+	local cooldown = TagAgitator.config.spray_cooldown
+	local shake_duration = TagAgitator.config.spray_shake_duration
+	local shake_sound = TagAgitator.config.spray_shake_sound
+	TagAgitator.graffiti.cooldowns[name] =
+		now + math.ceil(shake_duration + duration + cooldown)
+
+	local old_speed = user:get_physics_override().speed or 1
+	local job = { finished = false, old_speed = old_speed,
+		button = button or "LMB" }
+	TagAgitator.graffiti.active[name] = job
+
+	user:set_physics_override({ speed = 0 })
+
+	-- Phase 1: Dose schuetteln – erst danach ist das Spruehen bereit.
+	wobble_start(job, name)
+	if shake_sound ~= "" and has_shake_sound then
+		job.shake_handle = minetest.sound_play(shake_sound, {
+			object = user,
+			gain = 1.0,
+			max_hear_distance = SOUND_MAX_HEAR_DISTANCE,
+		}, false)
+		-- Der Polizist hoert das Schuetteln und dreht sich in die Richtung.
+		local user_pos = user:get_pos()
+		if TagAgitator.police and TagAgitator.police.hear_sound then
+			TagAgitator.police.hear_sound(user_pos)
+		end
+	end
+	TagAgitator.hud.show_progress(user, shake_duration, "Dose schuetteln", 0xffcc00)
+
+	minetest.after(shake_duration, function()
+		if job.finished then
+			return
+		end
+		-- Phase 2: Spruehen (Risikofenster, danach erscheint das Symbol).
+		wobble_stop(job, name)
+		local p = minetest.get_player_by_name(name)
+		if not p or p:get_hp() <= 0 then
+			TagAgitator.graffiti.cancel_spray(p or user)
+			return
+		end
+		local spray_sound = TagAgitator.config.spray_sound
+		if spray_sound ~= "" and has_spray_sound then
+			job.spray_handle = minetest.sound_play(spray_sound, {
+				object = p,
+				gain = 1.0,
+				max_hear_distance = SOUND_MAX_HEAR_DISTANCE,
+			}, false)
+		end
+		TagAgitator.hud.show_progress(p, duration, "Spruehen", 0x00e5ff)
+		minetest.after(duration, function()
+			if job.finished then
+				return
+			end
+			job.finished = true
+			TagAgitator.graffiti.active[name] = nil
+			local p2 = minetest.get_player_by_name(name)
+			if p2 then
+				p2:set_physics_override({ speed = old_speed })
+			end
+			TagAgitator.hud.hide_progress(p2)
+			if TagAgitator.graffiti.place_graffiti(node_pos, face_dir, name) then
+				minetest.chat_send_player(name, "Symbol gesprueht.")
+			end
+		end)
+	end)
+	return itemstack
+end
+
+minetest.register_craftitem("tag_agitator:spray_can", {
+	description = "Spruehdose (Symbol)",
+	inventory_image = "spray_can.png",
+	stack_max = 1,
+	on_use = function(itemstack, user, pointed_thing)
+		return TagAgitator.graffiti.on_use_spray(itemstack, user,
+			pointed_thing, "LMB")
+	end,
+	on_place = function(itemstack, user, pointed_thing)
+		return TagAgitator.graffiti.on_use_spray(itemstack, user,
+			pointed_thing, "RMB")
+	end,
+})
+
+minetest.register_on_player_hpchange(function(player, hp_change)
+	if player and player:is_player() then
+		local name = player:get_player_name()
+		local job = TagAgitator.graffiti.active[name]
+		if job and not job.finished then
+			TagAgitator.graffiti.cancel_spray(player)
+		end
+	end
+	return hp_change
+end, false)
+
+minetest.register_on_leaveplayer(function(player)
+	local name = player:get_player_name()
+	TagAgitator.graffiti.active[name] = nil
+end)
