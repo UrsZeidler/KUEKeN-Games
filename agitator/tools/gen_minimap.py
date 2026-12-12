@@ -6,13 +6,18 @@
 - mods/agitator_core/textures/minimap_dot_{self,police,player}.png:
   Markierungen fuer die eigene Position, Polizisten und andere Spieler.
 
+Alle PNGs werden im selben RGBA-Format geschrieben wie die uebrigen
+Spiel-Texturen (write_png aus gen_textures.py, im Spiel geladen).
+
 Aufruf: python3 tools/gen_minimap.py  (aus agitator/ oder agitator/tools/)
 """
 import os
-import struct
-import zlib
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from gen_textures import write_png
+
 GAME = os.path.dirname(HERE)
 MAPGEN_TEX = os.path.join(GAME, "mods", "agitator_mapgen", "textures")
 CORE_TEX = os.path.join(GAME, "mods", "agitator_core", "textures")
@@ -35,24 +40,6 @@ PALETTE = {
     "P": (90, 150, 235),    # Spieler-Spawn
 }
 FALLBACK = PALETTE["."]
-
-
-def write_png(path, width, height, rows, ctype=2):
-    # 2 = RGB (3 Byte je Pixel), 6 = RGBA (4 Byte); rows: flache Listen
-    # mit je width * (3 oder 4) Werten
-    raw = b""
-    for row in rows:
-        raw += b"\x00" + bytes(row)
-    def chunk(typ, data):
-        c = typ + data
-        return struct.pack(">I", len(data)) + c + struct.pack(">I", zlib.crc32(c))
-    png = (b"\x89PNG\r\n\x1a\n"
-           + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, ctype, 0, 0, 0))
-           + chunk(b"IDAT", zlib.compress(raw, 9))
-           + chunk(b"IEND", b""))
-    with open(path, "wb") as f:
-        f.write(png)
-    print("schrieb", path, f"{width}x{height}")
 
 
 def read_level(path):
@@ -82,13 +69,14 @@ def render_map(src, dst):
     pixels = []
     for z in range(h):
         row = rows[z]
-        line = []
+        prow = []
         for x in range(w):
             color = PALETTE.get(row[x] if x < len(row) else ".", FALLBACK)
-            line.extend(color * PPN)
+            rgba = (color[0], color[1], color[2], 255)
+            prow.extend([rgba] * PPN)
         for _ in range(PPN):
-            pixels.append(line)
-    write_png(dst, width, height, pixels, ctype=2)
+            pixels.append(list(prow))
+    write_png(dst, width, height, pixels)
 
 
 def render_dot(path, center, border):
@@ -97,16 +85,16 @@ def render_dot(path, center, border):
     cx = cy = (size - 1) / 2.0
     pixels = []
     for y in range(size):
-        line = []
+        row = []
         for x in range(size):
             d2 = (x - cx) ** 2 + (y - cy) ** 2
             if d2 <= 2.5 ** 2:
                 color = border if d2 > 1.7 ** 2 else center
-                line.extend(color + (255,))
+                row.append((color[0], color[1], color[2], 255))
             else:
-                line.extend((0, 0, 0, 0))
-        pixels.append(line)
-    write_png(path, size, size, pixels, ctype=6)
+                row.append((0, 0, 0, 0))
+        pixels.append(row)
+    write_png(path, size, size, pixels)
 
 
 def main():
