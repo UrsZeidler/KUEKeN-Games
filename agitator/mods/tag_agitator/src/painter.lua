@@ -130,7 +130,13 @@ minetest.register_entity("tag_agitator:painter", {
 			self.object:remove()
 			return
 		end
-		local target = vector.new(entry.pos.x, entry.pos.y, entry.pos.z)
+		-- Zielpunkt: freie Seite des Symbols (pos + dir), nicht die
+		-- Wand selbst - sonst steht der Maler halb in der Fassade. Bei
+		-- Boden-/Decken-Symbolen (dir rein vertikal) bleibt es die
+		-- Symbol-Position in xz.
+		local target = vector.new(
+			entry.pos.x + (entry.dir.x or 0), entry.pos.y,
+			entry.pos.z + (entry.dir.z or 0))
 
 		if self.painting > 0 then
 			self.painting = self.painting - dtime
@@ -151,7 +157,7 @@ minetest.register_entity("tag_agitator:painter", {
 
 		local dist = vector.distance(
 			vector.new(pos.x, 0, pos.z), vector.new(target.x, 0, target.z))
-		if dist < 1.2 then
+		if dist < 0.8 then
 			self.painting = paint_time()
 			set_anim(self, "stand")
 			return

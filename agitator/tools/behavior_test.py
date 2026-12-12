@@ -1013,8 +1013,22 @@ end
 check("Maler: kein zweiter Maler", painters_n == 1, tostring(painters_n))
 if painter then
   local painter_def = registered_entities["tag_agitator:painter"]
-  -- Anfahrt ~20 Bloecke (bei 1.6 m/s ~13 s) + 20 s Uebermalen
-  for i = 1, 200 do painter_def.on_step(painter, 0.2) end
+  local never_in_wall = true
+  for i = 1, 200 do
+    painter_def.on_step(painter, 0.2)
+    if painter.object.removed then break end
+    -- Anfahrt ~20 Bloecke (bei 1.6 m/s ~13 s) + 20 s Uebermalen;
+    -- dabei darf er nie in einer Wand stehen.
+    local pp = painter.object:get_pos()
+    local fx, fy, fz = math.floor(pp.x + 0.5), math.floor(pp.y + 0.5),
+      math.floor(pp.z + 0.5)
+    local foot = registered_nodes[minetest.get_node({x=fx, y=fy, z=fz}).name]
+    local head = registered_nodes[minetest.get_node({x=fx, y=fy+1, z=fz}).name]
+    if (foot and foot.walkable) or (head and head.walkable) then
+      never_in_wall = false
+    end
+  end
+  check("Maler: steht nie in der Wand", never_in_wall)
   check("Maler: Symbol entfernt",
     TagAgitator.graffiti.storage[sym_key] == nil)
   check("Maler: Score reduziert", agitator.level.symbols == 0,
