@@ -323,4 +323,6 @@ minetest.register_chatcommand("agitator", {
 	end,
 })
 
+dofile(modpath .. "/minimap.lua")
+
 log("geladen")

@@ -26,6 +26,14 @@ das Amenaza-Beispiel aus dem Luanti Game Jam 2026. Es nutzt die Mod
   sieht geduckte Spieler nur noch mit reduzierter Sichtweite.
 - **Sprint (E):** gedrückt halten, um schneller zu laufen und wegzukommen
   (Geschwindigkeit: `tag_agitator.sprint_speed`, Default 1.6×).
+- **Übersichtskarte (oben rechts):** Grundriss des Levels aus derselben
+  Textkarte wie das Level (von `tools/gen_minimap.py` erzeugt), die Karte
+  folgt dem Spieler. Polizisten (rote Punkte) und andere Spieler (blaue
+  Punkte) erscheinen nur im Wahrnehmungsradius, die eigene Position ist
+  der weiße Punkt. Radius: `agitator_minimap_range` (Default 24 Nodes),
+  Auflösung: `agitator_minimap_ppn` (Default 3 px/Node), Update-Intervall:
+  `agitator_minimap_update` (Default 0.4 s). Die eingebaute
+  Luanti-Minimap ist ausgeblendet.
 - **Laufen/Springen:** wie üblich; Wände blockieren die Sichtlinie.
 - **Hauptmenü-Musik:** Luanti spielt `menu/theme.ogg` ab, sobald das Spiel
   im Hauptmenü ausgewählt ist (Details siehe `menu/README.md`).

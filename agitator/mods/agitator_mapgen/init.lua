@@ -120,6 +120,20 @@ function agitator_mapgen.level_origin(level_index)
 	return vector.new(i * agitator_mapgen.LEVEL_SPACING, 0, 0)
 end
 
+-- Textur der Draufsicht fuer die HUD-UEbersichtskarte (von
+-- tools/gen_minimap.py aus derselben Textkarte erzeugt); nil, wenn die
+-- Datei fehlt.
+function agitator_mapgen.minimap_texture(level_index)
+	local path = minetest.get_modpath("agitator_mapgen")
+		.. "/textures/minimap_level" .. level_index .. ".png"
+	local fh = io.open(path, "rb")
+	if not fh then
+		return nil
+	end
+	fh:close()
+	return "agitator_mapgen_minimap_level" .. level_index .. ".png"
+end
+
 -- Groesse des Levels in Nodes (Breite, Tiefe aus der Karten-Datei).
 function agitator_mapgen.level_size(level_index)
 	local cfg = agitator_mapgen.LEVELS[level_index]

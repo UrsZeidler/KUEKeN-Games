@@ -200,6 +200,7 @@ function make_player(name, pos)
   function p:hud_add(def) self.hud_n = (self.hud_n or 0) + 1; self["hud"..self.hud_n] = def; return self.hud_n end
   function p:hud_change(id, key, val) if self["hud"..id] then self["hud"..id][key] = val end end
   function p:hud_remove(id) self["hud"..id] = nil end
+  function p:hud_set_flags(t) self.hud_flags = t end
   function p:set_sky(t) self.sky = t end
   function p:set_clouds(t) self.clouds = t end
   function p:set_moon(t) self.moon = t end
@@ -520,6 +521,67 @@ if modelf then modelf:close() end
 local themef = io.open("menu/theme.ogg", "rb")
 check("Hauptmenü-Musik vorhanden (menu/theme.ogg)", themef ~= nil)
 if themef then themef:close() end
+
+-- Uebersichtskarte: HUD-Bild beim Join, Karten-Grundriss + Markierungen
+-- (Polizisten, andere Spieler) im Wahrnehmungsradius, Update per Globalstep.
+local map_base_ok = true
+for i = 1, 3 do
+  local mf = io.open(minetest.get_modpath("agitator_mapgen")
+    .. "/textures/minimap_level" .. i .. ".png", "rb")
+  if not mf then map_base_ok = false else mf:close() end
+end
+check("Karten-Grundriss-Texturen vorhanden (Level 1-3)", map_base_ok)
+local map_player = make_player("map_test", {x=12, y=1, z=12})
+players_list[#players_list+1] = map_player
+for _, f in ipairs(registered_on_join) do f(map_player) end
+check("Standard-Minimap ausgeblendet",
+  map_player.hud_flags and map_player.hud_flags.minimap == false)
+local map_hud = nil
+for i = 1, map_player.hud_n or 0 do
+  local d = map_player["hud"..i]
+  if d.type == "image" and d.name == "agitator_minimap" then map_hud = d end
+end
+check("Karten-HUD-Element angelegt", map_hud ~= nil)
+local function fake_obj(pos, entname)
+  local o = {}
+  function o:get_pos() return pos end
+  function o:get_luaentity() return { name = entname } end
+  return o
+end
+minetest.object_refs = {
+  [100] = fake_obj({x=20, y=1, z=12}, "tag_agitator:police"),
+  [101] = fake_obj({x=90, y=1, z=12}, "tag_agitator:police"),
+}
+local map_other = make_player("map_other", {x=15, y=1, z=12})
+players_list[#players_list+1] = map_other
+local old_level = agitator.current_level
+agitator.current_level = 1
+local mtex = agitator.minimap_texture(map_player)
+agitator.current_level = old_level
+local function count(s, needle)
+  local n, from = 0, 1
+  while true do
+    local i = s:find(needle, from, true)
+    if not i then return n end
+    n = n + 1
+    from = i + #needle
+  end
+end
+check("Karte zeigt Grundriss des Levels",
+  mtex ~= nil and mtex:sub(1, 9) == "[combine:"
+  and mtex:find("minimap_level1.png", 1, true) ~= nil)
+check("Polizist im Radius sichtbar",
+  mtex ~= nil and count(mtex, "minimap_dot_police.png") == 1)
+check("Anderer Spieler im Radius sichtbar",
+  mtex ~= nil and count(mtex, "minimap_dot_player.png") >= 1)
+check("Eigene Position mittig",
+  mtex ~= nil and count(mtex, "minimap_dot_self.png") == 1)
+agitator.current_level = 1
+for _, gs in ipairs(registered_globalsteps) do gs(0.5) end
+check("Karte aktualisiert per Globalstep",
+  map_hud.text ~= nil and map_hud.text:sub(1, 9) == "[combine:"
+  and map_hud.text:find("minimap_dot_police.png", 1, true) ~= nil)
+agitator.current_level = old_level
 
 local fails = 0
 for _, r in ipairs(results) do
