@@ -74,6 +74,51 @@ local function progress_label_def(label, color)
 	}
 end
 
+-- Rennbalken (Ausdauer): gleiche Balken-Optik, eine Zeile ueber dem
+-- Spruehbalken, fuellt sich mit dem verbleibenden Rennweg.
+local STAMINA_BAR_Y = 0.82
+
+local function stamina_bg_def()
+	return {
+		type = "image",
+		name = "tag_agitator_stamina_bg",
+		position = { x = 0.5, y = STAMINA_BAR_Y },
+		offset = { x = -PROGRESS_BAR_WIDTH / 2, y = 0 },
+		alignment = { x = 1, y = 0 },
+		scale = { x = PROGRESS_BAR_WIDTH / 8, y = PROGRESS_BAR_HEIGHT / 8 },
+		text = "hud_bar.png^[colorize:#333333:180",
+		z_index = 10,
+	}
+end
+
+local function stamina_fg_def(color)
+	return {
+		type = "image",
+		name = "tag_agitator_stamina_fg",
+		position = { x = 0.5, y = STAMINA_BAR_Y },
+		offset = { x = -PROGRESS_BAR_WIDTH / 2, y = 0 },
+		alignment = { x = 1, y = 0 },
+		scale = { x = 0, y = PROGRESS_BAR_HEIGHT / 8 },
+		text = "hud_bar.png^[colorize:#" ..
+			string.format("%06x", color) .. ":255",
+		z_index = 11,
+	}
+end
+
+local function stamina_label_def(label, color)
+	return {
+		type = "text",
+		name = "tag_agitator_stamina_label",
+		position = { x = 0.5, y = STAMINA_BAR_Y },
+		offset = { x = 0, y = -24 },
+		alignment = { x = 0, y = 0 },
+		size = { x = 1, y = 1 },
+		number = color,
+		text = label,
+		z_index = 12,
+	}
+end
+
 local function get_state(name)
 	local state = players[name]
 	if not state then
@@ -172,6 +217,60 @@ function TagAgitator.hud.hide_progress(player)
 	end
 end
 
+-- Rennbalken: kontinuierlich gefuehrt (sprint.lua ruft dies ~10x/s auf).
+-- Farbe gruen/gelb/rot je nach Rest-Ausdauer.
+function TagAgitator.hud.show_stamina(player, fraction, label)
+	if not TagAgitator.config.enable_hud then
+		return
+	end
+	if not player or not player:is_player() then
+		return
+	end
+	fraction = math.max(0, math.min(1, fraction or 0))
+	local name = player:get_player_name()
+	local state = get_state(name)
+	local color = fraction > 0.5 and 0x3cdc3c
+		or (fraction > 0.2 and 0xffcc00 or 0xff5555)
+	if not state.stamina_id then
+		state.stamina_bg_id = player:hud_add(stamina_bg_def())
+		state.stamina_id = player:hud_add(stamina_fg_def(color))
+		state.stamina_label_id = player:hud_add(stamina_label_def(label, color))
+	else
+		player:hud_change(state.stamina_id, "text",
+			"hud_bar.png^[colorize:#" .. string.format("%06x", color) .. ":255")
+		player:hud_change(state.stamina_label_id, "number", color)
+	end
+	player:hud_change(state.stamina_id, "scale", {
+		x = (PROGRESS_BAR_WIDTH / 8) * fraction,
+		y = PROGRESS_BAR_HEIGHT / 8,
+	})
+	player:hud_change(state.stamina_label_id, "text",
+		(label or "Rennen") .. " " .. math.floor(fraction * 100 + 0.5) .. " %")
+end
+
+function TagAgitator.hud.hide_stamina(player)
+	if not player or not player:is_player() then
+		return
+	end
+	local name = player:get_player_name()
+	local state = players[name]
+	if not state then
+		return
+	end
+	if state.stamina_id then
+		player:hud_remove(state.stamina_id)
+		state.stamina_id = nil
+	end
+	if state.stamina_bg_id then
+		player:hud_remove(state.stamina_bg_id)
+		state.stamina_bg_id = nil
+	end
+	if state.stamina_label_id then
+		player:hud_remove(state.stamina_label_id)
+		state.stamina_label_id = nil
+	end
+end
+
 function TagAgitator.hud.clear(player)
 	local name = player:get_player_name()
 	local state = players[name]
@@ -189,6 +288,15 @@ function TagAgitator.hud.clear(player)
 	end
 	if state.alarm_id then
 		player:hud_remove(state.alarm_id)
+	end
+	if state.stamina_id then
+		player:hud_remove(state.stamina_id)
+	end
+	if state.stamina_bg_id then
+		player:hud_remove(state.stamina_bg_id)
+	end
+	if state.stamina_label_id then
+		player:hud_remove(state.stamina_label_id)
 	end
 	players[name] = nil
 end

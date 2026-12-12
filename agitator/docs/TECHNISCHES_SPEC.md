@@ -439,6 +439,25 @@ Regeln daraus:
 - Harmlose Warnung im Log: `calc_lighting called for a non-mapgen VoxelManip`
   – kommt vom VoxelManip-Bau außerhalb des Mapgens, kein Fehler.
 
+### 12.8 Sprint-Ausdauer (tag_agitator/sprint.lua)
+
+- Ausdauer in **Blöcken** (Setting `tag_agitator.sprint_stamina`, Default 50):
+  Verbrauch = tatsächlich gerannter xz-Weg pro Schritt; Stillstehen mit
+  gedrückter Taste verbraucht nichts. Erholung: volle Ausdauer in
+  `tag_agitator.sprint_recover_time` Sekunden (Default 15).
+- Erschöpfung sperrt den Sprint bis 20 % Erholung (`RESTART_FRACTION`),
+  sonst flackert der Speed an der 0-Grenze.
+- **Verbrauch pro Schritt begrenzen** (`min(moved, dtime * 10)`): Teleports
+  (Levelstart) und Lag-Sprünge dürfen nicht als Rennweg zählen – sonst ist
+  der Spieler nach dem Teleport sofort erschöpft.
+- **Zusammenspiel mit dem Sprühvorgang:** der Sprint-Globalstep setzt
+  sonst jede Sekunde die Speed-Overrides zurück und würde die
+  Immobilität beim Sprühen (speed = 0) aufheben – er muss Spieler mit
+  aktivem Spray-Job überspringen (`TagAgitator.graffiti.active`).
+- Rennbalken (`hud.show_stamina/hide_stamina`) analog zum Sprühbalken,
+  eine Zeile darüber (`y = 0.82`), Farbe grün/gelb/rot je Restausdauer,
+  ~10 Hz per Globalstep-Akkumulator, ausgeblendet bei voller Ausdauer.
+
 ---
 
 ## 13. Erweiterungen der Checkliste (Spiel)

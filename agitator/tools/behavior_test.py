@@ -697,6 +697,57 @@ check("Spruehen: Vorgang gestartet", running)
 check("Spruehen: Symbol bei gehaltener Taste gesprueht", sprayed)
 TagAgitator.graffiti.clear_all()
 
+-- Sprint-Ausdauer: 50 Bloecke Rennen, dann Erschoepfung (Sprint gesperrt,
+-- Rennbalken sichtbar), danach Erholung und Sprint wieder frei.
+TagAgitator.graffiti.clear_all()
+TagAgitator.graffiti.active["urs"] = nil
+urs:set_pos({x = 3000, y = 1, z = 0})
+urs:set_controls({ aux1 = true })
+for _, gs in ipairs(registered_globalsteps) do gs(0.1) end  -- last_pos saeern
+local exhausted_now = false
+for i = 1, 60 do
+  urs:set_pos({x = 3000 + i, y = 1, z = 0})
+  for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+  if TagAgitator.sprint.exhausted("urs") then exhausted_now = true break end
+end
+local sp_speed = 0
+if exhausted_now then
+  -- Ab dem naechsten Schritt greift die Sperre (aux1 weiter gehalten)
+  urs:set_pos({x = 3000, y = 1, z = 0})
+  for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+  sp_speed = (urs.physics or {}).speed
+end
+local stamina_hud = false
+for k = 1, (urs.hud_n or 0) do
+  local def = urs["hud"..k]
+  if def and def.name == "tag_agitator_stamina_fg" then stamina_hud = true end
+end
+check("Sprint: Erschoepfung nach Rennweg", exhausted_now
+  and TagAgitator.sprint.stamina_of("urs")
+    < TagAgitator.sprint.stamina_max() * 0.2,
+  string.format("exhausted=%s stamina=%.2f", tostring(exhausted_now),
+    TagAgitator.sprint.stamina_of("urs")))
+check("Sprint: gesperrt bei Erschoepfung (speed 1.0)", sp_speed == 1.0,
+  tostring(sp_speed))
+check("Sprint: Rennbalken sichtbar", stamina_hud)
+
+-- Erholung: Taste loslassen, Sprint ab 20 % wieder frei
+urs:set_controls({})
+for i = 1, 120 do
+  for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+  if not TagAgitator.sprint.exhausted("urs") then break end
+end
+local recovered = TagAgitator.sprint.stamina_of("urs")
+  >= TagAgitator.sprint.stamina_max() * 0.2 - 0.01
+urs:set_controls({ aux1 = true })
+urs:set_pos({x = 3010, y = 1, z = 0})
+for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+local sp_speed2 = (urs.physics or {}).speed
+check("Sprint: Erholung gibt Sprint wieder frei",
+  recovered and sp_speed2 > 1.0, tostring(sp_speed2))
+urs:set_controls({})
+TagAgitator.hud.hide_stamina(urs)
+
 local fails = 0
 for _, r in ipairs(results) do
   print((r.ok and "PASS" or "FAIL") .. "  " .. r.name .. (r.ok and "" or ("  -- " .. r.detail)))
