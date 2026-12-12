@@ -11,7 +11,7 @@ local PAINT_TIME_DEFAULT = 20.0
 -- Maler kommt aus einiger Entfernung: ~20 Bloecke Anfahrt.
 local SPAWN_DIST_MIN = 18
 local SPAWN_DIST_MAX = 22
-local SPAWN_TRIES = 8
+local SPAWN_TRIES = 24
 local TIMEOUT = 60
 
 -- Symbol-Key -> true, waehrend ein Maler unterwegs ist
@@ -192,7 +192,38 @@ function TagAgitator.painter.clear_summon(key)
 	summoned[key] = nil
 end
 
+-- Freien Spawnpunkt ~20 Bloecke vom Symbol suchen. Auch die Hoehe
+-- variieren: Symbole sitzen an Waenden, deren y nicht auf Strassenhoehe
+-- liegt - ohne Y-Scan landen alle Kandidaten in Fassaden.
+local function find_spawn_pos(entry, caller_pos)
+	local base_y = entry.pos.y
+	local ys = { base_y }
+	if caller_pos then
+		ys[#ys + 1] = caller_pos.y
+	end
+	for d = 1, 3 do
+		ys[#ys + 1] = base_y + d
+		ys[#ys + 1] = base_y - d
+	end
+	for _ = 1, 24 do
+		local angle = math.random() * math.pi * 2
+		local dist = SPAWN_DIST_MIN
+			+ math.random() * (SPAWN_DIST_MAX - SPAWN_DIST_MIN)
+		local cx = entry.pos.x + math.cos(angle) * dist
+		local cz = entry.pos.z + math.sin(angle) * dist
+		for _, y in ipairs(ys) do
+			local candidate = vector.new(cx, y, cz)
+			if free_spot(candidate) then
+				return candidate
+			end
+		end
+	end
+	return nil
+end
+
 -- Polizist ruft: naechstes noch nicht beauftragtes Symbol im Umkreis.
+-- Kein Spawnpunkt in ~20 Bloecken Entfernung? Nichts tun - der Polizist
+-- ruft beim naechsten Check erneut (kein Spawn direkt am Symbol).
 function TagAgitator.painter.summon_near(pos)
 	local storage = TagAgitator.graffiti.storage
 	if not storage then
@@ -212,32 +243,17 @@ function TagAgitator.painter.summon_near(pos)
 	if not best_key then
 		return false
 	end
-	summoned[best_key] = true
-	-- Spawnpunkt: freie Stelle wenige Bloecke weg, sonst direkt am Symbol.
-	local spawn_pos
-	for _ = 1, SPAWN_TRIES do
-		local angle = math.random() * math.pi * 2
-		local dist = SPAWN_DIST_MIN
-			+ math.random() * (SPAWN_DIST_MAX - SPAWN_DIST_MIN)
-		local candidate = vector.new(
-			best_entry.pos.x + math.cos(angle) * dist,
-			best_entry.pos.y,
-			best_entry.pos.z + math.sin(angle) * dist)
-		if free_spot(candidate) then
-			spawn_pos = candidate
-			break
-		end
-	end
+	local spawn_pos = find_spawn_pos(best_entry, pos)
 	if not spawn_pos then
-		spawn_pos = vector.new(best_entry.pos.x, best_entry.pos.y,
-			best_entry.pos.z)
+		return false
 	end
+	summoned[best_key] = true
 	local obj = minetest.add_entity(spawn_pos, "tag_agitator:painter", best_key)
 	if not obj then
 		summoned[best_key] = nil
 		return false
 	end
-	minetest.log("action", ("[tag_agitator] Polizist ruft Maler zu Symbol %s")
-		:format(best_key))
+	minetest.log("action", ("[tag_agitator] Polizist ruft Maler zu Symbol %s " ..
+		"(spawn %s)"):format(best_key, minetest.pos_to_string(spawn_pos)))
 	return true
 end

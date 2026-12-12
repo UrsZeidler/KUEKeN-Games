@@ -972,13 +972,31 @@ check("Maler: Symbol gezaehlt", agitator.level.symbols == 1,
 local cop2 = TagAgitator.police.spawn(
   vector.new(sym_pos.x + 2, 1, sym_pos.z), {})
 local cop2_ent = cop2 and cop2:get_luaentity()
-for i = 1, 3 do police_def.on_step(cop2_ent, 0.2) end
 local painter = nil
-for _, o in ipairs(objects_list) do
-  local e = o:get_luaentity()
-  if e.name == "tag_agitator:painter" then painter = e end
+for i = 1, 20 do
+  police_def.on_step(cop2_ent, 0.2)
+  if not painter then
+    for _, o in ipairs(objects_list) do
+      local e = o:get_luaentity()
+      if e.name == "tag_agitator:painter" then painter = e end
+    end
+  end
 end
 check("Maler: gerufen", painter ~= nil)
+-- Spawnpunkt ~20 Bloecke vom Symbol entfernt (nicht am Symbol)
+local spawn_dist_ok = false
+if painter then
+  local pp = painter.object:get_pos()
+  local sd = vector.distance(
+    vector.new(pp.x, 0, pp.z), vector.new(sym_pos.x, 0, sym_pos.z))
+  spawn_dist_ok = sd >= 18 and sd <= 22
+end
+check("Maler: spawnt 18-22 Bloecke entfernt", spawn_dist_ok,
+  painter and (function()
+    local pp = painter.object:get_pos()
+    return string.format("%.1f", vector.distance(
+      vector.new(pp.x, 0, pp.z), vector.new(sym_pos.x, 0, sym_pos.z)))
+  end)() or "kein Maler")
 local painter_sound = false
 for _, s in ipairs(played_sounds) do
   if s.name == "ich_ruf_den_maler" then painter_sound = true end
