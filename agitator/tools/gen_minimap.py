@@ -37,7 +37,9 @@ PALETTE = {
 FALLBACK = PALETTE["."]
 
 
-def write_png(path, width, height, rows):
+def write_png(path, width, height, rows, ctype=2):
+    # 2 = RGB (3 Byte je Pixel), 6 = RGBA (4 Byte); rows: flache Listen
+    # mit je width * (3 oder 4) Werten
     raw = b""
     for row in rows:
         raw += b"\x00" + bytes(row)
@@ -45,7 +47,7 @@ def write_png(path, width, height, rows):
         c = typ + data
         return struct.pack(">I", len(data)) + c + struct.pack(">I", zlib.crc32(c))
     png = (b"\x89PNG\r\n\x1a\n"
-           + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0))
+           + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, ctype, 0, 0, 0))
            + chunk(b"IDAT", zlib.compress(raw, 9))
            + chunk(b"IEND", b""))
     with open(path, "wb") as f:
@@ -83,11 +85,10 @@ def render_map(src, dst):
         line = []
         for x in range(w):
             color = PALETTE.get(row[x] if x < len(row) else ".", FALLBACK)
-            for _ in range(PPN):
-                line.extend(color * PPN)
+            line.extend(color * PPN)
         for _ in range(PPN):
             pixels.append(line)
-    write_png(dst, width, height, pixels)
+    write_png(dst, width, height, pixels, ctype=2)
 
 
 def render_dot(path, center, border):
@@ -105,7 +106,7 @@ def render_dot(path, center, border):
             else:
                 line.extend((0, 0, 0, 0))
         pixels.append(line)
-    write_png(path, size, size, pixels)
+    write_png(path, size, size, pixels, ctype=6)
 
 
 def main():
