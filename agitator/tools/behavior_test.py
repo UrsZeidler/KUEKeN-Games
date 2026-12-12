@@ -305,6 +305,34 @@ for x = 0, s do
 end
 check("Perimeter-Mauer vorhanden", wall_found)
 
+-- Patrouillen-Route: folgt den Strassen (nur Asphalt-Zellen, Segmente
+-- achsenparallel, geschlossen genug fuer den zyklischen Ablauf)
+local asphalt_cid = 0
+for cid, name in pairs(cid_name) do
+  if name == "agitator_nodes:asphalt" then asphalt_cid = cid end
+end
+local route = agitator_mapgen.patrol_route(1,
+  agitator_mapgen.street_points(1)[1], 7)
+check("Patrouillenroute vorhanden", route ~= nil and #route >= 4,
+  route and tostring(#route) or "nil")
+local route_on_street, route_axis = true, true
+if route then
+  for _, wp in ipairs(route) do
+    if node_at(math.floor(wp.x), 0, math.floor(wp.z)) ~= asphalt_cid then
+      route_on_street = false
+    end
+  end
+  for i = 1, #route do
+    local a, b = route[i], route[i % #route + 1]
+    if math.floor(a.x) ~= math.floor(b.x)
+      and math.floor(a.z) ~= math.floor(b.z) then
+      route_axis = false
+    end
+  end
+end
+check("Route nur auf Strassen", route_on_street)
+check("Route ohne Diagonalen (inkl. Rueckweg zum Start)", route_axis)
+
 -- Stadt-Details (Amenaza-Stil): neue Nodes im gebauten Level vorhanden?
 local node_counts = {}
 for cid, name in pairs(cid_name) do node_counts[name] = 0 end

@@ -497,6 +497,124 @@ function agitator_mapgen.build_level(level_index, on_done)
 	return true
 end
 
+-- Patrouillen-Route entlang der Strassen: Breitensuche ueber die
+-- Strassenzellen ('-') der Karten-Datei vom Startpunkt zu einer 24-48
+-- Nodes entfernten Strassenzelle; nur Ecken werden als Wegpunkte
+-- uebernommen, Hin- und Rueckweg bilden eine geschlossene Route (die
+-- Patrouille laeuft Wegpunkte zyklisch ab). nil, wenn kein Weg existiert.
+function agitator_mapgen.patrol_route(level_index, start, seed)
+	local cfg = agitator_mapgen.LEVELS[level_index]
+	if not cfg then
+		return nil
+	end
+	local map = cfg.map
+	local w, h = map.w, map.h
+	local origin = agitator_mapgen.level_origin(level_index)
+	local wy = agitator_mapgen.GROUND_Y + 1
+	local function road(x, z)
+		return x >= 1 and x < w - 1 and z >= 1 and z < h - 1
+			and grid_char(map, x, z) == "-"
+	end
+	local sx = math.floor(start.x - origin.x)
+	local sz = math.floor(start.z - origin.z)
+	if not road(sx, sz) then
+		local best, bd = nil, math.huge
+		for z = 1, h - 2 do
+			for x = 1, w - 2 do
+				if road(x, z) then
+					local d = (x - sx) * (x - sx) + (z - sz) * (z - sz)
+					if d < bd then
+						best, bd = { x, z }, d
+					end
+				end
+			end
+		end
+		if not best then
+			return nil
+		end
+		sx, sz = best[1], best[2]
+	end
+
+	local key = function(x, z) return (z + 1) * (w + 2) + (x + 1) end
+	local prev = { [key(sx, sz)] = { -1, -1 } }
+	local dist = { [key(sx, sz)] = 0 }
+	local queue = { { sx, sz } }
+	local head = 1
+	while queue[head] do
+		local cur = queue[head]
+		head = head + 1
+		local cd = dist[key(cur[1], cur[2])]
+		for _, n in ipairs({ { cur[1] - 1, cur[2] }, { cur[1] + 1, cur[2] },
+				{ cur[1], cur[2] - 1 }, { cur[1], cur[2] + 1 } }) do
+			local nx, nz = n[1], n[2]
+			local k = key(nx, nz)
+			if road(nx, nz) and not prev[k] then
+				prev[k] = cur
+				dist[k] = cd + 1
+				queue[#queue + 1] = { nx, nz }
+			end
+		end
+	end
+
+	-- Ziel: Strassenzelle in sinnvoller Entfernung (24-48 Nodes BFS-Distanz),
+	-- sonst die am weitesten entfernte Zelle.
+	local r = rng_for(level_index, seed or 1, 11)
+	local candidates, far, fard = {}, nil, -1
+	for z = 1, h - 2 do
+		for x = 1, w - 2 do
+			local d = dist[key(x, z)]
+			if d then
+				if d > fard then
+					far, fard = { x, z }, d
+				end
+				if d >= 24 and d <= 48 then
+					candidates[#candidates + 1] = { x, z }
+				end
+			end
+		end
+	end
+	local target = (#candidates > 0) and candidates[r(#candidates) + 1] or far
+	if not target then
+		return nil
+	end
+
+	-- Pfad rueckverfolgen, umdrehen und auf Ecken kuerzen
+	local path = {}
+	local cur = target
+	while cur and cur[1] ~= -1 do
+		path[#path + 1] = cur
+		cur = prev[key(cur[1], cur[2])]
+	end
+	local fwd = {}
+	for i = #path, 1, -1 do
+		fwd[#fwd + 1] = path[i]
+	end
+	local corners = { fwd[1] }
+	for i = 2, #fwd - 1 do
+		local d1x = fwd[i][1] - fwd[i - 1][1]
+		local d1z = fwd[i][2] - fwd[i - 1][2]
+		local d2x = fwd[i + 1][1] - fwd[i][1]
+		local d2z = fwd[i + 1][2] - fwd[i][2]
+		if d1x ~= d2x or d1z ~= d2z then
+			corners[#corners + 1] = fwd[i]
+		end
+	end
+	corners[#corners + 1] = fwd[#fwd]
+
+	local route = {}
+	for _, c in ipairs(corners) do
+		route[#route + 1] = vector.new(origin.x + c[1], wy, origin.z + c[2])
+	end
+	for i = #corners - 1, 2, -1 do
+		local c = corners[i]
+		route[#route + 1] = vector.new(origin.x + c[1], wy, origin.z + c[2])
+	end
+	if #route < 2 then
+		return nil
+	end
+	return route
+end
+
 -- Freie Strassenpositionen fuer Spawns von Polizei und Passanten: alle
 -- 8 Nodes eine Zelle, deren 5x5-Umgebung komplett Strasse ist (Platz
 -- fuer Patrouillen-Wegpunkte um den Punkt herum).

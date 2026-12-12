@@ -115,16 +115,21 @@ end
 
 local function spawn_cops(level_index, cfg)
 	local points = agitator_mapgen.street_points(level_index)
-	math.randomseed(level_index * 104729 + 7)
 	for i = 1, cfg.cops do
 		local pos = points[(i - 1) % #points + 1]
-		local d = 12
-		local waypoints = {
-			vector.offset(pos, d, 0, 0),
-			vector.offset(pos, d, 0, d),
-			vector.offset(pos, 0, 0, d),
-			pos,
-		}
+		-- Route entlang der Strassen (Breitensuche ueber die Karte);
+		-- nur wenn keine Route berechenbar ist, Quadrat als Fallback.
+		local waypoints = agitator_mapgen.patrol_route(level_index, pos,
+				i * 131 + 7)
+		if not waypoints then
+			local d = 12
+			waypoints = {
+				vector.offset(pos, d, 0, 0),
+				vector.offset(pos, d, 0, d),
+				vector.offset(pos, 0, 0, d),
+				pos,
+			}
+		end
 		TagAgitator.police.spawn(pos, waypoints)
 	end
 end

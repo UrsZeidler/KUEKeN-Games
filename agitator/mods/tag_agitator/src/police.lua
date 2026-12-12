@@ -24,9 +24,7 @@ local WAYPOINT_REACH_DIST = 1.0
 local TURN_SPEED = 6
 local DEBUG_INTERVAL = 0.5
 local SOUND_MAX_HEAR_DISTANCE = 25
-local JUMP_SPEED = 5.5
 local OBSTACLE_CHECK_DIST = 0.7
-local JUMP_COOLDOWN = 0.3
 
 local function cfg(key, default)
 	local value = TagAgitator.config[key]
@@ -285,8 +283,11 @@ local function move_towards(self, target_pos, speed, dtime)
 	face_towards(self, vector.add(pos, move_dir), dtime)
 	local on_ground = vel.y > -0.2 and vel.y < 1.0
 	if status == "jump" and on_ground and (self.jump_timer or 0) <= 0 then
-		self.object:set_velocity(vector.new(move_dir.x * speed, JUMP_SPEED, move_dir.z * speed))
-		self.jump_timer = JUMP_COOLDOWN
+		-- Nur ueberspringbare 1-Node-Hindernisse: kleiner Hupf, mit
+		-- Abklingzeit, damit Patrouillen nicht staendig huepfen.
+		self.object:set_velocity(vector.new(move_dir.x * speed,
+			cfg("police_jump_speed", 4.2), move_dir.z * speed))
+		self.jump_timer = cfg("police_jump_cooldown", 0.8)
 	else
 		self.object:set_velocity(vector.new(move_dir.x * speed, math.max(vel.y, -1), move_dir.z * speed))
 	end
