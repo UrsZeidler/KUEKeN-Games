@@ -205,6 +205,7 @@ function make_player(name, pos)
   function p:set_sun(t) self.sun = t end
   function p:set_stars(t) self.stars = t end
   function p:set_physics_override(t) self.physics = t end
+  function p:get_physics_override() return self.physics or {} end
   function p:get_player_control() return self.controls or {} end
   function p:set_controls(t) self.controls = t end
   function p:get_look_yaw() return 0 end
@@ -224,6 +225,7 @@ MODS = [
         p('mods/tag_agitator/src/police.lua'),
         p('mods/tag_agitator/src/graffiti.lua'),
         p('mods/tag_agitator/src/hud.lua'),
+        p('mods/tag_agitator/src/sprint.lua'),
         p('mods/tag_agitator/src/commands.lua'),
     ]),
     ('agitator_nodes', [p('mods/agitator_nodes/init.lua')]),
@@ -441,6 +443,19 @@ local seen_sneak_far = det.can_see(op, 0, {x=0, y=1, z=7}, urs)
 check("Sneak: nah sichtbar", seen_sneak_near == true)
 check("Sneak: weit unsichtbar", seen_sneak_far == false)
 check("Sneak-Faktor wirkt (weit > 4*range geprueft)", seen_stand ~= nil)
+
+-- Sprint: E (aux1) beschleunigt, Loslassen setzt zurueck
+urs:set_physics_override({ speed = 1.0 })
+urs:set_controls({ aux1 = true })
+for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+check("Sprint: E beschleunigt", urs.physics and urs.physics.speed ==
+  TagAgitator.config.sprint_speed,
+  tostring(urs.physics and urs.physics.speed))
+urs:set_controls({ aux1 = false })
+for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+check("Sprint: Loslassen setzt zurueck",
+  urs.physics and urs.physics.speed == 1.0,
+  tostring(urs.physics and urs.physics.speed))
 
 local fails = 0
 for _, r in ipairs(results) do

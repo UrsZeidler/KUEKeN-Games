@@ -75,6 +75,7 @@ local function load_config()
 	c.police_punch_sound = get_string("tag_agitator.police_punch_sound",
 		"wiederstand_staatsgewalt")
 	c.police_hearing_radius = get_int("tag_agitator.police_hearing_radius", 12)
+	c.sprint_speed = get_float("tag_agitator.sprint_speed", 1.6)
 	c.police_sound_gain = get_float("tag_agitator.police_sound_gain", 1.0)
 	c.patrol_rect_size = get_int("tag_agitator.patrol_rect_size", 10)
 end

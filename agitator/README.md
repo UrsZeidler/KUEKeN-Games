@@ -24,6 +24,8 @@ das Amenaza-Beispiel aus dem Luanti Game Jam 2026. Es nutzt die Mod
   `shake_can.ogg`), dann sprühen (`spray_hiss.ogg`).
 - **Ducken (Sneak, Shift):** hinter soliden Blöcken verstecken; die Polizei
   sieht geduckte Spieler nur noch mit reduzierter Sichtweite.
+- **Sprint (E):** gedrückt halten, um schneller zu laufen und wegzukommen
+  (Geschwindigkeit: `tag_agitator.sprint_speed`, Default 1.6×).
 - **Laufen/Springen:** wie üblich; Wände blockieren die Sichtlinie.
 
 ## Level

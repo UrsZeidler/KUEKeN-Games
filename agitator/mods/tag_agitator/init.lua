@@ -11,6 +11,7 @@ dofile(modpath .. "/src/detection.lua")
 dofile(modpath .. "/src/police.lua")
 dofile(modpath .. "/src/graffiti.lua")
 dofile(modpath .. "/src/hud.lua")
+dofile(modpath .. "/src/sprint.lua")
 dofile(modpath .. "/src/commands.lua")
 
 TagAgitator.graffiti.load()
