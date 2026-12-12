@@ -665,16 +665,22 @@ local function run_new_pending(from)
   for _, p in ipairs(list) do p.f() end
 end
 
--- Abbruch: Taste losgelassen -> kein Symbol, Cooldown freigegeben
+-- Abbruch: Taste losgelassen -> kein Symbol, Cooldown freigegeben,
+-- Dosen-Sound gestoppt
 urs:set_controls({ LMB = true })
+local sound_stops = {}
+local orig_sound_stop = minetest.sound_stop
+minetest.sound_stop = function(h) sound_stops[#sound_stops+1] = h end
 TagAgitator.graffiti.on_use_spray(nil, urs, spray_pt, "LMB")
 local aborted = TagAgitator.graffiti.active["urs"] ~= nil
 urs:set_controls({})
 for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
 aborted = aborted and TagAgitator.graffiti.active["urs"] == nil
+minetest.sound_stop = orig_sound_stop
 local cooldown_free = (TagAgitator.graffiti.cooldowns["urs"] or 0) == 0
 check("Spruehen: Abbruch bei losgelassener Taste", aborted)
 check("Spruehen: Cooldown nach Abbruch frei", cooldown_free)
+check("Spruehen: Sound beim Abbruch gestoppt", #sound_stops >= 1)
 
 -- Erfolg: Taste durchgehend gehalten -> Symbol erscheint
 local n0 = #pending

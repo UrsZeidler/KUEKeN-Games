@@ -257,6 +257,12 @@ function TagAgitator.graffiti.cancel_spray(player)
 	-- damit direkt neu angesetzt werden kann.
 	TagAgitator.graffiti.cooldowns[name] = nil
 	wobble_stop(job, name)
+	-- Laufende Dosen-Sounds (Schuetteln/Spruehen) sofort stoppen.
+	for _, handle in ipairs({ job.shake_handle, job.spray_handle }) do
+		if handle then
+			minetest.sound_stop(handle)
+		end
+	end
 	local p = minetest.get_player_by_name(name)
 	if p then
 		p:set_physics_override({ speed = job.old_speed })
@@ -334,7 +340,7 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing,
 	-- Phase 1: Dose schuetteln – erst danach ist das Spruehen bereit.
 	wobble_start(job, name)
 	if shake_sound ~= "" and has_shake_sound then
-		minetest.sound_play(shake_sound, {
+		job.shake_handle = minetest.sound_play(shake_sound, {
 			object = user,
 			gain = 1.0,
 			max_hear_distance = SOUND_MAX_HEAR_DISTANCE,
@@ -360,7 +366,7 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing,
 		end
 		local spray_sound = TagAgitator.config.spray_sound
 		if spray_sound ~= "" and has_spray_sound then
-			minetest.sound_play(spray_sound, {
+			job.spray_handle = minetest.sound_play(spray_sound, {
 				object = p,
 				gain = 1.0,
 				max_hear_distance = SOUND_MAX_HEAR_DISTANCE,
