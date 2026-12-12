@@ -15,6 +15,9 @@ local HAPPY_SPEED = 1.9
 -- blockierter Spawnpunkt), bekommt er ein neues Ziel.
 local STUCK_SKIP_TIME = 1.5
 local STUCK_MIN_MOVE = 0.3
+-- Diagnose-Logging: max. eine Zeile je Kategorie und Passant pro Intervall.
+local LOG_THROTTLE = 5.0
+local fallback_log_timer = 0
 
 local function node_walkable(pos)
 	local def = minetest.registered_nodes[minetest.get_node(pos).name]
@@ -87,6 +90,11 @@ local function wander_target(self)
 			return pos
 		end
 	end
+	if fallback_log_timer <= 0 then
+		fallback_log_timer = LOG_THROTTLE
+		minetest.log("warning", "[agitator] Passant: kein freies Wanderziel gefunden, gehe zur Heimat "
+			.. minetest.pos_to_string(origin))
+	end
 	return vector.new(origin.x, self.object:get_pos().y, origin.z)
 end
 
@@ -117,6 +125,9 @@ minetest.register_entity("agitator_npcs:passant", {
 		if not self.home_origin then
 			self.home_origin = self.object:get_pos()
 		end
+		minetest.log("action", ("[agitator] Passant gespawnt bei %s (heimat=%s)")
+			:format(minetest.pos_to_string(self.object:get_pos()),
+				minetest.pos_to_string(self.home_origin)))
 		self._texture = sad_textures[math.random(#sad_textures)]
 		self.object:set_properties({ textures = { self._texture } })
 		-- Schwerkraft explizit setzen (wie bei der Patrouille): ohne
@@ -141,6 +152,10 @@ minetest.register_entity("agitator_npcs:passant", {
 			return
 		end
 
+		fallback_log_timer = math.max(0, fallback_log_timer - dtime)
+		self.block_log_timer = math.max(0, (self.block_log_timer or 0) - dtime)
+		self.still_log_timer = math.max(0, (self.still_log_timer or 0) - dtime)
+
 		-- Stuck-Erkennung (wie bei der Patrouille): bewegt sich der
 		-- Passant ueber laengerere Zeit kaum, neues Ziel ziehen.
 		self.stuck_timer = (self.stuck_timer or 0) + dtime
@@ -152,6 +167,16 @@ minetest.register_entity("agitator_npcs:passant", {
 					vector.new(pos.x, 0, pos.z),
 					vector.new(anchor.x, 0, anchor.z))
 				if moved < STUCK_MIN_MOVE then
+					if self.still_log_timer <= 0 then
+						self.still_log_timer = LOG_THROTTLE
+						local tdist = self.target
+							and vector.distance(vector.new(self.target.x, 0,
+								self.target.z), vector.new(pos.x, 0, pos.z)) or -1
+						local vel = self.object:get_velocity()
+						minetest.log("action", ("[agitator] Passant bewegt sich nicht bei %s (ziel_dist=%.1f, vel=%.2f/%.2f, happy=%s)")
+							:format(minetest.pos_to_string(pos), tdist,
+								vel.x, vel.z, tostring(self.happy)))
+					end
 					self.target = wander_target(self)
 				end
 			end
@@ -196,6 +221,11 @@ minetest.register_entity("agitator_npcs:passant", {
 		local head = minetest.get_node(vector.new(front.x, math.floor(pos.y + 1.1), front.z))
 		local head_def = minetest.registered_nodes[head.name]
 		if (feet_def and feet_def.walkable) or (head_def and head_def.walkable) then
+			if self.block_log_timer <= 0 then
+				self.block_log_timer = LOG_THROTTLE
+				minetest.log("action", ("[agitator] Passant blockiert bei %s (fuss=%s, kopf=%s, ziel_dist=%.1f)")
+					:format(minetest.pos_to_string(pos), feet.name, head.name, dist))
+			end
 			-- Wand: 90 Grad drehen; ist die gedrehte Richtung auch
 			-- blockiert (Ecke), neues Ziel suchen statt zu pendeln
 			dir = vector.new(dir.z, 0, -dir.x)
