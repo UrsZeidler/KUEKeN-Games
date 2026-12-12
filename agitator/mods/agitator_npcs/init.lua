@@ -91,6 +91,10 @@ minetest.register_entity("agitator_npcs:passant", {
 		end
 		self._texture = sad_textures[math.random(#sad_textures)]
 		self.object:set_properties({ textures = { self._texture } })
+		-- Schwerkraft explizit setzen (wie bei der Patrouille): ohne
+		-- Beschleunigung blieben Passanten auf Spawnhoehe stehen und
+		-- wirkten, als schwebten sie ueber dem Boden.
+		self.object:set_acceleration(vector.new(0, -9.81, 0))
 		self.object:set_velocity(vector.new(0, 0, 0))
 		self.check_timer = math.random() * CHECK_INTERVAL
 		self.anim = "stand"

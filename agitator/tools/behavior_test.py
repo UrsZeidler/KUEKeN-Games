@@ -167,7 +167,7 @@ function make_object(pos, ent)
   function o:set_yaw(y) self.yaw = y end
   function o:get_velocity() return self.vel or vnew() end
   function o:set_velocity(v) self.vel = vnew(v.x, v.y, v.z) end
-  function o:set_acceleration(v) end
+  function o:set_acceleration(v) self.acc = v end
   function o:get_acceleration() return vnew() end
   function o:set_animation() end
   function o:set_properties(p) self.props = p end
@@ -305,6 +305,35 @@ local police_def = registered_entities["tag_agitator:police"]
 local pstep = police_def and police_def.initial_properties
   and police_def.initial_properties.stepheight or 0
 check("Polizist steigt Stufen (stepheight >= 1)", pstep >= 1, "stepheight=" .. tostring(pstep))
+
+-- Laternenmast ist nicht begehbar: Patrouille und Passanten laufen nicht
+-- an jedem Mast fest.
+local lantern_def = registered_nodes["agitator_nodes:lantern_post"]
+check("Laterne: Mast nicht begehbar",
+  lantern_def and lantern_def.walkable == false,
+  tostring(lantern_def and lantern_def.walkable))
+
+-- Passant bekommt Schwerkraft (sonst schwebt er auf Spawnhoehe).
+local pass_o = minetest.add_entity({x=2000, y=1, z=0}, "agitator_npcs:passant",
+  "2000,1,0")
+local pass_acc = pass_o and pass_o.acc
+check("Passant: Schwerkraft gesetzt", pass_acc and pass_acc.y < 0,
+  tostring(pass_acc and pass_acc.y))
+
+-- Festhaengen (Stub-Objekt bewegt sich nicht): nach ~1.5 s wird der
+-- Wegpunkt uebersprungen, statt ewig zu zappeln.
+local stuck_o = minetest.add_entity({x=1000, y=1, z=1000}, "tag_agitator:police")
+local stuck_ent = stuck_o and stuck_o:get_luaentity()
+local stuck_skipped = false
+if stuck_ent then
+  stuck_ent.waypoints = { vector.new(1060, 1, 1000), vector.new(1040, 1, 1040) }
+  stuck_ent.waypoint_index = 1
+  stuck_ent.state = "PATROL"
+  for i = 1, 12 do police_def.on_step(stuck_ent, 0.2) end
+  stuck_skipped = stuck_ent.waypoint_index == 2
+end
+check("Festhaengen: Wegpunkt wird uebersprungen", stuck_skipped,
+  tostring(stuck_ent and stuck_ent.waypoint_index))
 
 -- Levelgeometrie: Perimeter-Mauer vorhanden (Ecke des Levels)
 local origin = agitator_mapgen.level_origin(1)

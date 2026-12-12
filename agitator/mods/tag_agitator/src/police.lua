@@ -21,6 +21,7 @@ local ARREST_DIST = 1.5
 local ARREST_MIN_HP = 5
 local ARREST_CLEAR_RADIUS = 30
 local WAYPOINT_REACH_DIST = 1.0
+local STUCK_SKIP_TIME = 1.5
 local TURN_SPEED = 6
 local DEBUG_INTERVAL = 0.5
 local SOUND_MAX_HEAR_DISTANCE = 25
@@ -249,6 +250,7 @@ end
 
 local function move_towards(self, target_pos, speed, dtime)
 	local pos = self.object:get_pos()
+	local anchor = self.move_anchor
 	local dir = vector.subtract(target_pos, pos)
 	dir.y = 0
 	local dist = vector.length(dir)
@@ -286,6 +288,16 @@ local function move_towards(self, target_pos, speed, dtime)
 	-- Rechts-Ausweichen oben.
 	self.object:set_velocity(vector.new(move_dir.x * speed,
 		math.max(vel.y, -1), move_dir.z * speed))
+	-- Feststecken erkennen: deutlich weniger bewegt als erwartet
+	-- (z. B. an einer Laterne o.ae.) -> Timer hochzaehlen; PATROL/RETURN
+	-- ueberspringen dann den Wegpunkt, statt ewig zu zappeln.
+	local moved = anchor and vector.distance(pos, anchor) or math.huge
+	if moved < speed * dtime * 0.5 then
+		self.stuck_timer = (self.stuck_timer or 0) + dtime
+	else
+		self.stuck_timer = 0
+	end
+	self.move_anchor = pos
 	self.last_move_pos = pos
 	self.last_move_dtime = dtime
 	return dist
@@ -334,7 +346,11 @@ local function patrol_step(self, dtime)
 	local wp = self.waypoints and self.waypoints[self.waypoint_index]
 	if wp then
 		local d = move_towards(self, wp, cfg("police_patrol_speed", 2.0), dtime)
-		if d < WAYPOINT_REACH_DIST then
+		if d < WAYPOINT_REACH_DIST
+			or (self.stuck_timer or 0) > STUCK_SKIP_TIME then
+			-- Wegpunkt erreicht oder festhaengend (z. B. an einer
+			-- Laterne): weiter zum naechsten Wegpunkt.
+			self.stuck_timer = 0
 			self.waypoint_index = (self.waypoint_index % #self.waypoints) + 1
 		end
 	end
@@ -403,7 +419,8 @@ local function return_step(self, dtime)
 		return
 	end
 	local d = move_towards(self, wp, cfg("police_patrol_speed", 2.0), dtime)
-	if d < WAYPOINT_REACH_DIST then
+	if d < WAYPOINT_REACH_DIST or (self.stuck_timer or 0) > STUCK_SKIP_TIME then
+		-- zurueck am Wegpunkt oder festhaengend: Patrouille fortsetzen
 		enter_patrol(self)
 	end
 end

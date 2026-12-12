@@ -49,7 +49,7 @@ city_node("agitator_nodes:wall_slate", "Fassade (schiefer)",
 city_node("agitator_nodes:rusticated", "Sockel", "agitator_rusticated.png")
 city_node("agitator_nodes:roof", "Dach", "agitator_roof.png")
 city_node("agitator_nodes:lantern_post", "Laternenmast",
-	"agitator_lantern_post.png")
+	"agitator_lantern_post.png", { walkable = false })
 city_node("agitator_nodes:lantern_on", "Laterne", "agitator_lantern_on.png",
 	{ light_source = 9 })
 city_node("agitator_nodes:grass", "Rasen", "agitator_grass.png")
