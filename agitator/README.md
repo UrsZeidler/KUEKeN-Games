@@ -27,10 +27,8 @@ das Amenaza-Beispiel aus dem Luanti Game Jam 2026. Es nutzt die Mod
 - **Sprint (E):** gedrückt halten, um schneller zu laufen und wegzukommen
   (Geschwindigkeit: `tag_agitator.sprint_speed`, Default 1.6×).
 - **Laufen/Springen:** wie üblich; Wände blockieren die Sichtlinie.
-- **Intro-Musik:** wird beim Join gespielt (`mods/agitator_core/sounds/
-  intro_music.ogg`, sobald die Datei dort liegt) und stoppt beim Levelstart;
-  Lautstärke via `agitator_intro_music_gain`, Ein/Aus via
-  `agitator_intro_music`.
+- **Hauptmenü-Musik:** Luanti spielt `menu/theme.ogg` ab, sobald das Spiel
+  im Hauptmenü ausgewählt ist (Details siehe `menu/README.md`).
 
 ## Level
 
