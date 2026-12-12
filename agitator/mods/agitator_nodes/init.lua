@@ -48,14 +48,17 @@ city_node("agitator_nodes:wall_slate", "Fassade (schiefer)",
 	"agitator_wall_slate.png")
 city_node("agitator_nodes:rusticated", "Sockel", "agitator_rusticated.png")
 city_node("agitator_nodes:roof", "Dach", "agitator_roof.png")
--- Mast wieder begehbar (Spieler laufen sonst durch), aber mit schmaler
--- Kollisionsbox: fuehlt sich wie ein Pfosten an, nicht wie ein Block.
+-- Mast wieder begehbar (Spieler laufen sonst durch): schmale node_box
+-- fuer den Pfosten-Look, aber breitere, explizite collision_box –
+-- duenne Boxen werden beim Sprint sonst durchlaufen (Tunneling).
 -- Entities umgehen ihn ueber ihre Sonden bzw. die Stuck-Erkennung.
 city_node("agitator_nodes:lantern_post", "Laternenmast",
 	"agitator_lantern_post.png", {
 	walkable = true,
 	node_box = { type = "fixed",
 		fixed = { { -0.12, -0.5, -0.12, 0.12, 0.5, 0.12 } } },
+	collision_box = { type = "fixed",
+		fixed = { { -0.3, -0.5, -0.3, 0.3, 0.5, 0.3 } } },
 })
 city_node("agitator_nodes:lantern_on", "Laterne", "agitator_lantern_on.png",
 	{ light_source = 9 })

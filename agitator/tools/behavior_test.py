@@ -309,15 +309,21 @@ local pstep = police_def and police_def.initial_properties
 check("Polizist steigt Stufen (stepheight >= 1)", pstep >= 1, "stepheight=" .. tostring(pstep))
 
 -- Laternenmast: begehbar fuer Spieler (kollidiert), aber schmale
--- Kollisionsbox (Pfosten statt Vollblock); Entities umgehen ihn ueber
--- Sonden bzw. Stuck-Erkennung.
+-- Pfosten-Optik mit breiterer, expliziter Kollisionsbox (Tunneling
+-- beim Sprint verhindern); Entities umgehen ihn ueber Sonden bzw.
+-- Stuck-Erkennung.
 local lantern_def = registered_nodes["agitator_nodes:lantern_post"]
 check("Laterne: Mast begehbar (Spieler kollidieren)",
   lantern_def and lantern_def.walkable == true,
   tostring(lantern_def and lantern_def.walkable))
+local lcb = lantern_def and lantern_def.collision_box
+  and lantern_def.collision_box.fixed and lantern_def.collision_box.fixed[1]
+check("Laterne: explizite Kollisionsbox ~0.6 breit",
+  lcb and (lcb[4] - lcb[1]) >= 0.5 and (lcb[6] - lcb[3]) >= 0.5,
+  lcb and string.format("%.2f x %.2f", lcb[4] - lcb[1], lcb[6] - lcb[3]) or "fehlt")
 local lnb = lantern_def and lantern_def.node_box
   and lantern_def.node_box.fixed and lantern_def.node_box.fixed[1]
-check("Laterne: schmale Kollisionsbox",
+check("Laterne: schmale Pfosten-Optik",
   lnb and (lnb[4] - lnb[1]) < 0.4 and (lnb[6] - lnb[3]) < 0.4,
   lnb and string.format("%.2f x %.2f", lnb[4] - lnb[1], lnb[6] - lnb[3]) or "fehlt")
 
