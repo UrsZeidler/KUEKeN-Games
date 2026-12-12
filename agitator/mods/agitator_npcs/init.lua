@@ -11,6 +11,26 @@ local HAPPY_RADIUS = 12
 local CHECK_INTERVAL = 1.0
 local WALK_SPEED = 1.2
 local HAPPY_SPEED = 1.9
+-- Wie bei der Patrouille: haengt ein Passant laenger fest (Wand, Ecke,
+-- blockierter Spawnpunkt), bekommt er ein neues Ziel.
+local STUCK_SKIP_TIME = 1.5
+local STUCK_MIN_MOVE = 0.3
+
+local function node_walkable(pos)
+	local def = minetest.registered_nodes[minetest.get_node(pos).name]
+	return def and def.walkable
+end
+
+-- Fuss- und Kopfnode an einer (Boden-)Position muessen frei sein, sonst
+-- sperrt der Passant sich selbst ein (Gebaeude, Hof, Mauer).
+local function is_free_spot(pos)
+	local y = math.floor(pos.y + 0.1)
+	if node_walkable(vector.new(pos.x, y, pos.z))
+		or node_walkable(vector.new(pos.x, y + 1, pos.z)) then
+		return false
+	end
+	return true
+end
 
 -- Skin-Varianten aus textures/ einsammeln (agitator_person_sad_N /
 -- agitator_person_happy_N, siehe tools/gen_textures.py)
@@ -57,9 +77,17 @@ end
 local function wander_target(self)
 	local origin = self.home_origin
 	local r = 24
-	local x = origin.x + math.random(-r, r)
-	local z = origin.z + math.random(-r, r)
-	return vector.new(x, self.object:get_pos().y, z)
+	-- Ziele in Mauern/Gebaeuden sind nie erreichbar und lassen den
+	-- Passanten an der Fassade kleben: nur freie Punkte akzeptieren.
+	for _ = 1, 8 do
+		local x = origin.x + math.random(-r, r)
+		local z = origin.z + math.random(-r, r)
+		local pos = vector.new(x, self.object:get_pos().y, z)
+		if is_free_spot(pos) then
+			return pos
+		end
+	end
+	return vector.new(origin.x, self.object:get_pos().y, origin.z)
 end
 
 minetest.register_entity("agitator_npcs:passant", {
@@ -113,6 +141,23 @@ minetest.register_entity("agitator_npcs:passant", {
 			return
 		end
 
+		-- Stuck-Erkennung (wie bei der Patrouille): bewegt sich der
+		-- Passant ueber laengerere Zeit kaum, neues Ziel ziehen.
+		self.stuck_timer = (self.stuck_timer or 0) + dtime
+		if self.stuck_timer >= STUCK_SKIP_TIME then
+			self.stuck_timer = 0
+			local anchor = self.stuck_anchor
+			if anchor then
+				local moved = vector.distance(
+					vector.new(pos.x, 0, pos.z),
+					vector.new(anchor.x, 0, anchor.z))
+				if moved < STUCK_MIN_MOVE then
+					self.target = wander_target(self)
+				end
+			end
+			self.stuck_anchor = pos
+		end
+
 		self.check_timer = self.check_timer - dtime
 		if self.check_timer <= 0 then
 			self.check_timer = CHECK_INTERVAL
@@ -151,11 +196,15 @@ minetest.register_entity("agitator_npcs:passant", {
 		local head = minetest.get_node(vector.new(front.x, math.floor(pos.y + 1.1), front.z))
 		local head_def = minetest.registered_nodes[head.name]
 		if (feet_def and feet_def.walkable) or (head_def and head_def.walkable) then
-			-- Wand: 90 Grad drehen und neuen Zielpunkt suchen
+			-- Wand: 90 Grad drehen; ist die gedrehte Richtung auch
+			-- blockiert (Ecke), neues Ziel suchen statt zu pendeln
 			dir = vector.new(dir.z, 0, -dir.x)
-			local p = self.object:get_pos()
-			self.target = vector.add(vector.new(p.x, p.y, p.z),
-				vector.multiply(dir, 6))
+			local side = vector.round(vector.add(pos, vector.multiply(dir, 0.7)))
+			if node_walkable(vector.new(side.x, math.floor(pos.y + 0.1), side.z)) then
+				self.target = wander_target(self)
+			else
+				self.target = vector.add(pos, vector.multiply(dir, 6))
+			end
 			return
 		end
 		local vel = self.object:get_velocity()
@@ -191,11 +240,26 @@ function agitator_npcs.spawn_civilians(level_index, count)
 	math.randomseed(level_index * 7919 + 13)
 	for i = 1, count do
 		local base = points[(i - 1) % #points + 1]
-		local pos = vector.offset(base, math.random(-6, 6), 0, math.random(-6, 6))
-		local obj = minetest.add_entity(pos, "agitator_npcs:passant",
-			("%d,%d,%d"):format(base.x, base.y, base.z))
-		if obj then
-			spawned = spawned + 1
+		-- Zufaelliger Versatz kann in ein Gebaeude/Hof zeigen: nur
+		-- freie Stellen benutzen, sonst gar nicht spawnen.
+		local pos = nil
+		for _ = 1, 8 do
+			local cand = vector.offset(base, math.random(-6, 6), 0,
+				math.random(-6, 6))
+			if is_free_spot(cand) then
+				pos = cand
+				break
+			end
+		end
+		if not pos and is_free_spot(base) then
+			pos = base
+		end
+		if pos then
+			local obj = minetest.add_entity(pos, "agitator_npcs:passant",
+				("%d,%d,%d"):format(base.x, base.y, base.z))
+			if obj then
+				spawned = spawned + 1
+			end
 		end
 	end
 	minetest.log("action", ("[agitator] %d/%d Passanten gespawnt (Modell=%s, Texturen=%d)")

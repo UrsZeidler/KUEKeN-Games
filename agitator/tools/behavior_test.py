@@ -337,6 +337,40 @@ end
 check("Festhaengen: Wegpunkt wird uebersprungen", stuck_skipped,
   tostring(stuck_ent and stuck_ent.waypoint_index))
 
+-- Passanten-Festhaengen: Stub-Objekt bewegt sich nicht, nach ~1.5 s
+-- bekommt der Passant ein neues Ziel (wie bei der Patrouille).
+local p_stuck = minetest.add_entity({x=2000, y=1, z=0}, "agitator_npcs:passant",
+  "2000,1,0")
+local p_ent = p_stuck and p_stuck:get_luaentity()
+local passant_def = registered_entities["agitator_npcs:passant"]
+local p_retargeted = false
+if p_ent then
+  p_ent.target = vector.new(2000, 1, 20)
+  passant_def.on_step(p_ent, 0.2)
+  local old_target = p_ent.target
+  for i = 1, 8 do passant_def.on_step(p_ent, 0.2) end
+  p_retargeted = p_ent.target ~= old_target
+end
+check("Passant: Festhaengen fuehrt zu neuem Ziel", p_retargeted)
+
+-- Gespawnte Passanten stehen nicht in Mauern/Gebaeuden (Spawn nur auf
+-- freien Fuss- und Kopf-Nodes).
+local spawn_ok = true
+for _, o in ipairs(objects_list) do
+  local e = o:get_luaentity()
+  if e.name == "agitator_npcs:passant" then
+    local sp = o.pos
+    local feet = registered_nodes[minetest.get_node(
+      {x=math.floor(sp.x), y=math.floor(sp.y + 0.1), z=math.floor(sp.z)}).name]
+    local head = registered_nodes[minetest.get_node(
+      {x=math.floor(sp.x), y=math.floor(sp.y + 1.1), z=math.floor(sp.z)}).name]
+    if (feet and feet.walkable) or (head and head.walkable) then
+      spawn_ok = false break
+    end
+  end
+end
+check("Passanten: Spawnpunkte frei", spawn_ok)
+
 -- Levelgeometrie: Perimeter-Mauer vorhanden (Ecke des Levels)
 local origin = agitator_mapgen.level_origin(1)
 local s = agitator_mapgen.LEVEL_SIZE
