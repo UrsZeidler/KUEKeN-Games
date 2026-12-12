@@ -152,6 +152,9 @@ function agitator.start_level(level_index)
 	agitator_mapgen.build_level(level_index, function(spawn)
 		agitator.level.spawn_pos = spawn
 		TagAgitator.config.spawn_pos = spawn
+		if TagAgitator.captured then
+			TagAgitator.captured.release_all()
+		end
 		agitator.level.time_left = cfg.time_limit
 		agitator.level.running = true
 
@@ -274,6 +277,11 @@ minetest.register_on_joinplayer(function(player)
 		{ x = 24, y = 72 },
 		{ x = 24, y = 72 },
 		30)
+	-- Gefangenenzustand nach Rejoin wiederherstellen (nach unserer Optik,
+	-- sonst wuerde diese die Passanten-Tarnung ueberschreiben).
+	if TagAgitator.captured then
+		TagAgitator.captured.reapply(player)
+	end
 	hud_for(player)
 	if agitator.level.running then
 		update_hud(player)

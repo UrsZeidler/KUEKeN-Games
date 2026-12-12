@@ -159,7 +159,10 @@ local function find_visible_player(self)
 	local yaw = self.object:get_yaw()
 	local best, best_dist
 	for _, player in ipairs(minetest.get_connected_players()) do
-		if player:get_hp() > 0 then
+		-- Gefangene (Passanten-Tarnung) ignoriert die Polizei.
+		if player:get_hp() > 0
+				and not (TagAgitator.captured
+					and TagAgitator.captured.is_captured(player:get_player_name())) then
 			local ppos = player:get_pos()
 			if TagAgitator.detection.can_see(pos, yaw, ppos, player) then
 				local d = TagAgitator.detection.distance(pos, ppos)
@@ -567,11 +570,17 @@ function TagAgitator.police.arrest_player(player)
 		return false
 	end
 	local name = player:get_player_name()
+	if TagAgitator.captured and TagAgitator.captured.is_captured(name) then
+		return false
+	end
 	local arrest_pos = player:get_pos()
 	minetest.chat_send_player(name,
 		minetest.colorize("#ff5555", "Verhaftet! Du wurdest von einer Patrouille gestellt."))
 	player:set_pos(TagAgitator.config.spawn_pos)
 	player:set_hp(ARREST_MIN_HP)
+	if TagAgitator.captured and TagAgitator.captured.start then
+		TagAgitator.captured.start(player)
+	end
 	if TagAgitator.graffiti and TagAgitator.graffiti.remove_nearby then
 		TagAgitator.graffiti.remove_nearby(arrest_pos, ARREST_CLEAR_RADIUS)
 	end

@@ -80,6 +80,11 @@ local function load_config()
 	-- danach (und bis zur Erholung auf 20 %) ist Sprint gesperrt.
 	c.sprint_stamina = get_float("tag_agitator.sprint_stamina", 50)
 	c.sprint_recover_time = get_float("tag_agitator.sprint_recover_time", 15)
+	-- Gefangenenzustand: Absitzzeit in Sekunden, Freikauf-Radius an einem
+	-- Symbol (Bloecke), Wander-Tempo des Passanten.
+	c.captured_time = get_float("tag_agitator.captured_time", 180)
+	c.captured_symbol_radius = get_float("tag_agitator.captured_symbol_radius", 3.0)
+	c.captured_speed = get_float("tag_agitator.captured_speed", 1.2)
 	c.police_sound_gain = get_float("tag_agitator.police_sound_gain", 1.0)
 	c.patrol_rect_size = get_int("tag_agitator.patrol_rect_size", 10)
 end

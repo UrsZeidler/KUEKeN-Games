@@ -52,7 +52,12 @@ minetest = {
   get_modpath = function(mod) return "mods/" .. mod end,
   get_translator = function() return function(s) return s end end,
   register_entity = function(name, def) registered_entities[name] = def end,
-  register_node = function(name, def) registered_nodes[name] = def end,
+  register_node = function(name, def)
+    -- Luanti-Default: solide Nodes sind begehbar (walkable=true), der
+    -- Spielcode prueft def.walkable direkt.
+    if def.walkable == nil then def.walkable = true end
+    registered_nodes[name] = def
+  end,
   register_craftitem = function(name, def) end,
   register_tool = function(name, def) end,
   register_chatcommand = function(name, def) registered_chatcommands[name] = def end,
@@ -185,6 +190,9 @@ end
 
 function make_player(name, pos)
   local p = {name = name, pos = vnew(pos.x, pos.y, pos.z), hp = 20}
+  local meta = {}
+  function meta:set_string(k, v) self[k] = tostring(v or "") end
+  function meta:get_string(k) return self[k] or "" end
   local inv_main = {}
   local inv = {
     contains_item = function(_, list, item) return inv_main[item] == true end,
@@ -215,6 +223,8 @@ function make_player(name, pos)
   end
   function p:get_player_control() return self.controls or {} end
   function p:set_controls(t) self.controls = t end
+  function p:get_meta() return meta end
+  function p:set_yaw(y) self.yaw = y end
   function p:get_look_yaw() return 0 end
   function p:get_look_dir() return {x=0,y=0,z=1} end
   function p:is_player() return true end
@@ -233,6 +243,7 @@ MODS = [
         p('mods/tag_agitator/src/graffiti.lua'),
         p('mods/tag_agitator/src/hud.lua'),
         p('mods/tag_agitator/src/sprint.lua'),
+        p('mods/tag_agitator/src/captured.lua'),
         p('mods/tag_agitator/src/commands.lua'),
     ]),
     ('agitator_nodes', [p('mods/agitator_nodes/init.lua')]),
@@ -747,6 +758,96 @@ check("Sprint: Erholung gibt Sprint wieder frei",
   recovered and sp_speed2 > 1.0, tostring(sp_speed2))
 urs:set_controls({})
 TagAgitator.hud.hide_stamina(urs)
+
+-- Gefangenenzustand: Verhaftung macht zum Passanten (keine Steuerung,
+-- Passanten-Optik), frei nach Absitzzeit oder an einem Symbol vorbei.
+urs:set_pos(agitator.level.spawn_pos)
+urs:set_hp(20)
+TagAgitator.graffiti.clear_all()
+TagAgitator.graffiti.cooldowns["urs"] = nil
+local arrested = TagAgitator.police.arrest_player(urs)
+check("Verhaftung startet Gefangenenzustand", arrested == true
+  and TagAgitator.captured.is_captured("urs"))
+check("Gefangen: Physik eingefroren", (urs.physics or {}).speed == 0,
+  tostring((urs.physics or {}).speed))
+check("Gefangen: Passanten-Optik", urs.props and urs.props.mesh == "person.b3d",
+  tostring(urs.props and urs.props.mesh))
+check("Gefangen: Meta gesetzt",
+  urs:get_meta():get_string("tag_agitator_captured") ~= "")
+check("Gefangen: keine erneute Verhaftung",
+  TagAgitator.police.arrest_player(urs) == false)
+
+-- Sprint-Globalstep fasst die Physik nicht an, Spruehen ist blockiert.
+urs:set_controls({ aux1 = true })
+for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+check("Gefangen: Sprint ignoriert Gefangene", (urs.physics or {}).speed == 0,
+  tostring((urs.physics or {}).speed))
+urs:set_controls({})
+TagAgitator.graffiti.on_use_spray(nil, urs, spray_pt, "LMB")
+check("Gefangen: Spruehen blockiert",
+  TagAgitator.graffiti.active["urs"] == nil)
+
+-- Die KI bewegt den Gefangenen wie einen Passanten (set_pos-Wandern).
+local cap0 = {x = urs.pos.x, y = urs.pos.y, z = urs.pos.z}
+for i = 1, 40 do
+  for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+end
+local cap_moved = vector.distance(
+  vector.new(cap0.x, 0, cap0.z), vector.new(urs.pos.x, 0, urs.pos.z)) > 0.5
+check("Gefangen: Passant wandert", cap_moved,
+  string.format("%.2f", vector.distance(
+    vector.new(cap0.x, 0, cap0.z), vector.new(urs.pos.x, 0, urs.pos.z))))
+local captured_hud = false
+for k = 1, (urs.hud_n or 0) do
+  local def = urs["hud"..k]
+  if def and def.name == "tag_agitator_captured_fg" then captured_hud = true end
+end
+check("Gefangen: Balken sichtbar", captured_hud)
+
+-- Frei durch Symbol-Naehe
+TagAgitator.graffiti.place_graffiti(
+  vector.new(urs.pos.x, urs.pos.y, urs.pos.z + 1), {x=0, y=0, z=1}, nil)
+for _, gs in ipairs(registered_globalsteps) do gs(0.5) end
+check("Gefangen: Symbol befreit", not TagAgitator.captured.is_captured("urs"))
+check("Gefangen: Optik restauriert",
+  urs.props and urs.props.mesh == "agitator_player.b3d",
+  tostring(urs.props and urs.props.mesh))
+check("Gefangen: Physik wieder frei", (urs.physics or {}).speed == 1.0,
+  tostring((urs.physics or {}).speed))
+check("Gefangen: Meta geloescht",
+  urs:get_meta():get_string("tag_agitator_captured") == "")
+TagAgitator.graffiti.clear_all()
+
+-- Frei durch Ablauf der Absitzzeit (debug_state spult vor)
+urs:set_hp(20)
+TagAgitator.police.arrest_player(urs)
+local cap_st = TagAgitator.captured.debug_state("urs")
+check("Gefangen: Zustand abfragbar", cap_st ~= nil)
+if cap_st then cap_st.until_ts = os.time() - 1 end
+for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+check("Gefangen: Absitzzeit befreit",
+  not TagAgitator.captured.is_captured("urs"))
+
+-- Rejoin: Tarnung bleibt erhalten (agitator_core-Join ruft reapply)
+urs:set_hp(20)
+TagAgitator.police.arrest_player(urs)
+urs:set_physics_override({ speed = 1.15 })
+urs.props = nil
+for _, f in ipairs(registered_on_join) do f(urs) end
+check("Gefangen: Rejoin stellt Tarnung wieder her",
+  TagAgitator.captured.is_captured("urs")
+  and urs.props and urs.props.mesh == "person.b3d"
+  and (urs.physics or {}).speed == 0,
+  string.format("captured=%s mesh=%s speed=%s",
+    tostring(TagAgitator.captured.is_captured("urs")),
+    tostring(urs.props and urs.props.mesh),
+    tostring((urs.physics or {}).speed)))
+
+-- release_all (Levelstart)
+TagAgitator.captured.release_all()
+check("Gefangen: release_all befreit",
+  not TagAgitator.captured.is_captured("urs"))
+TagAgitator.hud.hide_captured(urs)
 
 -- Passanten kollidieren mit Passanten und Spielern (kein Durchlaufen).
 local p_collide = registered_entities["agitator_npcs:passant"]

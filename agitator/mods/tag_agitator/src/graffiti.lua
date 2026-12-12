@@ -300,6 +300,10 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing,
 		return itemstack
 	end
 	local name = user:get_player_name()
+	-- Gefangene Passanten koennen nicht spruehen.
+	if TagAgitator.captured and TagAgitator.captured.is_captured(name) then
+		return itemstack
+	end
 	-- Taste halten: on_use/on_place feuern beim Halten mehrfach –
 	-- laufenden Vorgang nicht ueberschreiben.
 	local running = TagAgitator.graffiti.active[name]

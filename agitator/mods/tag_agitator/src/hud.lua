@@ -119,6 +119,52 @@ local function stamina_label_def(label, color)
 	}
 end
 
+-- Gefangen-Balken: Absitzzeit runterzaehlend, eine Zeile ueber dem
+-- Rennbalken, blaue Farbe.
+local CAPTURED_BAR_Y = 0.74
+local CAPTURED_COLOR = 0x66aaff
+
+local function captured_bg_def()
+	return {
+		type = "image",
+		name = "tag_agitator_captured_bg",
+		position = { x = 0.5, y = CAPTURED_BAR_Y },
+		offset = { x = -PROGRESS_BAR_WIDTH / 2, y = 0 },
+		alignment = { x = 1, y = 0 },
+		scale = { x = PROGRESS_BAR_WIDTH / 8, y = PROGRESS_BAR_HEIGHT / 8 },
+		text = "hud_bar.png^[colorize:#333333:180",
+		z_index = 10,
+	}
+end
+
+local function captured_fg_def()
+	return {
+		type = "image",
+		name = "tag_agitator_captured_fg",
+		position = { x = 0.5, y = CAPTURED_BAR_Y },
+		offset = { x = -PROGRESS_BAR_WIDTH / 2, y = 0 },
+		alignment = { x = 1, y = 0 },
+		scale = { x = 0, y = PROGRESS_BAR_HEIGHT / 8 },
+		text = "hud_bar.png^[colorize:#" ..
+			string.format("%06x", CAPTURED_COLOR) .. ":255",
+		z_index = 11,
+	}
+end
+
+local function captured_label_def(label)
+	return {
+		type = "text",
+		name = "tag_agitator_captured_label",
+		position = { x = 0.5, y = CAPTURED_BAR_Y },
+		offset = { x = 0, y = -24 },
+		alignment = { x = 0, y = 0 },
+		size = { x = 1, y = 1 },
+		number = CAPTURED_COLOR,
+		text = label,
+		z_index = 12,
+	}
+end
+
 local function get_state(name)
 	local state = players[name]
 	if not state then
@@ -271,6 +317,51 @@ function TagAgitator.hud.hide_stamina(player)
 	end
 end
 
+function TagAgitator.hud.show_captured(player, fraction, label)
+	if not TagAgitator.config.enable_hud then
+		return
+	end
+	if not player or not player:is_player() then
+		return
+	end
+	fraction = math.max(0, math.min(1, fraction or 0))
+	local name = player:get_player_name()
+	local state = get_state(name)
+	if not state.captured_id then
+		state.captured_bg_id = player:hud_add(captured_bg_def())
+		state.captured_id = player:hud_add(captured_fg_def())
+		state.captured_label_id = player:hud_add(captured_label_def(label))
+	end
+	player:hud_change(state.captured_id, "scale", {
+		x = (PROGRESS_BAR_WIDTH / 8) * fraction,
+		y = PROGRESS_BAR_HEIGHT / 8,
+	})
+	player:hud_change(state.captured_label_id, "text", label or "Gefangen")
+end
+
+function TagAgitator.hud.hide_captured(player)
+	if not player or not player:is_player() then
+		return
+	end
+	local name = player:get_player_name()
+	local state = players[name]
+	if not state then
+		return
+	end
+	if state.captured_id then
+		player:hud_remove(state.captured_id)
+		state.captured_id = nil
+	end
+	if state.captured_bg_id then
+		player:hud_remove(state.captured_bg_id)
+		state.captured_bg_id = nil
+	end
+	if state.captured_label_id then
+		player:hud_remove(state.captured_label_id)
+		state.captured_label_id = nil
+	end
+end
+
 function TagAgitator.hud.clear(player)
 	local name = player:get_player_name()
 	local state = players[name]
@@ -297,6 +388,15 @@ function TagAgitator.hud.clear(player)
 	end
 	if state.stamina_label_id then
 		player:hud_remove(state.stamina_label_id)
+	end
+	if state.captured_id then
+		player:hud_remove(state.captured_id)
+	end
+	if state.captured_bg_id then
+		player:hud_remove(state.captured_bg_id)
+	end
+	if state.captured_label_id then
+		player:hud_remove(state.captured_label_id)
 	end
 	players[name] = nil
 end

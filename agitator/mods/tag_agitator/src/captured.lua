@@ -1,0 +1,284 @@
+-- TagAgitator – Gefangenenzustand
+-- Wird ein Spieler von einer Patrouille geschnappt, wird er zum Passanten:
+-- Passanten-Optik (person.b3d, traurige Textur), keine eigene Steuerung
+-- (physics speed 0, die KI bewegt ihn mit set_pos durch die Strassen).
+-- Er wird wieder Spieler, wenn die Absitzzeit abgelaufen ist oder er
+-- an einem gespruehten Symbol vorbeikommt.
+
+TagAgitator.captured = {}
+
+local CAPTURED_TIME_DEFAULT = 180
+local SYMBOL_RADIUS_DEFAULT = 3.0
+local WANDER_SPEED_DEFAULT = 1.2
+local WANDER_RADIUS = 8
+local TARGET_TIMEOUT = 8
+local CHECK_INTERVAL = 0.5
+
+-- name -> { until_ts, target, target_age, check_acc, hud_acc }
+local captured = {}
+
+local PLAYER_MESH = "agitator_player.b3d"
+local PLAYER_TEXTURE = "agitator_player_hoodie.png"
+local PASSANT_MESH = "person.b3d"
+local PASSANT_TEXTURES = {
+	"agitator_person_sad_1.png",
+	"agitator_person_sad_2.png",
+	"agitator_person_sad_3.png",
+	"agitator_person_sad_4.png",
+	"agitator_person_sad_5.png",
+	"agitator_person_sad.png",
+}
+
+local function captured_time()
+	local value = TagAgitator.config.captured_time
+	if not value or value <= 0 then
+		return CAPTURED_TIME_DEFAULT
+	end
+	return value
+end
+
+local function symbol_radius()
+	local value = TagAgitator.config.captured_symbol_radius
+	if not value or value <= 0 then
+		return SYMBOL_RADIUS_DEFAULT
+	end
+	return value
+end
+
+local function wander_speed()
+	local value = TagAgitator.config.captured_speed
+	if not value or value <= 0 then
+		return WANDER_SPEED_DEFAULT
+	end
+	return value
+end
+
+local function node_walkable(pos)
+	local def = minetest.registered_nodes[minetest.get_node(pos).name]
+	return (def and def.walkable) or false
+end
+
+-- Freie Stelle: Fuss und Kopf in Luft, Boden begehbar. Spieler stehen
+-- auf der Node-Oberkante (pos.y = ganze Zahl), daher +0.5 runden.
+local function free_spot(pos)
+	local fx, fy, fz = math.floor(pos.x + 0.5), math.floor(pos.y + 0.5),
+		math.floor(pos.z + 0.5)
+	if node_walkable({ x = fx, y = fy, z = fz })
+			or node_walkable({ x = fx, y = fy + 1, z = fz }) then
+		return false
+	end
+	return node_walkable({ x = fx, y = fy - 1, z = fz })
+end
+
+local function pick_target(pos)
+	for _ = 1, 8 do
+		local angle = math.random() * math.pi * 2
+		local dist = 3 + math.random() * (WANDER_RADIUS - 3)
+		local candidate = vector.new(
+			pos.x + math.cos(angle) * dist, pos.y, pos.z + math.sin(angle) * dist)
+		if free_spot(candidate) then
+			return candidate
+		end
+	end
+	return nil
+end
+
+local function near_symbol(pos)
+	local storage = TagAgitator.graffiti and TagAgitator.graffiti.storage
+	if not storage then
+		return false
+	end
+	local radius = symbol_radius()
+	for _, entry in pairs(storage) do
+		if vector.distance(
+				vector.new(entry.pos.x, entry.pos.y, entry.pos.z), pos) <= radius then
+			return true
+		end
+	end
+	return false
+end
+
+local function apply_passant_look(player)
+	player:set_properties({
+		visual = "mesh",
+		mesh = PASSANT_MESH,
+		textures = { PASSANT_TEXTURES[math.random(#PASSANT_TEXTURES)] },
+		visual_size = { x = 0.9, y = 0.9 },
+	})
+end
+
+local function apply_player_look(player)
+	player:set_properties({
+		visual = "mesh",
+		mesh = PLAYER_MESH,
+		textures = { PLAYER_TEXTURE },
+		visual_size = { x = 0.9, y = 0.9 },
+	})
+end
+
+local function wander_step(player, st, dtime)
+	local pos = player:get_pos()
+	local flat_pos = vector.new(pos.x, 0, pos.z)
+	local target = st.target
+	if not target
+			or (st.target_age or 0) > TARGET_TIMEOUT
+			or vector.distance(
+				vector.new(target.x, 0, target.z), flat_pos) < 0.6 then
+		target = pick_target(pos)
+		st.target = target
+		st.target_age = 0
+		if not target then
+			return
+		end
+	end
+	st.target_age = (st.target_age or 0) + dtime
+	local dir = vector.subtract(
+		vector.new(target.x, 0, target.z), flat_pos)
+	if vector.length(dir) < 0.01 then
+		return
+	end
+	dir = vector.normalize(dir)
+	local step = wander_speed() * dtime
+	local new = vector.add(flat_pos, vector.multiply(dir, step))
+	new.y = pos.y
+	if not free_spot(new) then
+		st.target = nil
+		return
+	end
+	player:set_pos(new)
+	player:set_yaw(math.atan2(-dir.x, dir.z))
+end
+
+function TagAgitator.captured.is_captured(name)
+	return captured[name] ~= nil
+end
+
+-- Interner Zustand fuer Debug/Tests (z. B. Absitzzeit vorspulen).
+function TagAgitator.captured.debug_state(name)
+	return captured[name]
+end
+
+function TagAgitator.captured.start(player)
+	if not player or not player:is_player() then
+		return false
+	end
+	local name = player:get_player_name()
+	if captured[name] then
+		return false
+	end
+	local duration = captured_time()
+	local until_ts = os.time() + duration
+	captured[name] = { until_ts = until_ts, check_acc = 0, hud_acc = 0 }
+	player:get_meta():set_string("tag_agitator_captured", tostring(until_ts))
+	apply_passant_look(player)
+	player:set_physics_override({ speed = 0 })
+	minetest.chat_send_player(name, minetest.colorize("#ff5555",
+		("Gefangen! Als Passant getarnt – frei in %d:%02d Minuten oder an einem Symbol vorbei.")
+			:format(math.floor(duration / 60), math.floor(duration % 60))))
+	minetest.log("action", ("[tag_agitator] Spieler %s gefangen, Passant bis %d")
+		:format(name, until_ts))
+	return true
+end
+
+local RELEASE_TEXT = {
+	time = "Absitzzeit vorbei – du bist wieder du selbst.",
+	symbol = "Ein Symbol hat dich befreit! Du bist wieder Spieler.",
+	reset = "Neues Level – du bist wieder Spieler.",
+}
+
+function TagAgitator.captured.release(player, reason)
+	if not player or not player:is_player() then
+		return false
+	end
+	local name = player:get_player_name()
+	if not captured[name] then
+		return false
+	end
+	captured[name] = nil
+	player:get_meta():set_string("tag_agitator_captured", "")
+	apply_player_look(player)
+	player:set_physics_override({ speed = 1.0 })
+	TagAgitator.hud.hide_captured(player)
+	minetest.chat_send_player(name, minetest.colorize("#55ff55",
+		RELEASE_TEXT[reason] or RELEASE_TEXT.time))
+	minetest.log("action", ("[tag_agitator] Spieler %s wieder frei (%s)")
+		:format(name, reason or "?"))
+	return true
+end
+
+function TagAgitator.captured.release_all()
+	local names = {}
+	for name in pairs(captured) do
+		names[#names + 1] = name
+	end
+	for _, name in ipairs(names) do
+		local player = minetest.get_player_by_name(name)
+		if player then
+			TagAgitator.captured.release(player, "reset")
+		else
+			captured[name] = nil
+		end
+	end
+end
+
+-- Nach Rejoin: Meta haelt den Zustand fest (agitator_core ruft das im
+-- on_joinplayer NACH seiner eigenen Spieler-Optik auf).
+function TagAgitator.captured.reapply(player)
+	if not player or not player:is_player() then
+		return
+	end
+	local name = player:get_player_name()
+	local raw = player:get_meta():get_string("tag_agitator_captured")
+	local until_ts = tonumber(raw)
+	if until_ts and os.time() < until_ts then
+		captured[name] = { until_ts = until_ts, check_acc = 0, hud_acc = 0 }
+		apply_passant_look(player)
+		player:set_physics_override({ speed = 0 })
+		minetest.log("action", ("[tag_agitator] Spieler %s nach Rejoin weiter gefangen")
+			:format(name))
+	elseif raw ~= "" then
+		player:get_meta():set_string("tag_agitator_captured", "")
+	end
+end
+
+minetest.register_globalstep(function(dtime)
+	if next(captured) == nil then
+		return
+	end
+	local now = os.time()
+	local releases = {}
+	for name, st in pairs(captured) do
+		local player = minetest.get_player_by_name(name)
+		if player then
+			local reason
+			st.check_acc = (st.check_acc or 0) + dtime
+			if st.check_acc >= CHECK_INTERVAL then
+				st.check_acc = 0
+				if near_symbol(player:get_pos()) then
+					reason = "symbol"
+				end
+			end
+			if not reason and now >= st.until_ts then
+				reason = "time"
+			end
+			if reason then
+				releases[#releases + 1] = { player = player, reason = reason }
+			else
+				wander_step(player, st, dtime)
+				st.hud_acc = (st.hud_acc or 0) + dtime
+				if st.hud_acc >= CHECK_INTERVAL then
+					st.hud_acc = 0
+					local remaining = math.max(0, st.until_ts - now)
+					local fraction = math.max(0, math.min(1,
+						remaining / captured_time()))
+					TagAgitator.hud.show_captured(player, fraction,
+						("Gefangen %d:%02d"):format(
+							math.floor(remaining / 60), remaining % 60))
+				end
+			end
+		end
+	end
+	for _, r in ipairs(releases) do
+		TagAgitator.captured.release(r.player, r.reason)
+	end
+end)

@@ -62,7 +62,11 @@ minetest.register_globalstep(function(dtime)
 		-- Waehrend des Spruehens (Speed 0) greift der Sprint nicht ein,
 		-- sonst wuerde dieser Globalstep die Immobilitaet aufheben.
 		local job = TagAgitator.graffiti.active and TagAgitator.graffiti.active[name]
-		if job and not job.finished then
+		-- Gefangen (Passant-Tarnung, Speed 0): Sprint-Logik aussetzen,
+		-- sonst wuerde sie die Immobilitaet des Gefangenen aufheben.
+		if TagAgitator.captured and TagAgitator.captured.is_captured(name) then
+			-- nichts tun
+		elseif job and not job.finished then
 			apply(player, 0)
 		else
 			local st = get_runner(name)

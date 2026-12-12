@@ -472,3 +472,30 @@ Ergänzend zu Abschnitt 11:
 10. Textkarten-Charakter ergänzt? → Legende im Kopf von
     `agitator_mapgen/init.lua`, Palette in `tools/gen_minimap.py` und
     Renderer in `tools/gen_level_maps.py` pflegen.
+
+## 14. Gefangenenzustand (Passanten-Tarnung)
+
+Wird ein Spieler von einer Patrouille geschnappt (`police.arrest_player`),
+wird er zum Passanten (`tag_agitator/src/captured.lua`):
+
+- **Optik/Physik:** `set_properties` auf `person.b3d` mit zufälliger
+  trauriger Passant-Textur, `physics_override speed = 0` (keine eigene
+  Steuerung). Restaurierung auf `agitator_player.b3d` +
+  `agitator_player_hoodie.png` bei der Freilassung.
+- **KI-Wandern:** Globalstep bewegt den Gefangenen mit `set_pos` in kleinen
+  Schritten (`captured_speed`, Default 1.2 m/s) zu zufälligen Zielen im
+  Umkreis von 8 Blöcken. Freie Stellen wie bei den Passanten prüfen
+  (Fuss/Kopf in Luft, Boden begehbar); blockiert → neues Ziel.
+  Spieler stehen auf der Node-Oberkante, daher `floor(pos.y + 0.5)`.
+- **Freilassung:** nach `tag_agitator.captured_time` (Default 180 s) oder,
+  wenn er innerhalb `tag_agitator.captured_symbol_radius` (Default 3 Blöcke)
+  an einem gesprühten Symbol vorbeikommt (Abgleich mit
+  `TagAgitator.graffiti.storage`).
+- **Integrationspunkte:** Sprint-Globalstep und `on_use_spray` springen für
+  Gefangene ab (sonst würden sie die Immobilität aufheben bzw. Sprühen
+  erlauben); Polizei überspringt Gefangene im Sichtkegel und verhaftet sie
+  nicht erneut; `agitator_core` ruft beim Levelstart `release_all()` und im
+  `on_joinplayer` `reapply()` (Rejoin stellt die Tarnung über Spieler-Meta
+  wieder her, **nach** der eigenen Optik, sonst überschreibt diese sie).
+- **HUD:** Gefangen-Balken (`hud.show_captured/hide_captured`, y=0.74) mit
+  Restzeit-Countdown; Farbe blau, Beschriftung „Gefangen M:SS".
