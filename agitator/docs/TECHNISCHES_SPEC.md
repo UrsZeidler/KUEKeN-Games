@@ -505,8 +505,10 @@ wird er zum Passanten (`tag_agitator/src/captured.lua`):
 Alle Skins werden von `tools/gen_textures.py` erzeugt (ohne PIL). Weibliche
 Varianten tragen `_f` im Dateinamen:
 
-- Passanten: `agitator_person_{sad,happy}_f_<1-5>.png` (lange Haare,
-  Lippen), normale Varianten parallel dazu.
+- Passanten: `agitator_person_{sad,happy}_f_<1-5>.png` (lange Haare am
+  Hinterkopf, Bob an den Seiten, schmale Haarsträhnen am Gesicht, dünne
+  Lippen in nur einer Pixelreihe, Rock statt Hose – Beine oben im
+  Rock-Farbton, darunter Haut), normale Varianten parallel dazu.
 - Spieler: `agitator_core/textures/agitator_player_hoodie_f.png` (Petrol-
   Hoodie, Haar unter der Kapuze).
 - Polizei: `tag_agitator/textures/police_skin_f.png` – wird per

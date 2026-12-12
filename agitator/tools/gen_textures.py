@@ -112,27 +112,27 @@ def character_skin(path, shirt, pants, hair, mood, seed, female=False):
         px[13][11] = mouth
         px[13][12] = mouth
 
-    # weiblich: lange Haare (Hinterkopf, Seiten, Strahnen am Gesicht),
-    # Lippen statt Mundlinie
+    # weiblich: lange Haare (Hinterkopf, Seiten, schmale Straehnen am
+    # Gesicht), duenne Lippen statt Mundlinie
     if female:
-        lips = (168, 88, 88, 255)
+        lips = (172, 92, 92, 255)
         for y in range(9, 16):
             for x in range(24, 32):                 # Hinterkopf
                 px[y][x] = shade(hair, rng.uniform(0.85, 1.05))
-        for y in range(12, 16):                     # Seiten (langes Haar)
+        for y in range(13, 16):                     # Seiten (Bob-Look)
             for x in range(0, 8):
                 px[y][x] = shade(hair, rng.uniform(0.8, 1.0))
             for x in range(16, 24):
                 px[y][x] = shade(hair, rng.uniform(0.9, 1.1))
-        for y in range(10, 16):                     # Strahnen vorn
+        for y in range(10, 16):                     # schmale Straehnen vorn
             px[y][8] = shade(hair, rng.uniform(0.9, 1.05))
-            px[y][9] = shade(hair, rng.uniform(0.85, 1.0))
             px[y][15] = shade(hair, rng.uniform(0.8, 0.95))
-        for (yy, xx) in ((13, 11), (13, 12), (14, 11), (14, 12)):
-            px[yy][xx] = lips
+        # Mund: nur eine Pixelreihe, duenn
+        px[14][11] = lips
+        px[14][12] = lips
         if mood == "sad":
-            px[14][10] = lips
-            px[14][13] = lips
+            px[14][10] = shade(lips, 0.8)
+            px[14][13] = shade(lips, 0.8)
 
     # Haare: Kopf-Top und oberer Rand der Rundum-Streifen
     for y in range(0, 8):
@@ -145,9 +145,18 @@ def character_skin(path, shirt, pants, hair, mood, seed, female=False):
     for _ in range(40):
         x, y = rng.randrange(16, 40), rng.randrange(20, 32)
         px[y][x] = shade(shirt, rng.uniform(0.8, 1.15))
-    for _ in range(25):
-        x, y = rng.randrange(0, 16), rng.randrange(20, 29)
-        px[y][x] = shade(pants, rng.uniform(0.8, 1.15))
+    if female:
+        # Rock statt Hose: Beine oben im Rock-Farbton, darunter Haut
+        for y in range(20, 26):
+            for x in range(0, 16):
+                px[y][x] = shade(pants, rng.uniform(0.9, 1.1))
+        for y in range(26, 29):
+            for x in range(0, 16):
+                px[y][x] = shade(skin, rng.uniform(0.95, 1.05))
+    else:
+        for _ in range(25):
+            x, y = rng.randrange(0, 16), rng.randrange(20, 29)
+            px[y][x] = shade(pants, rng.uniform(0.8, 1.15))
 
     # Auf 64x64 erweitern: Das person.b3d-Modell (police.b3d-Geometrie)
     # sampelt per UV nur die obere Bildhaelfte (v in [0, 0.5]) - das
