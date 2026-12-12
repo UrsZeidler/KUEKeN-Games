@@ -253,6 +253,9 @@ function TagAgitator.graffiti.cancel_spray(player)
 	end
 	job.finished = true
 	TagAgitator.graffiti.active[name] = nil
+	-- Abgebrochenes Spruehen sperrt die Dose nicht: Cooldown freigeben,
+	-- damit direkt neu angesetzt werden kann.
+	TagAgitator.graffiti.cooldowns[name] = nil
 	wobble_stop(job, name)
 	local p = minetest.get_player_by_name(name)
 	if p then
@@ -263,7 +266,27 @@ function TagAgitator.graffiti.cancel_spray(player)
 		minetest.colorize("#ffaa00", "Spruehvorgang abgebrochen."))
 end
 
-function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing)
+-- Taste gedrueckt halten: wird sie losgelassen, bricht der Spruehvorgang
+-- ab (ohne Symbol). on_use = linke Maustaste, on_place = rechte.
+minetest.register_globalstep(function(dtime)
+	for name, job in pairs(TagAgitator.graffiti.active) do
+		if not job.finished then
+			local p = minetest.get_player_by_name(name)
+			if not p or p:get_hp() <= 0 then
+				TagAgitator.graffiti.cancel_spray(p)
+			else
+				local ctrl = p:get_player_control()
+				local held = (job.button == "RMB") and ctrl.RMB or ctrl.LMB
+				if not held then
+					TagAgitator.graffiti.cancel_spray(p)
+				end
+			end
+		end
+	end
+end)
+
+function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing,
+		button)
 	if not user or not user:is_player() then
 		return itemstack
 	end
@@ -271,6 +294,12 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing)
 		return itemstack
 	end
 	local name = user:get_player_name()
+	-- Taste halten: on_use/on_place feuern beim Halten mehrfach –
+	-- laufenden Vorgang nicht ueberschreiben.
+	local running = TagAgitator.graffiti.active[name]
+	if running and not running.finished then
+		return itemstack
+	end
 	local now = os.time()
 	if (TagAgitator.graffiti.cooldowns[name] or 0) > now then
 		minetest.chat_send_player(name, "Noch nicht bereit.")
@@ -296,7 +325,8 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing)
 		now + math.ceil(shake_duration + duration + cooldown)
 
 	local old_speed = user:get_physics_override().speed or 1
-	local job = { finished = false, old_speed = old_speed }
+	local job = { finished = false, old_speed = old_speed,
+		button = button or "LMB" }
 	TagAgitator.graffiti.active[name] = job
 
 	user:set_physics_override({ speed = 0 })
@@ -360,8 +390,14 @@ minetest.register_craftitem("tag_agitator:spray_can", {
 	description = "Spruehdose (Symbol)",
 	inventory_image = "spray_can.png",
 	stack_max = 1,
-	on_use = TagAgitator.graffiti.on_use_spray,
-	on_place = TagAgitator.graffiti.on_use_spray,
+	on_use = function(itemstack, user, pointed_thing)
+		return TagAgitator.graffiti.on_use_spray(itemstack, user,
+			pointed_thing, "LMB")
+	end,
+	on_place = function(itemstack, user, pointed_thing)
+		return TagAgitator.graffiti.on_use_spray(itemstack, user,
+			pointed_thing, "RMB")
+	end,
 })
 
 minetest.register_on_player_hpchange(function(player, hp_change)

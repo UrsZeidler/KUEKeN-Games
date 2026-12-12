@@ -180,6 +180,12 @@ den State-Funktionen definiert → beim ersten Aufruf
 
 - Zwei Phasen über `minetest.after`: Schütteln (Sound, Sprühen nicht bereit) →
   Sprühen (Risikofenster, danach erscheint das Decal).
+- **Halten zum Sprühen:** `on_use` (linke Maustaste) bzw. `on_place` (rechte)
+  merken sich die Start-Taste am `job.button`; ein Globalstep bricht den
+  Vorgang ab, sobald die Taste losgelassen wird – ohne Symbol. Der
+  Cooldown wird beim Abbruch freigegeben (nur der erfolgreiche Sprühvorgang
+  sperrt die Dose). Wiederholt feuernnde `on_use`/`on_place` bei gehaltener
+  Taste überschreiben einen laufenden Job nicht.
 - Ein gemeinsames `job`-Objekt mit `finished`-Flag; **jeder** Timer-Callback
   prüft `job.finished`, bevor er weiterläuft (Abbruch durch Schaden oder
   Ausloggen während einer Phase darf die Folgephase nicht mehr starten).

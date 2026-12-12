@@ -653,6 +653,44 @@ check("Karte aktualisiert per Globalstep",
   and map_hud.text:find("agitator_core_minimap_dot_police.png", 1, true) ~= nil)
 agitator.current_level = old_level
 
+-- Spruehen: Taste halten oder Abbruch (dann kein Symbol, Cooldown frei)
+TagAgitator.graffiti.clear_all()
+local spray_wall = vector.new(16, 1, 12)
+local spray_pt = {type = "node", under = spray_wall,
+  above = vector.new(16, 1, 13)}
+local function run_new_pending(from)
+  local list = {}
+  for i = from, #pending do list[#list+1] = pending[i] end
+  for i = from, #pending do pending[i] = nil end
+  for _, p in ipairs(list) do p.f() end
+end
+
+-- Abbruch: Taste losgelassen -> kein Symbol, Cooldown freigegeben
+urs:set_controls({ LMB = true })
+TagAgitator.graffiti.on_use_spray(nil, urs, spray_pt, "LMB")
+local aborted = TagAgitator.graffiti.active["urs"] ~= nil
+urs:set_controls({})
+for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+aborted = aborted and TagAgitator.graffiti.active["urs"] == nil
+local cooldown_free = (TagAgitator.graffiti.cooldowns["urs"] or 0) == 0
+check("Spruehen: Abbruch bei losgelassener Taste", aborted)
+check("Spruehen: Cooldown nach Abbruch frei", cooldown_free)
+
+-- Erfolg: Taste durchgehend gehalten -> Symbol erscheint
+local n0 = #pending
+TagAgitator.graffiti.on_use_spray(nil, urs, spray_pt, "LMB")
+local running = TagAgitator.graffiti.active["urs"] ~= nil
+urs:set_controls({ LMB = true })
+for i = 1, 6 do
+  for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+  run_new_pending(n0)
+  n0 = #pending
+end
+local sprayed = TagAgitator.graffiti.storage[minetest.pos_to_string(spray_wall)] ~= nil
+check("Spruehen: Vorgang gestartet", running)
+check("Spruehen: Symbol bei gehaltener Taste gesprueht", sprayed)
+TagAgitator.graffiti.clear_all()
+
 local fails = 0
 for _, r in ipairs(results) do
   print((r.ok and "PASS" or "FAIL") .. "  " .. r.name .. (r.ok and "" or ("  -- " .. r.detail)))
