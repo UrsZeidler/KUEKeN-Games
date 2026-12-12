@@ -94,6 +94,41 @@ TagAgitator.graffiti.place_graffiti = function(pos, dir, player_name)
 end
 
 -- ---------------------------------------------------------------------------
+-- Intro-Musik: wird beim Join abgespielt (mods/agitator_core/sounds/
+-- intro_music.ogg, falls vorhanden) und gestoppt, sobald ein Level startet.
+-- ---------------------------------------------------------------------------
+
+local intro_handles = {}
+
+local function play_intro_music(player)
+	local path = minetest.get_modpath("agitator_core")
+		.. "/sounds/intro_music.ogg"
+	local f = io.open(path, "rb")
+	if not f then
+		return -- Datei noch nicht committed: stumm weitermachen
+	end
+	f:close()
+	if minetest.settings:get_bool("agitator_intro_music", true) == false then
+		return
+	end
+	local name = player:get_player_name()
+	intro_handles[name] = minetest.sound_play("intro_music", {
+		to_player = name,
+		gain = tonumber(minetest.settings:get("agitator_intro_music_gain"))
+			or 0.8,
+	}, false)
+end
+
+function agitator.stop_intro_music()
+	for _, handle in pairs(intro_handles) do
+		if handle then
+			minetest.sound_stop(handle)
+		end
+	end
+	intro_handles = {}
+end
+
+-- ---------------------------------------------------------------------------
 -- Level starten / beenden
 -- ---------------------------------------------------------------------------
 
@@ -150,6 +185,7 @@ function agitator.start_level(level_index)
 
 	local cfg = agitator_mapgen.LEVELS[level_index]
 	agitator_mapgen.build_level(level_index, function(spawn)
+		agitator.stop_intro_music()
 		agitator.level.spawn_pos = spawn
 		TagAgitator.config.spawn_pos = spawn
 		agitator.level.time_left = cfg.time_limit
@@ -259,6 +295,7 @@ minetest.register_on_joinplayer(function(player)
 	player:set_sun({ visible = true, sunrise_visible = false })
 	player:set_stars({ visible = false })
 	player:set_physics_override({ speed = 1.15 })
+	play_intro_music(player)
 	-- Spieler-Figur: Mesh-Charakter mit Hoodie (singlenode hat kein
 	-- player_api; Mesh + lokale Animation reichen, person.b3d-Layout:
 	-- stehen 0..24, laufen 24..72).
@@ -282,6 +319,7 @@ end)
 
 minetest.register_on_leaveplayer(function(player)
 	clear_hud(player)
+	intro_handles[player:get_player_name()] = nil
 end)
 
 -- ---------------------------------------------------------------------------

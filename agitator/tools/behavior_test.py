@@ -45,7 +45,8 @@ function string.split(s, sep)
 end
 
 minetest = {
-  settings = {get = function() return nil end},
+  settings = {get = function() return nil end,
+    get_bool = function(_, key, default) return default end},
   log = function(level, msg) log_lines[#log_lines+1] = msg end,
   get_current_modname = function() return current_modname end,
   get_modpath = function(mod) return "mods/" .. mod end,
@@ -513,6 +514,34 @@ local modelf = io.open(minetest.get_modpath("agitator_core")
   .. "/models/agitator_player.b3d", "rb")
 check("Spieler-Modell vorhanden", modelf ~= nil)
 if modelf then modelf:close() end
+
+-- Intro-Musik: beim Join gespielt (wenn sounds/intro_music.ogg existiert),
+-- gestoppt bei Levelstart; ohne Datei kein Sound und kein Fehler.
+local intro_played, intro_stopped = {}, {}
+minetest.sound_play = function(name, spec, loop)
+  intro_played[#intro_played+1] = { name = name,
+    to_player = spec and spec.to_player, gain = spec and spec.gain }
+  return #intro_played
+end
+minetest.sound_stop = function(h) intro_stopped[#intro_stopped+1] = h end
+local intro_path = minetest.get_modpath("agitator_core")
+  .. "/sounds/intro_music.ogg"
+local dummy = io.open(intro_path, "wb")
+dummy:write("OggS-dummy")
+dummy:close()
+local intro_player = make_player("intro_test", {x=0, y=1, z=0})
+for _, f in ipairs(registered_on_join) do f(intro_player) end
+check("Intro-Musik beim Join gespielt",
+  #intro_played == 1 and intro_played[1].name == "intro_music"
+  and intro_played[1].to_player == "intro_test",
+  intro_played[1] and intro_played[1].name or "nichts")
+agitator.stop_intro_music()
+check("Intro-Musik stoppt bei Levelstart", #intro_stopped >= 1,
+  tostring(#intro_stopped))
+os.remove(intro_path)
+local intro_count_before = #intro_played
+for _, f in ipairs(registered_on_join) do f(intro_player) end
+check("Kein Intro-Sound ohne Datei", #intro_played == intro_count_before)
 
 local fails = 0
 for _, r in ipairs(results) do
