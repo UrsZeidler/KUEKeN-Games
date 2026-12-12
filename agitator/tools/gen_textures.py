@@ -470,6 +470,11 @@ def main():
     police_female_skin(os.path.join(TAG, "police_skin.png"),
                        os.path.join(TAG, "police_skin_f.png"))
 
+    # Maler: weisse Malerkleidung, Blau-Kombi, Muetze (Character-Skin)
+    character_skin(os.path.join(TAG, "agitator_painter.png"),
+                   shirt=(235, 235, 228, 255), pants=(90, 110, 150, 255),
+                   hair=(52, 46, 40, 255), mood="happy", seed=500)
+
 
 if __name__ == "__main__":
     main()

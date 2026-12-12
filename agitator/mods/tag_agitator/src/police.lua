@@ -99,6 +99,9 @@ local STAND_SPEED = 15
 local WALK_SPEED_PATROL = 20
 local WALK_SPEED_CHASE = 32
 
+-- Wie oft der Polizist nach Symbolen in Rufweite schaut (Maler-Anruf).
+local PAINTER_CHECK_INTERVAL = 0.5
+
 local function set_animation(self, name, speed)
 	if not has_model then
 		return
@@ -457,6 +460,16 @@ local function on_step(self, dtime)
 	local pos = self.object:get_pos()
 	if not pos then
 		return
+	end
+
+	-- Symbol in Reichweite? Polizist ruft den Maler (in jedem Zustand,
+	-- auch auf der Verfolgungsjagd geht er daran vorbei).
+	self.painter_timer = (self.painter_timer or 0) + dtime
+	if self.painter_timer >= PAINTER_CHECK_INTERVAL then
+		self.painter_timer = 0
+		if TagAgitator.painter and TagAgitator.painter.summon_near then
+			TagAgitator.painter.summon_near(pos)
+		end
 	end
 
 	if (self.look_timer or 0) > 0 then

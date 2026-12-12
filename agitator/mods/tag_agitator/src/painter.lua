@@ -1,0 +1,242 @@
+-- TagAgitator – Maler
+-- Kommt ein Polizist an einem gespruehten Symbol vorbei, ruft er den Maler.
+-- Der spawnt in der Naehe, geht zum Symbol, uebertuencht es (Decal und
+-- Storage-Eintrag weg, Level-Score runter) und verschwindet.
+
+TagAgitator.painter = {}
+
+local CALL_RADIUS_DEFAULT = 3.0
+local WALK_SPEED_DEFAULT = 1.6
+local PAINT_TIME_DEFAULT = 3.0
+local SPAWN_DIST_MIN = 6
+local SPAWN_DIST_MAX = 10
+local SPAWN_TRIES = 8
+local TIMEOUT = 60
+
+-- Symbol-Key -> true, waehrend ein Maler unterwegs ist
+local summoned = {}
+
+local function call_radius()
+	local v = TagAgitator.config.painter_call_radius
+	if not v or v <= 0 then
+		return CALL_RADIUS_DEFAULT
+	end
+	return v
+end
+
+local function walk_speed()
+	local v = TagAgitator.config.painter_speed
+	if not v or v <= 0 then
+		return WALK_SPEED_DEFAULT
+	end
+	return v
+end
+
+local function paint_time()
+	local v = TagAgitator.config.painter_paint_time
+	if not v or v <= 0 then
+		return PAINT_TIME_DEFAULT
+	end
+	return v
+end
+
+-- Painter-Skin: eigene Overalls-Textur; fehlt sie, weisser Fallback.
+local painter_texture = "agitator_painter.png"
+local painter_file = io.open(
+	minetest.get_modpath("tag_agitator") .. "/textures/" .. painter_texture, "r")
+if painter_file then
+	painter_file:close()
+else
+	painter_texture = "[combine:16x16:0,0=blank.png^[colorize:#eeeeee:200"
+	minetest.log("warning", "[tag_agitator] textures/agitator_painter.png " ..
+		"fehlt – Maler verwendet Fallback-Textur.")
+end
+
+local function node_walkable(pos)
+	local def = minetest.registered_nodes[minetest.get_node(pos).name]
+	return (def and def.walkable) or false
+end
+
+local function free_spot(pos)
+	local fx, fy, fz = math.floor(pos.x + 0.5), math.floor(pos.y + 0.5),
+		math.floor(pos.z + 0.5)
+	if node_walkable({ x = fx, y = fy, z = fz })
+			or node_walkable({ x = fx, y = fy + 1, z = fz }) then
+		return false
+	end
+	return node_walkable({ x = fx, y = fy - 1, z = fz })
+end
+
+local ANIM_STAND = { x = 0, y = 24 }
+local ANIM_WALK = { x = 24, y = 72 }
+
+local function set_anim(self, anim)
+	if self.anim_name ~= anim then
+		self.anim_name = anim
+		self.object:set_animation(anim == "walk" and ANIM_WALK or ANIM_STAND,
+			15, 0)
+	end
+end
+
+local function paint_symbol(self, target)
+	TagAgitator.graffiti.remove_entry(self.key)
+	TagAgitator.graffiti.persist()
+	summoned[self.key] = nil
+	if agitator and agitator.remove_symbol then
+		agitator.remove_symbol(target)
+	end
+	minetest.log("action", ("[tag_agitator] Maler hat Symbol %s entfernt")
+		:format(self.key))
+end
+
+minetest.register_entity("tag_agitator:painter", {
+	initial_properties = {
+		physical = true,
+		collide_with_objects = false,
+		collisionbox = { -0.3, 0, -0.3, 0.3, 1.7, 0.3 },
+		visual = "mesh",
+		mesh = "person.b3d",
+		textures = { painter_texture },
+		visual_size = { x = 0.9, y = 0.9 },
+		hp_max = 10,
+		gravity = 1,
+	},
+
+	static_save = false,
+
+	on_activate = function(self, staticdata)
+		self.key = staticdata
+		self.painting = 0
+		self.age = 0
+		self.anim_name = "stand"
+		self.object:set_acceleration(vector.new(0, -9.81, 0))
+		self.object:set_animation(ANIM_STAND, 15, 0)
+		minetest.log("action", ("[tag_agitator] Maler unterwegs zu Symbol %s")
+			:format(self.key or "?"))
+	end,
+
+	on_step = function(self, dtime)
+		local pos = self.object:get_pos()
+		if not pos then
+			return
+		end
+		self.age = (self.age or 0) + dtime
+		local entry = TagAgitator.graffiti.storage[self.key]
+		if not entry then
+			-- Symbol inzwischen woanders entfernt (Verhaftung/Clear):
+			-- nichts mehr zu tun, abhauen.
+			summoned[self.key] = nil
+			self.object:remove()
+			return
+		end
+		local target = vector.new(entry.pos.x, entry.pos.y, entry.pos.z)
+
+		if self.painting > 0 then
+			self.painting = self.painting - dtime
+			if self.painting <= 0 then
+				paint_symbol(self, target)
+				self.object:remove()
+			end
+			return
+		end
+
+		-- Festgelaufen (z. B. in einer Nische): nach TIMEOUT notfalls
+		-- aus der Entfernung uebertuenchen, damit er nicht ewig steht.
+		if self.age > TIMEOUT then
+			paint_symbol(self, target)
+			self.object:remove()
+			return
+		end
+
+		local dist = vector.distance(
+			vector.new(pos.x, 0, pos.z), vector.new(target.x, 0, target.z))
+		if dist < 1.2 then
+			self.painting = paint_time()
+			set_anim(self, "stand")
+			return
+		end
+
+		local dir = vector.subtract(
+			vector.new(target.x, 0, target.z), vector.new(pos.x, 0, pos.z))
+		dir = vector.normalize(dir)
+		local step = walk_speed() * dtime
+		local new = vector.add(
+			vector.new(pos.x, 0, pos.z), vector.multiply(dir, step))
+		new.y = pos.y
+		if free_spot(new) then
+			self.object:set_pos(new)
+			self.object:set_yaw(math.atan2(-dir.x, dir.z))
+			set_anim(self, "walk")
+		else
+			-- blockiert: seitlich ausweichen, sonst stehen bleiben
+			local side = vector.new(-dir.z, 0, dir.x)
+			local alt = vector.add(
+				vector.new(pos.x, 0, pos.z), vector.multiply(side, step))
+			alt.y = pos.y
+			if free_spot(alt) then
+				self.object:set_pos(alt)
+				set_anim(self, "walk")
+			else
+				set_anim(self, "stand")
+			end
+		end
+	end,
+})
+
+function TagAgitator.painter.is_summoned(key)
+	return summoned[key] == true
+end
+
+function TagAgitator.painter.clear_summon(key)
+	summoned[key] = nil
+end
+
+-- Polizist ruft: naechstes noch nicht beauftragtes Symbol im Umkreis.
+function TagAgitator.painter.summon_near(pos)
+	local storage = TagAgitator.graffiti.storage
+	if not storage then
+		return false
+	end
+	local radius = call_radius()
+	local best_key, best_entry, best_d
+	for key, entry in pairs(storage) do
+		if not summoned[key] then
+			local sp = vector.new(entry.pos.x, entry.pos.y, entry.pos.z)
+			local d = vector.distance(sp, pos)
+			if d <= radius and (not best_d or d < best_d) then
+				best_key, best_entry, best_d = key, entry, d
+			end
+		end
+	end
+	if not best_key then
+		return false
+	end
+	summoned[best_key] = true
+	-- Spawnpunkt: freie Stelle wenige Bloecke weg, sonst direkt am Symbol.
+	local spawn_pos
+	for _ = 1, SPAWN_TRIES do
+		local angle = math.random() * math.pi * 2
+		local dist = SPAWN_DIST_MIN
+			+ math.random() * (SPAWN_DIST_MAX - SPAWN_DIST_MIN)
+		local candidate = vector.new(
+			best_entry.pos.x + math.cos(angle) * dist,
+			best_entry.pos.y,
+			best_entry.pos.z + math.sin(angle) * dist)
+		if free_spot(candidate) then
+			spawn_pos = candidate
+			break
+		end
+	end
+	if not spawn_pos then
+		spawn_pos = vector.new(best_entry.pos.x, best_entry.pos.y,
+			best_entry.pos.z)
+	end
+	local obj = minetest.add_entity(spawn_pos, "tag_agitator:painter", best_key)
+	if not obj then
+		summoned[best_key] = nil
+		return false
+	end
+	minetest.log("action", ("[tag_agitator] Polizist ruft Maler zu Symbol %s")
+		:format(best_key))
+	return true
+end

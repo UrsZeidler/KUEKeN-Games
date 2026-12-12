@@ -93,6 +93,17 @@ TagAgitator.graffiti.place_graffiti = function(pos, dir, player_name)
 	return ok
 end
 
+-- Symbol aus dem Level-Score nehmen (der Maler hat es uebertuencht).
+function agitator.remove_symbol(pos)
+	if agitator.level.running and in_level_area(pos)
+			and agitator.level.symbols > 0 then
+		agitator.level.symbols = agitator.level.symbols - 1
+		log(("Symbol in Level %d entfernt (%d/%d)"):format(
+			agitator.current_level, agitator.level.symbols,
+			agitator_mapgen.LEVELS[agitator.current_level].required_symbols))
+	end
+end
+
 -- ---------------------------------------------------------------------------
 -- Level starten / beenden
 -- ---------------------------------------------------------------------------

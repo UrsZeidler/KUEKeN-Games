@@ -534,3 +534,33 @@ Varianten tragen `_f` im Dateinamen:
 **Fallstricke:** Stub `behavior_test.py` hält die Texturliste in
 `get_dir_list` hartkodiert – neue Varianten dort ergänzen. `on_activate`
 würfelt das Geschlecht jedes Mal neu, Tests setzen `female` erst danach.
+
+## 16. Maler (Symbole werden übertüncht)
+
+Kommt ein Polizist an einem gesprühten Symbol vorbei, ruft er den Maler
+(`tag_agitator/src/painter.lua`):
+
+- **Anruf:** Polizist prüft im `on_step` alle 0,5 s
+  (`PAINTER_CHECK_INTERVAL`) per `TagAgitator.painter.summon_near(pos)`,
+  ob ein Symbol in Rufweite ist (`tag_agitator.painter_call_radius`,
+  Default 3 Blöcke) – in jedem Zustand, auch auf der Jagd. Pro Symbol nur
+  ein Anruf (`summoned`-Tabelle nach Symbol-Key).
+- **Maler-Entity** `tag_agitator:painter`: person.b3d mit
+  `agitator_painter.png` (weisse Malerkleidung, aus dem Skin-Generator),
+  Symbol-Key als Staticdata. Spawnt 6–10 Blöcke entfernt auf freiem Boden
+  (Fallback: direkt am Symbol), läuft per `set_pos`-Schritten mit
+  Fuss/Kopf-Sonden zum Symbol, weicht seitlich aus.
+- **Übertünchen:** Bei Ankunft (< 1,2 Blöcke) steht er
+  `tag_agitator.painter_paint_time` (Default 3 s), dann entfernt er Decal +
+  Storage-Eintrag (`graffiti.remove_entry` + `persist`) **und** den
+  Level-Score über `agitator.remove_symbol(pos)` (decrementiert
+  `agitator.level.symbols`, wenn das Symbol im Level lag und das Level
+  läuft). Danach entfernt er sich selbst.
+- **Robustheit:** Symbol inzwischen woanders entfernt (Verhaftung,
+  `clear_all`) → Maler geht ohne Aktion. Festgelaufen → nach 60 s
+  (TIMEOUT) entfernt er das Symbol aus der Entfernung, damit nichts
+  hängen bleibt.
+
+**Wichtiger Unterschied:** Nur der Maler-Decrement zählt den Score runter;
+`remove_nearby` bei einer Verhaftung lässt den Score unverändert (bewusst
+so – der Akzeptanztest zum "Umkreis von 30" bleibt unberührt).

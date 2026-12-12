@@ -254,6 +254,7 @@ MODS = [
         p('mods/tag_agitator/src/detection.lua'),
         p('mods/tag_agitator/src/police.lua'),
         p('mods/tag_agitator/src/graffiti.lua'),
+        p('mods/tag_agitator/src/painter.lua'),
         p('mods/tag_agitator/src/hud.lua'),
         p('mods/tag_agitator/src/sprint.lua'),
         p('mods/tag_agitator/src/captured.lua'),
@@ -950,6 +951,51 @@ check("Gefangen: Freilassung beachtet Geschlecht",
   and gplayer.props.textures[1] == "agitator_player_hoodie_f.png",
   tostring(gplayer.props and gplayer.props.textures
   and gplayer.props.textures[1]))
+
+-- Maler: Polizist an einem Symbol vorbei -> er ruft den Maler, der
+-- kommt und das Symbol (und den Score) entfernt.
+TagAgitator.graffiti.clear_all()
+agitator.level.running = true
+agitator.level.time_left = 300
+agitator.level.symbols = 0
+local lvl_origin = agitator_mapgen.level_origin(agitator.current_level)
+local sp2 = agitator_mapgen.street_points(agitator.current_level)[1]
+local sym_pos = vector.new(sp2.x, 1, sp2.z)
+local sym_key = minetest.pos_to_string(sym_pos)
+TagAgitator.graffiti.place_graffiti(sym_pos, {x=0, y=0, z=1}, nil)
+check("Maler: Symbol gezaehlt", agitator.level.symbols == 1,
+  tostring(agitator.level.symbols))
+local cop2 = TagAgitator.police.spawn(
+  vector.new(sym_pos.x + 2, 1, sym_pos.z), {})
+local cop2_ent = cop2 and cop2:get_luaentity()
+for i = 1, 3 do police_def.on_step(cop2_ent, 0.2) end
+local painter = nil
+for _, o in ipairs(objects_list) do
+  local e = o:get_luaentity()
+  if e.name == "tag_agitator:painter" then painter = e end
+end
+check("Maler: gerufen", painter ~= nil)
+local painters_n = 0
+for i = 1, 6 do police_def.on_step(cop2_ent, 0.2) end
+for _, o in ipairs(objects_list) do
+  local e = o:get_luaentity()
+  if e.name == "tag_agitator:painter" and not o.removed then
+    painters_n = painters_n + 1
+  end
+end
+check("Maler: kein zweiter Maler", painters_n == 1, tostring(painters_n))
+if painter then
+  local painter_def = registered_entities["tag_agitator:painter"]
+  for i = 1, 80 do painter_def.on_step(painter, 0.2) end
+  check("Maler: Symbol entfernt",
+    TagAgitator.graffiti.storage[sym_key] == nil)
+  check("Maler: Score reduziert", agitator.level.symbols == 0,
+    tostring(agitator.level.symbols))
+  check("Maler: verschwindet", painter.object.removed == true)
+end
+TagAgitator.graffiti.clear_all()
+agitator.level.running = false
+TagAgitator.hud.hide_captured(urs)
 
 -- Passanten kollidieren mit Passanten und Spielern (kein Durchlaufen).
 local p_collide = registered_entities["agitator_npcs:passant"]
