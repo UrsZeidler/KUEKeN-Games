@@ -104,10 +104,11 @@ def character_skin(path, shirt, pants, hair, mood, seed, female=False):
     px[12][13] = pupil
     px[12][14] = white
     if mood == "sad":
-        px[13][10] = mouth     # haengende Mundwinkel
-        px[14][11] = mouth
-        px[14][12] = mouth
-        px[13][13] = mouth
+        # Mundwinkel nach unten: Mitte oben, Ecken eine Reihe tiefer
+        px[13][11] = mouth
+        px[13][12] = mouth
+        px[14][10] = mouth
+        px[14][13] = mouth
     else:
         px[13][11] = mouth
         px[13][12] = mouth
@@ -127,12 +128,16 @@ def character_skin(path, shirt, pants, hair, mood, seed, female=False):
         for y in range(10, 16):                     # schmale Straehnen vorn
             px[y][8] = shade(hair, rng.uniform(0.9, 1.05))
             px[y][15] = shade(hair, rng.uniform(0.8, 0.95))
-        # Mund: nur eine Pixelreihe, duenn
+        # Mund: nur eine Pixelreihe, duenn; ungluecklich = Ecken nach
+        # unten gezogen (eine Reihe unter der Mundmitte). Zuerst die
+        # Sad-Ecken des Standard-Munds in Reihe 14 wieder zu Haut machen.
+        px[14][10] = shade(skin, rng.uniform(0.95, 1.05))
+        px[14][13] = shade(skin, rng.uniform(0.95, 1.05))
         px[14][11] = lips
         px[14][12] = lips
         if mood == "sad":
-            px[14][10] = shade(lips, 0.8)
-            px[14][13] = shade(lips, 0.8)
+            px[15][10] = shade(lips, 0.8)
+            px[15][13] = shade(lips, 0.8)
 
     # Haare: Kopf-Top und oberer Rand der Rundum-Streifen
     for y in range(0, 8):
