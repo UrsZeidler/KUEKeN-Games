@@ -7,9 +7,10 @@ TagAgitator.painter = {}
 
 local CALL_RADIUS_DEFAULT = 3.0
 local WALK_SPEED_DEFAULT = 1.6
-local PAINT_TIME_DEFAULT = 3.0
-local SPAWN_DIST_MIN = 6
-local SPAWN_DIST_MAX = 10
+local PAINT_TIME_DEFAULT = 20.0
+-- Maler kommt aus einiger Entfernung: ~20 Bloecke Anfahrt.
+local SPAWN_DIST_MIN = 18
+local SPAWN_DIST_MAX = 22
 local SPAWN_TRIES = 8
 local TIMEOUT = 60
 

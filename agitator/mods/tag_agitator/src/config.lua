@@ -86,10 +86,10 @@ local function load_config()
 	c.captured_symbol_radius = get_float("tag_agitator.captured_symbol_radius", 3.0)
 	c.captured_speed = get_float("tag_agitator.captured_speed", 1.2)
 	-- Maler: Polizist ruft ihn, wenn er einem Symbol so nahe kommt;
-	-- Tempo beim Gehen und Dauer des UeberTuenchens.
+	-- Tempo beim Gehen und Dauer des UeberTuenchens (20 s).
 	c.painter_call_radius = get_float("tag_agitator.painter_call_radius", 3.0)
 	c.painter_speed = get_float("tag_agitator.painter_speed", 1.6)
-	c.painter_paint_time = get_float("tag_agitator.painter_paint_time", 3.0)
+	c.painter_paint_time = get_float("tag_agitator.painter_paint_time", 20.0)
 	c.police_sound_gain = get_float("tag_agitator.police_sound_gain", 1.0)
 	c.patrol_rect_size = get_int("tag_agitator.patrol_rect_size", 10)
 end

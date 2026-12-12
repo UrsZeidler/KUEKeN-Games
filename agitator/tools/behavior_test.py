@@ -986,7 +986,8 @@ end
 check("Maler: kein zweiter Maler", painters_n == 1, tostring(painters_n))
 if painter then
   local painter_def = registered_entities["tag_agitator:painter"]
-  for i = 1, 80 do painter_def.on_step(painter, 0.2) end
+  -- Anfahrt ~20 Bloecke (bei 1.6 m/s ~13 s) + 20 s Uebermalen
+  for i = 1, 200 do painter_def.on_step(painter, 0.2) end
   check("Maler: Symbol entfernt",
     TagAgitator.graffiti.storage[sym_key] == nil)
   check("Maler: Score reduziert", agitator.level.symbols == 0,

@@ -547,11 +547,11 @@ Kommt ein Polizist an einem gesprühten Symbol vorbei, ruft er den Maler
   ein Anruf (`summoned`-Tabelle nach Symbol-Key).
 - **Maler-Entity** `tag_agitator:painter`: person.b3d mit
   `agitator_painter.png` (weisse Malerkleidung, aus dem Skin-Generator),
-  Symbol-Key als Staticdata. Spawnt 6–10 Blöcke entfernt auf freiem Boden
-  (Fallback: direkt am Symbol), läuft per `set_pos`-Schritten mit
-  Fuss/Kopf-Sonden zum Symbol, weicht seitlich aus.
+  Symbol-Key als Staticdata. Spawnt 18–22 Blöcke entfernt auf freiem Boden
+  (Anfahrtsweg ~20 Blöcke; Fallback: direkt am Symbol), läuft per
+  `set_pos`-Schritten mit Fuss/Kopf-Sonden zum Symbol, weicht seitlich aus.
 - **Übertünchen:** Bei Ankunft (< 1,2 Blöcke) steht er
-  `tag_agitator.painter_paint_time` (Default 3 s), dann entfernt er Decal +
+  `tag_agitator.painter_paint_time` (Default **20 s**), dann entfernt er Decal +
   Storage-Eintrag (`graffiti.remove_entry` + `persist`) **und** den
   Level-Score über `agitator.remove_symbol(pos)` (decrementiert
   `agitator.level.symbols`, wenn das Symbol im Level lag und das Level
