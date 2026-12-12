@@ -118,6 +118,8 @@ end
 register_sound_list("police_suspicion_sound", "was-ist-da,sie_da_stehen_bleiben")
 register_sound_list("police_chase_sound", "halt-stehenbleiben,wir_kriegen_dich,ich_rufe_meine_kollegen")
 register_sound_list("police_punch_sound", "wiederstand_staatsgewalt")
+-- Ruf des Malers, wenn ein Polizist an einem Symbol vorbeikommt.
+register_sound_list("police_painter_sound", "ich_ruf_den_maler")
 
 local function set_state(self, new_state)
 	local old_state = self.state
@@ -467,8 +469,9 @@ local function on_step(self, dtime)
 	self.painter_timer = (self.painter_timer or 0) + dtime
 	if self.painter_timer >= PAINTER_CHECK_INTERVAL then
 		self.painter_timer = 0
-		if TagAgitator.painter and TagAgitator.painter.summon_near then
-			TagAgitator.painter.summon_near(pos)
+		if TagAgitator.painter and TagAgitator.painter.summon_near
+				and TagAgitator.painter.summon_near(pos) then
+			play_state_sound("police_painter_sound", "ich_ruf_den_maler", pos)
 		end
 	end
 

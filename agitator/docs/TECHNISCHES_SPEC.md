@@ -544,7 +544,10 @@ Kommt ein Polizist an einem gesprühten Symbol vorbei, ruft er den Maler
   (`PAINTER_CHECK_INTERVAL`) per `TagAgitator.painter.summon_near(pos)`,
   ob ein Symbol in Rufweite ist (`tag_agitator.painter_call_radius`,
   Default 3 Blöcke) – in jedem Zustand, auch auf der Jagd. Pro Symbol nur
-  ein Anruf (`summoned`-Tabelle nach Symbol-Key).
+  ein Anruf (`summoned`-Tabelle nach Symbol-Key). Bei erfolgreichem Anruf
+  spielt der Polizist `ich_ruf_den_maler` ab (Setting
+  `tag_agitator.police_painter_sound`, gleiche Gain/Hörweite-Regeln wie
+  die anderen Polizei-Sounds).
 - **Maler-Entity** `tag_agitator:painter`: person.b3d mit
   `agitator_painter.png` (weisse Malerkleidung, aus dem Skin-Generator),
   Symbol-Key als Staticdata. Spawnt 18–22 Blöcke entfernt auf freiem Boden

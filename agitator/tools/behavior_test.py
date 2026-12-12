@@ -26,6 +26,7 @@ registered_on_join = {}
 registered_on_leave = {}
 registered_on_receive = {}
 shown_formspecs = {}
+played_sounds = {}
 clock = 0
 storage_data = {}
 vm_written = 0
@@ -85,7 +86,10 @@ minetest = {
   pos_to_string = function(p) return ("%g,%g,%g"):format(p.x, p.y, p.z) end,
   get_connected_players = function() return players_list end,
   get_player_by_name = function(n) return players_by_name[n] end,
-  sound_play = function() return -1 end, sound_stop = function() end,
+  sound_play = function(name, def)
+    played_sounds[#played_sounds+1] = {name = name, def = def}
+    return -1
+  end, sound_stop = function() end,
   sound_fade = function() end,
   after = function(t, f) pending[#pending+1] = {at = clock + t, f = f} end,
   chat_send_player = function(name, msg) chat_lines[#chat_lines+1] = msg end,
@@ -975,6 +979,11 @@ for _, o in ipairs(objects_list) do
   if e.name == "tag_agitator:painter" then painter = e end
 end
 check("Maler: gerufen", painter ~= nil)
+local painter_sound = false
+for _, s in ipairs(played_sounds) do
+  if s.name == "ich_ruf_den_maler" then painter_sound = true end
+end
+check("Maler: Polizist ruft per Sound", painter_sound)
 local painters_n = 0
 for i = 1, 6 do police_def.on_step(cop2_ent, 0.2) end
 for _, o in ipairs(objects_list) do
