@@ -28,6 +28,14 @@ local PASSANT_TEXTURES = {
 	"agitator_person_sad_5.png",
 	"agitator_person_sad.png",
 }
+local PASSANT_TEXTURES_F = {
+	"agitator_person_sad_f_1.png",
+	"agitator_person_sad_f_2.png",
+	"agitator_person_sad_f_3.png",
+	"agitator_person_sad_f_4.png",
+	"agitator_person_sad_f_5.png",
+	"agitator_person_sad_f.png",
+}
 
 local function captured_time()
 	local value = TagAgitator.config.captured_time
@@ -98,11 +106,16 @@ local function near_symbol(pos)
 	return false
 end
 
+-- Weibliche Spieler bekommen weibliche Passanten-Skins (Fehlt die
+-- f-Variante, greift der Fallback auf die Maenner-Skins).
 local function apply_passant_look(player)
+	local female = agitator and agitator.player_gender
+		and agitator.player_gender(player) == "f"
+	local list = female and PASSANT_TEXTURES_F or PASSANT_TEXTURES
 	player:set_properties({
 		visual = "mesh",
 		mesh = PASSANT_MESH,
-		textures = { PASSANT_TEXTURES[math.random(#PASSANT_TEXTURES)] },
+		textures = { list[math.random(#list)] },
 		visual_size = { x = 0.9, y = 0.9 },
 	})
 end

@@ -499,3 +499,38 @@ wird er zum Passanten (`tag_agitator/src/captured.lua`):
   wieder her, **nach** der eigenen Optik, sonst überschreibt diese sie).
 - **HUD:** Gefangen-Balken (`hud.show_captured/hide_captured`, y=0.74) mit
   Restzeit-Countdown; Farbe blau, Beschriftung „Gefangen M:SS".
+
+## 15. Skins & Geschlecht (männlich/weiblich)
+
+Alle Skins werden von `tools/gen_textures.py` erzeugt (ohne PIL). Weibliche
+Varianten tragen `_f` im Dateinamen:
+
+- Passanten: `agitator_person_{sad,happy}_f_<1-5>.png` (lange Haare,
+  Lippen), normale Varianten parallel dazu.
+- Spieler: `agitator_core/textures/agitator_player_hoodie_f.png` (Petrol-
+  Hoodie, Haar unter der Kapuze).
+- Polizei: `tag_agitator/textures/police_skin_f.png` – wird per
+  Pixel-Operation aus `police_skin.png` abgeleitet (Haarfarbe, langes Haar,
+  Lippen), damit der SVG-Umweg entfällt. Neuer PNG-Reader `read_png` im
+  Generator (Filter 0-4, 8-bit RGBA).
+
+**Spielcode:**
+
+- Passant (`agitator_npcs`): Geschlecht 50/50 in `on_activate`
+  (`self.female`), Texturliste je nach Geschlecht und Stimmung über
+  `texture_list(self, happy)`; fehlen f-Texturen, greift Fallback auf die
+  männlichen Listen. Muster-Reihenfolge beim Einsammeln beachten:
+  `^agitator_person_sad_f_` **vor** `^agitator_person_sad_` prüfen.
+- Polizei: Geschlecht 50/50 in `police.spawn()`, f-Textur per
+  `set_properties`.
+- Spieler (`agitator_core`): beim ersten Join (Meta `agitator_gender`
+  leer) Formspec `agitator:gender` mit Männlich/Weiblich; Wahl landet in
+  der Spieler-Meta, Join setzt den Skin je Geschlecht. Helfer
+  `agitator.player_gender(player)`. Gefangene behalten ihre
+  Passanten-Tarnung (Meta wird trotzdem gesetzt).
+- Tarnung (`captured.lua`): weibliche Spieler bekommen weibliche
+  Passanten-Skins.
+
+**Fallstricke:** Stub `behavior_test.py` hält die Texturliste in
+`get_dir_list` hartkodiert – neue Varianten dort ergänzen. `on_activate`
+würfelt das Geschlecht jedes Mal neu, Tests setzen `female` erst danach.

@@ -14,6 +14,7 @@ GAME = os.path.dirname(HERE)
 NODES = os.path.join(GAME, "mods", "agitator_nodes", "textures")
 NPCS = os.path.join(GAME, "mods", "agitator_npcs", "textures")
 CORE = os.path.join(GAME, "mods", "agitator_core", "textures")
+TAG = os.path.join(GAME, "mods", "tag_agitator", "textures")
 
 
 def write_png(path, width, height, pixels):
@@ -54,7 +55,7 @@ def noise_texture(path, base, variance, size=16, seed=1, blotches=None):
     write_png(path, size, size, pixels)
 
 
-def character_skin(path, shirt, pants, hair, mood, seed):
+def character_skin(path, shirt, pants, hair, mood, seed, female=False):
     """64x32 Skin im klassischen MC-Layout, passend zum Standard-character.b3d:
     Kopf 8x8 (Front 8,8-15,15), Koerper 8x12 (Front 20,20-27,31),
     Arm 4x12 (Front 44,20-47,31), Bein 4x12 (Front 4,20-7,31).
@@ -111,6 +112,28 @@ def character_skin(path, shirt, pants, hair, mood, seed):
         px[13][11] = mouth
         px[13][12] = mouth
 
+    # weiblich: lange Haare (Hinterkopf, Seiten, Strahnen am Gesicht),
+    # Lippen statt Mundlinie
+    if female:
+        lips = (168, 88, 88, 255)
+        for y in range(9, 16):
+            for x in range(24, 32):                 # Hinterkopf
+                px[y][x] = shade(hair, rng.uniform(0.85, 1.05))
+        for y in range(12, 16):                     # Seiten (langes Haar)
+            for x in range(0, 8):
+                px[y][x] = shade(hair, rng.uniform(0.8, 1.0))
+            for x in range(16, 24):
+                px[y][x] = shade(hair, rng.uniform(0.9, 1.1))
+        for y in range(10, 16):                     # Strahnen vorn
+            px[y][8] = shade(hair, rng.uniform(0.9, 1.05))
+            px[y][9] = shade(hair, rng.uniform(0.85, 1.0))
+            px[y][15] = shade(hair, rng.uniform(0.8, 0.95))
+        for (yy, xx) in ((13, 11), (13, 12), (14, 11), (14, 12)):
+            px[yy][xx] = lips
+        if mood == "sad":
+            px[14][10] = lips
+            px[14][13] = lips
+
     # Haare: Kopf-Top und oberer Rand der Rundum-Streifen
     for y in range(0, 8):
         for x in range(8, 24):
@@ -133,7 +156,7 @@ def character_skin(path, shirt, pants, hair, mood, seed):
     write_png(path, 64, 64, big)
 
 
-def player_skin(path, hoodie, jeans, skin, seed):
+def player_skin(path, hoodie, jeans, skin, seed, female=False):
     """64x32-Skin fuer den Spieler (agitaror_player.b3d = person.b3d-Layout):
     Hoodie mit Kapuze (Kopf), Kängurutasche und Kordeln (Torso), Aermel
     mit Buendchen, Jeans und Sneaker. Gesicht schaut unter der Kapuze hervor.
@@ -216,9 +239,108 @@ def player_skin(path, hoodie, jeans, skin, seed):
         x, y = rng.randrange(0, 16), rng.randrange(20, 29)
         px[y][x] = shade(jeans, rng.uniform(0.8, 1.15))
 
+    # weiblich: Haarstrahnen unter der Kapuze am Gesicht sichtbar,
+    # Haar am Kapuzen-Ausgang (Rueckseite) hervorschauend, Lippen
+    if female:
+        hair = (96, 56, 40, 255)
+        lips = (168, 88, 88, 255)
+        for y in range(11, 16):
+            px[y][8] = shade(hair, rng.uniform(0.85, 1.0))
+            px[y][15] = shade(hair, rng.uniform(0.8, 0.95))
+        for x in range(16, 24):                     # Rueckseite: Haar
+            px[14][x] = shade(hair, rng.uniform(0.8, 1.0))
+            px[15][x] = shade(hair, rng.uniform(0.85, 1.05))
+        px[14][11] = lips
+        px[14][12] = lips
+
     # person.b3d sampelt nur die obere Bildhaelfte (v in [0, 0.5])
     big = [row[:] for row in px] + [[(0, 0, 0, 0)] * 64 for _ in range(32)]
     write_png(path, 64, 64, big)
+
+
+def read_png(path):
+    """64x64-RGBA-PNG ohne PIL lesen (Filter 0-4, Farbtiefe 8)."""
+    with open(path, "rb") as f:
+        data = f.read()
+    pos = 8
+    idat = b""
+    width = height = None
+    while pos < len(data):
+        length = struct.unpack(">I", data[pos:pos + 4])[0]
+        typ = data[pos + 4:pos + 8]
+        body = data[pos + 8:pos + 8 + length]
+        if typ == b"IHDR":
+            width, height, depth, color = struct.unpack(">IIBB", body[:10])
+            assert depth == 8 and color == 6, (depth, color)
+        elif typ == b"IDAT":
+            idat += body
+        pos += 12 + length
+    raw = zlib.decompress(idat)
+    bpp = 4
+    stride = width * bpp
+    pixels = []
+    prev = [0] * stride
+    p = 0
+    for _y in range(height):
+        ftype = raw[p]
+        p += 1
+        line = list(raw[p:p + stride])
+        p += stride
+        for x in range(stride):
+            a = line[x - bpp] if x >= bpp else 0
+            b = prev[x]
+            c = prev[x - bpp] if x >= bpp else 0
+            if ftype == 1:
+                line[x] = (line[x] + a) & 0xFF
+            elif ftype == 2:
+                line[x] = (line[x] + b) & 0xFF
+            elif ftype == 3:
+                line[x] = (line[x] + (a + b) // 2) & 0xFF
+            elif ftype == 4:
+                pa, pb, pc = abs(a - c), abs(b - c), abs(a + b - 2 * c)
+                pred = a if (pa <= pb and pa <= pc) else \
+                    (b if pb <= pc else c)
+                line[x] = (line[x] + pred) & 0xFF
+        prev = line
+        pixels.append([tuple(line[x * bpp:x * bpp + bpp])
+                       for x in range(width)])
+    return width, height, pixels
+
+
+def police_female_skin(src_path, dst_path):
+    """Polizistin: leitet police_skin.png ab (reine Pixel-Operationen,
+    damit der SVG-Umweg entfaellt). Haarfarbe aendern, lange Haare an
+    Hinterkopf/Seiten/Strahnen, Lippen."""
+    rng = random.Random(777)
+
+    def clamp(v):
+        return max(0, min(255, int(v)))
+
+    def shade(c, f):
+        return (clamp(c[0] * f), clamp(c[1] * f), clamp(c[2] * f), c[3])
+
+    width, height, px = read_png(src_path)
+    hair_old = (60, 52, 44)             # #3c342c
+    hair = (110, 62, 40, 255)           # kastanie
+    lips = (168, 88, 88, 255)
+    for y in range(16):                 # Haarfarbe im Kopfstreifen tauschen
+        for x in range(32):
+            if px[y][x][:3] == hair_old:
+                px[y][x] = hair
+    for y in range(12, 16):             # lange Haare: Seiten + Hinterkopf
+        for x in range(0, 8):
+            px[y][x] = shade(hair, rng.uniform(0.8, 1.0))
+        for x in range(16, 32):
+            px[y][x] = shade(hair, rng.uniform(0.85, 1.05))
+    for y in range(11, 16):             # Strahnen am Gesicht (Front 8..15)
+        px[y][8] = shade(hair, rng.uniform(0.9, 1.05))
+        px[y][15] = shade(hair, rng.uniform(0.8, 0.95))
+    px[14][11] = lips
+    px[14][12] = lips
+    big = [row[:] for row in px]
+    if height > 32:                     # Layout unten unveraendert lassen
+        pass
+    write_png(dst_path, width, height, big)
 
 
 def main():
@@ -316,6 +438,9 @@ def main():
         character_skin(os.path.join(NPCS, "agitator_person_sad_%d.png" % i),
                        shirt=shirt, pants=pants, hair=hair, mood="sad",
                        seed=100 + i)
+        character_skin(os.path.join(NPCS, "agitator_person_sad_f_%d.png" % i),
+                       shirt=shirt, pants=pants, hair=hair, mood="sad",
+                       seed=300 + i, female=True)
     happy_variants = [
         ((196, 122, 58, 255), (70, 60, 90, 255), (50, 40, 34, 255)),
         ((210, 170, 70, 255), (60, 90, 70, 255), (30, 26, 22, 255)),
@@ -327,11 +452,23 @@ def main():
         character_skin(os.path.join(NPCS, "agitator_person_happy_%d.png" % i),
                        shirt=shirt, pants=pants, hair=hair, mood="happy",
                        seed=200 + i)
+        character_skin(
+            os.path.join(NPCS, "agitator_person_happy_f_%d.png" % i),
+            shirt=shirt, pants=pants, hair=hair, mood="happy",
+            seed=400 + i, female=True)
 
-    # Spieler: Hoodie (dunkles Rot) + Jeans, Kapuze um den Kopf
+    # Spieler: Hoodie (dunkles Rot) + Jeans, Kapuze um den Kopf;
+    # weibliche Variante in Petrol mit sichtbarem Haar und Lippen.
     player_skin(os.path.join(CORE, "agitator_player_hoodie.png"),
                 hoodie=(168, 54, 48, 255), jeans=(58, 66, 92, 255),
                 skin=(222, 184, 140, 255), seed=900)
+    player_skin(os.path.join(CORE, "agitator_player_hoodie_f.png"),
+                hoodie=(54, 120, 120, 255), jeans=(70, 62, 88, 255),
+                skin=(226, 188, 148, 255), seed=901, female=True)
+
+    # Polizistin aus der bestehenden police_skin.png ableiten
+    police_female_skin(os.path.join(TAG, "police_skin.png"),
+                       os.path.join(TAG, "police_skin_f.png"))
 
 
 if __name__ == "__main__":

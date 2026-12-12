@@ -24,6 +24,8 @@ registered_globalsteps = {}
 registered_on_new = {}
 registered_on_join = {}
 registered_on_leave = {}
+registered_on_receive = {}
+shown_formspecs = {}
 clock = 0
 storage_data = {}
 vm_written = 0
@@ -65,6 +67,12 @@ minetest = {
   register_on_newplayer = function(f) registered_on_new[#registered_on_new+1] = f end,
   register_on_joinplayer = function(f) registered_on_join[#registered_on_join+1] = f end,
   register_on_leaveplayer = function(f) registered_on_leave[#registered_on_leave+1] = f end,
+  show_formspec = function(name, form, spec)
+    shown_formspecs[#shown_formspecs+1] = {name = name, form = form, spec = spec}
+  end,
+  register_on_player_receive_fields = function(f)
+    registered_on_receive[#registered_on_receive+1] = f
+  end,
   register_on_player_hpchange = function() end,
   register_on_shutdown = function() end,
   register_on_dignode = function() end,
@@ -115,7 +123,12 @@ minetest = {
         "agitator_person_sad_3.png", "agitator_person_sad_4.png",
         "agitator_person_sad_5.png", "agitator_person_happy_1.png",
         "agitator_person_happy_2.png", "agitator_person_happy_3.png",
-        "agitator_person_happy_4.png", "agitator_person_happy_5.png"}) do
+        "agitator_person_happy_4.png", "agitator_person_happy_5.png",
+        "agitator_person_sad_f_1.png", "agitator_person_sad_f_2.png",
+        "agitator_person_sad_f_3.png", "agitator_person_sad_f_4.png",
+        "agitator_person_sad_f_5.png", "agitator_person_happy_f_1.png",
+        "agitator_person_happy_f_2.png", "agitator_person_happy_f_3.png",
+        "agitator_person_happy_f_4.png", "agitator_person_happy_f_5.png"}) do
       l[#l+1] = n
     end
     return l
@@ -848,6 +861,90 @@ TagAgitator.captured.release_all()
 check("Gefangen: release_all befreit",
   not TagAgitator.captured.is_captured("urs"))
 TagAgitator.hud.hide_captured(urs)
+
+-- Geschlecht & Skins: weibliche Varianten fuer Passanten, Spielerin,
+-- Polizistin vorhanden (tools/gen_textures.py).
+local function file_exists(p)
+  local f = io.open(p, "rb")
+  if f then f:close() return true end
+  return false
+end
+local npcs_tx = minetest.get_modpath("agitator_npcs") .. "/textures/"
+local core_tx = minetest.get_modpath("agitator_core") .. "/textures/"
+local tag_tx = minetest.get_modpath("tag_agitator") .. "/textures/"
+check("Weibliche Skins vorhanden",
+  file_exists(npcs_tx .. "agitator_person_sad_f_1.png")
+  and file_exists(npcs_tx .. "agitator_person_happy_f_1.png")
+  and file_exists(core_tx .. "agitator_player_hoodie_f.png")
+  and file_exists(tag_tx .. "police_skin_f.png"))
+
+-- Passant: weibliche Skins, Stimmungswechsel bleibt im Geschlecht
+local pf_o = minetest.add_entity({x=2000, y=1, z=60}, "agitator_npcs:passant",
+  "2000,1,60")
+local pf_ent = pf_o and pf_o:get_luaentity()
+local pf_ok = false
+if pf_ent then
+  passant_def.on_activate(pf_ent, "2000,1,60")
+  pf_ent.female = true
+  TagAgitator.graffiti.clear_all()
+  TagAgitator.graffiti.place_graffiti({x=2000, y=1, z=61}, {x=0, y=0, z=1}, nil)
+  passant_def.on_step(pf_ent, 2.0)
+  local t1 = pf_ent._texture or ""
+  TagAgitator.graffiti.clear_all()
+  passant_def.on_step(pf_ent, 2.0)
+  local t2 = pf_ent._texture or ""
+  pf_ok = t1:find("happy_f_", 1, true) ~= nil
+    and t2:find("_f_", 1, true) ~= nil
+    and t2:find("happy", 1, true) == nil
+end
+check("Passant: weibliche Skins (sad + happy)", pf_ok,
+  pf_ent and tostring(pf_ent._texture) or "nil")
+
+-- Polizist: Geschlecht gesetzt, Textur passend (f-Variante bei weiblich)
+local cop = TagAgitator.police.spawn({x=2500, y=1, z=0}, {})
+local cop_ent = cop and cop:get_luaentity()
+local cop_tex = cop_ent and cop_ent.object.props
+  and cop_ent.object.props.textures and cop_ent.object.props.textures[1]
+check("Polizist: Geschlecht gesetzt", cop_ent and cop_ent.female ~= nil,
+  tostring(cop_ent and cop_ent.female))
+check("Polizist: Textur passend zum Geschlecht",
+  cop_tex ~= nil
+  and ((cop_ent.female and cop_tex == "police_skin_f.png")
+    or (not cop_ent.female and cop_tex == "police_skin.png")),
+  tostring(cop_tex) .. " female=" .. tostring(cop_ent and cop_ent.female))
+
+-- Spielerin: Formspec beim ersten Join, Wahl legt Meta und Skin fest
+local gplayer = make_player("gina", {x=0, y=1, z=0})
+players_list[#players_list+1] = gplayer
+players_by_name["gina"] = gplayer
+local n0g = #pending
+for _, f in ipairs(registered_on_join) do f(gplayer) end
+for i = n0g + 1, #pending do pending[i].f() end
+local fs_shown = false
+for _, s in ipairs(shown_formspecs) do
+  if s.name == "gina" and s.form == "agitator:gender" then fs_shown = true end
+end
+check("Geschlecht: Auswahl beim ersten Join", fs_shown)
+gplayer.props = nil
+for _, f in ipairs(registered_on_receive) do
+  f(gplayer, "agitator:gender", { female = true })
+end
+check("Geschlecht: Wahl in Meta", agitator.player_gender(gplayer) == "f")
+check("Geschlecht: weiblicher Spieler-Skin", gplayer.props
+  and gplayer.props.textures
+  and gplayer.props.textures[1] == "agitator_player_hoodie_f.png",
+  tostring(gplayer.props and gplayer.props.textures
+  and gplayer.props.textures[1]))
+
+-- Gefangene Spielerin bekommt weibliche Passanten-Tarnung
+gplayer:set_hp(20)
+TagAgitator.police.arrest_player(gplayer)
+local gtex = gplayer.props and gplayer.props.textures
+  and gplayer.props.textures[1]
+check("Gefangen: weibliche Tarnung", gplayer.props
+  and gplayer.props.mesh == "person.b3d"
+  and gtex and gtex:find("_f_", 1, true) ~= nil, tostring(gtex))
+TagAgitator.captured.release_all()
 
 -- Passanten kollidieren mit Passanten und Spielern (kein Durchlaufen).
 local p_collide = registered_entities["agitator_npcs:passant"]

@@ -43,11 +43,18 @@ local function is_free_spot(pos)
 end
 
 -- Skin-Varianten aus textures/ einsammeln (agitator_person_sad_N /
--- agitator_person_happy_N, siehe tools/gen_textures.py)
+-- agitator_person_happy_N, weiblich mit _f_ im Namen, siehe
+-- tools/gen_textures.py). Wichtig: _f_-Muster zuerst pruefen, da
+-- "agitator_person_sad_" auch auf "sad_f_1" passt.
 local sad_textures, happy_textures = {}, {}
+local sad_textures_f, happy_textures_f = {}, {}
 for _, fname in ipairs(minetest.get_dir_list(MODPATH .. "/textures", false)) do
-	if fname:find("^agitator_person_sad_") then
+	if fname:find("^agitator_person_sad_f_") then
+		sad_textures_f[#sad_textures_f + 1] = fname
+	elseif fname:find("^agitator_person_sad_") then
 		sad_textures[#sad_textures + 1] = fname
+	elseif fname:find("^agitator_person_happy_f_") then
+		happy_textures_f[#happy_textures_f + 1] = fname
 	elseif fname:find("^agitator_person_happy_") then
 		happy_textures[#happy_textures + 1] = fname
 	end
@@ -57,6 +64,21 @@ if #sad_textures == 0 then
 end
 if #happy_textures == 0 then
 	happy_textures[1] = "agitator_person_happy.png"
+end
+-- Ohne weibliche Texturen (Generator nicht gelaufen) Maenner-Skins nehmen.
+if #sad_textures_f == 0 then
+	sad_textures_f = sad_textures
+end
+if #happy_textures_f == 0 then
+	happy_textures_f = happy_textures
+end
+
+-- Texturliste nach Gemuet und Geschlecht
+local function texture_list(self, happy)
+	if self.female then
+		return happy and happy_textures_f or sad_textures_f
+	end
+	return happy and happy_textures or sad_textures
 end
 
 -- Animationframes des person.b3d (police.b3d-Geometrie, Idle 0-24,
@@ -132,10 +154,14 @@ minetest.register_entity("agitator_npcs:passant", {
 		if not self.home_origin then
 			self.home_origin = self.object:get_pos()
 		end
-		minetest.log("action", ("[agitator] Passant gespawnt bei %s (heimat=%s)")
+		-- Geschlecht 50/50, Textur passend dazu
+		self.female = math.random() < 0.5
+		minetest.log("action", ("[agitator] Passant gespawnt bei %s (heimat=%s, weiblich=%s)")
 			:format(minetest.pos_to_string(self.object:get_pos()),
-				minetest.pos_to_string(self.home_origin)))
-		self._texture = sad_textures[math.random(#sad_textures)]
+				minetest.pos_to_string(self.home_origin),
+				tostring(self.female)))
+		self._texture = texture_list(self, false)[math.random(
+			#texture_list(self, false))]
 		self.object:set_properties({ textures = { self._texture } })
 		-- Schwerkraft explizit setzen (wie bei der Patrouille): ohne
 		-- Beschleunigung blieben Passanten auf Spawnhoehe stehen und
@@ -196,7 +222,7 @@ minetest.register_entity("agitator_npcs:passant", {
 			local near = count_graffiti_near(pos, HAPPY_RADIUS)
 			if (near > 0) ~= self.happy then
 				self.happy = near > 0
-				local list = self.happy and happy_textures or sad_textures
+				local list = texture_list(self, self.happy)
 				self._texture = list[math.random(#list)]
 				self.object:set_properties({
 					textures = { self._texture },

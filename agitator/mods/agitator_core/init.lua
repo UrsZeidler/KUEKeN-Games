@@ -251,6 +251,62 @@ minetest.register_on_newplayer(function(player)
 	player:get_inventory():add_item("main", "tag_agitator:spray_can")
 end)
 
+-- Geschlecht des Charakters: beim ersten Join per Formspec waehlen,
+-- danach in der Spieler-Meta gespeichert ("m"/"f", Default "m").
+function agitator.player_gender(player)
+	if not player or not player:is_player() then
+		return "m"
+	end
+	return player:get_meta():get_string("agitator_gender") == "f"
+		and "f" or "m"
+end
+
+local function apply_player_visual(player, gender)
+	player:set_properties({
+		visual = "mesh",
+		mesh = "agitator_player.b3d",
+		textures = { gender == "f"
+			and "agitator_player_hoodie_f.png"
+			or "agitator_player_hoodie.png" },
+		visual_size = { x = 0.9, y = 0.9 },
+	})
+end
+
+local function show_gender_formspec(name)
+	minetest.show_formspec(name, "agitator:gender",
+		"size[7,3.5]" ..
+		"label[0.5,0.5;Willkommen in der Stadt!]" ..
+		"label[0.5,1;Waehle deinen Charakter:]" ..
+		"button[0.5,2;2.5,1;male;Maennlich]" ..
+		"button[3.5,2;2.5,1;female;Weiblich]")
+end
+
+minetest.register_on_player_receive_fields(function(player, formname, fields)
+	if formname ~= "agitator:gender" then
+		return false
+	end
+	local gender
+	if fields.male then
+		gender = "m"
+	elseif fields.female then
+		gender = "f"
+	end
+	if not gender or not player or not player:is_player() then
+		return true
+	end
+	local name = player:get_player_name()
+	player:get_meta():set_string("agitator_gender", gender)
+	-- Gefangene behalten ihre Passanten-Tarnung (Meta wird trotzdem
+	-- gesetzt, die naechste Tarnung nutzt das neue Geschlecht).
+	if not (TagAgitator.captured
+			and TagAgitator.captured.is_captured(name)) then
+		apply_player_visual(player, gender)
+	end
+	minetest.chat_send_player(name, gender == "f"
+		and "Charakter: weiblich." or "Charakter: maennlich.")
+	return true
+end)
+
 minetest.register_on_joinplayer(function(player)
 	player:set_sky({
 		base_color = "#3a3f4a",
@@ -262,15 +318,10 @@ minetest.register_on_joinplayer(function(player)
 	player:set_sun({ visible = true, sunrise_visible = false })
 	player:set_stars({ visible = false })
 	player:set_physics_override({ speed = 1.15 })
-	-- Spieler-Figur: Mesh-Charakter mit Hoodie (singlenode hat kein
-	-- player_api; Mesh + lokale Animation reichen, person.b3d-Layout:
-	-- stehen 0..24, laufen 24..72).
-	player:set_properties({
-		visual = "mesh",
-		mesh = "agitator_player.b3d",
-		textures = { "agitator_player_hoodie.png" },
-		visual_size = { x = 0.9, y = 0.9 },
-	})
+	-- Spieler-Figur: Mesh-Charakter im gewaehlten Geschlecht
+	-- (singlenode hat kein player_api; Mesh + lokale Animation reichen,
+	-- person.b3d-Layout: stehen 0..24, laufen 24..72).
+	apply_player_visual(player, agitator.player_gender(player))
 	player:set_local_animation(
 		{ x = 0, y = 24 },
 		{ x = 24, y = 72 },
@@ -281,6 +332,16 @@ minetest.register_on_joinplayer(function(player)
 	-- sonst wuerde diese die Passanten-Tarnung ueberschreiben).
 	if TagAgitator.captured then
 		TagAgitator.captured.reapply(player)
+	end
+	-- Noch kein Geschlecht gewaehlt? Auswahl beim ersten Join anzeigen.
+	local name = player:get_player_name()
+	if player:get_meta():get_string("agitator_gender") == "" then
+		minetest.after(1, function()
+			local p = minetest.get_player_by_name(name)
+			if p and p:get_meta():get_string("agitator_gender") == "" then
+				show_gender_formspec(name)
+			end
+		end)
 	end
 	hud_for(player)
 	if agitator.level.running then

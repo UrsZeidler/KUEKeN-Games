@@ -522,6 +522,10 @@ local visual_properties = has_model and {
 	static_save = false,
 }
 
+-- Weibliche Uniform-Variante (gleiche Uniform, anderes Haar/Gesicht).
+local POLICE_TEXTURE_M = "police_skin.png"
+local POLICE_TEXTURE_F = "police_skin_f.png"
+
 minetest.register_entity("tag_agitator:police", {
 	initial_properties = visual_properties,
 
@@ -601,9 +605,16 @@ function TagAgitator.police.spawn(pos, waypoints)
 	local luaentity = obj:get_luaentity()
 	luaentity.waypoints = waypoints
 	luaentity.waypoint_index = 1
+	-- Geschlecht 50/50: Polizistinnen tragen die _f-Skin-Variante.
+	luaentity.female = math.random() < 0.5
+	if has_model then
+		obj:set_properties({ textures = { luaentity.female
+			and POLICE_TEXTURE_F or POLICE_TEXTURE_M } })
+	end
 	minetest.log("action", ("[tag_agitator] Patrouille gespawnt bei %s (visual=%s, " ..
-		"wegpunkte=%d, erster=%s)"):format(
+		"wegpunkte=%d, erster=%s, weiblich=%s)"):format(
 		minetest.pos_to_string(pos), tostring(visual_properties.visual),
-		#waypoints, waypoints[1] and minetest.pos_to_string(waypoints[1]) or "-"))
+		#waypoints, waypoints[1] and minetest.pos_to_string(waypoints[1]) or "-",
+		tostring(luaentity.female)))
 	return obj
 end

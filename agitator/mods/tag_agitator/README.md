@@ -138,3 +138,7 @@ Fehlt das Modell, greift automatisch der Fallback-Sprite
 SVG-Quelldateien für eigene Anpassungen liegen in `textures/`
 (`spray_can.svg` 128×128, `police_skin.svg` 64×64) – daraus lässt sich das
 jeweilige PNG erzeugen und die Platzhalter ersetzen.
+
+Polizistinnen tragen `police_skin_f.png`; die Variante wird von
+`python3 tools/gen_textures.py` (aus `agitator/`) per Pixel-Operation aus
+`police_skin.png` abgeleitet. Beim Spawn wird das Geschlecht 50/50 gewürfelt.
