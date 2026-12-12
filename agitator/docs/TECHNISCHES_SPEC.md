@@ -378,9 +378,12 @@ Regeln daraus:
 - Kanten (Bordsteine) nicht überspringen: `stepheight = 1.1` in
   `initial_properties` und **keine** Sprung-Logik im on_step – der alte
   Quadrat-Patrouillierende sprang ständig.
-- Festhängen an Möbeln/Laternen: Hindernisse entweder nicht begehbar machen
-  (`walkable = false` am Laternenmast) und/oder Stuck-Erkennung einbauen
-  (Position gegen Anker vergleichen, nach 1,5 s Wegpunkt überspringen).
+- Festhaengen an Moebeln/Laternen: schmale Kollisionsbox statt Vollblock
+  (Laternenmast: `node_box` 0.24 breit, `walkable = true` – der Spieler
+  kollidiert, Entities umgehen den Pfosten ueber ihre Sonden bzw. die
+  Stuck-Erkennung; `walkable = false` funktioniert nicht, sonst laufen
+  Spieler durch) und/oder Stuck-Erkennung einbauen (Position gegen Anker
+  vergleichen, nach 1,5 s Wegpunkt ueberspringen).
 - `initial_properties` nutzen: direktes Lesen von Entity-Definitionen
   (z. B. `static_save`) erzeugt Deprecated-Warnungen ab 5.x.
 - **Ruhehoehe nicht annehmen:** Entities (Passant wie Polizist) ruhen im
