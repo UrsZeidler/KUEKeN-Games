@@ -136,6 +136,18 @@ Graffiti-Decals sind `upright_sprite`-Entities. Fallstricke:
     (~3,4 s synthetisiertes Sprüh-Zischen, Phase 2), Settings
     `spray_shake_sound`/`spray_sound` (`spray_shake_duration` steuert die
     Schütteldauer, Default 3,0 s = Soundlänge der gekürzten Fassung).
+- **Weibliche Polizisten-Stimmen**: Fuer jede Polizei-Stimme existiert eine
+  weibliche Variante `<name>_w.ogg` (`was-ist-da_w`, `sie_da_stehen_bleiben_w`,
+  `wir_kriegen_dich_w`, `ich_rufe_meine_kollegen_w`,
+  `wiederstand_staatsgewalt_w`, `ich_ruf_den_maler_w`). Sonderfall:
+  `halt-stehenbleiben` -> `halt_stehen_bleiben_w` (Bindestrich wird
+  Unterstrich, zusaetzlicher Unterstrich via `FEMALE_ALIAS` in police.lua).
+  `register_sound_list` prueft beide Namensmuster per `io.open` und fuellt
+  `sound_available_female[key]`; `play_state_sound(..., female)` nutzt bei
+  weiblichen Entities (`luaentity.female`, Spawn 50/50) diese Liste, sonst die
+  normale. Fehlt eine weibliche Variante, faellt der Sound auf die normale
+  Stimme zurueck. `alarm_at` spielt die weibliche Variante, wenn eine der
+  gerufenen Patrouillen weiblich ist.
 - **Hand-Wackeln beim Schütteln**: Server-seitige relative
   Bone-Overrides (`set_bone_override("Arm_Right", { rotation = { vec = ...,
   absolute = false } })`, per `minetest.after`-Kette alle 0,1 s neu gesetzt,

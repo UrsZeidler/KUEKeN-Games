@@ -1195,6 +1195,51 @@ if vm_last then
   end
 end
 
+-- Weibliche Polizisten: _w-Sound-Varianten registriert und gespielt.
+local fem = TagAgitator.police.sound_available_female or {}
+local function has(list, name)
+  for _, n in ipairs(list or {}) do
+    if n == name then return true end
+  end
+  return false
+end
+check("Weiblich: Verdacht-Sounds registriert",
+  has(fem.police_suspicion_sound, "was-ist-da_w")
+    and has(fem.police_suspicion_sound, "sie_da_stehen_bleiben_w"),
+  tostring(#(fem.police_suspicion_sound or {})))
+check("Weiblich: Verfolgungs-Sounds registriert",
+  has(fem.police_chase_sound, "halt_stehen_bleiben_w")
+    and has(fem.police_chase_sound, "wir_kriegen_dich_w")
+    and has(fem.police_chase_sound, "ich_rufe_meine_kollegen_w"),
+  tostring(#(fem.police_chase_sound or {})))
+check("Weiblich: Maler- und Widerstands-Sound registriert",
+  has(fem.police_painter_sound, "ich_ruf_den_maler_w")
+    and has(fem.police_punch_sound, "wiederstand_staatsgewalt_w"),
+  tostring(#(fem.police_painter_sound or {}))
+    .. "/" .. tostring(#(fem.police_punch_sound or {})))
+urs:set_hp(20)
+TagAgitator.captured.release(urs, "time")
+TagAgitator.hud.hide_captured(urs)
+local cop_f_o = minetest.add_entity({x=6000, y=1, z=0}, "tag_agitator:police")
+local cop_f = cop_f_o and cop_f_o:get_luaentity()
+local sounds_before = #played_sounds
+if cop_f then
+  cop_f.female = true
+  police_def.on_punch(cop_f, urs)
+end
+local female_punch = nil
+for i = sounds_before + 1, #played_sounds do
+  if played_sounds[i].name:find("_w$") then
+    female_punch = played_sounds[i].name
+  end
+end
+check("Weiblich: Widerstands-Sound als _w-Variante",
+  female_punch == "wiederstand_staatsgewalt_w", tostring(female_punch))
+cop_f_o:remove()
+TagAgitator.captured.release(urs, "time")
+urs:set_hp(20)
+TagAgitator.hud.hide_captured(urs)
+
 -- Schlag auf den Maler: alle Polizisten in der Naehe kommen zum Maler.
 urs:set_hp(20)
 local alarm_pos = vector.new(4000, 1, 0)
@@ -1222,6 +1267,9 @@ local chase_sounds = {
   ["halt-stehenbleiben"] = true,
   ["wir_kriegen_dich"] = true,
   ["ich_rufe_meine_kollegen"] = true,
+  ["halt_stehen_bleiben_w"] = true,
+  ["wir_kriegen_dich_w"] = true,
+  ["ich_rufe_meine_kollegen_w"] = true,
 }
 local chase_sound = false
 for _, snd in ipairs(played_sounds) do
