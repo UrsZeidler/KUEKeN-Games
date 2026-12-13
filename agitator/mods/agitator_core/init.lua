@@ -481,10 +481,16 @@ minetest.register_chatcommand("agitator", {
 	end,
 })
 
--- Lobby beim Serverstart bauen (asynchron per emerge_area).
-agitator_mapgen.build_lobby(function()
-	log(("Lobby gebaut, Spawn %s"):format(
-		minetest.pos_to_string(agitator_mapgen.lobby_spawn())))
+-- Lobby bauen: emerge_area ist waehrend des Script-Init nicht erlaubt
+-- (Luanti-Warning "Calling this function during script init is
+-- disallowed"), deshalb nach dem Laden der Mods + einem Tick bauen.
+minetest.register_on_mods_loaded(function()
+	minetest.after(0, function()
+		agitator_mapgen.build_lobby(function()
+			log(("Lobby gebaut, Spawn %s"):format(
+				minetest.pos_to_string(agitator_mapgen.lobby_spawn())))
+		end)
+	end)
 end)
 
 dofile(modpath .. "/minimap.lua")

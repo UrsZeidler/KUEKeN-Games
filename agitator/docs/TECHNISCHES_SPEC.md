@@ -618,7 +618,11 @@ Singlenode hat keinen Boden: ohne Level fielen Spieler ins Leere. Beim
 Serverstart baut `agitator_mapgen.build_lobby()` daher eine 25x25-
 Plattform (Kopfsteinpflaster, Rand aus `cobble_trim` + 1 Node Wand)
 bei `LOBBY_ORIGIN` (-LEVEL_SPACING, 0, 0), also weit abseits der
-Level-Inseln (die liegen bei x = 0/300/600). Ablauf:
+Level-Inseln (die liegen bei x = 0/300/600). WICHTIG: `emerge_area` ist
+waehrend des Script-Init verboten („Calling this function during script
+init is disallowed", Luanti verwirft den Bau kommentarlos) – der Bau
+lief zuerst verdeckt schief und steht jetzt in `register_on_mods_loaded`
++ `minetest.after(0)`. Ablauf:
 
 - `lobby_spawn()` = Plattform-Mitte (+12/+12, y = GROUND_Y + 1).
 - `register_on_newplayer`: Spieler auf die Lobby (bei laufendem Level:

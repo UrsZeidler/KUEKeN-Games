@@ -22,6 +22,7 @@ registered_entities = {}
 registered_chatcommands = {}
 registered_globalsteps = {}
 registered_on_new = {}
+mods_loaded_hooks = {}
 registered_on_join = {}
 registered_on_leave = {}
 registered_on_receive = {}
@@ -1274,6 +1275,16 @@ urs:set_hp(20)
 TagAgitator.hud.hide_captured(urs)
 
 -- Lobby: Plattform vor dem Levelstart, Neueinsteiger landen dort.
+check("Lobby: Bau beim Mods-geladen-Hook eingereiht",
+  #mods_loaded_hooks == 1, tostring(#mods_loaded_hooks))
+for _, f in ipairs(mods_loaded_hooks) do f() end
+check("Lobby: after(0) haelt den Bau bereit", #pending >= 1,
+  tostring(#pending))
+for i = 1, #pending do
+  local p = pending[i]
+  if p then p.f() end
+  pending[i] = nil
+end
 agitator.level.running = false
 agitator_mapgen.build_lobby()
 local lob = agitator_mapgen.lobby_spawn()
