@@ -21,7 +21,10 @@ das Amenaza-Beispiel aus dem Luanti Game Jam 2026. Es nutzt die Mod
    Luanti-Installation kopieren (z. B. `~/.minetest/games/agitator`).
 2. Luanti neu starten, neues Spiel „Agitator" anlegen (Mapgen wird vom Spiel
    vorgegeben: `singlenode`, Schaden an, kein Kreativmodus).
-3. Losspielen – die Spraydose bekommt jeder Spieler automatisch.
+3. Losspielen – die Spraydose bekommt jeder Spieler automatisch. Vor dem
+   ersten Level starten alle Spieler auf der **Lobby** (eine Plattform
+   abseits der Level); mit `/agitator start <1-3>` (Privileg `server`)
+   beginnt das Level und alle werden auf die Karte teleportiert.
 4. **Koop:** das Spiel ist für mehrere Spieler gebaut – als Netzwerk-/Server-
    Spiel hosten und Freunde einladen. Alle kämpfen im selben Level um das
    gemeinsame Ziel; gegenseitiges Helfen (Zeiten und Orte absprechen,

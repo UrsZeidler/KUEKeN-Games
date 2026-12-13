@@ -1273,6 +1273,51 @@ check("Diagnose: Zustands-Log mit Debug", new_logs > 0, tostring(new_logs))
 urs:set_hp(20)
 TagAgitator.hud.hide_captured(urs)
 
+-- Lobby: Plattform vor dem Levelstart, Neueinsteiger landen dort.
+agitator.level.running = false
+agitator_mapgen.build_lobby()
+local lob = agitator_mapgen.lobby_spawn()
+local lspot = agitator_mapgen.lobby_spawn()
+local cx, cz = math.floor(lob.x + 0.5), math.floor(lob.z + 0.5)
+local center_node = cid_name[node_at(cx, 0, cz)]
+local edge_node = cid_name[node_at(cx + agitator_mapgen.LOBBY_HALF, 0, cz)]
+check("Lobby: Boden gebaut (Kopfstein in der Mitte)",
+  center_node == "agitator_nodes:cobble", tostring(center_node))
+check("Lobby: Rand aus Pflasterring",
+  edge_node == "agitator_nodes:cobble_trim", tostring(edge_node))
+check("Lobby: Randwand ueber dem Rand",
+  node_at(cx + agitator_mapgen.LOBBY_HALF, 1, cz) ~= 0,
+  tostring(node_at(cx + agitator_mapgen.LOBBY_HALF, 1, cz)))
+
+-- Neuer Spieler ohne laufendes Level -> auf die Lobby.
+urs:set_hp(20)
+TagAgitator.captured.release(urs, "time")
+TagAgitator.hud.hide_captured(urs)
+urs:set_pos(vector.new(500, 40, 500))
+for _, f in ipairs(registered_on_new) do f(urs) end
+check("Lobby: Neuer Spieler startet auf der Lobby",
+  vector.distance(urs:get_pos(), lspot) < 0.1,
+  minetest.pos_to_string(urs:get_pos()))
+
+-- Auffangnetz: Spieler unter y=-20 ohne laufendes Level -> Lobby.
+urs:set_pos(vector.new(lob.x, -30, lob.z))
+for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+check("Lobby: Fall-Netz holt den Spieler zurueck",
+  vector.distance(urs:get_pos(), lspot) < 0.1,
+  minetest.pos_to_string(urs:get_pos()))
+
+-- Mit laufendem Level landen Neulinge am Level-Spawn (nicht Lobby).
+agitator.level.running = true
+agitator.level.spawn_pos = vector.new(10, 2, 10)
+urs:set_pos(vector.new(500, 40, 500))
+for _, f in ipairs(registered_on_new) do f(urs) end
+check("Lobby: Neuling im laufenden Level kommt zum Spawn",
+  vector.distance(urs:get_pos(), vector.new(10, 2, 10)) < 0.1,
+  minetest.pos_to_string(urs:get_pos()))
+agitator.level.running = false
+urs:set_hp(20)
+TagAgitator.hud.hide_captured(urs)
+
 -- Schlag auf den Maler: alle Polizisten in der Naehe kommen zum Maler.
 urs:set_hp(20)
 local alarm_pos = vector.new(4000, 1, 0)

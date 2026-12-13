@@ -612,6 +612,26 @@ GEZAEHLTEN Symbol im Umkreis liegt. Level 2 (Marktviertel): 20 Nodes.
   Bust ist damit ausgeschlossen.
 - `clear_all` (Levelstart/-reset) leert die Liste.
 
+## 17a. Lobby (Plattform vor dem Levelstart)
+
+Singlenode hat keinen Boden: ohne Level fielen Spieler ins Leere. Beim
+Serverstart baut `agitator_mapgen.build_lobby()` daher eine 25x25-
+Plattform (Kopfsteinpflaster, Rand aus `cobble_trim` + 1 Node Wand)
+bei `LOBBY_ORIGIN` (-LEVEL_SPACING, 0, 0), also weit abseits der
+Level-Inseln (die liegen bei x = 0/300/600). Ablauf:
+
+- `lobby_spawn()` = Plattform-Mitte (+12/+12, y = GROUND_Y + 1).
+- `register_on_newplayer`: Spieler auf die Lobby (bei laufendem Level:
+  direkt an den Level-Spawn, damit Mid-Game-Joins nicht fallen).
+- `register_on_joinplayer`: ohne laufendes Level wird eine
+  gespeicherte Position unterhalb der Lobby-Hoehe auf die Lobby
+  gesetzt (Server-Neustart, abgelaufenes Level).
+- Auffangnetz im Globalstep: ohne laufendes Level wird jeder Spieler
+  unter y = -20 auf die Lobby zurueckgesetzt (Absturz, Rand).
+- Der Levelstart (`start_level`) teleportiert wie bisher alle
+  Spieler auf den Level-Spawn; die Lobby bleibt stehen (harmlos,
+  abseits der Level und fuer den naechsten Neustart wiederverwendet).
+
 ## 18. Polizei-Verhalten: Wahrnehmung (Sehen und Hoeren)
 
 Quellen: `mods/tag_agitator/src/detection.lua`, `police.lua`,

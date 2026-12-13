@@ -526,6 +526,75 @@ function agitator_mapgen.build_level(level_index, on_done)
 	return true
 end
 
+-- ---------------------------------------------------------------------------
+-- Lobby: Plattform abseits der Level-Inseln (negatives X), auf der sich
+-- die Spieler vor dem Levelstart sammeln. Singlenode hat sonst keinen
+-- Boden - neue Spieler fielen bis zum Levelstart ins Leere.
+-- ---------------------------------------------------------------------------
+
+agitator_mapgen.LOBBY_HALF = 12
+agitator_mapgen.LOBBY_ORIGIN = vector.new(
+	-agitator_mapgen.LEVEL_SPACING, 0, 0)
+
+-- Spawn-Punkt auf der Lobby (Mitte, eine Zelle ueber dem Boden).
+function agitator_mapgen.lobby_spawn()
+	local o = agitator_mapgen.LOBBY_ORIGIN
+	return vector.new(o.x + agitator_mapgen.LOBBY_HALF,
+		agitator_mapgen.GROUND_Y + 1, o.z + agitator_mapgen.LOBBY_HALF)
+end
+
+function agitator_mapgen.build_lobby(on_done)
+	local half = agitator_mapgen.LOBBY_HALF
+	local origin = agitator_mapgen.LOBBY_ORIGIN
+	local ground_y = agitator_mapgen.GROUND_Y
+	local min = vector.new(origin.x - 1, ground_y - 1, origin.z - 1)
+	local max = vector.new(origin.x + 2 * half + 1, ground_y + 2,
+		origin.z + 2 * half + 1)
+
+	minetest.emerge_area(min, max, function(_, _, calls_remaining)
+		if calls_remaining and calls_remaining > 0 then
+			return
+		end
+		local vm = minetest.get_voxel_manip(min, max)
+		local emin, emax = vm:get_emerged_area()
+		local data = vm:get_data()
+		local floor_cid = minetest.get_content_id(N .. "cobble")
+		local trim_cid = minetest.get_content_id(N .. "cobble_trim")
+		local air_cid = minetest.get_content_id("air")
+		local pos_index = function(x, y, z)
+			return (z - emin.z) * (emax.y - emin.y + 1) * (emax.x - emin.x + 1)
+				+ (y - emin.y) * (emax.x - emin.x + 1)
+				+ (x - emin.x) + 1
+		end
+
+		for x = 0, 2 * half do
+			for z = 0, 2 * half do
+				local edge = x == 0 or z == 0
+					or x == 2 * half or z == 2 * half
+				data[pos_index(origin.x + x, ground_y, origin.z + z)] =
+					edge and trim_cid or floor_cid
+				-- Ein Node hoher Rand: niemand laeuft vor dem Start runter.
+				data[pos_index(origin.x + x, ground_y + 1, origin.z + z)] =
+					edge and trim_cid or air_cid
+				data[pos_index(origin.x + x, ground_y + 2, origin.z + z)] =
+					air_cid
+			end
+		end
+
+		vm:set_data(data)
+		if vm.calc_lighting then
+			vm:calc_lighting()
+		end
+		vm:write_to_map()
+		vm:update_map()
+
+		if on_done then
+			on_done()
+		end
+	end)
+	return true
+end
+
 -- Patrouillen-Route entlang der Strassen: Breitensuche ueber die
 -- Strassenzellen ('-') der Karten-Datei vom Startpunkt zu einer 24-48
 -- Nodes entfernten Strassenzelle; nur Ecken werden als Wegpunkte

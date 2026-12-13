@@ -278,6 +278,16 @@ local hud_timer = 0
 
 minetest.register_globalstep(function(dtime)
 	if not agitator.level.running then
+		-- Auffangnetz fuer die Lobby-Phase: wer doch mal runterfaellt
+		-- (oder ohne Boden spawnt, bevor die Lobby gebaut ist),
+		-- landet wieder auf der Plattform.
+		for _, player in ipairs(minetest.get_connected_players()) do
+			local ppos = player:get_pos()
+			if ppos and ppos.y < -20 then
+				player:set_pos(agitator_mapgen.lobby_spawn())
+				player:set_hp(20)
+			end
+		end
 		return
 	end
 	agitator.level.time_left = agitator.level.time_left - dtime
@@ -306,8 +316,21 @@ end)
 -- Spieler-Verwaltung: Dose geben, Himmel/Atmosphaere, HUD neu aufbauen
 -- ---------------------------------------------------------------------------
 
+-- Lobby: vor dem Levelstart sammeln sich alle Spieler auf der Lobby-
+-- Plattform (Singlenode hat sonst keinen Boden). Laeuft bereits ein
+-- Level, landen Neulinge direkt am Level-Spawn.
+local function place_newcomer(player)
+	if agitator.level.running and agitator.level.spawn_pos then
+		player:set_pos(agitator.level.spawn_pos)
+	else
+		player:set_pos(agitator_mapgen.lobby_spawn())
+	end
+	player:set_hp(20)
+end
+
 minetest.register_on_newplayer(function(player)
 	player:get_inventory():add_item("main", "tag_agitator:spray_can")
+	place_newcomer(player)
 end)
 
 -- Geschlecht des Charakters: beim ersten Join per Formspec waehlen,
@@ -405,6 +428,13 @@ minetest.register_on_joinplayer(function(player)
 	hud_for(player)
 	if agitator.level.running then
 		update_hud(player)
+	else
+		-- Kein Level aktiv: gespeicherte Position koennte im Leeren
+		-- liegen (Level abgelaufen, Server-Neustart) -> auf die Lobby.
+		if player:get_pos().y < agitator_mapgen.GROUND_Y + 1 then
+			player:set_pos(agitator_mapgen.lobby_spawn())
+			player:set_hp(20)
+		end
 	end
 end)
 
@@ -450,6 +480,12 @@ minetest.register_chatcommand("agitator", {
 		return false, "Benutzung: /agitator start <1-3> | restart | status"
 	end,
 })
+
+-- Lobby beim Serverstart bauen (asynchron per emerge_area).
+agitator_mapgen.build_lobby(function()
+	log(("Lobby gebaut, Spawn %s"):format(
+		minetest.pos_to_string(agitator_mapgen.lobby_spawn())))
+end)
 
 dofile(modpath .. "/minimap.lua")
 
