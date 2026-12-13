@@ -1,9 +1,12 @@
 # Agitator – Ein Luanti-Spiel
 
-Untergrund-Agitator in einer überwachten Stadt: Sprühe mit der Spraydose das
-Symbol an Wände, ohne dich von den Polizisten erwischen zu lassen. Passanten
-laufen traurig durch die Straßen – kommen sie an einem Tag vorbei, werden sie
-aufgehellt und glücklich.
+**Kooperatives Mehrspieler-Spiel:** Untergrund-Agitatoren in einer überwachten
+Stadt. Sprüht gemeinsam mit den Spraydosen die Symbole an Wände, ohne euch von
+den Polizisten erwischen zu lassen. Spieler können einander helfen – absprechen,
+Zeiten und Orte teilen, sich Deckung geben oder ablenken. Gewonnen (oder
+verloren) wird **gemeinsam**: Es gibt keinen individuellen Score, nur den
+gemeinsamen Level-Fortschritt. Passanten laufen traurig durch die Straßen –
+kommen sie an einem Symbol vorbei, werden sie aufgehellt und glücklich.
 
 Das Spiel ist als eigenständiges Luanti-**Game** (5.17+) gebaut, angelehnt an
 das Amenaza-Beispiel aus dem Luanti Game Jam 2026. Es nutzt die Mod
@@ -17,6 +20,10 @@ das Amenaza-Beispiel aus dem Luanti Game Jam 2026. Es nutzt die Mod
 2. Luanti neu starten, neues Spiel „Agitator" anlegen (Mapgen wird vom Spiel
    vorgegeben: `singlenode`, Schaden an, kein Kreativmodus).
 3. Losspielen – die Spraydose bekommt jeder Spieler automatisch.
+4. **Koop:** das Spiel ist für mehrere Spieler gebaut – als Netzwerk-/Server-
+   Spiel hosten und Freunde einladen. Alle kämpfen im selben Level um das
+   gemeinsame Ziel; gegenseitiges Helfen (Zeiten und Orte absprechen,
+   ablenken, Deckung geben) ist der Kern.
 
 ## Steuern
 
@@ -54,13 +61,15 @@ bearbeiten:
 
 | Level | Zeitlimit | Symbole | Cops | Passanten |
 |-------|-----------|---------|------|-----------|
-| 1     | 5:00      | 4       | 2    | 5         |
-| 2     | 6:00      | 5       | 3    | 6         |
-| 3     | 7:00      | 6       | 4    | 8         |
+| 1     | 5:00      | 4       | 5    | 15        |
+| 2 (Marktviertel) | 6:00 | 5  | 6    | 20        |
+| 3     | 7:00      | 6       | 10   | 28        |
 
-Ziel: die geforderte Anzahl Symbole sprühen, bevor die Zeit abläuft. Geschafft
-→ nächstes Level (automatisch nach 4 s). Alle drei geschafft → Sieg.
-Erwischt → Rück teleport zum Spawnpunkt, Graffiti in der Nähe wird entfernt.
+Ziel: gemeinsam die geforderte Anzahl Symbole sprühen, bevor die Zeit abläuft –
+der Zähler ist ein Team-Fortschritt, jeder gesprühte Symbolpunkt zählt für
+alle. Geschafft → nächstes Level (automatisch nach 4 s), alle drei geschafft →
+gemeinsamer Sieg. Erwischt → Rückteleport zum Spawnpunkt, Graffiti in der Nähe
+wird entfernt – die anderen können weiterkämpfen.
 
 ## Chatcommands
 
