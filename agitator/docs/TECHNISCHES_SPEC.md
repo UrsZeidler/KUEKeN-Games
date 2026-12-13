@@ -693,9 +693,11 @@ Alle Schwellwerte sind lokale Konstanten in `police.lua`:
   Uebertuenchung sind in Abschnitt 16 beschrieben; der Angriff auf den
   Maler (alarm_at, alle Patrouillen im Umkreis 60 brechen auf) steht
   ebenfalls dort.
-- **Festnahme-Alarm:** nach der Verhaftung wird der HUD-Alarm des
-  Spielers zurueck auf GRUEN gesetzt (der rote Verfolgungs-Alarm
-  bleibt sonst haengen).
+- **Festnahme-Alarm:** ab der Verhaftung zeigt der HUD-Alarm blau
+  "NPC - Sicher" (`hud.npc_alarm`, Rejoin macht das in
+  `captured.reapply` nach); nach der Freilassung zurueck auf GRUEN
+  (`hud.reset_alarm`). Der rote Verfolgungs-Alarm bleibt sonst
+  haengen.
 
 ### 18.4 Einstellungen im Ueberblick
 

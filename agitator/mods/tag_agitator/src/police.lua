@@ -647,7 +647,7 @@ function TagAgitator.police.arrest_player(player, extra_time)
 		minetest.colorize("#ff5555", "Verhaftet! Du wurdest von einer Patrouille gestellt."))
 	player:set_pos(TagAgitator.config.spawn_pos)
 	player:set_hp(ARREST_MIN_HP)
-	TagAgitator.hud.reset_alarm(player)
+	TagAgitator.hud.npc_alarm(player)
 	if TagAgitator.captured and TagAgitator.captured.start then
 		TagAgitator.captured.start(player, extra_time)
 	end

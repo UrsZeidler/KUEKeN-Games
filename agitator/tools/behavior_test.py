@@ -1239,11 +1239,22 @@ for k, h in pairs(urs) do
     alarm_after = h.text
   end
 end
-check("Festnahme: Alarm zurueck auf GRUEN",
-  alarm_after == "GRUEN – Sicher", tostring(alarm_after))
+check("Festnahme: Alarm zeigt blauen NPC-Status",
+  alarm_after == "NPC - Sicher", tostring(alarm_after))
 TagAgitator.captured.release(urs, "time")
 urs:set_hp(20)
 TagAgitator.hud.hide_captured(urs)
+
+-- Freilassung: Alarm zurueck auf GRUEN.
+local alarm_released = nil
+for k, h in pairs(urs) do
+  if type(k) == "string" and k:sub(1, 3) == "hud"
+      and type(h) == "table" and h.name == "tag_agitator_alarm" then
+    alarm_released = h.text
+  end
+end
+check("Freilassung: Alarm zurueck auf GRUEN",
+  alarm_released == "GRUEN – Sicher", tostring(alarm_released))
 
 -- Schlag auf den Polizisten: sofortige Festnahme mit +60 s Absitzzeit.
 urs:set_hp(20)

@@ -7,6 +7,8 @@ local players = {}
 
 local ALARM_DEFAULT_TEXT = "GRUEN – Sicher"
 local ALARM_DEFAULT_COLOR = 0x55ff55
+local ALARM_NPC_TEXT = "NPC - Sicher"
+local ALARM_NPC_COLOR = 0x5599ff
 
 local function alarm_def(text, color)
 	return {
@@ -174,10 +176,16 @@ local function get_state(name)
 	return state
 end
 
--- Alarm zurueck auf den sicheren Zustand (z. B. nach der Festnahme,
+-- Alarm zurueck auf den sicheren Zustand (z. B. nach der Freilassung,
 -- damit der rote Verfolgungs-Alarm nicht haengen bleibt).
 function TagAgitator.hud.reset_alarm(player)
 	TagAgitator.hud.set_alarm(player, ALARM_DEFAULT_TEXT, ALARM_DEFAULT_COLOR)
+end
+
+-- Gefangener Spieler (Passanten-Tarnung): blauer NPC-Status, damit die
+-- Zustaende GRUEN (frei) und NPC (gefangen) klar getrennt sind.
+function TagAgitator.hud.npc_alarm(player)
+	TagAgitator.hud.set_alarm(player, ALARM_NPC_TEXT, ALARM_NPC_COLOR)
 end
 
 function TagAgitator.hud.set_alarm(player, text, color)

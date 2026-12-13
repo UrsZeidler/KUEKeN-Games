@@ -218,6 +218,7 @@ function TagAgitator.captured.release(player, reason)
 	apply_player_look(player)
 	player:set_physics_override({ speed = 1.0 })
 	TagAgitator.hud.hide_captured(player)
+	TagAgitator.hud.reset_alarm(player)
 	minetest.chat_send_player(name, minetest.colorize("#55ff55",
 		RELEASE_TEXT[reason] or RELEASE_TEXT.time))
 	minetest.log("action", ("[tag_agitator] Spieler %s wieder frei (%s)")
@@ -253,6 +254,7 @@ function TagAgitator.captured.reapply(player)
 		captured[name] = { until_ts = until_ts, check_acc = 0, hud_acc = 0 }
 		apply_passant_look(player)
 		player:set_physics_override({ speed = 0 })
+		TagAgitator.hud.npc_alarm(player)
 		minetest.log("action", ("[tag_agitator] Spieler %s nach Rejoin weiter gefangen")
 			:format(name))
 	elseif raw ~= "" then
