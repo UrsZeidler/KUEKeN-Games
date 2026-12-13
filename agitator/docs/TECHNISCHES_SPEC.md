@@ -690,7 +690,12 @@ Alle Schwellwerte sind lokale Konstanten in `police.lua`:
   PATROL. Waehrend RETURN gilt die volle Sichtpruefung – ein Polizist
   auf dem Rueckweg kann erneut Verdacht schoepfen.
 - **Maler-Anruf** (alle Zustaende, geprueft alle 0,5 s) und die
-  Uebertuenchung sind in Abschnitt 16 beschrieben.
+  Uebertuenchung sind in Abschnitt 16 beschrieben; der Angriff auf den
+  Maler (alarm_at, alle Patrouillen im Umkreis 60 brechen auf) steht
+  ebenfalls dort.
+- **Festnahme-Alarm:** nach der Verhaftung wird der HUD-Alarm des
+  Spielers zurueck auf GRUEN gesetzt (der rote Verfolgungs-Alarm
+  bleibt sonst haengen).
 
 ### 18.4 Einstellungen im Ueberblick
 
