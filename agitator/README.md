@@ -5,7 +5,9 @@ Stadt. Sprüht gemeinsam mit den Spraydosen die Symbole an Wände, ohne euch von
 den Polizisten erwischen zu lassen. Spieler können einander helfen – absprechen,
 Zeiten und Orte teilen, sich Deckung geben oder ablenken. Gewonnen (oder
 verloren) wird **gemeinsam**: Es gibt keinen individuellen Score, nur den
-gemeinsamen Level-Fortschritt. Passanten laufen traurig durch die Straßen –
+gemeinsamen Level-Fortschritt. Wer geschnappt wird, wird selbst zum Passanten –
+Mitspieler können ihn befreien, indem sie ein Symbol neben ihn sprühen.
+Passanten laufen traurig durch die Straßen –
 kommen sie an einem Symbol vorbei, werden sie aufgehellt und glücklich.
 
 Das Spiel ist als eigenständiges Luanti-**Game** (5.17+) gebaut, angelehnt an
@@ -70,6 +72,14 @@ der Zähler ist ein Team-Fortschritt, jeder gesprühte Symbolpunkt zählt für
 alle. Geschafft → nächstes Level (automatisch nach 4 s), alle drei geschafft →
 gemeinsamer Sieg. Erwischt → Rückteleport zum Spawnpunkt, Graffiti in der Nähe
 wird entfernt – die anderen können weiterkämpfen.
+
+**Gefangen = Passant:** Ein geschnappter Spieler verliert die Steuerung und
+wird als Passanten-NPC (in Passanten-Optik, mit gefangen-Balken im HUD) durch
+die Straßen geführt. Befreit wird er, sobald er **an einem gesprühten Symbol
+vorbeikommt** (Radius 3 Blöcke, `tag_agitator.captured_symbol_radius`) –
+Mitspieler sprühen also gezielt ein Symbol in seine Nähe, um ihn sofort
+freizupumpen. Sonst endet die Absitzzeit von selbst
+(`tag_agitator.captured_time`, Default 3 Minuten).
 
 ## Chatcommands
 
