@@ -659,12 +659,18 @@ die Polizeirufe hoeren – nicht, was die Polizei hoert).
 `PATROL -> SUSPICIOUS -> CHASE -> (ARREST) -> RETURN -> PATROL`.
 Alle Schwellwerte sind lokale Konstanten in `police.lua`:
 
-- **Weg-Algorithmus:** bei Hindernissen wird seitlich ausgewichen
-  (Rechts-hand-Regel, max. drei 90-Grad-Drehungen). Klemmt der Polizist
-  mehrfach hintereinander (Cooldown 1,5 s), wechselt er die
-  Ausweichseite (links/rechts) – das verhindert Endlos-Kreisen in
-  Ecken. In der Verfolgung gibt er zusaetzlich auf, wenn er 1,5 s
-  feststeckt und den Spieler nicht sieht.
+- **Weg-Algorithmus:** Sonden in der Koerper-Basiszelle wie bei den
+  Passanten (`floor(pos.y + 0.6)`, Ruhehoehe 0,5) – mit der alten
+  `+0.1`-Sonde wirkte jede Bordsteinstufe wie eine Wand (Hauptursache
+  fuer Festhaenger). Bei Hindernissen wird seitlich ausgewichen
+  (Rechts-hand-Regel, max. drei 90-Grad-Drehungen); klemmt es
+  mehrfach hintereinander (Cooldown 1,5 s), wechselt die
+  Ausweichseite. Wie die Passanten zielt der Polizist bei Blockade
+  auf einen seitlichen Umgehungspunkt (Tangente, 4 Nodes, max. 3 s
+  `DETOUR_MAX_TIME`) statt jeden Schritt neu aufs Original-Ziel –
+  das verhindert Pendeln an laengeren Waenden. In der Verfolgung
+  gibt er zusaetzlich auf, wenn er 1,5 s feststeckt und den Spieler
+  nicht sieht.
 
 - **PATROL** (Tempo `police_patrol_speed`, Default 2,0): Wegpunkte der
   BFS-Patrouillenroute (`agitator_mapgen.patrol_route`). Spieler

@@ -28,6 +28,7 @@ local OBSTACLE_CHECK_DIST = 0.7
 local PUNCH_EXTRA_TIME = 60
 local ALARM_RADIUS = 60
 local ALARM_GRACE = 10
+local DETOUR_MAX_TIME = 3.0
 
 local function cfg(key, default)
 	local value = TagAgitator.config[key]
@@ -222,7 +223,11 @@ end
 -- Passanten, die auch nicht huepfen).
 local function check_path(pos, dir)
 	local front = vector.round(vector.add(pos, vector.multiply(dir, OBSTACLE_CHECK_DIST)))
-	local feet_y = math.floor(pos.y + 0.1)
+	-- Koerper-Basiszelle wie bei den Passanten: Entities ruhen bei
+	-- y=0.5 (halb in der Strassenplatte); +0.6 zeigt sicher in die
+	-- Luftzelle ueber der Strasse. Mit +0.1 wirkt jede Bordsteinstufe
+	-- wie eine Wand – Hauptursache fuer Festhaenger.
+	local feet_y = math.floor(pos.y + 0.6)
 
 	local function node_def(x, y, z)
 		local node = minetest.get_node(vector.new(x, y, z))
@@ -265,7 +270,23 @@ end
 local function move_towards(self, target_pos, speed, dtime)
 	local pos = self.object:get_pos()
 	local anchor = self.move_anchor
-	local dir = vector.subtract(target_pos, pos)
+	-- Umgehung wie bei den Passanten: blockiert die Patrouille, zielt
+	-- sie auf einen seitlichen Tangentenpunkt und umgeht so die Wand,
+	-- statt jeden Schritt neu aufs Original-Ziel zu steuern (dadurch
+	-- pendelte sie frueher an laengeren Waenden).
+	local target = target_pos
+	if self.detour then
+		local ddist = vector.distance(
+			vector.new(pos.x, 0, pos.z),
+			vector.new(self.detour.x, 0, self.detour.z))
+		self.detour_time = (self.detour_time or 0) + dtime
+		if ddist < 0.8 or self.detour_time > DETOUR_MAX_TIME then
+			self.detour = nil
+		else
+			target = self.detour
+		end
+	end
+	local dir = vector.subtract(target, pos)
 	dir.y = 0
 	local dist = vector.length(dir)
 	local vel = self.object:get_velocity()
@@ -312,6 +333,12 @@ local function move_towards(self, target_pos, speed, dtime)
 			self.last_move_pos = pos
 			self.last_move_dtime = dtime
 			return dist
+		end
+		-- Ecken-Erkennung wie bei den Passanten: Umgehungspunkt setzen,
+		-- damit die Ausweichrichtung ein paar Schritte haelt.
+		if not self.detour then
+			self.detour = vector.add(pos, vector.multiply(move_dir, 4))
+			self.detour_time = 0
 		end
 	end
 

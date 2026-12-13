@@ -1183,10 +1183,14 @@ if vm_last then
     for i = 1, 30 do police_def.on_step(cop_w, 0.2) end
     local wpos = cop_w.object:get_pos()
     -- Der Stub integriert keine Velocity (Position nur via set_pos),
-    -- deshalb pruefen wir den Seitenwechsel selbst: rechts klemmt ->
-    -- links wird gewaehlt.
-    check("Wegfindung: wechselt die Ausweichseite",
-      cop_w.avoid_side == "left", tostring(cop_w.avoid_side))
+    -- deshalb pruefen wir die Buchhaltung: klemmt der Weg -> seitlicher
+    -- Umgehungspunkt (Tangenten-Ziel, wie bei den Passanten).
+    check("Wegfindung: setzt seitlichen Umgehungspunkt",
+      cop_w.detour ~= nil
+        and math.abs(cop_w.detour.x - corner.x) > 0.5
+        and cop_w.detour.z == corner.z,
+      string.format("detour=%s", tostring(cop_w.detour
+        and (cop_w.detour.x .. "," .. cop_w.detour.z) or "keiner")))
     cop_w_o:remove()
   end
 end
