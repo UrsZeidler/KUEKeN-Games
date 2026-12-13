@@ -156,7 +156,7 @@ local function grid_char(map, x, z)
 end
 
 local function is_road_char(c)
-	return c == "-" or c == "," or c == "X"
+	return c == "-" or c == "," or c == "X" or c == "C" or c == "N"
 end
 
 -- ---------------------------------------------------------------------
@@ -274,6 +274,10 @@ function agitator_mapgen.build_level(level_index, on_done)
 				local g = cid.sidewalk
 				if c == "-" then
 					g = cid.asphalt
+				elseif c == "C" or c == "N" then
+					-- Spawn-Marker: Polizist (C) / Passant (N), Boden
+					-- wie Asphalt
+					g = cid.asphalt
 				elseif c == "," then
 					g = cid.cobble
 				elseif c == "X" then
@@ -296,13 +300,15 @@ function agitator_mapgen.build_level(level_index, on_done)
 		-- muss sie nicht zeichnen)
 		for z = 0, h - 1 do
 			for x = 0, w - 1 do
-				if grid_char(map, x, z) == "-" then
+				local sc = grid_char(map, x, z)
+				if sc == "-" or sc == "C" or sc == "N" then
 					for _, n in ipairs({ { x - 1, z }, { x + 1, z },
 							{ x, z - 1 }, { x, z + 1 } }) do
 						local nx, nz = n[1], n[2]
 						if nx >= 0 and nx < w and nz >= 0 and nz < h then
 							local nc = grid_char(map, nx, nz)
-							if nc ~= "-" and nc ~= "#" then
+							if nc ~= "-" and nc ~= "C" and nc ~= "N"
+									and nc ~= "#" then
 								set(lx(nx), ground_y, lz(nz), cid.curbs)
 							end
 						end
@@ -526,8 +532,11 @@ function agitator_mapgen.patrol_route(level_index, start, seed)
 	local origin = agitator_mapgen.level_origin(level_index)
 	local wy = agitator_mapgen.GROUND_Y + 1
 	local function road(x, z)
-		return x >= 1 and x < w - 1 and z >= 1 and z < h - 1
-			and grid_char(map, x, z) == "-"
+		if x < 1 or x >= w - 1 or z < 1 or z >= h - 1 then
+			return false
+		end
+		local c = grid_char(map, x, z)
+		return c == "-" or c == "C" or c == "N"
 	end
 	local sx = math.floor(start.x - origin.x)
 	local sz = math.floor(start.z - origin.z)
@@ -645,7 +654,8 @@ function agitator_mapgen.street_points(level_index)
 		if x < 2 or x > w - 3 or z < 2 or z > h - 3 then
 			return false
 		end
-		return grid_char(map, x, z) == "-"
+		local c = grid_char(map, x, z)
+		return c == "-" or c == "C" or c == "N"
 	end
 	for z = 4, h - 5, 8 do
 		for x = 4, w - 5, 8 do
@@ -668,4 +678,43 @@ function agitator_mapgen.street_points(level_index)
 		end
 	end
 	return points
+end
+
+-- Spawnpunkte aus Karten-Markern: "C" = Polizist, "N" = Passant
+-- (Boden der Markerzellen wird wie Asphalt gebaut). Ohne Marker im
+-- Level greift der Fallback auf die automatischen Strassenpunkte.
+local function marker_spawns(level_index, char)
+	local cfg = agitator_mapgen.LEVELS[level_index]
+	local points = {}
+	if not cfg then
+		return points
+	end
+	local map = cfg.map
+	local w, h = map.w, map.h
+	local origin = agitator_mapgen.level_origin(level_index)
+	for z = 0, h - 1 do
+		for x = 0, w - 1 do
+			if grid_char(map, x, z) == char then
+				points[#points + 1] = vector.new(origin.x + x,
+					agitator_mapgen.GROUND_Y + 1, origin.z + z)
+			end
+		end
+	end
+	return points
+end
+
+function agitator_mapgen.cop_spawns(level_index)
+	local points = marker_spawns(level_index, "C")
+	if #points > 0 then
+		return points
+	end
+	return agitator_mapgen.street_points(level_index)
+end
+
+function agitator_mapgen.civilian_spawns(level_index)
+	local points = marker_spawns(level_index, "N")
+	if #points > 0 then
+		return points
+	end
+	return agitator_mapgen.street_points(level_index)
 end

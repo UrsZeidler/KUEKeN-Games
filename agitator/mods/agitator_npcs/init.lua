@@ -293,9 +293,9 @@ minetest.register_entity("agitator_npcs:passant", {
 	end,
 })
 
--- Spawnt n Passanten auf Strassenpunkten des Levels.
+-- Spawnt n Passanten auf Spawn-Markern (N) bzw. Strassenpunkten des Levels.
 function agitator_npcs.spawn_civilians(level_index, count)
-	local points = agitator_mapgen.street_points(level_index)
+	local points = agitator_mapgen.civilian_spawns(level_index)
 	if #points == 0 then
 		minetest.log("warning", "[agitator] spawn_civilians: keine Strassenpunkte")
 		return 0

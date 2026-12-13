@@ -33,6 +33,8 @@ PALETTE = {
     ",": (176, 170, 156),   # Platz
     "X": (120, 118, 110),   # Pflaster-Rand
     "-": (74, 74, 80),      # Strasse (Asphalt)
+    "C": (74, 74, 80),      # Polizisten-Spawn (Asphalt + Marker)
+    "N": (74, 74, 80),      # Passanten-Spawn (Asphalt + Marker)
     "G": (95, 158, 86),     # Gras
     "H": (128, 96, 74),     # Haus
     "S": (196, 148, 104),   # Spruehwand

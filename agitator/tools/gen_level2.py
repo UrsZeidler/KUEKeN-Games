@@ -68,6 +68,20 @@ LANTERNEN = (
        (CENTER, RING_LO), (CENTER, RING_HI2),
        (RING_LO, CENTER), (RING_HI2, CENTER)]
 )
+# Spawn-Marker im Kartenformat: "C" = Polizist, "N" = Passant (Boden
+# wird wie Asphalt gebaut). Auf Asphaltzellen setzen, sonst Warnung.
+COP_SPAWNS = [(54, 63), (72, 63),                 # Marktplatz West/Ost
+              (11, 63), (116, 63),                # Ring West/Ost
+              (63, 11), (63, 116)]                # Ring Nord/Sued
+PASSANT_SPAWNS = (
+    # Marktplatz: Kreuz um den Startpunkt
+    [(58, 63), (68, 63), (63, 58), (63, 68)]
+    # je ein Marker in den vier Asphalt-Radialgassen
+    + [(56, 30), (95, 56), (68, 95), (30, 68)]
+    # Ring, verteilt
+    + [(12, 20), (20, 12), (116, 20), (108, 12),
+       (12, 108), (20, 116), (116, 108), (108, 116)]
+    + [(63, 12), (116, 60), (67, 116), (12, 67)])
 
 
 def build_map():
@@ -123,6 +137,20 @@ def build_map():
     # Laternen
     for x, z in LANTERNEN:
         g[z][x] = "L"
+
+    # Spawn-Marker (nur auf Asphaltzellen; Laternen haben Vorrang)
+    for x, z in COP_SPAWNS:
+        if g[z][x] == "-":
+            g[z][x] = "C"
+        else:
+            print("WARNUNG: C-Marker (%d,%d) keine Asphaltzelle (%s)"
+                  % (x, z, g[z][x]))
+    for x, z in PASSANT_SPAWNS:
+        if g[z][x] == "-":
+            g[z][x] = "N"
+        else:
+            print("WARNUNG: N-Marker (%d,%d) keine Asphaltzelle (%s)"
+                  % (x, z, g[z][x]))
 
     # Spielerstart
     g[CENTER][CENTER] = "P"

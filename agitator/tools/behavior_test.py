@@ -1039,6 +1039,35 @@ TagAgitator.graffiti.clear_all()
 agitator.level.running = false
 TagAgitator.hud.hide_captured(urs)
 
+-- Spawn-Marker: C/N in der Karte (Level 2), Fallback auf
+-- Strassenpunkte ohne Marker (Level 1)
+check("Spawn-Marker: 6 Cops-Punkte in Level 2",
+  #agitator_mapgen.cop_spawns(2) == 6,
+  tostring(#agitator_mapgen.cop_spawns(2)))
+check("Spawn-Marker: 20 Passanten-Punkte in Level 2",
+  #agitator_mapgen.civilian_spawns(2) == 20,
+  tostring(#agitator_mapgen.civilian_spawns(2)))
+check("Spawn-Marker: Fallback Level 1",
+  #agitator_mapgen.cop_spawns(1) == #agitator_mapgen.street_points(1)
+  and #agitator_mapgen.civilian_spawns(1)
+  == #agitator_mapgen.street_points(1))
+local nset = {}
+for _, p in ipairs(agitator_mapgen.civilian_spawns(2)) do
+  nset[minetest.pos_to_string(p)] = true
+end
+local n_before = #objects_list
+agitator_npcs.spawn_civilians(2, 2)
+local n_on_marker = 0
+for i = n_before + 1, #objects_list do
+  local e = objects_list[i]:get_luaentity()
+  if e and e.name == "agitator_npcs:passant" and e.home_origin
+      and nset[minetest.pos_to_string(e.home_origin)] then
+    n_on_marker = n_on_marker + 1
+  end
+end
+check("Spawn-Marker: Passanten an N-Punkten", n_on_marker == 2,
+  tostring(n_on_marker))
+
 -- Passanten kollidieren mit Passanten und Spielern (kein Durchlaufen).
 local p_collide = registered_entities["agitator_npcs:passant"]
   and registered_entities["agitator_npcs:passant"].initial_properties
