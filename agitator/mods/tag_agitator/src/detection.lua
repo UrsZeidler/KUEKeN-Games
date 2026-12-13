@@ -51,7 +51,7 @@ function TagAgitator.detection.can_see(observer_pos, observer_yaw, target_pos,
 	if TagAgitator.detection.distance(observer_pos, target_pos) > range then
 		return false
 	end
-	local fov = TagAgitator.config.police_fov_deg or 90
+	local fov = TagAgitator.config.police_fov_deg or 140
 	if not TagAgitator.detection.in_fov(observer_pos, observer_yaw, target_pos, fov) then
 		return false
 	end

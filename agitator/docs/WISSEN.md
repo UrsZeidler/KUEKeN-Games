@@ -155,7 +155,7 @@ Zu nah gesprühte Symbole: Log + Chat-Hinweis an den Spieler.
 
 ## Polizei-Wahrnehmung (dokumentiert in Spec Abschnitt 18)
 
-Sehen: 15 Nodes Sichtweite (tag_agitator.police_sight_range), 90 Grad
+Sehen: 15 Nodes Sichtweite (tag_agitator.police_sight_range), 140 Grad
 FOV (police_fov_deg), Sichtlinie via core.line_of_sight auf Augenhoehe
 (+1,6); Sneak halbiert auf Faktor 0,4 (~6 Nodes). Gefangene
 (is_captured) werden ignoriert. Hoeren: police_hearing_radius = 12

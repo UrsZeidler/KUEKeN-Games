@@ -608,7 +608,7 @@ alle drei Pruefungen in dieser Reihenfolge bestehen:
    **15** Nodes).
 2. **Sichtkegel (FOV):** der Spieler liegt horizontal im Kegel um die
    Blickrichtung des Polizisten. Setting
-   `tag_agitator.police_fov_deg` (Default **90 Grad**, also +/- 45 Grad
+   `tag_agitator.police_fov_deg` (Default **140 Grad**, also +/- 70 Grad
    um die Blickrichtung). Yaw-0-Konvention: Blick auf +Z. Steht der
    Spieler direkt im Polizisten, gilt der Kegel als getroffen.
 3. **Sichtlinie:** `core.line_of_sight` auf Augenhoehe (Polizist + 1,6
@@ -683,7 +683,7 @@ Alle Schwellwerte sind lokale Konstanten in `police.lua`:
 | --- | --- | --- |
 | `tag_agitator.police_sight_range` | 15 | Sichtweite in Nodes |
 | `tag_agitator.police_sneak_range_factor` | 0,4 | Sichtweite-Faktor bei Sneak (~6 Nodes) |
-| `tag_agitator.police_fov_deg` | 90 | horizontaler Sichtkegel |
+| `tag_agitator.police_fov_deg` | 140 | horizontaler Sichtkegel |
 | `tag_agitator.police_hearing_radius` | 12 | Hoerradius fuer Dosen-Schuetteln |
 | `police_patrol_speed` | 2,0 | Patrouillen-Tempo (Nodes/s) |
 | `police_chase_speed` | 3,5 | Verfolgungs-Tempo |

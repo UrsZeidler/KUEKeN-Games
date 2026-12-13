@@ -442,7 +442,7 @@ local function debug_step(self, dtime)
 	self.debug_timer = 0
 	local pos = self.object:get_pos()
 	local yaw = self.object:get_yaw()
-	local fov = math.rad(cfg("police_fov_deg", 90))
+	local fov = math.rad(cfg("police_fov_deg", 140))
 	local range = cfg("police_sight_range", 15)
 	for _, offset in ipairs({ -fov / 2, fov / 2 }) do
 		local dir_yaw = yaw + offset

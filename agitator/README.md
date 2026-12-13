@@ -48,7 +48,7 @@ das Amenaza-Beispiel aus dem Luanti Game Jam 2026. Es nutzt die Mod
 
 ### Wie die Polizei dich bemerkt
 
-- **Sehen:** Polizisten sehen **15 Nodes** weit in einem **90°-Sichtkegel**
+- **Sehen:** Polizisten sehen **15 Nodes** weit in einem **140°-Sichtkegel**
   vor sich. Solide Wände blockieren die Sichtlinie – hinter einer Ecke bist
   du sicher, egal wie nah du bist.
 - **Geduckt (Sneak):** geduckte Spieler werden erst ab ca. **6 Nodes**
