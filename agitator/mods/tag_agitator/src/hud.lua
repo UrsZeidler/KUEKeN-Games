@@ -174,6 +174,12 @@ local function get_state(name)
 	return state
 end
 
+-- Alarm zurueck auf den sicheren Zustand (z. B. nach der Festnahme,
+-- damit der rote Verfolgungs-Alarm nicht haengen bleibt).
+function TagAgitator.hud.reset_alarm(player)
+	TagAgitator.hud.set_alarm(player, ALARM_DEFAULT_TEXT, ALARM_DEFAULT_COLOR)
+end
+
 function TagAgitator.hud.set_alarm(player, text, color)
 	if not TagAgitator.config.enable_hud then
 		return

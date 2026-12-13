@@ -1114,6 +1114,23 @@ local p_collide = registered_entities["agitator_npcs:passant"]
 check("Passant: kollidiert mit Objekten", p_collide == true,
   tostring(p_collide))
 
+-- Festnahme raeumt den roten Alarm weg (HUD zeigt wieder GRUEN).
+urs:set_hp(20)
+TagAgitator.hud.set_alarm(urs, "ROT - Verfolgung!", 0xff5555)
+TagAgitator.police.arrest_player(urs)
+local alarm_after = nil
+for k, h in pairs(urs) do
+  if type(k) == "string" and k:sub(1, 3) == "hud"
+      and type(h) == "table" and h.name == "tag_agitator_alarm" then
+    alarm_after = h.text
+  end
+end
+check("Festnahme: Alarm zurueck auf GRUEN",
+  alarm_after == "GRUEN – Sicher", tostring(alarm_after))
+TagAgitator.captured.release(urs, "time")
+urs:set_hp(20)
+TagAgitator.hud.hide_captured(urs)
+
 -- Schlag auf den Polizisten: sofortige Festnahme mit +60 s Absitzzeit.
 urs:set_hp(20)
 TagAgitator.captured.release(urs, "time")
