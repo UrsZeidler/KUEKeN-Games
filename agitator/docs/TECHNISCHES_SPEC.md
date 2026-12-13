@@ -566,6 +566,12 @@ Kommt ein Polizist an einem gesprühten Symbol vorbei, ruft er den Maler
   (TIMEOUT) entfernt er das Symbol aus der Entfernung, damit nichts
   hängen bleibt.
 
+- **Angriff auf den Maler:** Schlaegt ein Spieler den Maler, ruft dieser
+  die Polizei: `TagAgitator.police.alarm_at(pos)` setzt alle Patrouillen im
+  Umkreis 60 (`ALARM_RADIUS`) in CHASE Richtung Maler-Position (inkl.
+  Verfolgungs-Sound). Finden sie dort niemanden, kehren sie nach der
+  normalen Suchzeit (+10 s `ALARM_GRACE`) zur Patrouille zurueck.
+
 **Wichtiger Unterschied:** Nur der Maler-Decrement zählt den Score runter.
 Die Verhaftung räumt KEINE Symbole mehr weg (früher `remove_nearby` im
 Umkreis 30) – ein Symbol verschwindet nur, wenn der Polizist es sieht und

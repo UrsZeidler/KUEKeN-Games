@@ -159,6 +159,15 @@ minetest.register_entity("tag_agitator:painter", {
 			:format(self.key or "?"))
 	end,
 
+	-- Schlag eines Spielers: der Maler ruft die Polizei, die aus allen
+	-- Ecken zu ihm eilt (siehe TagAgitator.police.alarm_at).
+	on_punch = function(self, puncher)
+		if puncher and puncher:is_player()
+				and TagAgitator.police and TagAgitator.police.alarm_at then
+			TagAgitator.police.alarm_at(self.object:get_pos())
+		end
+	end,
+
 	on_step = function(self, dtime)
 		local pos = self.object:get_pos()
 		if not pos then

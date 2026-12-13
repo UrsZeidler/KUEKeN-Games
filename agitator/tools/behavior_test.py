@@ -1150,6 +1150,43 @@ TagAgitator.captured.release(urs, "time")
 urs:set_hp(20)
 TagAgitator.hud.hide_captured(urs)
 
+-- Schlag auf den Maler: alle Polizisten in der Naehe kommen zum Maler.
+urs:set_hp(20)
+local alarm_pos = vector.new(4000, 1, 0)
+local copA_o = minetest.add_entity({x=4005, y=1, z=0}, "tag_agitator:police")
+local copB_o = minetest.add_entity({x=4020, y=1, z=0}, "tag_agitator:police")
+local copA = copA_o and copA_o:get_luaentity()
+local copB = copB_o and copB_o:get_luaentity()
+local painter_o = minetest.add_entity({x=4000, y=1, z=0},
+  "tag_agitator:painter", "test_key")
+local painter_ent = painter_o and painter_o:get_luaentity()
+local called = painter_ent
+  and TagAgitator.police.alarm_at(painter_ent.object:get_pos()) or 0
+check("Maler schlagen: Polizei gerufen", called >= 2, tostring(called))
+check("Maler schlagen: Cop A jagt zur Quelle",
+  copA and copA.state == "CHASE" and copA.last_known
+    and copA.last_known.x == 4000,
+  string.format("%s/%s", copA and copA.state or "?",
+    copA and copA.last_known and tostring(copA.last_known.x) or "?"))
+check("Maler schlagen: Cop B jagt zur Quelle",
+  copB and copB.state == "CHASE" and copB.last_known
+    and copB.last_known.x == 4000,
+  string.format("%s/%s", copB and copB.state or "?",
+    copB and copB.last_known and tostring(copB.last_known.x) or "?"))
+local chase_sounds = {
+  ["halt-stehenbleiben"] = true,
+  ["wir_kriegen_dich"] = true,
+  ["ich_rufe_meine_kollegen"] = true,
+}
+local chase_sound = false
+for _, snd in ipairs(played_sounds) do
+  if chase_sounds[snd.name] then chase_sound = true end
+end
+check("Maler schlagen: Verfolgungs-Sound", chase_sound)
+copA_o:remove()
+copB_o:remove()
+painter_o:remove()
+
 -- Festnahme raeumt den roten Alarm weg (HUD zeigt wieder GRUEN).
 urs:set_hp(20)
 TagAgitator.hud.set_alarm(urs, "ROT - Verfolgung!", 0xff5555)

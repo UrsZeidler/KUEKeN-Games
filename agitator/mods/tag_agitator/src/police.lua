@@ -26,6 +26,8 @@ local DEBUG_INTERVAL = 0.5
 local SOUND_MAX_HEAR_DISTANCE = 25
 local OBSTACLE_CHECK_DIST = 0.7
 local PUNCH_EXTRA_TIME = 60
+local ALARM_RADIUS = 60
+local ALARM_GRACE = 10
 
 local function cfg(key, default)
 	local value = TagAgitator.config[key]
@@ -582,6 +584,30 @@ minetest.register_entity("tag_agitator:police", {
 })
 
 -- extra_time: verlaengert die Absitzzeit des Gefangenzustands (Sekunden).
+-- Alarm (z. B. Angriff auf den Maler): alle Patrouillen in der Naehe
+-- brechen auf und laufen zur Quelle ("aus allen Ecken"). Sie suchen dort
+-- kurz (ALARM_GRACE zusaetzlich zur normalen Suche), finden sie nichts,
+-- kehren sie zur Patrouille zurueck.
+function TagAgitator.police.alarm_at(pos)
+	local called = 0
+	for _, obj in ipairs(minetest.get_objects_inside_radius(pos, ALARM_RADIUS)) do
+		local ent = obj and obj:get_luaentity()
+		if ent and ent.name == "tag_agitator:police"
+				and ent.state ~= STATE.ARREST
+				and not (ent.state == STATE.CHASE and ent.target) then
+			set_state(ent, STATE.CHASE)
+			ent.target = nil
+			ent.last_known = vector.new(pos.x, pos.y, pos.z)
+			ent.lost_timer = -ALARM_GRACE
+			called = called + 1
+		end
+	end
+	if called > 0 then
+		play_state_sound("police_chase_sound", "halt-stehenbleiben", pos)
+	end
+	return called
+end
+
 function TagAgitator.police.arrest_player(player, extra_time)
 	if not player or not player:is_player() then
 		return false
