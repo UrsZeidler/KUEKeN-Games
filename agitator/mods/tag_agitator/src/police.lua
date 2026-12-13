@@ -258,6 +258,10 @@ local function rotate_right(dir)
 	return vector.new(dir.z, 0, -dir.x)
 end
 
+local function rotate_left(dir)
+	return vector.new(-dir.z, 0, dir.x)
+end
+
 local function move_towards(self, target_pos, speed, dtime)
 	local pos = self.object:get_pos()
 	local anchor = self.move_anchor
@@ -271,14 +275,33 @@ local function move_towards(self, target_pos, speed, dtime)
 	end
 	dir = vector.normalize(dir)
 
-	-- Weg pruefen; bei einer Wand/Wasser immer nach rechts ausweichen
-	-- (Rechts-hand-Regel, max. drei 90-Grad-Drehungen).
+	-- Weg pruefen; bei einer Wand/Wasser seitlich ausweichen
+	-- (Rechts-hand-Regel, max. drei 90-Grad-Drehungen). Klemmt die
+	-- Patrouille mehrfach hintereinander, wechselt sie die
+	-- Ausweichseite (links/rechts), statt ewig in eine Richtung zu
+	-- kreisen – das ist die haeufigste Festhaenge-Ursache in Ecken.
 	local status = check_path(pos, dir)
 	local move_dir = dir
 	if status == "blocked" then
-		for _ = 1, 3 do
-			move_dir = rotate_right(move_dir)
-			status = check_path(pos, move_dir)
+		if (self.blocked_cool or 0) > 0 then
+			self.avoid_side = self.avoid_side == "left" and "right" or "left"
+		end
+		self.blocked_cool = 1.5
+	end
+	self.blocked_cool = math.max((self.blocked_cool or 0) - dtime, 0)
+	if status == "blocked" then
+		local sides = { self.avoid_side or "right",
+			self.avoid_side == "left" and "right" or "left" }
+		for _, side in ipairs(sides) do
+			move_dir = dir
+			for _ = 1, 3 do
+				move_dir = side == "left" and rotate_left(move_dir)
+					or rotate_right(move_dir)
+				status = check_path(pos, move_dir)
+				if status ~= "blocked" then
+					break
+				end
+			end
 			if status ~= "blocked" then
 				break
 			end
@@ -413,7 +436,8 @@ local function chase_step(self, dtime)
 		return
 	end
 	if (player and dist > CHASE_GIVE_UP_DIST)
-			or (not player and self.lost_timer >= CHASE_LOST_TIME) then
+			or (not player and self.lost_timer >= CHASE_LOST_TIME)
+			or (not player and (self.stuck_timer or 0) > STUCK_SKIP_TIME) then
 		enter_patrol(self)
 		return
 	end

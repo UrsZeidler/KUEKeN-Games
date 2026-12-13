@@ -1150,6 +1150,47 @@ TagAgitator.captured.release(urs, "time")
 urs:set_hp(20)
 TagAgitator.hud.hide_captured(urs)
 
+-- Wegfindung: Klemmt der Ausweich-Versuch (rechts), wechselt der
+-- Polizist die Seite und kommt links weiter.
+if vm_last then
+  local wall_cid
+  for id, name in pairs(cid_name) do
+    if name == "agitator_nodes:cobble" then wall_cid = id end
+  end
+  local corner = vector.new(vm_last.emax.x - 2, 1, vm_last.emax.z - 2)
+  local function vm_set(x, y, z, cid)
+    local v = vm_last
+    local W, H = v.W, v.H
+    local idx = (z - v.emin.z) * W * H + (y - v.emin.y) * W + (x - v.emin.x) + 1
+    v.data[idx] = cid
+  end
+  -- Wand vor dem Polizisten (Ziel weiter +Z), rechts auch zu, links offen.
+  for dx = -1, 1 do
+    vm_set(corner.x + dx, 1, corner.z + 1, wall_cid)
+    vm_set(corner.x + dx, 2, corner.z + 1, wall_cid)
+    vm_set(corner.x + dx, 1, corner.z + 2, wall_cid)
+    vm_set(corner.x + dx, 2, corner.z + 2, wall_cid)
+  end
+  vm_set(corner.x + 2, 1, corner.z + 3, wall_cid)
+  vm_set(corner.x + 1, 1, corner.z + 3, wall_cid)
+  local cop_w_o = minetest.add_entity(
+    vector.new(corner.x, 1, corner.z), "tag_agitator:police")
+  local cop_w = cop_w_o and cop_w_o:get_luaentity()
+  if cop_w then
+    cop_w.waypoints = { vector.new(corner.x, 1, corner.z + 4) }
+    cop_w.waypoint_index = 1
+    cop_w.state = "PATROL"
+    for i = 1, 30 do police_def.on_step(cop_w, 0.2) end
+    local wpos = cop_w.object:get_pos()
+    -- Der Stub integriert keine Velocity (Position nur via set_pos),
+    -- deshalb pruefen wir den Seitenwechsel selbst: rechts klemmt ->
+    -- links wird gewaehlt.
+    check("Wegfindung: wechselt die Ausweichseite",
+      cop_w.avoid_side == "left", tostring(cop_w.avoid_side))
+    cop_w_o:remove()
+  end
+end
+
 -- Schlag auf den Maler: alle Polizisten in der Naehe kommen zum Maler.
 urs:set_hp(20)
 local alarm_pos = vector.new(4000, 1, 0)

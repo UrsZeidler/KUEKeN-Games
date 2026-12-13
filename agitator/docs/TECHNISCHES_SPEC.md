@@ -659,6 +659,13 @@ die Polizeirufe hoeren – nicht, was die Polizei hoert).
 `PATROL -> SUSPICIOUS -> CHASE -> (ARREST) -> RETURN -> PATROL`.
 Alle Schwellwerte sind lokale Konstanten in `police.lua`:
 
+- **Weg-Algorithmus:** bei Hindernissen wird seitlich ausgewichen
+  (Rechts-hand-Regel, max. drei 90-Grad-Drehungen). Klemmt der Polizist
+  mehrfach hintereinander (Cooldown 1,5 s), wechselt er die
+  Ausweichseite (links/rechts) – das verhindert Endlos-Kreisen in
+  Ecken. In der Verfolgung gibt er zusaetzlich auf, wenn er 1,5 s
+  feststeckt und den Spieler nicht sieht.
+
 - **PATROL** (Tempo `police_patrol_speed`, Default 2,0): Wegpunkte der
   BFS-Patrouillenroute (`agitator_mapgen.patrol_route`). Spieler
   gesehen -> SUSPICIOUS (HUD-Alarm gelb "Verdacht", Verdachts-Ruf).
