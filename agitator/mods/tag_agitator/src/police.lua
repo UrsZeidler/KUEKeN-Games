@@ -26,6 +26,7 @@ local TURN_SPEED = 6
 local DEBUG_INTERVAL = 0.5
 local SOUND_MAX_HEAR_DISTANCE = 25
 local OBSTACLE_CHECK_DIST = 0.7
+local PUNCH_EXTRA_TIME = 60
 
 local function cfg(key, default)
 	local value = TagAgitator.config[key]
@@ -570,11 +571,13 @@ minetest.register_entity("tag_agitator:police", {
 
 	on_step = on_step,
 
-	-- Schlag eines Spielers: Widerstands-Sound (zufaellig aus der Liste).
+	-- Schlag eines Spielers: Widerstands-Sound (zufaellig aus der Liste),
+	-- danach sofortige Festnahme mit verlaengerter Absitzzeit (+60 s).
 	on_punch = function(self, puncher)
 		if puncher and puncher:is_player() then
 			play_state_sound("police_punch_sound", "wiederstand_staatsgewalt",
 				self.object:get_pos())
+			TagAgitator.police.arrest_player(puncher, PUNCH_EXTRA_TIME)
 		end
 	end,
 })
@@ -582,7 +585,8 @@ minetest.register_entity("tag_agitator:police", {
 -- TODO(spec): Bezugspunkt fuer remove_nearby ist hier die Festnahme-Position
 -- (Tatort vor der Teleportation), da der Akzeptanztest 5 den "Umkreis von 30"
 -- auf den Ort des Geschehens bezieht.
-function TagAgitator.police.arrest_player(player)
+-- extra_time: verlaengert die Absitzzeit des Gefangenzustands (Sekunden).
+function TagAgitator.police.arrest_player(player, extra_time)
 	if not player or not player:is_player() then
 		return false
 	end
@@ -599,7 +603,7 @@ function TagAgitator.police.arrest_player(player)
 	player:set_pos(TagAgitator.config.spawn_pos)
 	player:set_hp(ARREST_MIN_HP)
 	if TagAgitator.captured and TagAgitator.captured.start then
-		TagAgitator.captured.start(player)
+		TagAgitator.captured.start(player, extra_time)
 	end
 	if TagAgitator.graffiti and TagAgitator.graffiti.remove_nearby then
 		TagAgitator.graffiti.remove_nearby(arrest_pos, ARREST_CLEAR_RADIUS)

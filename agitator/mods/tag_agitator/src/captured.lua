@@ -175,7 +175,9 @@ function TagAgitator.captured.debug_state(name)
 	return captured[name]
 end
 
-function TagAgitator.captured.start(player)
+-- extra_seconds: Verlaengerung der Absitzzeit (z. B. +60 fuer Widerstand
+-- gegen einen Polizisten).
+function TagAgitator.captured.start(player, extra_seconds)
 	if not player or not player:is_player() then
 		return false
 	end
@@ -183,7 +185,7 @@ function TagAgitator.captured.start(player)
 	if captured[name] then
 		return false
 	end
-	local duration = captured_time()
+	local duration = captured_time() + (extra_seconds or 0)
 	local until_ts = os.time() + duration
 	captured[name] = { until_ts = until_ts, check_acc = 0, hud_acc = 0 }
 	player:get_meta():set_string("tag_agitator_captured", tostring(until_ts))

@@ -1114,6 +1114,25 @@ local p_collide = registered_entities["agitator_npcs:passant"]
 check("Passant: kollidiert mit Objekten", p_collide == true,
   tostring(p_collide))
 
+-- Schlag auf den Polizisten: sofortige Festnahme mit +60 s Absitzzeit.
+urs:set_hp(20)
+TagAgitator.captured.release(urs, "time")
+local cop_o = minetest.add_entity({x=3000, y=1, z=0}, "tag_agitator:police")
+local cop_ent = cop_o and cop_o:get_luaentity()
+if cop_ent then
+  police_def.on_punch(cop_ent, urs)
+end
+local punch_cap = TagAgitator.captured.debug_state("urs")
+local punch_extra = punch_cap
+  and (punch_cap.until_ts - os.time()) - 180 or -1
+check("Polizist geschlagen: sofort gefangen", punch_cap ~= nil,
+  tostring(punch_cap ~= nil))
+check("Polizist geschlagen: Absitzzeit +60 s",
+  punch_extra >= 58 and punch_extra <= 62, tostring(punch_extra))
+TagAgitator.captured.release(urs, "time")
+urs:set_hp(20)
+TagAgitator.hud.hide_captured(urs)
+
 local fails = 0
 for _, r in ipairs(results) do
   print((r.ok and "PASS" or "FAIL") .. "  " .. r.name .. (r.ok and "" or ("  -- " .. r.detail)))
