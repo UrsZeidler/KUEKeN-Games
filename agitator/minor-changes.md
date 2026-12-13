@@ -8,6 +8,6 @@ Bitte den commithash an den Punkt hängen damit man weiß das er erledigt ist. S
 * der Maler soll nicht einfach verschwinden wenn seine Arbeit fertig ist, sondern wieder weggehen, wie er gekommen ist (ccc21dc)
 * Wenn der Spieler den Maler schlägt, ruft dieser die Polizei, die kommt aus allen Ecken zum Maler. (4095d23)
 * Überprüfe noch einmal den Weg Algoritmus des Polizisten, dann und wann bleibt er hängen. (591042e)
-* Commit (3a6d612) War nicht so gut, das Hud wird jetzt garnicht aktualisiert. Wenn man geschnappt worde sollt in blau stenen 'NPC - Sicher' das macht die aktualisierung einfacher.
-* Die Polizisten bleiben öfter hängen, die Passanten weniger, schau mal ob du da was von übernehmen kannst.
+* Commit (3a6d612) War nicht so gut, das Hud wird jetzt garnicht aktualisiert. Wenn man geschnappt worde sollt in blau stenen 'NPC - Sicher' das macht die aktualisierung einfacher. (7e1300e)
+* Die Polizisten bleiben öfter hängen, die Passanten weniger, schau mal ob du da was von übernehmen kannst. (db9f02a)
 
