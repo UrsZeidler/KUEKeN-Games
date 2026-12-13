@@ -591,3 +591,106 @@ GEZAEHLTEN Symbol im Umkreis liegt. Level 2 (Marktviertel): 20 Nodes.
   alte Stelle bleibt gesperrt – Neu-Farming derselben Stelle nach einem
   Bust ist damit ausgeschlossen.
 - `clear_all` (Levelstart/-reset) leert die Liste.
+
+## 18. Polizei-Verhalten: Wahrnehmung (Sehen und Hoeren)
+
+Quellen: `mods/tag_agitator/src/detection.lua`, `police.lua`,
+Settings in `config.lua`. Alle Werte sind per Settings aenderbar.
+
+### 18.1 Sehen
+
+Ein Polizist prueft in jedem On-Step alle verbundenen Spieler
+(`find_visible_player`, police.lua). Ein Spieler gilt als GESEHEN, wenn
+alle drei Pruefungen in dieser Reihenfolge bestehen:
+
+1. **Distanz:** horizontaler Abstand zur Position des Polizisten <=
+   Sichtweite. Setting `tag_agitator.police_sight_range` (Default
+   **15** Nodes).
+2. **Sichtkegel (FOV):** der Spieler liegt horizontal im Kegel um die
+   Blickrichtung des Polizisten. Setting
+   `tag_agitator.police_fov_deg` (Default **90 Grad**, also +/- 45 Grad
+   um die Blickrichtung). Yaw-0-Konvention: Blick auf +Z. Steht der
+   Spieler direkt im Polizisten, gilt der Kegel als getroffen.
+3. **Sichtlinie:** `core.line_of_sight` auf Augenhoehe (Polizist + 1,6
+   -> Spieler + 1,6). Solide Nodes dazwischen blockieren die Sicht –
+   hinter Waenden/Ecken ist man unsichtbar, egal wie nah.
+
+**Ducken (Sneak):** Haelt der gedachte Spieler Sneak, verkuerzt sich
+die effektive Sichtweite um den Faktor
+`tag_agitator.police_sneak_range_factor` (Default **0,4**) auf ~6
+Nodes. Der Faktor greift VOR der Distanzpruefung; FOV und Sichtlinie
+gelten unveraendert.
+
+**Wer ueberhaupt geprueft wird:** nur lebende Spieler (HP > 0).
+Gefangene (Passanten-Tarnung, `TagAgitator.captured.is_captured`)
+werden von der Polizei bewusst ignoriert – sie ist fuer geschnappte
+Spieler "blind". Von allen sichtbaren Spielern waehlt der Polizist den
+naechsten als Ziel.
+
+### 18.2 Hoeren
+
+Der KI-Hoerradius ist **unabhaengig** von der Lautstaerke-Reichweite
+der Sounds (`max_hear_distance = 25` betrifft nur, wie weit SPIELER
+die Polizeirufe hoeren – nicht, was die Polizei hoert).
+
+- **Radius:** `tag_agitator.police_hearing_radius` (Default **12**
+  Nodes) um die Schallquelle, geprueft mit
+  `minetest.get_objects_inside_radius`.
+- **Ausloeser:** das Schuetteln der Spruehdose. `graffiti.lua` ruft
+  beim Start der Schuettelphase `TagAgitator.police.hear_sound(pos)`
+  (nur wenn ein shake_sound existiert). Das Spruehen selbst (Zischen)
+  loest aktuell KEINE Hoer-Reaktion aus.
+- **Reaktion:** Polizisten im Zustand PATROL oder RETURN drehen sich
+  fuer `HEAR_TURN_TIME` (**3,0 s**) zur Schallquelle (`look_target`;
+  hat in `face_towards` Vorrang vor der Laufrichtung). Sie gehen der
+  Quelle NICHT hinterher – Hoeren erzeugt nur Aufmerksamkeit, keinen
+  Zustandswechsel. In SUSPICIOUS/CHASE hat Hoeren keinen Effekt (der
+  Polizist konzentriert sich auf sein Sichtziel).
+
+### 18.3 Zustandsmaschine und Zeitwerte
+
+`PATROL -> SUSPICIOUS -> CHASE -> (ARREST) -> RETURN -> PATROL`.
+Alle Schwellwerte sind lokale Konstanten in `police.lua`:
+
+- **PATROL** (Tempo `police_patrol_speed`, Default 2,0): Wegpunkte der
+  BFS-Patrouillenroute (`agitator_mapgen.patrol_route`). Spieler
+  gesehen -> SUSPICIOUS (HUD-Alarm gelb "Verdacht", Verdachts-Ruf).
+  Festhaengen: nach 1,5 s Stuck-Timer wird der Wegpunkt uebersprungen
+  (z. B. an Laternen).
+- **SUSPICIOUS** (steht, dreht sich zum Spieler): sieht er den Spieler
+  zusammenhaengend **1,5 s** (`SUSPICION_TIME`) -> CHASE (HUD rot
+  "Verfolgung!", Verfolgungs-Ruf). Sichtkontakt weg fuer **2,0 s**
+  (`SUSPICION_LOST_TIME`) -> zurueck zu PATROL.
+- **CHASE** (Tempo `police_chase_speed`, Default 3,5): jagt die
+  zuletzt gesehene Position. Verhaftung bei Abstand < 1,5
+  (`ARREST_DIST`). Aufgabe: Distanz > **20** (`CHASE_GIVE_UP_DIST`)
+  oder Spieler **5,0 s** nicht gesehen (`CHASE_LOST_TIME`) ->
+  PATROL. Zum Vergleich: sprintende Spieler sind mit 1,6x schneller –
+  man kann eine Verfolgung auslaufen.
+- **ARREST:** Spieler wird auf 5 HP gesetzt, zum Spawn teleportiert und
+  in den Gefangenzustand ueberfuehrt (`captured.start`, Abschnitt 14);
+  Symbole im Umkreis **30** Nodes werden geraeumt (`ARREST_CLEAR_RADIUS`,
+  Score bleibt unveraendert – Abschnitte 16/17). Danach RETURN.
+- **RETURN:** Rueckweg zum naechsten Wegpunkt (Patrol-Tempo), dort
+  PATROL. Waehrend RETURN gilt die volle Sichtpruefung – ein Polizist
+  auf dem Rueckweg kann erneut Verdacht schoepfen.
+- **Maler-Anruf** (alle Zustaende, geprueft alle 0,5 s) und die
+  Uebertuenchung sind in Abschnitt 16 beschrieben.
+
+### 18.4 Einstellungen im Ueberblick
+
+| Setting / Konstante | Default | Bedeutung |
+| --- | --- | --- |
+| `tag_agitator.police_sight_range` | 15 | Sichtweite in Nodes |
+| `tag_agitator.police_sneak_range_factor` | 0,4 | Sichtweite-Faktor bei Sneak (~6 Nodes) |
+| `tag_agitator.police_fov_deg` | 90 | horizontaler Sichtkegel |
+| `tag_agitator.police_hearing_radius` | 12 | Hoerradius fuer Dosen-Schuetteln |
+| `police_patrol_speed` | 2,0 | Patrouillen-Tempo (Nodes/s) |
+| `police_chase_speed` | 3,5 | Verfolgungs-Tempo |
+| `SUSPICION_TIME` | 1,5 s | Sichtdauer bis zur Verfolgung |
+| `SUSPICION_LOST_TIME` | 2,0 s | Sicht-Verlust bis Patrouille weitergeht |
+| `CHASE_LOST_TIME` | 5,0 s | Sicht-Verlust bis die Jagd aufgegeben wird |
+| `CHASE_GIVE_UP_DIST` | 20 | Distanz, ab der die Jagd aufgegeben wird |
+| `ARREST_DIST` | 1,5 | Verhaftungs-Abstand |
+| `ARREST_CLEAR_RADIUS` | 30 | Symbol-Raeumung bei Verhaftung |
+| `max_hear_distance` (Rufe) | 25 | wie weit SPIELER Polizeirufe hoeren |

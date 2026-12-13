@@ -45,6 +45,27 @@ das Amenaza-Beispiel aus dem Luanti Game Jam 2026. Es nutzt die Mod
   `agitator_minimap_update` (Default 0.4 s). Die eingebaute
   Luanti-Minimap ist ausgeblendet.
 - **Laufen/Springen:** wie üblich; Wände blockieren die Sichtlinie.
+
+### Wie die Polizei dich bemerkt
+
+- **Sehen:** Polizisten sehen **15 Nodes** weit in einem **90°-Sichtkegel**
+  vor sich. Solide Wände blockieren die Sichtlinie – hinter einer Ecke bist
+  du sicher, egal wie nah du bist.
+- **Geduckt (Sneak):** geduckte Spieler werden erst ab ca. **6 Nodes**
+  Entfernung entdeckt (Sichtweite × 0,4).
+- **Hören:** das Schütteln der Dose hören Polizisten im Umkreis von
+  **12 Nodes** – sie drehen sich dann kurz zur Schallquelle. Das reine
+  Sprüh-Zischen hören sie nicht.
+- **Verdacht → Verfolgung:** hältst du **1,5 s** im Blickfeld, beginnt die
+  Verfolgung (Tempo 3,5 – mit Sprint (1,6×) kannst du sie auslaufen). Sie
+  gibt auf, wenn sie dich **20+ Nodes** entfernt hält oder dich **5 s**
+  nicht gesehen hat.
+- **Verhaftung:** bei Kontakt wirst du zum Start teleportiert (siehe
+  Spielbeschreibung) und Symbole im Umkreis von 30 Nodes verschwinden –
+  dein bisheriger Score bleibt aber erhalten.
+- Details und alle einstellbaren Werte: `docs/TECHNISCHES_SPEC.md`,
+  Abschnitt 18 (Polizei-Verhalten: Wahrnehmung).
+
 - **Hauptmenü-Musik:** Luanti spielt `menu/theme.ogg` ab, sobald das Spiel
   im Hauptmenü ausgewählt ist (Details siehe `menu/README.md`).
 

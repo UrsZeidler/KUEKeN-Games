@@ -152,3 +152,19 @@ nur fuer gezaehlte Positionen (der Maler meldet jetzt die Symbol-Pos,
 nicht den Front-Punkt). Verhaftungs-Raeumung laesst Score UND Sperre
 bestehen (kein Re-Farming der Stelle); clear_all (Levelstart) leert.
 Zu nah gesprühte Symbole: Log + Chat-Hinweis an den Spieler.
+
+## Polizei-Wahrnehmung (dokumentiert in Spec Abschnitt 18)
+
+Sehen: 15 Nodes Sichtweite (tag_agitator.police_sight_range), 90 Grad
+FOV (police_fov_deg), Sichtlinie via core.line_of_sight auf Augenhoehe
+(+1,6); Sneak halbiert auf Faktor 0,4 (~6 Nodes). Gefangene
+(is_captured) werden ignoriert. Hoeren: police_hearing_radius = 12
+Nodes, Ausloeser ist NUR das Dosen-Schuetteln (graffiti.lua ruft
+police.hear_sound); Reaktion = nur Umdrehen zur Quelle (3 s
+look_timer), kein Zustandswechsel; Wichtige Abgrenzung
+max_hear_distance = 25 der Polizeirufe gilt nur fuer Spieler-Ohren.
+Zustaende: PATROL(2,0) -> SUSPICIOUS(1,5 s Sicht -> CHASE; 2,0 s
+Sichtverlust -> PATROL) -> CHASE(3,5; Arrest < 1,5; Abbruch > 20
+oder 5,0 s blind) -> ARREST(5 HP, Spawn, captured, Symbole im
+Umkreis 30 geraeumt, Score bleibt) -> RETURN -> PATROL. Zeitwerte
+sind lokale Konstanten in police.lua, Sicht-/Hoerwerte Settings.
