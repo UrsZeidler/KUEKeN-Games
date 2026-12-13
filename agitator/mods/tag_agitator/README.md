@@ -54,7 +54,7 @@ Werkzeuge): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.md).
 | `tag_agitator.spray_sound` | string | "spray_hiss" | Sound beim Sprühen (Name ohne `.ogg`, leer = aus) |
 | `tag_agitator.spray_cooldown` | float | 1.0 | Abklingzeit zwischen Sprühvorgängen |
 | `tag_agitator.enable_hud` | bool | true | HUD-Anzeige (Alarm-Level, Fortschritt) |
-| `tag_agitator.debug` | bool | false | Zeichnet Sichtkegel-Ränder als Partikel |
+| `tag_agitator.debug` | bool | false | Zeichnet Sichtkegel-Ränder als Partikel und schaltet die Bewegungs-Diagnose-Logs ein (Zustandsübergänge, Passanten-Blockaden) |
 | `tag_agitator.spawn_pos` | string | "0,10,0" | Teleport-Ziel nach Verhaftung, `"x,y,z"` |
 | `tag_agitator.police_suspicion_sound` | string | "was_ist_da,sie_da_stehen_bleiben" | Sounds bei SUSPICIOUS, kommagetrennt – einer wird zufällig gespielt (Namen ohne `.ogg`, leer = aus) |
 | `tag_agitator.police_chase_sound` | string | "halt_stehen_bleiben,wir_kriegen_dich,ich_rufe_meine_kollegen" | Sounds bei CHASE, kommagetrennt – einer wird zufällig gespielt |
@@ -94,8 +94,12 @@ Der Mod schreibt Diagnose-Ausgaben in die Logdatei (`debug.txt`):
   `visual=mesh` heißt, `models/police.b3d` wurde gefunden (sonst `visual=sprite`).
 - `[tag_agitator] Patrouille aktiviert bei ... (visual=..., modell=..., texturen=...)` –
   die Entity wurde auf dem Server aktiviert.
-- `[tag_agitator] Patrouille <pos>: A -> B` – Zustandsübergänge
-  (PATROL → SUSPICIOUS → CHASE → ARREST → RETURN).
+- Nur mit aktiviertem Debug-Modus (`/tag_agitator debug`): Zustandsübergänge
+  `[tag_agitator] Patrouille <pos>: A -> B`
+  (PATROL → SUSPICIOUS → CHASE → ARREST → RETURN), Passanten-Blockaden
+  (`Passant blockiert bei ...`) und Feststecker (`Passant bewegt sich nicht
+  bei ...`). Im Normalbetrieb bleiben die Ereignis-Logs (Spawn, Verhaftung,
+  Maler) und Warnungen – die Bewegungs-Diagnose ist abgeschaltet.
 - Mit aktiviertem Debug-Modus (`/tag_agitator debug`) zusätzlich alle 5 Sekunden:
   `[tag_agitator] Status: state=... pos=... ziel=... distanz=...`.
 

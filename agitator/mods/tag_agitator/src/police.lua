@@ -149,7 +149,7 @@ register_sound_list("police_painter_sound", "ich_ruf_den_maler")
 local function set_state(self, new_state)
 	local old_state = self.state
 	self.state = new_state
-	if old_state ~= new_state then
+	if old_state ~= new_state and TagAgitator.config.debug then
 		local pos = self.object:get_pos()
 		minetest.log("action", ("[tag_agitator] Patrouille %s: %s -> %s"):format(
 			pos and minetest.pos_to_string(pos, 1) or "?", tostring(old_state),

@@ -1240,6 +1240,39 @@ TagAgitator.captured.release(urs, "time")
 urs:set_hp(20)
 TagAgitator.hud.hide_captured(urs)
 
+-- Bewegungs-Diagnose-Logs nur im Debug-Modus.
+urs:set_hp(20)
+TagAgitator.captured.release(urs, "time")
+TagAgitator.hud.hide_captured(urs)
+local upos = urs:get_pos()
+local cop_l_o = minetest.add_entity(
+  vector.new(upos.x, upos.y, upos.z - 2), "tag_agitator:police")
+local cop_l = cop_l_o and cop_l_o:get_luaentity()
+local new_logs = 0
+if cop_l then
+  cop_l.state = "PATROL"
+  cop_l.waypoints = {}
+  local log_before = #log_lines
+  police_def.on_step(cop_l, 0.1)
+  new_logs = #log_lines - log_before
+end
+check("Diagnose: keine Zustands-Logs ohne Debug", new_logs == 0,
+  tostring(new_logs))
+TagAgitator.config.debug = true
+if cop_l then
+  cop_l.state = "PATROL"
+  local vis = TagAgitator.detection.can_see(cop_l.object:get_pos(),
+    cop_l.object:get_yaw(), urs:get_pos(), urs)
+  local log_before = #log_lines
+  police_def.on_step(cop_l, 0.1)
+  new_logs = #log_lines - log_before
+end
+TagAgitator.config.debug = false
+cop_l_o:remove()
+check("Diagnose: Zustands-Log mit Debug", new_logs > 0, tostring(new_logs))
+urs:set_hp(20)
+TagAgitator.hud.hide_captured(urs)
+
 -- Schlag auf den Maler: alle Polizisten in der Naehe kommen zum Maler.
 urs:set_hp(20)
 local alarm_pos = vector.new(4000, 1, 0)

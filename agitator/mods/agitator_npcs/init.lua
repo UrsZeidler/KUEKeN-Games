@@ -16,7 +16,7 @@ local HAPPY_SPEED = 1.9
 local STUCK_SKIP_TIME = 1.5
 local STUCK_MIN_MOVE = 0.3
 -- Diagnose-Logging: max. eine Zeile je Kategorie und Passant pro Intervall.
-local LOG_THROTTLE = 5.0
+local LOG_THROTTLE = 30.0
 local fallback_log_timer = 0
 
 local function node_walkable(pos)
@@ -156,10 +156,12 @@ minetest.register_entity("agitator_npcs:passant", {
 		end
 		-- Geschlecht 50/50, Textur passend dazu
 		self.female = math.random() < 0.5
-		minetest.log("action", ("[agitator] Passant gespawnt bei %s (heimat=%s, weiblich=%s)")
-			:format(minetest.pos_to_string(self.object:get_pos()),
-				minetest.pos_to_string(self.home_origin),
-				tostring(self.female)))
+		if TagAgitator.config.debug then
+			minetest.log("action", ("[agitator] Passant gespawnt bei %s (heimat=%s, weiblich=%s)")
+				:format(minetest.pos_to_string(self.object:get_pos()),
+					minetest.pos_to_string(self.home_origin),
+					tostring(self.female)))
+		end
 		self._texture = texture_list(self, false)[math.random(
 			#texture_list(self, false))]
 		self.object:set_properties({ textures = { self._texture } })
@@ -200,7 +202,7 @@ minetest.register_entity("agitator_npcs:passant", {
 					vector.new(pos.x, 0, pos.z),
 					vector.new(anchor.x, 0, anchor.z))
 				if moved < STUCK_MIN_MOVE then
-					if self.still_log_timer <= 0 then
+					if self.still_log_timer <= 0 and TagAgitator.config.debug then
 						self.still_log_timer = LOG_THROTTLE
 						local tdist = self.target
 							and vector.distance(vector.new(self.target.x, 0,
@@ -255,7 +257,7 @@ minetest.register_entity("agitator_npcs:passant", {
 		local head = minetest.get_node(vector.new(front.x, base_y + 1, front.z))
 		local head_def = minetest.registered_nodes[head.name]
 		if (feet_def and feet_def.walkable) or (head_def and head_def.walkable) then
-			if self.block_log_timer <= 0 then
+			if self.block_log_timer <= 0 and TagAgitator.config.debug then
 				self.block_log_timer = LOG_THROTTLE
 				minetest.log("action", ("[agitator] Passant blockiert bei %s (fuss=%s, kopf=%s, ziel_dist=%.1f)")
 					:format(minetest.pos_to_string(pos), feet.name, head.name, dist))
