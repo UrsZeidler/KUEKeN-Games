@@ -569,3 +569,25 @@ Kommt ein Polizist an einem gesprühten Symbol vorbei, ruft er den Maler
 **Wichtiger Unterschied:** Nur der Maler-Decrement zählt den Score runter;
 `remove_nearby` bei einer Verhaftung lässt den Score unverändert (bewusst
 so – der Akzeptanztest zum "Umkreis von 30" bleibt unberührt).
+
+## 17. Symbol-Abstand (Mindestabstand für die Zählung)
+
+Level-Meta `! abstand: <nodes>` (Default 0 = keine Sperre): Ein neu
+gesprühtes Symbol zählt **nur** in den Level-Score, wenn kein bereits
+GEZAEHLTEN Symbol im Umkreis liegt. Level 2 (Marktviertel): 20 Nodes.
+
+- **Nur die Zählung** ist betroffen: Decal, Storage, Passanten-Glück,
+  Maler-Anruf, Gefangenen-Befreiung funktionieren unverändert auch für
+  nicht gezählte Symbole.
+- Buchhaltung in `agitator_core`: `agitator.counted_symbols` (Key =
+  `pos_to_string` → Position). Gesetzt im `place_graffiti`-Wrapper
+  (nach Abstandsprüfung), Spieler bekommt Chat-Feedback „es zählt
+  nicht".
+- `agitator.remove_symbol(pos)`: senkt den Score **nur**, wenn die
+  Position gezählt war (setzt `counted_symbols` zurück). Der Maler
+  meldet deshalb die Symbol-Position selbst (nicht den Front-Punkt).
+- Verhaftungs-Räumung (`remove_nearby` → `remove_entry`) löscht die
+  gezählte Position bewusst NICHT: Score bleibt, und die Zone um die
+  alte Stelle bleibt gesperrt – Neu-Farming derselben Stelle nach einem
+  Bust ist damit ausgeschlossen.
+- `clear_all` (Levelstart/-reset) leert die Liste.

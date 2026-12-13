@@ -107,6 +107,9 @@ local function load_levels()
 			required_symbols = num("symbole", 4),
 			cops = num("cops", 2),
 			civilians = num("passanten", 5),
+			-- Mindestabstand zwischen GEZAEHLTEN Symbolen in Nodes
+			-- (0 = kein Abstand). Betrifft nur die Zaehlung.
+			symbol_abstand = num("abstand", 0),
 			map = parsed,
 		}
 	end
@@ -141,6 +144,12 @@ function agitator_mapgen.level_size(level_index)
 		return 0, 0
 	end
 	return cfg.map.w, cfg.map.h
+end
+
+-- Mindestabstand zwischen gezaehlten Symbolen (Meta "! abstand").
+function agitator_mapgen.symbol_abstand(level_index)
+	local cfg = agitator_mapgen.LEVELS[level_index]
+	return (cfg and cfg.symbol_abstand) or 0
 end
 
 local function grid_char(map, x, z)

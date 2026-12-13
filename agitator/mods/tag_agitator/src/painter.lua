@@ -79,12 +79,14 @@ local function set_anim(self, anim)
 	end
 end
 
-local function paint_symbol(self, target)
+local function paint_symbol(self, sym_pos)
 	TagAgitator.graffiti.remove_entry(self.key)
 	TagAgitator.graffiti.persist()
 	summoned[self.key] = nil
+	-- Score nur fuer gezaehlte Symbole: Position des Symbols selbst
+	-- (nicht den Front-Punkt) melden.
 	if agitator and agitator.remove_symbol then
-		agitator.remove_symbol(target)
+		agitator.remove_symbol(sym_pos)
 	end
 	minetest.log("action", ("[tag_agitator] Maler hat Symbol %s entfernt")
 		:format(self.key))
@@ -137,11 +139,12 @@ minetest.register_entity("tag_agitator:painter", {
 		local target = vector.new(
 			entry.pos.x + (entry.dir.x or 0), entry.pos.y,
 			entry.pos.z + (entry.dir.z or 0))
+		local sym_pos = vector.new(entry.pos.x, entry.pos.y, entry.pos.z)
 
 		if self.painting > 0 then
 			self.painting = self.painting - dtime
 			if self.painting <= 0 then
-				paint_symbol(self, target)
+				paint_symbol(self, sym_pos)
 				self.object:remove()
 			end
 			return
@@ -150,7 +153,7 @@ minetest.register_entity("tag_agitator:painter", {
 		-- Festgelaufen (z. B. in einer Nische): nach TIMEOUT notfalls
 		-- aus der Entfernung uebertuenchen, damit er nicht ewig steht.
 		if self.age > TIMEOUT then
-			paint_symbol(self, target)
+			paint_symbol(self, sym_pos)
 			self.object:remove()
 			return
 		end

@@ -81,10 +81,59 @@ local function in_level_area(pos)
 		and pos.z >= origin.z and pos.z < origin.z + s
 end
 
+-- Bereits GEZAEHLTE Symbolpositionen (Key = pos_to_string): Basis fuer
+-- den Mindestabstand und die Score-Buchhaltung beim Entfernen.
+agitator.counted_symbols = {}
+
+local function reset_counted_symbols()
+	agitator.counted_symbols = {}
+end
+
+-- Symbol aus dem Level-Score nehmen (der Maler hat es uebertuencht).
+-- Nur Symbole, die tatsaechlich gezaehlt wurden, senken den Score.
+function agitator.remove_symbol(pos)
+	local key = minetest.pos_to_string(pos)
+	if not agitator.counted_symbols[key] then
+		return
+	end
+	agitator.counted_symbols[key] = nil
+	if agitator.level.running and in_level_area(pos)
+			and agitator.level.symbols > 0 then
+		agitator.level.symbols = agitator.level.symbols - 1
+		log(("Symbol in Level %d entfernt (%d/%d)"):format(
+			agitator.current_level, agitator.level.symbols,
+			agitator_mapgen.LEVELS[agitator.current_level].required_symbols))
+	end
+end
+
+-- Symbole, die zu nah an einem gezaehlten Symbol spruehten, zaehlen
+-- nicht (Meta "! abstand" im Level-File). Decal und alle anderen
+-- Effekte bleiben unberuehrt - nur der Score ignoriert sie.
 local orig_place_graffiti = TagAgitator.graffiti.place_graffiti
 TagAgitator.graffiti.place_graffiti = function(pos, dir, player_name)
 	local ok = orig_place_graffiti(pos, dir, player_name)
 	if ok and agitator.level.running and in_level_area(pos) then
+		local abstand = agitator_mapgen.symbol_abstand(agitator.current_level)
+		if abstand > 0 then
+			for _, spos in pairs(agitator.counted_symbols) do
+				if vector.distance(spos, pos) <= abstand then
+					log(("Symbol in Level %d zu nah an einem gezaehlten " ..
+						"(< %d Nodes) - nicht gezaehlt (%d/%d)"):format(
+						agitator.current_level, abstand,
+						agitator.level.symbols,
+						agitator_mapgen.LEVELS[agitator.current_level].required_symbols))
+					if player_name then
+						minetest.chat_send_player(player_name,
+							("Symbol zu nah an einem gezaehlten Symbol " ..
+							"(mindestens %d Nodes Abstand) - es zaehlt nicht!")
+							:format(abstand))
+					end
+					return ok
+				end
+			end
+		end
+		agitator.counted_symbols[minetest.pos_to_string(pos)] =
+			vector.new(pos.x, pos.y, pos.z)
 		agitator.level.symbols = agitator.level.symbols + 1
 		log(("Symbol in Level %d gezaehlt (%d/%d)"):format(
 			agitator.current_level, agitator.level.symbols,
@@ -93,15 +142,14 @@ TagAgitator.graffiti.place_graffiti = function(pos, dir, player_name)
 	return ok
 end
 
--- Symbol aus dem Level-Score nehmen (der Maler hat es uebertuencht).
-function agitator.remove_symbol(pos)
-	if agitator.level.running and in_level_area(pos)
-			and agitator.level.symbols > 0 then
-		agitator.level.symbols = agitator.level.symbols - 1
-		log(("Symbol in Level %d entfernt (%d/%d)"):format(
-			agitator.current_level, agitator.level.symbols,
-			agitator_mapgen.LEVELS[agitator.current_level].required_symbols))
-	end
+-- Levelstart/-reset raeumt auch die gezaehlten Positionen (Score wird
+-- danach eh auf 0 gesetzt). Die Entfernung bei einer Verhaftung
+-- (remove_nearby -> remove_entry) fasst die Liste bewusst NICHT an:
+-- der Score bleibt, und die Zone um die alte Stelle bleibt gesperrt.
+local orig_clear_all = TagAgitator.graffiti.clear_all
+TagAgitator.graffiti.clear_all = function()
+	reset_counted_symbols()
+	orig_clear_all()
 end
 
 -- ---------------------------------------------------------------------------

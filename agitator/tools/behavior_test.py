@@ -1068,6 +1068,45 @@ end
 check("Spawn-Marker: Passanten an N-Punkten", n_on_marker == 2,
   tostring(n_on_marker))
 
+-- Symbol-Abstand: nur Symbole ohne gezaehltes Symbol im Umkreis
+-- (Meta "! abstand", Level 2 = 20 Nodes) zaehlen in den Score.
+TagAgitator.graffiti.clear_all()
+agitator.level.running = true
+agitator.level.symbols = 0
+local pts2 = agitator_mapgen.street_points(2)
+local pA = pts2[1]
+local pB, pC = nil, nil
+for _, p in ipairs(pts2) do
+  local d = vector.distance(p, pA)
+  if not pB and d > 0.1 and d < 20 then pB = p end
+  if not pC and d > 25 then pC = p end
+end
+check("Abstand: Test-Punkte gefunden", pB ~= nil and pC ~= nil)
+TagAgitator.graffiti.place_graffiti(pA, {x=0, y=0, z=1}, nil)
+check("Abstand: erstes Symbol gezaehlt", agitator.level.symbols == 1,
+  tostring(agitator.level.symbols))
+TagAgitator.graffiti.place_graffiti(pB, {x=0, y=0, z=1}, nil)
+check("Abstand: zu nah gezaehlt nicht mitgezaehlt",
+  agitator.level.symbols == 1, tostring(agitator.level.symbols))
+TagAgitator.graffiti.place_graffiti(pC, {x=0, y=0, z=1}, nil)
+check("Abstand: entferntes Symbol gezaehlt", agitator.level.symbols == 2,
+  tostring(agitator.level.symbols))
+-- Maler-Pfad: Decal/Storage weg + Score runter (wie paint_symbol)
+TagAgitator.graffiti.remove_entry(minetest.pos_to_string(pC))
+agitator.remove_symbol(pC)
+check("Abstand: Maler-Entfernung senkt Score", agitator.level.symbols == 1,
+  tostring(agitator.level.symbols))
+TagAgitator.graffiti.remove_entry(minetest.pos_to_string(pA))
+check("Abstand: Verhaftungs-Entfernung senkt Score nicht",
+  agitator.level.symbols == 1, tostring(agitator.level.symbols))
+TagAgitator.graffiti.place_graffiti(pC, {x=0, y=0, z=1}, nil)
+check("Abstand: neu gesprueht an freier Stelle zaehlt",
+  agitator.level.symbols == 2, tostring(agitator.level.symbols))
+TagAgitator.graffiti.clear_all()
+agitator.level.running = false
+agitator.level.symbols = 0
+TagAgitator.hud.hide_captured(urs)
+
 -- Passanten kollidieren mit Passanten und Spielern (kein Durchlaufen).
 local p_collide = registered_entities["agitator_npcs:passant"]
   and registered_entities["agitator_npcs:passant"].initial_properties

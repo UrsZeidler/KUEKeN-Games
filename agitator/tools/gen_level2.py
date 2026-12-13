@@ -22,7 +22,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 LEVELS_DIR = os.path.join(HERE, "..", "mods", "agitator_mapgen", "levels")
 
 SIZE = 128
-META = {"zeit": 360, "symbole": 5, "cops": 6, "passanten": 20}
+META = {"zeit": 360, "symbole": 5, "cops": 6, "passanten": 20,
+        "abstand": 20}
 
 # Patrouillenring: 8 breit, symmetrisch (127-15=112, 127-8=119)
 RING_LO, RING_HI = 8, 15
@@ -164,7 +165,8 @@ def main():
     lines = ["! zeit: %d" % META["zeit"],
              "! symbole: %d" % META["symbole"],
              "! cops: %d" % META["cops"],
-             "! passanten: %d" % META["passanten"]]
+             "! passanten: %d" % META["passanten"],
+             "! abstand: %d" % META["abstand"]]
     lines += ["".join(row) for row in g]
     path = os.path.join(LEVELS_DIR, "level2.txt")
     with open(path, "w") as f:

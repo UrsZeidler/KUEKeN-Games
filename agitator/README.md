@@ -69,7 +69,11 @@ bearbeiten:
 
 Ziel: gemeinsam die geforderte Anzahl Symbole sprühen, bevor die Zeit abläuft –
 der Zähler ist ein Team-Fortschritt, jeder gesprühte Symbolpunkt zählt für
-alle. Geschafft → nächstes Level (automatisch nach 4 s), alle drei geschafft →
+alle. In Level 2 zählt ein Symbol nur, wenn kein anderes gezähltes Symbol in
+20 Nodes Umkreis liegt (`! abstand` in der Karten-Datei, pro Level einstellbar)
+– Symbole müssen über die Karte verteilt werden. Zu nah gesprühte Symbole
+bleiben sichtbar (Passanten, Maler, Befreiung), zählen aber nicht.
+Geschafft → nächstes Level (automatisch nach 4 s), alle drei geschafft →
 gemeinsamer Sieg. Erwischt → Rückteleport zum Spawnpunkt, Graffiti in der Nähe
 wird entfernt – die anderen können weiterkämpfen.
 
