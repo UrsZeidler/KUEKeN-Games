@@ -149,6 +149,11 @@ Graffiti-Decals sind `upright_sprite`-Entities. Fallstricke:
   normale. Fehlt eine weibliche Variante, faellt der Sound auf die normale
   Stimme zurueck. `alarm_at` spielt die weibliche Variante, wenn eine der
   gerufenen Patrouillen weiblich ist.
+- **Sieg-Jingle**: `agitator.win_level()` spielt einen zufaelligen Theme-Song
+  (`win_theme`, `win_theme_1`, `win_theme_2`, Kopien der `menu/theme*.ogg` in
+  `mods/agitator_core/sounds/` – Luanti laedt Mod-Sounds nur aus `sounds/`,
+  die Menu-Musik im Hauptmenue bleibt unberuehrt). Kandidaten werden per
+  `io.open` geprueft, `gain = 0.7`, ohne Position (global hoerbar).
 - **Hand-Wackeln beim Schütteln**: Server-seitige relative
   Bone-Overrides (`set_bone_override("Arm_Right", { rotation = { vec = ...,
   absolute = false } })`, per `minetest.after`-Kette alle 0,1 s neu gesetzt,

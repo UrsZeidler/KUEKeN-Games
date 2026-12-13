@@ -540,9 +540,17 @@ check("Timer zaehlt runter", agitator.level.time_left == tl - 0.5)
 
 -- Sieg: genug Symbole
 agitator.level.symbols = agitator_mapgen.LEVELS[1].required_symbols
+local win_sounds_before = #played_sounds
 for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
 check("win_level ausgeloest", agitator.level.running == false)
 check("Auto-Next geplant", #pending > 0)
+
+-- Sieg-Jingle: win_level spielt einen Theme-Song (win_theme*)
+local jingle = nil
+for i = win_sounds_before + 1, #played_sounds do
+  if played_sounds[i].name:find("^win_theme") then jingle = played_sounds[i].name end
+end
+check("Sieg-Jingle gespielt", jingle ~= nil, tostring(jingle))
 
 -- Auto-Next: Level 2 starten
 for _, p in ipairs(pending) do p.f() end

@@ -240,12 +240,34 @@ function agitator.start_level(level_index)
 	return true
 end
 
+-- Sieg-Jingle: zufaelliger Theme-Song aus den menu/-Songs. Luanti laedt
+-- Mod-Sounds nur aus sounds/ des Mods, deshalb liegen Kopien dort
+-- (win_theme, win_theme_1, win_theme_2).
+local win_sound_candidates = {}
+for i, base in ipairs({ "win_theme", "win_theme_1", "win_theme_2" }) do
+	local path = modpath .. "/sounds/" .. base .. ".ogg"
+	local file = io.open(path, "rb")
+	if file then
+		file:close()
+		win_sound_candidates[#win_sound_candidates + 1] = base
+	end
+end
+
+local function play_win_sound()
+	if #win_sound_candidates == 0 then
+		return
+	end
+	local name = win_sound_candidates[math.random(#win_sound_candidates)]
+	minetest.sound_play(name, { gain = 0.7 }, true)
+end
+
 function agitator.win_level()
 	agitator.level.running = false
 	local level_index = agitator.current_level
 	for _, player in ipairs(minetest.get_connected_players()) do
 		clear_hud(player)
 	end
+	play_win_sound()
 	if level_index >= #agitator_mapgen.LEVELS then
 		minetest.chat_send_all(minetest.colorize("#55ff55",
 			"Alle Level geschafft! Die Stadt ist voller Symbole. Sieg!"))
