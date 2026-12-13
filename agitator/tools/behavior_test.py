@@ -1014,8 +1014,16 @@ check("Maler: kein zweiter Maler", painters_n == 1, tostring(painters_n))
 if painter then
   local painter_def = registered_entities["tag_agitator:painter"]
   local never_in_wall = true
-  for i = 1, 200 do
+  local painter_leaves = false
+  local alive_after_paint = nil
+  for i = 1, 300 do
     painter_def.on_step(painter, 0.2)
+    if painter.leaving then painter_leaves = true end
+    if alive_after_paint == nil
+        and TagAgitator.graffiti.storage[sym_key] == nil
+        and painter.painting <= 0 then
+      alive_after_paint = not painter.object.removed
+    end
     if painter.object.removed then break end
     -- Anfahrt ~20 Bloecke (bei 1.6 m/s ~13 s) + 20 s Uebermalen;
     -- dabei darf er nie in einer Wand stehen.
@@ -1033,7 +1041,12 @@ if painter then
     TagAgitator.graffiti.storage[sym_key] == nil)
   check("Maler: Score reduziert", agitator.level.symbols == 0,
     tostring(agitator.level.symbols))
-  check("Maler: verschwindet", painter.object.removed == true)
+  check("Maler: verschwindet nach Arbeit nicht sofort",
+    alive_after_paint == true, tostring(alive_after_paint))
+  check("Maler: geht den Rueckweg", painter_leaves == true,
+    tostring(painter_leaves))
+  check("Maler: verschwindet erst am Spawnpunkt",
+    painter.object.removed == true)
 end
 TagAgitator.graffiti.clear_all()
 agitator.level.running = false

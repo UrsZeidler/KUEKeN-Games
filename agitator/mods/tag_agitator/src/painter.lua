@@ -13,6 +13,7 @@ local SPAWN_DIST_MIN = 18
 local SPAWN_DIST_MAX = 22
 local SPAWN_TRIES = 24
 local TIMEOUT = 60
+local LEAVE_TIMEOUT = 60
 
 -- Symbol-Key -> true, waehrend ein Maler unterwegs ist
 local summoned = {}
@@ -79,6 +80,46 @@ local function set_anim(self, anim)
 	end
 end
 
+-- Rueckweg starten: Ziel ist der urspruengliche Spawnpunkt.
+local function start_leaving(self)
+	self.leaving = true
+	self.leave_age = 0
+	set_anim(self, "walk")
+	minetest.log("action", ("[tag_agitator] Maler hat Symbol %s fertig, geht zurueck")
+		:format(self.key or "?"))
+end
+
+-- Ein Bewegungsschritt (x/z) mit Seitwaerts-Ausweichen;
+-- genutzt fuer Hin- und Rueckweg.
+local function walk_step(self, target, dtime)
+	local pos = self.object:get_pos()
+	local dir = vector.subtract(
+		vector.new(target.x, 0, target.z),
+		vector.new(pos.x, 0, pos.z))
+	dir = vector.normalize(dir)
+	local step = walk_speed() * dtime
+	local new = vector.add(
+		vector.new(pos.x, 0, pos.z), vector.multiply(dir, step))
+	new.y = pos.y
+	if free_spot(new) then
+		self.object:set_pos(new)
+		self.object:set_yaw(math.atan2(-dir.x, dir.z))
+		set_anim(self, "walk")
+	else
+		-- blockiert: seitlich ausweichen, sonst stehen bleiben
+		local side = vector.new(-dir.z, 0, dir.x)
+		local alt = vector.add(
+			vector.new(pos.x, 0, pos.z), vector.multiply(side, step))
+		alt.y = pos.y
+		if free_spot(alt) then
+			self.object:set_pos(alt)
+			set_anim(self, "walk")
+		else
+			set_anim(self, "stand")
+		end
+	end
+end
+
 local function paint_symbol(self, sym_pos)
 	TagAgitator.graffiti.remove_entry(self.key)
 	TagAgitator.graffiti.persist()
@@ -132,6 +173,26 @@ minetest.register_entity("tag_agitator:painter", {
 			self.object:remove()
 			return
 		end
+		-- Rueckweg: nach getaner Arbeit geht der Maler zurueck zum
+		-- Spawnpunkt (wie er gekommen ist) und loescht sich erst dort.
+		if self.leaving then
+			self.leave_age = (self.leave_age or 0) + dtime
+			local home = self.spawn_pos
+			if not home or self.leave_age > LEAVE_TIMEOUT then
+				self.object:remove()
+				return
+			end
+			local dist_home = vector.distance(
+				vector.new(pos.x, 0, pos.z),
+				vector.new(home.x, 0, home.z))
+			if dist_home < 1.0 then
+				self.object:remove()
+				return
+			end
+			walk_step(self, home, dtime)
+			return
+		end
+
 		-- Zielpunkt: freie Seite des Symbols (pos + dir), nicht die
 		-- Wand selbst - sonst steht der Maler halb in der Fassade. Bei
 		-- Boden-/Decken-Symbolen (dir rein vertikal) bleibt es die
@@ -145,7 +206,7 @@ minetest.register_entity("tag_agitator:painter", {
 			self.painting = self.painting - dtime
 			if self.painting <= 0 then
 				paint_symbol(self, sym_pos)
-				self.object:remove()
+				start_leaving(self)
 			end
 			return
 		end
@@ -154,7 +215,7 @@ minetest.register_entity("tag_agitator:painter", {
 		-- aus der Entfernung uebertuenchen, damit er nicht ewig steht.
 		if self.age > TIMEOUT then
 			paint_symbol(self, sym_pos)
-			self.object:remove()
+			start_leaving(self)
 			return
 		end
 
@@ -166,30 +227,7 @@ minetest.register_entity("tag_agitator:painter", {
 			return
 		end
 
-		local dir = vector.subtract(
-			vector.new(target.x, 0, target.z), vector.new(pos.x, 0, pos.z))
-		dir = vector.normalize(dir)
-		local step = walk_speed() * dtime
-		local new = vector.add(
-			vector.new(pos.x, 0, pos.z), vector.multiply(dir, step))
-		new.y = pos.y
-		if free_spot(new) then
-			self.object:set_pos(new)
-			self.object:set_yaw(math.atan2(-dir.x, dir.z))
-			set_anim(self, "walk")
-		else
-			-- blockiert: seitlich ausweichen, sonst stehen bleiben
-			local side = vector.new(-dir.z, 0, dir.x)
-			local alt = vector.add(
-				vector.new(pos.x, 0, pos.z), vector.multiply(side, step))
-			alt.y = pos.y
-			if free_spot(alt) then
-				self.object:set_pos(alt)
-				set_anim(self, "walk")
-			else
-				set_anim(self, "stand")
-			end
-		end
+		walk_step(self, target, dtime)
 	end,
 })
 
@@ -261,6 +299,9 @@ function TagAgitator.painter.summon_near(pos)
 	if not obj then
 		summoned[best_key] = nil
 		return false
+	end
+	if obj:get_luaentity() then
+		obj:get_luaentity().spawn_pos = spawn_pos
 	end
 	minetest.log("action", ("[tag_agitator] Polizist ruft Maler zu Symbol %s " ..
 		"(spawn %s)"):format(best_key, minetest.pos_to_string(spawn_pos)))
