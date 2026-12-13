@@ -132,10 +132,10 @@ Graffiti-Decals sind `upright_sprite`-Entities. Fallstricke:
   - CHASE: `halt-stehenbleiben`, `wir_kriegen_dich`, `ich_rufe_meine_kollegen`
   - Punch durch Spieler: `wiederstand_staatsgewalt` (Dateiname mit „ie" – nicht
     „widerstand" umbenennen, das Setting hat denselben Namen)
-  - Sprühdose: `shake_can` (~10 s lang, Schütteln) und `spray_hiss`
+  - Sprühdose: `shake_can` (~3 s lang, gekürzte Fassung, Schütteln) und `spray_hiss`
     (~3,4 s synthetisiertes Sprüh-Zischen, Phase 2), Settings
     `spray_shake_sound`/`spray_sound` (`spray_shake_duration` steuert die
-    Schütteldauer, Default 10,0 s = Soundlänge).
+    Schütteldauer, Default 3,0 s = Soundlänge der gekürzten Fassung).
 - **Hand-Wackeln beim Schütteln**: Server-seitige relative
   Bone-Overrides (`set_bone_override("Arm_Right", { rotation = { vec = ...,
   absolute = false } })`, per `minetest.after`-Kette alle 0,1 s neu gesetzt,
