@@ -19,7 +19,6 @@ local CHASE_GIVE_UP_DIST = 20
 local CHASE_LOST_TIME = 5.0
 local ARREST_DIST = 1.5
 local ARREST_MIN_HP = 5
-local ARREST_CLEAR_RADIUS = 30
 local WAYPOINT_REACH_DIST = 1.0
 local STUCK_SKIP_TIME = 1.5
 local TURN_SPEED = 6
@@ -582,9 +581,6 @@ minetest.register_entity("tag_agitator:police", {
 	end,
 })
 
--- TODO(spec): Bezugspunkt fuer remove_nearby ist hier die Festnahme-Position
--- (Tatort vor der Teleportation), da der Akzeptanztest 5 den "Umkreis von 30"
--- auf den Ort des Geschehens bezieht.
 -- extra_time: verlaengert die Absitzzeit des Gefangenzustands (Sekunden).
 function TagAgitator.police.arrest_player(player, extra_time)
 	if not player or not player:is_player() then
@@ -597,7 +593,6 @@ function TagAgitator.police.arrest_player(player, extra_time)
 	if TagAgitator.captured and TagAgitator.captured.is_captured(name) then
 		return false
 	end
-	local arrest_pos = player:get_pos()
 	minetest.chat_send_player(name,
 		minetest.colorize("#ff5555", "Verhaftet! Du wurdest von einer Patrouille gestellt."))
 	player:set_pos(TagAgitator.config.spawn_pos)
@@ -605,9 +600,6 @@ function TagAgitator.police.arrest_player(player, extra_time)
 	TagAgitator.hud.reset_alarm(player)
 	if TagAgitator.captured and TagAgitator.captured.start then
 		TagAgitator.captured.start(player, extra_time)
-	end
-	if TagAgitator.graffiti and TagAgitator.graffiti.remove_nearby then
-		TagAgitator.graffiti.remove_nearby(arrest_pos, ARREST_CLEAR_RADIUS)
 	end
 	return true
 end

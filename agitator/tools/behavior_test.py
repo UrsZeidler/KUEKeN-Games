@@ -1114,6 +1114,29 @@ local p_collide = registered_entities["agitator_npcs:passant"]
 check("Passant: kollidiert mit Objekten", p_collide == true,
   tostring(p_collide))
 
+-- Verhaftung raumt KEINE Symbole mehr weg (nur der Maler entfernt sie).
+urs:set_hp(20)
+TagAgitator.captured.release(urs, "time")
+TagAgitator.hud.hide_captured(urs)
+agitator.level.running = true
+agitator.level.symbols = 0
+TagAgitator.graffiti.clear_all()
+local pts3 = agitator_mapgen.street_points(2)
+TagAgitator.graffiti.place_graffiti(pts3[1], {x=0, y=0, z=1}, nil)
+TagAgitator.police.arrest_player(urs)
+local sym_left = false
+for k in pairs(TagAgitator.graffiti.storage) do sym_left = true end
+check("Verhaftung: Symbole bleiben bestehen", sym_left == true,
+  tostring(sym_left))
+check("Verhaftung: Score unveraendert", agitator.level.symbols == 1,
+  tostring(agitator.level.symbols))
+TagAgitator.graffiti.clear_all()
+agitator.level.running = false
+agitator.level.symbols = 0
+TagAgitator.captured.release(urs, "time")
+urs:set_hp(20)
+TagAgitator.hud.hide_captured(urs)
+
 -- Festnahme raeumt den roten Alarm weg (HUD zeigt wieder GRUEN).
 urs:set_hp(20)
 TagAgitator.hud.set_alarm(urs, "ROT - Verfolgung!", 0xff5555)

@@ -566,9 +566,10 @@ Kommt ein Polizist an einem gesprühten Symbol vorbei, ruft er den Maler
   (TIMEOUT) entfernt er das Symbol aus der Entfernung, damit nichts
   hängen bleibt.
 
-**Wichtiger Unterschied:** Nur der Maler-Decrement zählt den Score runter;
-`remove_nearby` bei einer Verhaftung lässt den Score unverändert (bewusst
-so – der Akzeptanztest zum "Umkreis von 30" bleibt unberührt).
+**Wichtiger Unterschied:** Nur der Maler-Decrement zählt den Score runter.
+Die Verhaftung räumt KEINE Symbole mehr weg (früher `remove_nearby` im
+Umkreis 30) – ein Symbol verschwindet nur, wenn der Polizist es sieht und
+den Maler ruft (Abschnitt 16).
 
 ## 17. Symbol-Abstand (Mindestabstand für die Zählung)
 
@@ -668,9 +669,10 @@ Alle Schwellwerte sind lokale Konstanten in `police.lua`:
   PATROL. Zum Vergleich: sprintende Spieler sind mit 1,6x schneller –
   man kann eine Verfolgung auslaufen.
 - **ARREST:** Spieler wird auf 5 HP gesetzt, zum Spawn teleportiert und
-  in den Gefangenzustand ueberfuehrt (`captured.start`, Abschnitt 14);
-  Symbole im Umkreis **30** Nodes werden geraeumt (`ARREST_CLEAR_RADIUS`,
-  Score bleibt unveraendert – Abschnitte 16/17). Danach RETURN.
+  in den Gefangenzustand ueberfuehrt (`captured.start`, Abschnitt 14).
+  Symbole bleiben unberuehrt – entfernt werden sie nur durch den
+  Maler-Anruf (der Polizist muss das Symbol gesehen haben, Abschnitt 16).
+  Danach RETURN.
 - **RETURN:** Rueckweg zum naechsten Wegpunkt (Patrol-Tempo), dort
   PATROL. Waehrend RETURN gilt die volle Sichtpruefung – ein Polizist
   auf dem Rueckweg kann erneut Verdacht schoepfen.
@@ -692,5 +694,4 @@ Alle Schwellwerte sind lokale Konstanten in `police.lua`:
 | `CHASE_LOST_TIME` | 5,0 s | Sicht-Verlust bis die Jagd aufgegeben wird |
 | `CHASE_GIVE_UP_DIST` | 20 | Distanz, ab der die Jagd aufgegeben wird |
 | `ARREST_DIST` | 1,5 | Verhaftungs-Abstand |
-| `ARREST_CLEAR_RADIUS` | 30 | Symbol-Raeumung bei Verhaftung |
 | `max_hear_distance` (Rufe) | 25 | wie weit SPIELER Polizeirufe hoeren |

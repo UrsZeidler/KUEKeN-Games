@@ -61,8 +61,8 @@ das Amenaza-Beispiel aus dem Luanti Game Jam 2026. Es nutzt die Mod
   gibt auf, wenn sie dich **20+ Nodes** entfernt hält oder dich **5 s**
   nicht gesehen hat.
 - **Verhaftung:** bei Kontakt wirst du zum Start teleportiert (siehe
-  Spielbeschreibung) und Symbole im Umkreis von 30 Nodes verschwinden –
-  dein bisheriger Score bleibt aber erhalten.
+  Spielbeschreibung). Deine gesprühten Symbole bleiben bestehen – sie
+  verschwinden nur, wenn ein Polizist sie sieht und den Maler ruft.
 - Details und alle einstellbaren Werte: `docs/TECHNISCHES_SPEC.md`,
   Abschnitt 18 (Polizei-Verhalten: Wahrnehmung).
 
