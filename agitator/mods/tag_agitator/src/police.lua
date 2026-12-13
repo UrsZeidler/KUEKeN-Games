@@ -40,9 +40,7 @@ end
 
 -- Verfuegbare Sounds: Nur .ogg-Dateien im Ordner sounds/ werden von Luanti geladen.
 TagAgitator.police.sound_available = {}
--- Weibliche Varianten je Sound-Schluessel (Dateiname <name>_w.ogg,
--- Bindestriche werden zu Unterstrichen: halt-stehenbleiben ->
--- halt_stehen_bleiben_w).
+-- Weibliche Varianten je Sound-Schluessel (Dateiname <name>_w.ogg).
 TagAgitator.police.sound_available_female = {}
 
 -- Setting-Werte sind kommagetrennte Listen von Soundnamen (ohne .ogg).
@@ -53,12 +51,6 @@ local function parse_sound_list(value)
 	end
 	return list
 end
-
--- Sonderfall: weibliche Dateinamen weichen vom Schema ab
--- (halt-stehenbleiben -> halt_stehen_bleiben_w).
-local FEMALE_ALIAS = {
-	["halt-stehenbleiben"] = "halt_stehen_bleiben",
-}
 
 local function sound_file_exists(name)
 	local path = minetest.get_modpath("tag_agitator") .. "/sounds/" .. name .. ".ogg"
@@ -80,14 +72,11 @@ local function register_sound_list(setting_key, default)
 				"Luanti unterstuetzt nur Ogg Vorbis, MP3 wird ignoriert. Sound ist deaktiviert.")
 				:format(name, name))
 		end
-		local base = FEMALE_ALIAS[name] or (name:gsub("%-", "_"))
-		for _, female_name in ipairs({ name .. "_w", base .. "_w" }) do
-			if sound_file_exists(female_name) then
-				local list = TagAgitator.police.sound_available_female[setting_key]
-				list[#list + 1] = female_name
-				TagAgitator.police.sound_available[female_name] = true
-				break
-			end
+		local female_name = (name:gsub("%-", "_")) .. "_w"
+		if sound_file_exists(female_name) then
+			local list = TagAgitator.police.sound_available_female[setting_key]
+			list[#list + 1] = female_name
+			TagAgitator.police.sound_available[female_name] = true
 		end
 	end
 end
@@ -151,8 +140,8 @@ local function set_animation(self, name, speed)
 	self.object:set_animation(range, speed, 0.2, true)
 end
 
-register_sound_list("police_suspicion_sound", "was-ist-da,sie_da_stehen_bleiben")
-register_sound_list("police_chase_sound", "halt-stehenbleiben,wir_kriegen_dich,ich_rufe_meine_kollegen")
+register_sound_list("police_suspicion_sound", "was_ist_da,sie_da_stehen_bleiben")
+register_sound_list("police_chase_sound", "halt_stehen_bleiben,wir_kriegen_dich,ich_rufe_meine_kollegen")
 register_sound_list("police_punch_sound", "wiederstand_staatsgewalt")
 -- Ruf des Malers, wenn ein Polizist an einem Symbol vorbeikommt.
 register_sound_list("police_painter_sound", "ich_ruf_den_maler")
@@ -433,7 +422,7 @@ local function patrol_step(self, dtime)
 		self.target = player
 		self.last_known = player:get_pos()
 		TagAgitator.hud.set_alarm(player, "GELB – Verdacht", 0xffaa00)
-		play_state_sound("police_suspicion_sound", "was-ist-da",
+		play_state_sound("police_suspicion_sound", "was_ist_da",
 			self.object:get_pos(), self.female)
 		return
 	end
@@ -464,7 +453,7 @@ local function suspicious_step(self, dtime)
 			set_state(self, STATE.CHASE)
 			self.lost_timer = 0
 			TagAgitator.hud.set_alarm(player, "ROT – Verfolgung!", 0xff5555)
-			play_state_sound("police_chase_sound", "halt-stehenbleiben",
+			play_state_sound("police_chase_sound", "halt_stehen_bleiben",
 				self.object:get_pos(), self.female)
 		end
 	else
@@ -692,7 +681,7 @@ function TagAgitator.police.alarm_at(pos)
 		end
 	end
 	if called > 0 then
-		play_state_sound("police_chase_sound", "halt-stehenbleiben", pos,
+		play_state_sound("police_chase_sound", "halt_stehen_bleiben", pos,
 			any_female)
 	end
 	return called

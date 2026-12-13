@@ -69,9 +69,9 @@ local function load_config()
 	c.debug = get_bool("tag_agitator.debug", false)
 	c.spawn_pos = parse_pos(get_string("tag_agitator.spawn_pos", "0,10,0"), "0,10,0")
 	c.police_suspicion_sound = get_string("tag_agitator.police_suspicion_sound",
-		"was-ist-da,sie_da_stehen_bleiben")
+		"was_ist_da,sie_da_stehen_bleiben")
 	c.police_chase_sound = get_string("tag_agitator.police_chase_sound",
-		"halt-stehenbleiben,wir_kriegen_dich,ich_rufe_meine_kollegen")
+		"halt_stehen_bleiben,wir_kriegen_dich,ich_rufe_meine_kollegen")
 	c.police_punch_sound = get_string("tag_agitator.police_punch_sound",
 		"wiederstand_staatsgewalt")
 	c.police_hearing_radius = get_int("tag_agitator.police_hearing_radius", 12)

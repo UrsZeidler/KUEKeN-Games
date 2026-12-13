@@ -1204,9 +1204,9 @@ local function has(list, name)
   return false
 end
 check("Weiblich: Verdacht-Sounds registriert",
-  has(fem.police_suspicion_sound, "was-ist-da_w")
+  has(fem.police_suspicion_sound, "was_ist_da_w")
     and has(fem.police_suspicion_sound, "sie_da_stehen_bleiben_w"),
-  tostring(#(fem.police_suspicion_sound or {})))
+  tostring(table.concat(fem.police_suspicion_sound or {}, ",")))
 check("Weiblich: Verfolgungs-Sounds registriert",
   has(fem.police_chase_sound, "halt_stehen_bleiben_w")
     and has(fem.police_chase_sound, "wir_kriegen_dich_w")
@@ -1264,7 +1264,7 @@ check("Maler schlagen: Cop B jagt zur Quelle",
   string.format("%s/%s", copB and copB.state or "?",
     copB and copB.last_known and tostring(copB.last_known.x) or "?"))
 local chase_sounds = {
-  ["halt-stehenbleiben"] = true,
+  ["halt_stehen_bleiben"] = true,
   ["wir_kriegen_dich"] = true,
   ["ich_rufe_meine_kollegen"] = true,
   ["halt_stehen_bleiben_w"] = true,

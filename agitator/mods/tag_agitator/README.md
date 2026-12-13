@@ -56,8 +56,8 @@ Werkzeuge): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.md).
 | `tag_agitator.enable_hud` | bool | true | HUD-Anzeige (Alarm-Level, Fortschritt) |
 | `tag_agitator.debug` | bool | false | Zeichnet Sichtkegel-Ränder als Partikel |
 | `tag_agitator.spawn_pos` | string | "0,10,0" | Teleport-Ziel nach Verhaftung, `"x,y,z"` |
-| `tag_agitator.police_suspicion_sound` | string | "was-ist-da,sie_da_stehen_bleiben" | Sounds bei SUSPICIOUS, kommagetrennt – einer wird zufällig gespielt (Namen ohne `.ogg`, leer = aus) |
-| `tag_agitator.police_chase_sound` | string | "halt-stehenbleiben,wir_kriegen_dich,ich_rufe_meine_kollegen" | Sounds bei CHASE, kommagetrennt – einer wird zufällig gespielt |
+| `tag_agitator.police_suspicion_sound` | string | "was_ist_da,sie_da_stehen_bleiben" | Sounds bei SUSPICIOUS, kommagetrennt – einer wird zufällig gespielt (Namen ohne `.ogg`, leer = aus) |
+| `tag_agitator.police_chase_sound` | string | "halt_stehen_bleiben,wir_kriegen_dich,ich_rufe_meine_kollegen" | Sounds bei CHASE, kommagetrennt – einer wird zufällig gespielt |
 | `tag_agitator.police_punch_sound` | string | "wiederstand_staatsgewalt" | Sounds wenn ein Spieler eine Patrouille schlägt, kommagetrennt |
 | `tag_agitator.police_hearing_radius` | int | 12 | Radius (Nodes) in dem Patrouillen das Dosenschütteln hören (0 = aus) |
 | `tag_agitator.police_sound_gain` | float | 1.0 | Lautstärke der Patrouillen-Sounds |
@@ -65,8 +65,8 @@ Werkzeuge): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.md).
 
 ## Sounds
 
-Patrouillen spielen beim Übergang zu SUSPICIOUS (`was-ist-da`) und CHASE
-(`halt-stehenbleiben`) einen Sound. Luanti unterstützt **nur Ogg Vorbis**
+Patrouillen spielen beim Übergang zu SUSPICIOUS (`was_ist_da`) und CHASE
+(`halt_stehen_bleiben`) einen Sound. Luanti unterstützt **nur Ogg Vorbis**
 (`sounds/*.ogg`), MP3 wird ignoriert – die Quelldateien liegen als MP3 im
 Ordner `sounds/` und müssen für den Mod nicht mitgeliefert werden:
 

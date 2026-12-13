@@ -123,13 +123,13 @@ Graffiti-Decals sind `upright_sprite`-Entities. Fallstricke:
   max_hear_distance = 25 }, false)`; beim Schütteln der Dose wird stattdessen
   `object = user` genutzt.
 - **Sound-Listen statt Einzelsounds**: Settings sind kommagetrennt
-  (`was-ist-da,sie_da_stehen_bleiben`); `play_state_sound` wählt zufällig einen
+  (`was_ist_da,sie_da_stehen_bleiben`); `play_state_sound` wählt zufällig einen
   verlässlichen Kandidaten (nur Einträge, deren `.ogg` per `io.open` geprüft
   wurde), damit nicht immer derselbe Satz abgespielt wird. Fehlende Dateien
   erzeugen eine Start-Warnung, sind aber kein Fehler.
 - Zuordnung (Stand aktuell):
-  - SUSPICIOUS: `was-ist-da`, `sie_da_stehen_bleiben`
-  - CHASE: `halt-stehenbleiben`, `wir_kriegen_dich`, `ich_rufe_meine_kollegen`
+  - SUSPICIOUS: `was_ist_da`, `sie_da_stehen_bleiben`
+  - CHASE: `halt_stehen_bleiben`, `wir_kriegen_dich`, `ich_rufe_meine_kollegen`
   - Punch durch Spieler: `wiederstand_staatsgewalt` (Dateiname mit „ie" – nicht
     „widerstand" umbenennen, das Setting hat denselben Namen)
   - Sprühdose: `shake_can` (~3 s lang, gekürzte Fassung, Schütteln) und `spray_hiss`
@@ -137,12 +137,13 @@ Graffiti-Decals sind `upright_sprite`-Entities. Fallstricke:
     `spray_shake_sound`/`spray_sound` (`spray_shake_duration` steuert die
     Schütteldauer, Default 3,0 s = Soundlänge der gekürzten Fassung).
 - **Weibliche Polizisten-Stimmen**: Fuer jede Polizei-Stimme existiert eine
-  weibliche Variante `<name>_w.ogg` (`was-ist-da_w`, `sie_da_stehen_bleiben_w`,
-  `wir_kriegen_dich_w`, `ich_rufe_meine_kollegen_w`,
-  `wiederstand_staatsgewalt_w`, `ich_ruf_den_maler_w`). Sonderfall:
-  `halt-stehenbleiben` -> `halt_stehen_bleiben_w` (Bindestrich wird
-  Unterstrich, zusaetzlicher Unterstrich via `FEMALE_ALIAS` in police.lua).
-  `register_sound_list` prueft beide Namensmuster per `io.open` und fuellt
+  weibliche Variante `<name>_w.ogg` (`was_ist_da_w`, `sie_da_stehen_bleiben_w`,
+  `halt_stehen_bleiben_w`, `wir_kriegen_dich_w`, `ich_rufe_meine_kollegen_w`,
+  `wiederstand_staatsgewalt_w`, `ich_ruf_den_maler_w`). Namensschema:
+  Bindestriche im Basenamen werden zu Unterstrichen, angehaengtes `_w`; der
+  maennliche CHASE-Sound heisst deshalb `halt_stehen_bleiben.ogg` (alter Name
+  `halt-stehenbleiben.ogg` wurde vereinheitlicht). `register_sound_list`
+  prueft den Namen per `io.open` und fuellt
   `sound_available_female[key]`; `play_state_sound(..., female)` nutzt bei
   weiblichen Entities (`luaentity.female`, Spawn 50/50) diese Liste, sonst die
   normale. Fehlt eine weibliche Variante, faellt der Sound auf die normale
