@@ -112,3 +112,16 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16).
 15. `368626c` weibliche Skins femininer (dünne Lippen, Rock, schmale
     Strähnen).
 16. `7e8f584` traurige Passanten mit echten hängenden Mundwinkeln.
+
+## Level 2: "Marktviertel" (neu designt, tools/gen_level2.py)
+
+Groesster Umbau der Karte: zentraler Marktplatz (23x23 Asphalt, P im
+Zentrum, 4 Grasecken mit Baeumen), 8 Radialgassen (2 breit, abwechselnd
+Asphalt und Kopfstein) zu einem 8 breiten Patrouillenring am Kartenrand,
+dazwischen Haeuserblocks mit schmalen Kopfsteinlaenen (2 breit, bei
+x/z = 30/31 und 92/93) und vier Gras-Innenhoefen. Passanten 16 -> 20
+(Meta im Level-File). Validiert: 55 5x5-Strassenzonen (vorher 29), alle
+per Patrouillen-BFS ab P erreichbar, 22 Haeuserregionen (kleinste Kante
+10), Rand/Start unveraendert. Minimap neu generiert (tools/gen_minimap.py).
+Achtung: tools/gen_level_maps.py schreibt ALLE drei Level als
+Strassengitter - Level 2 nur ueber tools/gen_level2.py neu erzeugen.
