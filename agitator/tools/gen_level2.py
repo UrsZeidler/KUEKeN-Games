@@ -70,9 +70,11 @@ LANTERNEN = (
 )
 # Spawn-Marker im Kartenformat: "C" = Polizist, "N" = Passant (Boden
 # wird wie Asphalt gebaut). Auf Asphaltzellen setzen, sonst Warnung.
-COP_SPAWNS = [(54, 63), (72, 63),                 # Marktplatz West/Ost
-              (11, 63), (116, 63),                # Ring West/Ost
-              (63, 11), (63, 116)]                # Ring Nord/Sued
+# (Vom User im Kartenfile verschoben: statt 2 am Marktplatz je 1 in den
+# Asphalt-Radialgassen Ost/West.)
+COP_SPAWNS = [(11, 63), (116, 63),                 # Ring West/Ost
+              (63, 11), (63, 116),                 # Ring Nord/Sued
+              (104, 56), (40, 68)]                 # Radialgassen Ost/West
 PASSANT_SPAWNS = (
     # Marktplatz: Kreuz um den Startpunkt
     [(58, 63), (68, 63), (63, 58), (63, 68)]

@@ -133,7 +133,8 @@ Level-Dateien koennen Spawnpunkte direkt festlegen: `C` = Polizist,
 Patrouillen-BFS, 5x5-Spawnzonen und Bordsteine). API:
 `agitator_mapgen.cop_spawns(level)` / `.civilian_spawns(level)` –
 Marker-Punkte, sonst Fallback auf `street_points()` (Level 1/3
-funktionieren unveraendert). Level 2 nutzt 6 C-Marker (2 am Marktplatz,
+funktionieren unveraendert). Level 2 nutzt 6 C-Marker (4 am Ring, je 1 in den
+Asphalt-Radialgassen Ost/West – User-Edit dde1312; statt vormals 2 am Marktplatz,
 4 am Ring) und 20 N-Marker (Platz-Kreuz, Radialgassen, Ring verteilt);
 gesetzt in tools/gen_level2.py (COP_SPAWNS/PASSANT_SPAWNS, nur auf
 Asphaltzellen, Laternen haben Vorrang). Verteilung: Cops/Passanten
