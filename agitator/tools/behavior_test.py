@@ -16,6 +16,9 @@ lua = lupa.LuaRuntime(unpack_returned_tuples=True)
 
 lua.execute(r'''
 math.atan2 = function(y, x) return math.atan(y, x) end
+-- Fester Seed: der Test darf nicht von lupas prozesszufaelligem
+-- Startwert abhaengen (Geschlechts-Wuerfe, Spawn-Positionen ...).
+math.randomseed(12345)
 TagAgitator = {config = {}}
 registered_nodes = {}
 registered_entities = {}
@@ -390,7 +393,9 @@ if p_ent then
   p_ent.target = vector.new(2000, 1, 20)
   passant_def.on_step(p_ent, 0.2)
   local old_target = p_ent.target
-  for i = 1, 8 do passant_def.on_step(p_ent, 0.2) end
+  -- Erster Branch-Durchlauf setzt nur den Anker, das Retargeting
+  -- erfolgt beim zweiten Mal (nach weiteren ~1,5 s Stillstand).
+  for i = 1, 18 do passant_def.on_step(p_ent, 0.2) end
   p_retargeted = p_ent.target ~= old_target
 end
 check("Passant: Festhaengen fuehrt zu neuem Ziel", p_retargeted)
@@ -988,7 +993,7 @@ local gtex = gplayer.props and gplayer.props.textures
   and gplayer.props.textures[1]
 check("Gefangen: weibliche Tarnung", gplayer.props
   and gplayer.props.mesh == "person.b3d"
-  and gtex and gtex:find("_f_", 1, true) ~= nil, tostring(gtex))
+  and gtex and gtex:find("sad_f", 1, true) ~= nil, tostring(gtex))
 TagAgitator.captured.release_all()
 check("Gefangen: Freilassung beachtet Geschlecht",
   gplayer.props and gplayer.props.textures
@@ -1039,7 +1044,10 @@ check("Maler: spawnt 18-22 Bloecke entfernt", spawn_dist_ok,
   end)() or "kein Maler")
 local painter_sound = false
 for _, s in ipairs(played_sounds) do
-  if s.name == "ich_ruf_den_maler" then painter_sound = true end
+  -- Männliche und weibliche Polizisten-Stimme (50/50-Wurf beim Spawn)
+  if s.name == "ich_ruf_den_maler" or s.name == "ich_ruf_den_maler_w" then
+    painter_sound = true
+  end
 end
 check("Maler: Polizist ruft per Sound", painter_sound)
 local painters_n = 0
@@ -1056,7 +1064,9 @@ if painter then
   local never_in_wall = true
   local painter_leaves = false
   local alive_after_paint = nil
-  for i = 1, 300 do
+  -- Anfahrt + Uebermalen + Rueckweg; bei verblocktem Rueckweg greift
+  -- spaetestens das LEAVE_TIMEOUT (~93 s) -> Entity entfernt.
+  for i = 1, 500 do
     painter_def.on_step(painter, 0.2)
     if painter.leaving then painter_leaves = true end
     if alive_after_paint == nil
