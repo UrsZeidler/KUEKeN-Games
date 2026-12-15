@@ -1,0 +1,136 @@
+# Agitator – Ein Luanti-Spiel
+
+**Kooperatives Mehrspieler-Spiel:** Untergrund-Agitatoren in einer überwachten
+Stadt. Sprüht gemeinsam mit den Spraydosen die Symbole an Wände, ohne euch von
+den Polizisten erwischen zu lassen. Spieler können einander helfen – absprechen,
+Zeiten und Orte teilen, sich Deckung geben oder ablenken. Gewonnen (oder
+verloren) wird **gemeinsam**: Es gibt keinen individuellen Score, nur den
+gemeinsamen Level-Fortschritt. Wer geschnappt wird, wird selbst zum Passanten –
+Mitspieler können ihn befreien, indem sie ein Symbol neben ihn sprühen.
+Passanten laufen traurig durch die Straßen –
+kommen sie an einem Symbol vorbei, werden sie aufgehellt und glücklich.
+
+Das Spiel ist als eigenständiges Luanti-**Game** (5.17+) gebaut, angelehnt an
+das Amenaza-Beispiel aus dem Luanti Game Jam 2026. Es nutzt die Mod
+`tag_agitator` (Dose, Graffiti, Polizei), die als Kopie unter
+`mods/tag_agitator/` mitgeliefert wird.
+
+## Installation
+
+1. Dieses Verzeichnis (`agitator/`) als Ganzes ins `games/`-Verzeichnis der
+   Luanti-Installation kopieren (z. B. `~/.minetest/games/agitator`).
+2. Luanti neu starten, neues Spiel „Agitator" anlegen (Mapgen wird vom Spiel
+   vorgegeben: `singlenode`, Schaden an, kein Kreativmodus).
+3. Losspielen – die Spraydose bekommt jeder Spieler automatisch. Vor dem
+   ersten Level starten alle Spieler auf der **Lobby** (eine Plattform
+   abseits der Level); mit `/agitator start <1-3>` (Privileg `server`)
+   beginnt das Level und alle werden auf die Karte teleportiert.
+4. **Koop:** das Spiel ist für mehrere Spieler gebaut – als Netzwerk-/Server-
+   Spiel hosten und Freunde einladen. Alle kämpfen im selben Level um das
+   gemeinsame Ziel; gegenseitiges Helfen (Zeiten und Orte absprechen,
+   ablenken, Deckung geben) ist der Kern.
+
+## Steuern
+
+- **Sprühdose benutzen** (Linksklick): erst schütteln (Hand wackelt,
+  `shake_can.ogg`), dann sprühen (`spray_hiss.ogg`).
+- **Ducken (Sneak, Shift):** hinter soliden Blöcken verstecken; die Polizei
+  sieht geduckte Spieler nur noch mit reduzierter Sichtweite.
+- **Sprint (E):** gedrückt halten, um schneller zu laufen und wegzukommen
+  (Geschwindigkeit: `tag_agitator.sprint_speed`, Default 1.6×).
+- **Übersichtskarte (oben rechts):** Grundriss des Levels aus derselben
+  Textkarte wie das Level (von `tools/gen_minimap.py` erzeugt), die Karte
+  folgt dem Spieler. Polizisten (rote Punkte) und andere Spieler (blaue
+  Punkte) erscheinen nur im Wahrnehmungsradius, die eigene Position ist
+  der weiße Punkt. Gesprühte Symbole erscheinen als magentafarbene Punkte
+  im ganzen Kartenfenster — so sieht man, wo man schon war. Radius: `agitator_minimap_range` (Default 24 Nodes),
+  Auflösung: `agitator_minimap_ppn` (Default 3 px/Node), Update-Intervall:
+  `agitator_minimap_update` (Default 0.4 s). Die eingebaute
+  Luanti-Minimap ist ausgeblendet.
+- **Laufen/Springen:** wie üblich; Wände blockieren die Sichtlinie.
+
+### Wie die Polizei dich bemerkt
+
+- **Sehen:** Polizisten sehen **15 Nodes** weit in einem **140°-Sichtkegel**
+  vor sich. Solide Wände blockieren die Sichtlinie – hinter einer Ecke bist
+  du sicher, egal wie nah du bist.
+- **Geduckt (Sneak):** geduckte Spieler werden erst ab ca. **6 Nodes**
+  Entfernung entdeckt (Sichtweite × 0,4).
+- **Hören:** das Schütteln der Dose hören Polizisten im Umkreis von
+  **12 Nodes** – sie drehen sich dann kurz zur Schallquelle. Das reine
+  Sprüh-Zischen hören sie nicht.
+- **Verdacht → Verfolgung:** hältst du **1,5 s** im Blickfeld, beginnt die
+  Verfolgung (Tempo 3,5 – mit Sprint (1,6×) kannst du sie auslaufen). Sie
+  gibt auf, wenn sie dich **20+ Nodes** entfernt hält oder dich **5 s**
+  nicht gesehen hat.
+- **Verhaftung:** bei Kontakt wirst du zum Start teleportiert (siehe
+  Spielbeschreibung). Deine gesprühten Symbole bleiben bestehen – sie
+  verschwinden nur, wenn ein Polizist sie sieht und den Maler ruft.
+- Details und alle einstellbaren Werte: `docs/TECHNISCHES_SPEC.md`,
+  Abschnitt 18 (Polizei-Verhalten: Wahrnehmung).
+
+- **Hauptmenü-Musik:** Luanti spielt `menu/theme.ogg` ab, sobald das Spiel
+  im Hauptmenü ausgewählt ist (Details siehe `menu/README.md`).
+
+## Level
+
+Die Level werden aus Textkarten gelesen: `mods/agitator_mapgen/levels/level<N>.txt`
+beschreibt die Sicht von oben (1 Zeichen = 1 Node, Legende siehe Kopf von
+`mods/agitator_mapgen/init.lua`). Zeitlimit, Symbole, Cops und Passanten stehen
+als `!-Zeilen` im Kopf der Datei. **Neues Level anfügen = neue Datei
+`level<N>.txt`**, mehr ist nicht nötig. Die drei Startlevel (je 128×128 Nodes,
+umgeben von einer unüberwindbaren Perimeter-Mauer: Strassengitter mit breiten
+Boulevards, Häuserblocks mit Kopfsteinpflaster-Gassen, 2–4 Stockwerke hohe
+Häuser mit Sockel/Fenstern/Gesims/Dachrand, Parks, zentraler Platz) lassen sich
+mit `python3 agitator/tools/gen_level_maps.py` neu erzeugen oder direkt
+bearbeiten:
+
+| Level | Zeitlimit | Symbole | Cops | Passanten |
+|-------|-----------|---------|------|-----------|
+| 1     | 5:00      | 4       | 5    | 15        |
+| 2 (Marktviertel) | 6:00 | 5  | 6    | 20        |
+| 3     | 7:00      | 6       | 10   | 28        |
+
+Ziel: gemeinsam die geforderte Anzahl Symbole sprühen, bevor die Zeit abläuft –
+der Zähler ist ein Team-Fortschritt, jeder gesprühte Symbolpunkt zählt für
+alle. In Level 2 zählt ein Symbol nur, wenn kein anderes gezähltes Symbol in
+20 Nodes Umkreis liegt (`! abstand` in der Karten-Datei, pro Level einstellbar)
+– Symbole müssen über die Karte verteilt werden. Zu nah gesprühte Symbole
+bleiben sichtbar (Passanten, Maler, Befreiung), zählen aber nicht.
+Geschafft → nächstes Level (automatisch nach 4 s), alle drei geschafft →
+gemeinsamer Sieg. Erwischt → Rückteleport zum Spawnpunkt, Graffiti in der Nähe
+wird entfernt – die anderen können weiterkämpfen.
+
+**Gefangen = Passant:** Ein geschnappter Spieler verliert die Steuerung und
+wird als Passanten-NPC (in Passanten-Optik, mit gefangen-Balken im HUD) durch
+die Straßen geführt. Befreit wird er, sobald er **an einem gesprühten Symbol
+vorbeikommt** (Radius 3 Blöcke, `tag_agitator.captured_symbol_radius`) –
+Mitspieler sprühen also gezielt ein Symbol in seine Nähe, um ihn sofort
+freizupumpen. Sonst endet die Absitzzeit von selbst
+(`tag_agitator.captured_time`, Default 3 Minuten).
+
+## Chatcommands
+
+- `/agitator start <1-3>` – Level starten (Privileg `server`)
+- `/agitator restart` – aktuelles Level neu bauen
+- `/agitator status` – Symbole und Restzeit anzeigen
+
+## Aufbau
+
+```
+game.conf                     – Spielname, Mindestversion
+minetest.conf                 – singlenode, enable_damage, kein Kreativmodus
+menu/icon.png                 – Menü-Icon
+mods/agitator_nodes/          – Stadt-Nodes (asphalt, facade, perimeter, ...)
+mods/agitator_mapgen/         – Level-Bau (VoxelManip), LEVELS-Tabelle, Seeds
+mods/agitator_npcs/           – Passanten (person.b3d, sad -> happy nahe Graffiti)
+mods/agitator_core/           – Level-Zustandsmaschine, Timer, HUD, Commands
+mods/tag_agitator/            – Kopie des Mods (Dose, Graffiti, Polizei)
+tools/gen_textures.py         – erzeugt Node-Texturen und Passanten-Sprites
+```
+
+## Hinweis zur Mod-Kopie
+
+`mods/tag_agitator/` ist eine bewusste Kopie des Mod-Stands aus dem Repo-Wurzel
+`tag_agitator/` (der bleibt für Mineclonia-Tests). Änderungen am Mod müssen in
+beide Kopien übernommen werden – siehe `docs/TECHNISCHES_SPEC.md`.

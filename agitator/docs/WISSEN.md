@@ -1,0 +1,170 @@
+# Agitator – Wissens-/Handoff-Dokument
+
+Zusammenfassung aller wichtigen Fakten für neue Arbeitssitzungen am Spiel.
+Details zur Technik: `docs/TECHNISCHES_SPEC.md` (Abschnitte 1–16 inkl.
+Fallstricke 12.x, Skins/Geschlecht 15, Maler 16).
+
+## Setup
+
+- Repo: `github.com/UrsZeidler/KUEKeN-Games`, Arbeits-Branch
+  `vibe/spray-can-svg-0c6b6c`, offener Draft-PR #1 (nur Änderungen unter
+  `agitator/`).
+- Spiel: `agitator/`, Mods: agitator_core, agitator_mapgen, agitator_nodes,
+  agitator_npcs, tag_agitator. tag_agitator-Module unter `src/`: config,
+  detection, police, graffiti, **painter**, hud, sprint, captured, commands.
+- Luanti 5.18.1 (Snap); die User-Kopie liegt unter
+  `/home/urs/snap/luanti/common/.minetest/games/agitator/` – der User zieht
+  selbst per pull und testet im Spiel.
+- Der User pusht gelegentlich selbst kleine Dinge (z. B. Sounds): vor dem
+  Push immer `git fetch origin vibe/spray-can-svg-0c6b6c`, prüfen
+  (`git log --oneline HEAD..FETCH_HEAD` muss leer sein), ggf. fast-forward
+  mergen, dann pushen. Single-Branch-Clone: `origin/<branch>` existiert
+  nicht, `FETCH_HEAD` nutzen.
+
+## Verfahren
+
+- **Commit-Stil:** deutsch, Präfix `agitator:` bzw. `tag_agitator:`; niemals
+  `tools/__pycache__/` committen, immer gezielt per Pfadd adden.
+- **Tests:** `cd agitator && pip install lupa && python3 tools/behavior_test.py`
+  (lupa nach Sandbox-Neustart neu installieren). Stand: 109/109 grün.
+  Stub-Besonderheiten: `urs`-Spieler lokal im Chunk (extern per
+  `players_by_name["urs"]`), `minetest.after` → `pending`-Liste manuell
+  ausführen, Globalsteps in `registered_globalsteps` selbst aufrufen,
+  Node-Map via `node_at`/`vm_last`, Texturliste in `get_dir_list` hartkodiert
+  (neue Skin-Varianten dort ergänzen!), abgespielte Sounds landen in
+  `played_sounds`, Formspecs in `shown_formspecs`.
+- **Texturen:** alle Skins aus `python3 tools/gen_textures.py` (ohne PIL;
+  PNG-Reader `read_png` vorhanden, 8-bit RGBA, Filter 0–4). Generator ist
+  deterministisch (feste Seeds) – erneutes Laufen ändert bestehende PNGs
+  nicht. Weibliche Varianten tragen `_f` im Dateinamen; beim Einsammeln der
+  Dateien `^agitator_person_sad_f_` **vor** `^agitator_person_sad_` prüfen.
+
+## Spielmechanik-Kernfakten
+
+- Entities ruhen real bei y=0,5: alle Boden-Sonden mit
+  `floor(pos.y + 0.6)` (Fuss) / Kopf entsprechend (Fallstrick 12.x).
+  Stub-Simulation findet solche Ruhehöhen-Bugs nicht.
+- Passanten: wandernde Entities mit Stuck-Erkennung, Ausweichen,
+  Kollision (`collide_with_objects = true`), Geschlecht 50/50 je Spawn,
+  traurig/glücklich je nach Graffiti-Nähe (Texturwechsel bleibt im
+  Geschlecht).
+- Spieler: Geschlecht wird beim ersten Join per Formspec
+  (`agitator:gender`) gewählt, Meta `agitator_gender`, Helfer
+  `agitator.player_gender(player)`. Skin je Geschlecht, auch bei
+  Verhaftung (Tarnung als Passant/-in) und Freilassung.
+- Polizei: 50/50 Geschlecht beim Spawn, Sound-Infrastruktur über
+  `register_sound_list` + `play_state_sound` (Settings wie
+  `tag_agitator.police_painter_sound`, Komma-Listen möglich, Ogg only,
+  Verfügbarkeit wird beim Laden geprüft).
+- **Maler** (`src/painter.lua`): Polizist prüft alle 0,5 s Symbols in
+  Rufweite (3 Blöcke), ruft dann den Maler + spielt `ich_ruf_den_maler`.
+  Maler spawnt **garantiert** 18–22 Blöcke entfernt (Y-Scan, kein
+  Am-Symbol-Fallback – findet er keinen Punkt, wird der Anruf schlicht
+  später wiederholt), läuft zum Zielpunkt = Symbol-Front (`pos + dir`,
+  damit er nicht halb in der Wand steht), hält < 0,8 Blöcke, übermalt
+  **20 s** (`tag_agitator.painter_paint_time`), entfernt dann Decal +
+  Storage + **Level-Score** (`agitator.remove_symbol`). TIMEOUT 60 s
+  (malt notfalls aus der Entfernung). Nur der Maler dekrementiert den
+  Score – die Graffiti-Entfernung bei einer Verhaftung (Umkreis 30) tut
+  das bewusst nicht.
+
+## Bewusste Design-Entscheidungen (nicht "versehentlich" ändern)
+
+- Verhaftung entfernt Graffiti im Umkreis 30, ändert den Score nicht.
+- Polizisten kollidieren mit Passanten, aber Passant-KI hat eigene
+  Ausweichlogik; Polizei ruft Maler in jedem Zustand (auch Chase).
+- Diagnose-Logs (Spawn, blockiert, bewegt sich nicht, kein Wanderziel,
+  Maler-Wegpunkte) sind noch drin – User hat Entfernen noch nicht
+  angefordert.
+- Level-Größen vom User erhöht: L1 5 cops/15 Passanten, L2 6/16,
+  L3 10/28 (`agitator_mapgen/levels/level*.txt`).
+
+## Offene Punkte
+
+- Harmlose Engine-Warnung „out-of-bounds (1869,69) for [combine" bei
+  Level 3 im User-Log (Minimap, noch nicht untersucht).
+- Optional von mir vorgeschlagen, vom User noch nicht entschieden:
+  Augenlider/Brauen für traurige Passanten; Maler-Anfahrtsradius als
+  Settings; Verhaftung doch Score-senkend (falls User es will).
+
+## Meilensteine (Commit-Reihenfolge, alle gepusht)
+
+1. `7e5b738`/`c6b1e60` Diagnose-Logging + Ruhehöhen-Fix (Sonden
+   `floor(y+0.6)`).
+2. `29d0aff`/`30b7617`/`cab8632` Laterne: schmale Pfosten-Box +
+   `collision_box` 0,6 (vom User bestätigt).
+3. `f5f6d68` Sprühen nur bei gehaltener Taste (LMB/RMB-Job, Abbruch
+   bricht, kein Symbol, Cooldown frei).
+4. `b042557` Dosen-Sounds (shake_can, spray_hiss) beim Abbruch stoppen.
+5. `1f5db22` Sprint-Ausdauer (50 Blöcke Rennweg, Erholung 15 s,
+   Rennbalken, Sprüh-Immobilität respektiert).
+6. `e841b44` Passanten kollidieren mit Passanten und Spielern.
+7. `bca8e6d` Verhaftung macht zum Passanten (3 min oder Symbol frei).
+8. `6fc69df` weibliche Skins (Passantinnen, Polizistinnen, Spielerin)
+   + Geschlechtswahl beim ersten Join.
+9. `cd53335` Freilassung beachtet das gewählte Geschlecht.
+10. `1bc8d1b` Maler-Feature (Anruf, Übertünchen, Score runter).
+11. `33f7f7b` Maler: ~20 Blöcke Anfahrt, 20 s Malen.
+12. `7d36086` Sound `ich_ruf_den_maler` beim Anruf (User-Sound
+    `2232c34`).
+13. `87cd42e` Maler spawnt garantiert 18–22 Blöcke entfernt.
+14. `a35bcc3` Maler steht vor der Wand (Ziel = Symbol-Front).
+15. `368626c` weibliche Skins femininer (dünne Lippen, Rock, schmale
+    Strähnen).
+16. `7e8f584` traurige Passanten mit echten hängenden Mundwinkeln.
+
+## Level 2: "Marktviertel" (neu designt, tools/gen_level2.py)
+
+Groesster Umbau der Karte: zentraler Marktplatz (23x23 Asphalt, P im
+Zentrum, 4 Grasecken mit Baeumen), 8 Radialgassen (2 breit, abwechselnd
+Asphalt und Kopfstein) zu einem 8 breiten Patrouillenring am Kartenrand,
+dazwischen Haeuserblocks mit schmalen Kopfsteinlaenen (2 breit, bei
+x/z = 30/31 und 92/93) und vier Gras-Innenhoefen. Passanten 16 -> 20
+(Meta im Level-File). Validiert: 55 5x5-Strassenzonen (vorher 29), alle
+per Patrouillen-BFS ab P erreichbar, 22 Haeuserregionen (kleinste Kante
+10), Rand/Start unveraendert. Minimap neu generiert (tools/gen_minimap.py).
+Achtung: tools/gen_level_maps.py schreibt ALLE drei Level als
+Strassengitter - Level 2 nur ueber tools/gen_level2.py neu erzeugen.
+
+## Spawn-Marker im Kartenformat (C / N)
+
+Level-Dateien koennen Spawnpunkte direkt festlegen: `C` = Polizist,
+`N` = Passant (Boden wird wie Asphalt gebaut, zaehlt als Strasse fuer
+Patrouillen-BFS, 5x5-Spawnzonen und Bordsteine). API:
+`agitator_mapgen.cop_spawns(level)` / `.civilian_spawns(level)` –
+Marker-Punkte, sonst Fallback auf `street_points()` (Level 1/3
+funktionieren unveraendert). Level 2 nutzt 6 C-Marker (4 am Ring, je 1 in den
+Asphalt-Radialgassen Ost/West – User-Edit dde1312; statt vormals 2 am Marktplatz,
+4 am Ring) und 20 N-Marker (Platz-Kreuz, Radialgassen, Ring verteilt);
+gesetzt in tools/gen_level2.py (COP_SPAWNS/PASSANT_SPAWNS, nur auf
+Asphaltzellen, Laternen haben Vorrang). Verteilung: Cops/Passanten
+laufen die Punktliste zyklisch durch, mehr Marker als Entities ist
+sinnvoll. Minimap-Palette kennt C/N (Asphalt-Farbe).
+
+## Symbol-Abstand (Level-Meta "! abstand")
+
+Ein Symbol zaehlt nur in den Score, wenn kein GEZAEHLTEN Symbol im
+Umkreis liegt (Level 2: `! abstand: 20`, Default 0). Nur die Zaehlung
+ist betroffen (Decal/Passanten/Maler/Befreiung unveraendert).
+Buchhaltung: `agitator.counted_symbols` in agitator_core, gefuellt im
+place_graffiti-Wrapper; `agitator.remove_symbol(pos)` senkt den Score
+nur fuer gezaehlte Positionen (der Maler meldet jetzt die Symbol-Pos,
+nicht den Front-Punkt). Verhaftungs-Raeumung laesst Score UND Sperre
+bestehen (kein Re-Farming der Stelle); clear_all (Levelstart) leert.
+Zu nah gesprühte Symbole: Log + Chat-Hinweis an den Spieler.
+
+## Polizei-Wahrnehmung (dokumentiert in Spec Abschnitt 18)
+
+Sehen: 15 Nodes Sichtweite (tag_agitator.police_sight_range), 140 Grad
+FOV (police_fov_deg), Sichtlinie via core.line_of_sight auf Augenhoehe
+(+1,6); Sneak halbiert auf Faktor 0,4 (~6 Nodes). Gefangene
+(is_captured) werden ignoriert. Hoeren: police_hearing_radius = 12
+Nodes, Ausloeser ist NUR das Dosen-Schuetteln (graffiti.lua ruft
+police.hear_sound); Reaktion = nur Umdrehen zur Quelle (3 s
+look_timer), kein Zustandswechsel; Wichtige Abgrenzung
+max_hear_distance = 25 der Polizeirufe gilt nur fuer Spieler-Ohren.
+Zustaende: PATROL(2,0) -> SUSPICIOUS(1,5 s Sicht -> CHASE; 2,0 s
+Sichtverlust -> PATROL) -> CHASE(3,5; Arrest < 1,5; Abbruch > 20
+oder 5,0 s blind) -> ARREST(5 HP, Spawn, captured, Symbole im
+Symbole bleiben (nur der Maler-Anruf entfernt sie + Score) -> RETURN -> PATROL. Zeitwerte
+sind lokale Konstanten in police.lua, Sicht-/Hoerwerte Settings.

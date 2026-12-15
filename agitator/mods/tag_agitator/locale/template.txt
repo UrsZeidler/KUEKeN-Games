@@ -1,0 +1,8 @@
+# textdomain: tag_agitator
+Verhaftet! Du wurdest von einer Patrouille gestellt.=
+Sprühdose (Symbol)=
+Noch nicht bereit.=
+Symbol gesprüht.=
+Hier ist schon ein Symbol.=
+Sprühvorgang abgebrochen.=
+Dieses Gebiet ist geschützt.=

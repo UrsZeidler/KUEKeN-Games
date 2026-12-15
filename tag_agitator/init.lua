@@ -1,0 +1,23 @@
+-- TagAgitator – Einstiegspunkt
+-- Laedt die Module in fester Reihenfolge, stellt die globale API-Tabelle
+-- TagAgitator bereit und kuemmert sich um Persistenz der Graffiti.
+
+TagAgitator = TagAgitator or {}
+
+local modpath = minetest.get_modpath("tag_agitator")
+
+dofile(modpath .. "/src/config.lua")
+dofile(modpath .. "/src/detection.lua")
+dofile(modpath .. "/src/police.lua")
+dofile(modpath .. "/src/graffiti.lua")
+dofile(modpath .. "/src/hud.lua")
+dofile(modpath .. "/src/commands.lua")
+
+TagAgitator.graffiti.load()
+TagAgitator.graffiti.respawn_all()
+
+minetest.register_on_shutdown(function()
+	TagAgitator.graffiti.persist()
+end)
+
+minetest.log("action", "[tag_agitator] geladen")
