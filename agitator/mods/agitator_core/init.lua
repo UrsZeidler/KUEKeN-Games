@@ -421,7 +421,9 @@ minetest.register_on_joinplayer(function(player)
 	player:set_moon({ visible = false })
 	player:set_sun({ visible = true, sunrise_visible = false })
 	player:set_stars({ visible = false })
-	player:set_physics_override({ speed = 1.15 })
+	-- Speed steuert ausschliesslich sprint.lua (Sprint-Multiplikator bzw.
+	-- 1.0): ein hier gesetzter Basis-Speed wuerde im naechsten Globalstep
+	-- vom Sprint-Modul ueberschrieben (toter Code).
 	-- Spieler-Figur: Mesh-Charakter im gewaehlten Geschlecht
 	-- (singlenode hat kein player_api; Mesh + lokale Animation reichen,
 	-- person.b3d-Layout: stehen 0..24, laufen 24..72).
