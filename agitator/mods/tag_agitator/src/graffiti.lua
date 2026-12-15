@@ -245,8 +245,10 @@ function TagAgitator.graffiti.respawn_all()
 	end
 end
 
-function TagAgitator.graffiti.cancel_spray(player)
-	local name = player:get_player_name()
+-- Abbruch anhand des Spielernamens: der Globalstep und die after-Callbacks
+-- laufen auch, wenn das Spieler-Objekt schon weg ist (Ausloggen, Rejoin) –
+-- cancel_spray(nil) bzw. ein veraltetes ObjectRef wuerde abstuerzen.
+local function cancel_spray_name(name)
 	local job = TagAgitator.graffiti.active[name]
 	if not job or job.finished then
 		return
@@ -272,6 +274,13 @@ function TagAgitator.graffiti.cancel_spray(player)
 		minetest.colorize("#ffaa00", "Spruehvorgang abgebrochen."))
 end
 
+function TagAgitator.graffiti.cancel_spray(player)
+	if not player or not player:is_player() then
+		return
+	end
+	cancel_spray_name(player:get_player_name())
+end
+
 -- Taste gedrueckt halten: wird sie losgelassen, bricht der Spruehvorgang
 -- ab (ohne Symbol). on_use = linke Maustaste, on_place = rechte.
 minetest.register_globalstep(function(dtime)
@@ -279,12 +288,12 @@ minetest.register_globalstep(function(dtime)
 		if not job.finished then
 			local p = minetest.get_player_by_name(name)
 			if not p or p:get_hp() <= 0 then
-				TagAgitator.graffiti.cancel_spray(p)
+				cancel_spray_name(name)
 			else
 				local ctrl = p:get_player_control()
 				local held = (job.button == "RMB") and ctrl.RMB or ctrl.LMB
 				if not held then
-					TagAgitator.graffiti.cancel_spray(p)
+					cancel_spray_name(name)
 				end
 			end
 		end
@@ -365,7 +374,7 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing,
 		wobble_stop(job, name)
 		local p = minetest.get_player_by_name(name)
 		if not p or p:get_hp() <= 0 then
-			TagAgitator.graffiti.cancel_spray(p or user)
+			cancel_spray_name(name)
 			return
 		end
 		local spray_sound = TagAgitator.config.spray_sound
@@ -423,5 +432,8 @@ end, false)
 
 minetest.register_on_leaveplayer(function(player)
 	local name = player:get_player_name()
-	TagAgitator.graffiti.active[name] = nil
+	-- Sauber abbrechen (statt nur aus der Tabelle zu loeschen): die
+	-- after-Callbacks des Sprueh-Jobs pruefen job.finished – ohne Flag
+	-- wuerde der Spruehvorgang nach dem Rejoin weiterlaufen.
+	cancel_spray_name(name)
 end)

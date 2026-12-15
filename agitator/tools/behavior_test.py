@@ -720,6 +720,26 @@ check("Spruehen: Abbruch bei losgelassener Taste", aborted)
 check("Spruehen: Cooldown nach Abbruch frei", cooldown_free)
 check("Spruehen: Sound beim Abbruch gestoppt", #sound_stops >= 1)
 
+-- Abbruch ohne Spieler-Objekt (Ausloggen/Rejoin-Rest): cancel_spray(nil)
+-- ist ein No-op (ohne Namen nichts abbrechbar) und der Globalstep mit
+-- verschwundenem Spieler bricht per Name ab – beides ohne Absturz.
+TagAgitator.graffiti.on_use_spray(nil, urs, spray_pt, "LMB")
+local job_there = TagAgitator.graffiti.active["urs"] ~= nil
+TagAgitator.graffiti.cancel_spray(nil)
+local still_there = TagAgitator.graffiti.active["urs"] ~= nil
+-- Spieler verschwindet (Stub liefert nil) -> Globalstep bricht per Name ab
+local orig_by_name = minetest.get_player_by_name
+minetest.get_player_by_name = function(n) return nil end
+for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+minetest.get_player_by_name = orig_by_name
+local nil_safe = job_there and still_there
+  and TagAgitator.graffiti.active["urs"] == nil
+check("Spruehen: Abbruch ohne Spieler-Objekt crash-frei", nil_safe,
+  string.format("job=%s active=%s", tostring(job_there),
+    tostring(TagAgitator.graffiti.active["urs"])))
+TagAgitator.graffiti.active["urs"] = nil
+TagAgitator.graffiti.cooldowns["urs"] = nil
+
 -- Erfolg: Taste durchgehend gehalten -> Symbol erscheint
 local n0 = #pending
 TagAgitator.graffiti.on_use_spray(nil, urs, spray_pt, "LMB")
