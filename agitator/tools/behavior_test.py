@@ -562,6 +562,22 @@ for _, p in ipairs(pending) do p.f() end
 check("Level 2 gestartet", agitator.current_level == 2)
 check("Level 2 laeuft", agitator.level.running == true)
 
+-- Auto-Next-Race: Sieg in Level 2, dann manuell Level 1 starten -
+-- der pending Advance darf das nicht ueberschreiben.
+agitator.level.symbols = agitator_mapgen.LEVELS[2].required_symbols
+for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+check("Auto-Advance nach Sieg geplant", #pending > 0)
+local ok2, err2 = agitator.start_level(1)
+check("Manueller Levelstart im Sieg-Fenster ok", ok2 == true, tostring(err2))
+for _, p in ipairs(pending) do p.f() end
+check("Auto-Advance ueberschreibt manuellen Start nicht",
+  agitator.current_level == 1, tostring(agitator.current_level))
+-- Zustand fuer die Folge-Tests wiederherstellen (Level 2 aktiv)
+agitator.start_level(2)
+for _, p in ipairs(pending) do p.f() end
+check("Level 2 wieder aktiv", agitator.current_level == 2
+  and agitator.level.running == true)
+
 -- Niederlage: Zeit ablaufen lassen
 agitator.level.time_left = 0.2
 for _, gs in ipairs(registered_globalsteps) do gs(0.5) end
