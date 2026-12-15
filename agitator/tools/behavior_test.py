@@ -875,6 +875,17 @@ for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
 check("Gefangen: Absitzzeit befreit",
   not TagAgitator.captured.is_captured("urs"))
 
+-- Verlaengerte Absitzzeit (+60 s Widerstand): Dauer wird gemessen,
+-- damit der HUD-Balken richtig skaliert (nicht dauerhaft 100 %).
+TagAgitator.police.arrest_player(urs, 60)
+local cap_ext = TagAgitator.captured.debug_state("urs")
+local expected_dur = math.floor(TagAgitator.config.captured_time) + 60
+check("Gefangen: verlaengerte Dauer gemessen", cap_ext ~= nil
+  and cap_ext.duration == expected_dur,
+  string.format("duration=%s erwartet=%d",
+    tostring(cap_ext and cap_ext.duration), expected_dur))
+TagAgitator.captured.release(urs, "reset")
+
 -- Rejoin: Tarnung bleibt erhalten (agitator_core-Join ruft reapply)
 urs:set_hp(20)
 TagAgitator.police.arrest_player(urs)
