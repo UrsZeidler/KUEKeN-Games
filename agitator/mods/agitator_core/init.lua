@@ -241,6 +241,28 @@ function agitator.start_level(level_index)
 				level_index, cfg.required_symbols,
 				math.floor(cfg.time_limit / 60),
 				string.format("%02d", cfg.time_limit % 60))))
+
+		-- Fuer wie viele Spieler die Karte ausgelegt ist (spieler_min/max)
+		local players = #minetest.get_connected_players()
+		if cfg.players_max > 0 then
+			minetest.chat_send_all(minetest.colorize("#ffff88",
+				S("Karte fuer @1 bis @2 Spieler ausgelegt.",
+					cfg.players_min, cfg.players_max)))
+		else
+			minetest.chat_send_all(minetest.colorize("#ffff88",
+				S("Karte fuer mindestens @1 Spieler ausgelegt.",
+					cfg.players_min)))
+		end
+		if players < cfg.players_min then
+			minetest.chat_send_all(minetest.colorize("#ff9900",
+				S("Nur @1 Spieler anwesend - Karte ist fuer mindestens @2 ausgelegt.",
+					players, cfg.players_min)))
+		elseif cfg.players_max > 0 and players > cfg.players_max then
+			minetest.chat_send_all(minetest.colorize("#ff9900",
+				S("@1 Spieler anwesend - Karte ist fuer hoechstens @2 ausgelegt.",
+					players, cfg.players_max)))
+		end
+
 		log(("Level %d gestartet, Spawn %s"):format(level_index,
 			minetest.pos_to_string(spawn)))
 	end)

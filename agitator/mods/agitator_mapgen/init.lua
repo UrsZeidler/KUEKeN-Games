@@ -112,6 +112,10 @@ local function load_levels()
 			-- Mindestabstand zwischen GEZAEHLTEN Symbolen in Nodes
 			-- (0 = kein Abstand). Betrifft nur die Zaehlung.
 			symbol_abstand = num("abstand", 0),
+			-- Fuer wie viele Spieler die Karte ausgelegt ist
+			-- (! spieler_min / ! spieler_max, 0 = keine Obergrenze).
+			players_min = num("spieler_min", 1),
+			players_max = num("spieler_max", 0),
 			map = parsed,
 		}
 	end

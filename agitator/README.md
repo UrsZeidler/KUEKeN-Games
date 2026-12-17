@@ -76,8 +76,9 @@ das Amenaza-Beispiel aus dem Luanti Game Jam 2026. Es nutzt die Mod
 
 Die Level werden aus Textkarten gelesen: `mods/agitator_mapgen/levels/level<N>.txt`
 beschreibt die Sicht von oben (1 Zeichen = 1 Node, Legende siehe Kopf von
-`mods/agitator_mapgen/init.lua`). Zeitlimit, Symbole, Cops und Passanten stehen
-als `!-Zeilen` im Kopf der Datei. **Neues Level anfügen = neue Datei
+`mods/agitator_mapgen/init.lua`). Zeitlimit, Symbole, Cops, Passanten und die
+Spielzahl, für die die Karte ausgelegt ist (`! spieler_min` / `! spieler_max`),
+stehen als `!-Zeilen` im Kopf der Datei. **Neues Level anfügen = neue Datei
 `level<N>.txt`**, mehr ist nicht nötig. Die drei Startlevel (je 128×128 Nodes,
 umgeben von einer unüberwindbaren Perimeter-Mauer: Strassengitter mit breiten
 Boulevards, Häuserblocks mit Kopfsteinpflaster-Gassen, 2–4 Stockwerke hohe
@@ -85,11 +86,15 @@ Häuser mit Sockel/Fenstern/Gesims/Dachrand, Parks, zentraler Platz) lassen sich
 mit `python3 agitator/tools/gen_level_maps.py` neu erzeugen oder direkt
 bearbeiten:
 
-| Level | Zeitlimit | Symbole | Cops | Passanten |
-|-------|-----------|---------|------|-----------|
-| 1     | 5:00      | 4       | 5    | 15        |
-| 2 (Marktviertel) | 6:00 | 5  | 6    | 20        |
-| 3     | 7:00      | 6       | 10   | 28        |
+| Level | Zeitlimit | Symbole | Cops | Passanten | Spieler (Min–Max) |
+|-------|-----------|---------|------|-----------|-------------------|
+| 1     | 5:00      | 4       | 5    | 15        | 1–4               |
+| 2 (Marktviertel) | 6:00 | 5  | 6    | 20        | 2–6               |
+| 3     | 7:00      | 6       | 10   | 28        | 3–8               |
+
+Beim Levelstart wird angezeigt, für wie viele Spieler die Karte ausgelegt ist;
+weicht die anwesende Spielerzahl ab (zu wenige oder zu viele), gibt es zusätzlich
+eine Warnung – gespielt werden kann trotzdem.
 
 Ziel: gemeinsam die geforderte Anzahl Symbole sprühen, bevor die Zeit abläuft –
 der Zähler ist ein Team-Fortschritt, jeder gesprühte Symbolpunkt zählt für

@@ -58,7 +58,14 @@ minetest = {
   log = function(level, msg) log_lines[#log_lines+1] = msg end,
   get_current_modname = function() return current_modname end,
   get_modpath = function(mod) return "mods/" .. mod end,
-  get_translator = function() return function(s) return s end end,
+  get_translator = function()
+    return function(s, ...)
+      local args = {...}
+      return (s:gsub("@([1-9])", function(n)
+        return tostring(args[tonumber(n)] or "")
+      end))
+    end
+  end,
   register_entity = function(name, def) registered_entities[name] = def end,
   register_node = function(name, def)
     -- Luanti-Default: solide Nodes sind begehbar (walkable=true), der
@@ -337,6 +344,19 @@ check("symbols = 0", agitator.level.symbols == 0)
 check("Spieler teleportiert", urs.pos.y == agitator.level.spawn_pos.y,
   ("pos=%d,%d,%d"):format(urs.pos.x, urs.pos.y, urs.pos.z))
 check("Dose im Inventar", urs:get_inventory():contains_item("main", "tag_agitator:spray_can"))
+
+-- Spielerzahl-Hinweis: Karte 1 ist fuer 1-4 Spieler notiert, hier ist
+-- 1 Spieler anwesend -> Info-Zeile, aber keine Warnung.
+local function chat_contains(part)
+  for _, l in ipairs(chat_lines) do
+    if l:find(part, 1, true) then return true end
+  end
+  return false
+end
+check("Karten-Spielerinfo beim Levelstart",
+  chat_contains("Karte fuer 1 bis 4 Spieler ausgelegt."))
+check("Keine Spielerzahl-Warnung bei passender Zahl",
+  not chat_contains("anwesend - Karte ist fuer"))
 check("spawn_pos auf Platte", node_at(
   math.floor(agitator.level.spawn_pos.x),
   math.floor(agitator.level.spawn_pos.y - 1),
@@ -1612,6 +1632,45 @@ end
 check("Werbetafeln gefunden", bb_found >= 1, "nur " .. tostring(bb_found))
 check("Werbetafeln nicht ueber Fenstern", bb_win_hits == 0,
   bb_win_hits .. " Treffer")
+
+-- Spielerzahl-Hinweis: Karten notieren Min/Max (spieler_min/spieler_max)
+check("Level-Meta spieler_min/max gelesen",
+  agitator_mapgen.LEVELS[1].players_min == 1
+    and agitator_mapgen.LEVELS[1].players_max == 4
+    and agitator_mapgen.LEVELS[3].players_min == 3
+    and agitator_mapgen.LEVELS[3].players_max == 8,
+  ("L1: %s-%s, L3: %s-%s"):format(
+    tostring(agitator_mapgen.LEVELS[1].players_min),
+    tostring(agitator_mapgen.LEVELS[1].players_max),
+    tostring(agitator_mapgen.LEVELS[3].players_min),
+    tostring(agitator_mapgen.LEVELS[3].players_max)))
+
+local function chat_contains(part)
+  for _, l in ipairs(chat_lines) do
+    if l:find(part, 1, true) then return true end
+  end
+  return false
+end
+
+-- Warnung bei zu wenigen Spielern (Level 3: min 3, aktuell 0)
+players_list = {}
+chat_lines = {}
+agitator.start_level(3)
+for _, p in ipairs(pending) do p.f() end
+check("Spielerinfo Level 3", chat_contains("Karte fuer 3 bis 8 Spieler ausgelegt."))
+check("Warnung bei zu wenigen Spielern",
+  chat_contains("Nur 0 Spieler anwesend - Karte ist fuer mindestens 3 ausgelegt."))
+
+-- Warnung bei zu vielen Spielern (Level 1: max 4, aktuell 9)
+players_list = {}
+for i = 1, 9 do
+  players_list[#players_list + 1] = make_player("extra" .. i, {x = 0, y = 20, z = 0})
+end
+chat_lines = {}
+agitator.start_level(1)
+for _, p in ipairs(pending) do p.f() end
+check("Warnung bei zu vielen Spielern",
+  chat_contains("9 Spieler anwesend - Karte ist fuer hoechstens 4 ausgelegt."))
 
 -- i18n-Konsistenz: jeder S("...")-String im Mod-Code braucht einen
 -- Key in der .en.tr-Datei (und umgekehrt). Verkettete Literale
