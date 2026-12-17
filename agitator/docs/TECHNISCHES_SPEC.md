@@ -572,7 +572,15 @@ Kommt ein Polizist an einem gesprühten Symbol vorbei, ruft er den Maler
   `agitator_painter.png` (weisse Malerkleidung, aus dem Skin-Generator),
   Symbol-Key als Staticdata. Spawnt 18–22 Blöcke entfernt auf freiem Boden
   (Anfahrtsweg ~20 Blöcke; Fallback: direkt am Symbol), läuft per
-  `set_pos`-Schritten mit Fuss/Kopf-Sonden zum Symbol, weicht seitlich aus.
+  `set_pos`-Schritten mit Fuss/Kopf-Sonden. **Route per Breitensuche:**
+  beim Ruf wird eine BFS-Route über begehbare Zellen (`free_spot`, eine
+  Ebene, Rechteck Start↔Ziel +2 Rand, max. 80×80 Zellen) berechnet
+  (`TagAgitator.painter.find_path`) und als Ecken-Wegpunkte im Entity
+  hinterlegt; ohne Route läuft er direkt. Kein Fortschritt über 3 s →
+  Route vom aktuellen Standpunkt neu berechnen. (Früher nur ein
+  Seitwärtsschritt bei Blockade – Simulation auf den Levelkarten: nur
+  ~47–60 % Ankunft vor dem 60-s-Timeout, der Maler blieb unsichtbar an
+  der ersten Ecke stehen.)
 - **Übertünchen:** Bei Ankunft (< 1,2 Blöcke) steht er
   `tag_agitator.painter_paint_time` (Default **20 s**), dann entfernt er Decal +
   Storage-Eintrag (`graffiti.remove_entry` + `persist`) **und** den

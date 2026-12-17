@@ -1044,6 +1044,32 @@ for i = 1, 20 do
   end
 end
 check("Maler: gerufen", painter ~= nil)
+
+-- Wegsuche (BFS ueber begehbare Zellen): Route ueber die Strassen,
+-- kein Weg ins Leere. Ohne Route blieb der Maler frueher an der ersten
+-- Ecke stehen und uebermaelte unsichtbar nach 60 s aus der Entfernung.
+local sp_pts = agitator_mapgen.street_points(agitator.current_level)
+local wp_b = nil
+for _, p in ipairs(sp_pts) do
+  local d = vector.distance(p, sp_pts[1])
+  if d > 20 and d < 60 then wp_b = p break end
+end
+local route_ab = TagAgitator.painter.find_path(sp_pts[1], wp_b)
+check("Maler: Route ueber Strassen berechnet", route_ab ~= nil
+  and #route_ab >= 1, tostring(route_ab and #route_ab))
+local route_void = TagAgitator.painter.find_path(sp_pts[1],
+  vector.new(sp_pts[1].x + 9999, 1, sp_pts[1].z))
+check("Maler: kein Weg ins Leere", route_void == nil)
+if painter and painter.route then
+  local pdef_rt = registered_entities["tag_agitator:painter"]
+  local advanced = painter.route_index > 1
+  for _ = 1, 60 do
+    pdef_rt.on_step(painter, 0.2)
+    if (painter.route_index or 1) > 1 then advanced = true break end
+  end
+  check("Maler: Route wird abgelaufen", advanced,
+    tostring(painter.route_index))
+end
 -- Spawnpunkt ~20 Bloecke vom Symbol entfernt (nicht am Symbol)
 local spawn_dist_ok = false
 if painter then
