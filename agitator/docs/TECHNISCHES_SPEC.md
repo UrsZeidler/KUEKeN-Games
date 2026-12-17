@@ -459,7 +459,12 @@ Layout unveraendert) mit Hi-Res-Details; die Polizei-Skins rendert
 ### 12.7 Level aus Textkarten (agitator_mapgen)
 
 - 1 Zeichen = 1 Node, Draufsicht; Meta-Zeilen als `! schluessel: wert`
-  (zeit, symbole, cops, passanten). Neue Level = neue Datei `levels/level<N>.txt`.
+  (zeit, symbole, cops, passanten, spieler_min, spieler_max).
+  Neue Level = neue Datei `levels/level<N>.txt`.
+- `spieler_min` (Default 1) / `spieler_max` (Default 0 = keine
+  Obergrenze): Notiz, fuer wie viele Spieler die Karte ausgelegt ist.
+  Beim Levelstart Info-Zeile; liegt die anwesende Spielerzahl
+  daneben, zusaetzlich eine Warnung (kein Abbruch).
 - `H`-Regionen werden zu Gebäuden (Sockel/Fenster/Gesims/Mansard-Dach/Hof),
   Bordsteine setzt der Generator automatisch an Straßenkanten.
 - Patrouillen-Routen: Breitensuche über `-`-Zellen, Ecken als Wegpunkte,

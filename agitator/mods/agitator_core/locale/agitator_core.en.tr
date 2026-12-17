@@ -3,6 +3,10 @@
 # Player-visible texts; %d/%s/@1 are placeholders and must be kept.
 
 Level @1: Spruehe @2 Symbole in @3:@4 Minuten!=Level @1: Spray @2 symbols in @3:@4 minutes!
+Karte fuer @1 bis @2 Spieler ausgelegt.=Map designed for @1 to @2 players.
+Karte fuer mindestens @1 Spieler ausgelegt.=Map designed for at least @1 players.
+Nur @1 Spieler anwesend - Karte ist fuer mindestens @2 ausgelegt.=Only @1 players present - map expects at least @2.
+@1 Spieler anwesend - Karte ist fuer hoechstens @2 ausgelegt.=@1 players present - map expects at most @2.
 Alle Level geschafft! Die Stadt ist voller Symbole. Sieg!=All levels cleared! The city is covered in symbols. Victory!
 Level @1 geschafft! Weiter geht's ...=Level @1 cleared! On to the next ...
 Level verloren: @1 – Nochmal mit /agitator restart=Level lost: @1 – Try again with /agitator restart
