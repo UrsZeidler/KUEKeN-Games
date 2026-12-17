@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
-"""Erzeugt die Textur-PNGs fuer das Agitator-Spiel (ohne PIL):
-Nodes als geflammte Farbflaechen, Passanten als 64x32-Skins im klassischen
-Minecraft-Layout (passend zu models/character.b3d, wie im Amenaza-Beispiel).
+"""Erzeugt die Charakter-Skins fuer das Agitator-Spiel (ohne PIL):
+Passanten/Spieler/Maler als Skins im klassischen Minecraft-Layout, in
+4x Aufloesung (256x256, UV-Layout unveraendert), plus Hi-Res-Details
+(Gesicht, Haare, Stoff). Die Stadt-Node-Texturen kommen inzwischen aus
+tools/upgrade_city_textures.py (SharpNet-Basen) und werden hier nicht
+mehr angeruehrt. Die Polizei-Skins rendert tools/render_police_hires.py;
+dieses Skript leitet daraus die Polizistin ab.
 Aufruf: python3 tools/gen_textures.py  (aus agitator/ oder agitator/tools/)
 """
 import os
@@ -11,10 +15,119 @@ import random
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GAME = os.path.dirname(HERE)
-NODES = os.path.join(GAME, "mods", "agitator_nodes", "textures")
 NPCS = os.path.join(GAME, "mods", "agitator_npcs", "textures")
 CORE = os.path.join(GAME, "mods", "agitator_core", "textures")
 TAG = os.path.join(GAME, "mods", "tag_agitator", "textures")
+
+SCALE = 4
+
+
+def hires_canvas(px, k):
+    """Skaliert das 64x32-Logikraster auf 64*k x 64*k (untere Haelfte
+    transparent, person.b3d sampelt nur v in [0, 0.5])."""
+    out = [[(0, 0, 0, 0)] * (64 * k) for _ in range(64 * k)]
+    for y in range(32):
+        row = px[y]
+        for x in range(64):
+            c = row[x]
+            if c[3] == 0:
+                continue
+            for dy in range(k):
+                orow = out[y * k + dy]
+                for dx in range(k):
+                    orow[x * k + dx] = c
+    return out
+
+
+def hrect(px, x0, y0, x1, y1, color):
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            px[y][x] = color
+
+
+def clamp(v):
+    return max(0, min(255, int(v)))
+
+
+def shade(c, f):
+    return (clamp(c[0] * f), clamp(c[1] * f), clamp(c[2] * f), c[3])
+
+
+def mouth_detail(px, k, skin, mood, female, rng):
+    """Hi-Res-Mund auf der Kopf-Front: radierert die 64px-Mundbloecke
+    (logische Reihen 13..15) weg und zeichnet glücklich einen Lachbogen
+    mit hochgezogenen Winkeln, unglücklich einen nach unten gezogenen
+    Mund. Mitte liegt bei Gesichtsmitte, unterhalb der Nase."""
+    fx = 8 * k
+    cx = fx + 4 * k                       # Gesichtsmitte (phys 48)
+    lip = (172, 92, 92, 255) if female else (140, 72, 62, 255)
+
+    # alte Mundbloecke ausradieren (Hautton mit ganz feinem Rauschen)
+    for y in range(13 * k, 16 * k):
+        for x in range(fx + 2 * k, fx + 6 * k):
+            px[y][x] = shade(skin, rng.uniform(0.97, 1.02))
+
+    if mood == "happy":
+        # Lachbogen: Ecken oben (Reihe 14k), Bogen unten (14k+2..3)
+        hrect(px, cx - 5, 14 * k, cx - 4, 14 * k + 1, lip)
+        hrect(px, cx + 4, 14 * k, cx + 5, 14 * k + 1, lip)
+        hrect(px, cx - 4, 14 * k + 1, cx - 3, 14 * k + 2, lip)
+        hrect(px, cx + 3, 14 * k + 1, cx + 4, 14 * k + 2, lip)
+        hrect(px, cx - 3, 14 * k + 2, cx + 2, 14 * k + 3, lip)
+        # Unterlippen-Glanz
+        hrect(px, cx - 2, 14 * k + 4, cx + 1, 14 * k + 4, shade(skin, 1.06))
+    else:
+        # Mundlinie Mitte oben, Winkel nach unten gezogen
+        hrect(px, cx - 3, 14 * k, cx + 2, 14 * k + 1, lip)
+        hrect(px, cx - 4, 14 * k + 1, cx - 3, 14 * k + 2, lip)
+        hrect(px, cx + 3, 14 * k + 1, cx + 4, 14 * k + 2, lip)
+        hrect(px, cx - 5, 14 * k + 2, cx - 4, 14 * k + 4, lip)
+        hrect(px, cx + 4, 14 * k + 2, cx + 5, 14 * k + 4, lip)
+
+
+def face_detail(px, k, skin, hair, mood, rng, female=False):
+    """Hi-Res-Gesicht auf der Kopf-Front (logisch 8..15,8..15):
+    Augen mit Iris und Glanzpunkt, Augenbrauen, Nase, Wangen, Kinn."""
+    dark = (18, 20, 26, 255)
+    iris = (58, 66, 82, 255)
+    white = (248, 244, 238, 255)
+    fx = 8 * k                     # linke Kante der Kopf-Front
+
+    def h(x0, y0, x1, y1, c):
+        hrect(px, x0, y0, x1, y1, c)
+
+    # Augenpaare: sclera 6 breit, Iris 3, Pupille 1, Glanzpunkt oben
+    for ex in (fx + 2 * k, fx + (11 * k) // 2):
+        h(ex, 12 * k, ex + 6, 12 * k + 3, white)
+        h(ex + 2, 12 * k, ex + 4, 12 * k + 3, iris)
+        px[12 * k + 1][ex + 3] = dark
+        px[12 * k + 2][ex + 3] = dark
+        px[12 * k][ex + 2] = (235, 235, 235, 255)
+    # Augenbrauen ueber den Augen
+    if mood == "sad":              # Binnenenden hochgezogen
+        h(fx + 2 * k - 1, 11 * k, fx + 2 * k + 6, 11 * k + 1, hair)
+        h(fx + (11 * k) // 2 - 1, 11 * k, fx + (11 * k) // 2 + 6,
+          11 * k + 1, hair)
+        h(fx + 2 * k + 4, 11 * k - 1, fx + 2 * k + 5, 11 * k,
+          shade(hair, 0.9))
+        h(fx + (11 * k) // 2 + 2, 11 * k - 1, fx + (11 * k) // 2 + 3,
+          11 * k, shade(hair, 0.9))
+    else:
+        h(fx + 2 * k - 1, 11 * k, fx + 2 * k + 6, 11 * k + 1, hair)
+        h(fx + (11 * k) // 2 - 1, 11 * k, fx + (11 * k) // 2 + 6,
+          11 * k + 1, hair)
+    # Mund (vor der Nase, da er die alten 64px-Bloecke wegradierert)
+    mouth_detail(px, k, skin, mood, female, rng)
+    # Nase (Gesichtsmitte) mit Nasenloechern
+    h(fx + 4 * k - 1, 12 * k + 4, fx + 4 * k, 13 * k + 2, shade(skin, 0.92))
+    px[13 * k + 2][fx + 4 * k - 3] = shade(skin, 0.85)
+    px[13 * k + 2][fx + 4 * k + 2] = shade(skin, 0.85)
+    # Wangen
+    h(fx + k // 2, 13 * k, fx + 3 * k // 2, 13 * k + 3, shade(skin, 0.94))
+    h(fx + 13 * k // 2, 13 * k, fx + 15 * k // 2, 13 * k + 3,
+      shade(skin, 0.94))
+    # Kinn-Glanz
+    h(fx + 3 * k, 16 * k - 2, fx + 5 * k, 16 * k - 1, shade(skin, 1.06))
 
 
 def write_png(path, width, height, pixels):
@@ -35,24 +148,55 @@ def write_png(path, width, height, pixels):
     print("schrieb", path, f"{width}x{height}")
 
 
-def noise_texture(path, base, variance, size=16, seed=1, blotches=None):
-    rng = random.Random(seed)
-    def clamp(v):
-        return max(0, min(255, int(v)))
-    pixels = []
-    for _y in range(size):
-        row = []
-        for _x in range(size):
-            n = rng.uniform(-variance, variance)
-            row.append((clamp(base[0] + n), clamp(base[1] + n),
-                        clamp(base[2] + n), 255))
-        pixels.append(row)
-    if blotches:
-        for color, count in blotches:
-            for _ in range(count):
-                x, y = rng.randrange(size), rng.randrange(size)
-                pixels[y][x] = color
-    write_png(path, size, size, pixels)
+def cloth_detail(px, k, x0, x1, y0, y1, color, rng, density=300):
+    """Feines Stoff-Rauschen (1-Physikpixel) im Rechteck."""
+    w = len(px[0])
+    for _ in range(density):
+        x = rng.randrange(x0, min(x1, w - 1))
+        y = rng.randrange(y0, min(y1, len(px) - 1))
+        if px[y][x][3] > 0:
+            px[y][x] = shade(color, rng.uniform(0.88, 1.1))
+
+
+def person_detail(px, k, shirt, pants, hair, mood, rng, female=False):
+    """Hi-Res-Details fuer Passanten/Maler: Gesicht, Haar-Straehnen,
+    Knopfleiste, Aermelbund, Haende, Schuhe."""
+    skin = (222, 184, 140, 255)
+    shoes = (40, 38, 36, 255)
+
+    face_detail(px, k, skin, hair, mood, rng, female)
+
+    # Haar-Straehnen (vertikal, im Kopfbereich 0..7 logisch)
+    for lx in range(8, 24):
+        if lx % 2 == 0:
+            for ly in range(0, 8):
+                x = lx * k + rng.randrange(k)
+                y = ly * k + rng.randrange(k)
+                px[y][x] = shade(hair, rng.uniform(0.78, 0.95))
+    # Knopfleiste + Knopfe auf der Torso-Vorderseite (20..27 logisch)
+    hrect(px, 24 * k, 21 * k, 24 * k + 1, 31 * k - 1, shade(shirt, 0.88))
+    for ly in (23, 26, 29):
+        hrect(px, 23 * k + 2, ly * k, 24 * k + 2, ly * k + 1,
+              shade(shirt, 0.7))
+    # Aermelbund (logische Reihe 29 der Arm-Seiten 40..55)
+    hrect(px, 40 * k, 29 * k, 55 * k + 3, 30 * k - 1, shade(shirt, 0.78))
+    # Haende: unterste zwei logische Reihen der Arme in Hautfarbe
+    for x in range(40 * k, 56 * k):
+        for y in range(30 * k, 32 * k):
+            px[y][x] = shade(skin, rng.uniform(0.95, 1.03))
+    hrect(px, 40 * k, 31 * k, 55 * k + 3, 31 * k + 1, shade(skin, 0.9))
+    # Hosen: Naht + Falte auf der Bein-Vorderseite (logisch 4..7)
+    hrect(px, 4 * k, 20 * k, 4 * k + 1, 28 * k, shade(pants, 0.85))
+    hrect(px, 6 * k, 20 * k, 6 * k + 1, 28 * k, shade(pants, 1.12))
+    # Schuhe: Sohle + Schnuerung auf der Bein-Vorderseite (logisch 4..7,
+    # phys 16..31; logische Reihen 29..31)
+    hrect(px, 4 * k, 31 * k + 2, 7 * k + 3, 31 * k + 3, shade(shoes, 0.55))
+    for i in range(4):
+        y0 = 29 * k + 1 + i * 2
+        hrect(px, 4 * k + 1 + i, y0, 5 * k + 2 - i, y0 + 1, shade(shoes, 1.6))
+        hrect(px, 6 * k + 1 + i, y0, 7 * k + 2 - i, y0 + 1, shade(shoes, 1.6))
+    cloth_detail(px, k, 16 * k, 40 * k, 20 * k, 32 * k, shirt, rng)
+    cloth_detail(px, k, 0, 16 * k, 20 * k, 29 * k, pants, rng, density=120)
 
 
 def character_skin(path, shirt, pants, hair, mood, seed, female=False):
@@ -163,11 +307,57 @@ def character_skin(path, shirt, pants, hair, mood, seed, female=False):
             x, y = rng.randrange(0, 16), rng.randrange(20, 29)
             px[y][x] = shade(pants, rng.uniform(0.8, 1.15))
 
-    # Auf 64x64 erweitern: Das person.b3d-Modell (police.b3d-Geometrie)
-    # sampelt per UV nur die obere Bildhaelfte (v in [0, 0.5]) - das
-    # klassische 64x32-Layout liegt also in den Zeilen 0..31, unten transparent.
-    big = [row[:] + [(0, 0, 0, 0)] * 0 for row in px] + [[(0, 0, 0, 0)] * 64 for _ in range(32)]
-    write_png(path, 64, 64, big)
+    # person.b3d sampelt per UV nur die obere Bildhaelfte (v in [0, 0.5])
+    # - das klassische 64x32-Layout liegt in den Zeilen 0..31. Hi-Res:
+    # 4x skaliert (256x256), UV-Layout unveraendert.
+    out = hires_canvas(px, SCALE)
+    person_detail(out, SCALE, shirt, pants, hair, mood, rng, female)
+    write_png(path, 64 * SCALE, 64 * SCALE, out)
+
+
+def player_detail(px, k, hoodie, jeans, rng):
+    """Hi-Res-Details fuer den Spieler: Gesicht, Kapuzen-Falten,
+    Kordeln mit Agraffe, Taschen-Naht, Jeans-Naefte, Sneaker."""
+    skin = (222, 184, 140, 255)
+    white = (238, 238, 238, 255)
+    hoodie_dark = shade(hoodie, 0.7)
+
+    face_detail(px, k, skin, shade(hoodie, 0.5), "happy", rng)
+
+    # Kapuzen-Falten (Boegen ueber dem Kopf-Top, logisch 8..23, 0..7)
+    for i in range(3):
+        y0 = (1 + i * 2) * k
+        hrect(px, (9 + i) * k, y0, (23 - i) * k, y0 + 1,
+              shade(hoodie, 0.8 - i * 0.05))
+    # Kordeln: weiche Streifen mit Metall-Agraffe (logisch 22/25, 21..23)
+    for lx in (22, 25):
+        hrect(px, lx * k + 1, 21 * k, lx * k + 2, 23 * k + 3, white)
+        hrect(px, lx * k + 1, 23 * k + 2, lx * k + 2, 23 * k + 3,
+              (120, 118, 110, 255))
+    # Kängurutaschen-Naht (gestrichelt, logische Reihe 27)
+    for x in range(21 * k, 27 * k, 4):
+        hrect(px, x, 27 * k, x + 1, 27 * k + 1, shade(hoodie, 1.15))
+    # Hoodie-Bund an den Armeln (logische Reihe 30) + Faltenschatten
+    hrect(px, 40 * k, 30 * k, 55 * k + 3, 31 * k - 1, hoodie_dark)
+    # Haende (logische Reihen 30..31 unten bleiben Bund) - hier: nur
+    # Falten im Arm-Stoff
+    for i in range(3):
+        x = (41 + i * 5) * k
+        hrect(px, x, 20 * k + 2 * k, x + 1, 29 * k, shade(hoodie, 0.88))
+    # Jeans-Naefte (Bein-Vorderseite logisch 4..7, phys 16..31)
+    hrect(px, 4 * k, 20 * k, 4 * k + 1, 29 * k, shade(jeans, 1.25))
+    hrect(px, 6 * k + 2, 20 * k, 6 * k + 3, 29 * k, shade(jeans, 1.25))
+    hrect(px, 5 * k, 20 * k, 5 * k + 1, 21 * k, shade(jeans, 0.7))
+    # Sneaker: Sohle + Schnuerung (logisch 4..7, Reihen 29..31)
+    hrect(px, 4 * k, 31 * k + 2, 7 * k + 3, 31 * k + 3, shade(white, 0.75))
+    for i in range(4):
+        y0 = 29 * k + 1 + i * 2
+        hrect(px, 4 * k + 1 + i, y0, 5 * k + 2 - i, y0 + 1,
+              shade(white, 0.8))
+        hrect(px, 6 * k + 1 + i, y0, 7 * k + 2 - i, y0 + 1,
+              shade(white, 0.8))
+    cloth_detail(px, k, 16 * k, 40 * k, 20 * k, 32 * k, hoodie, rng)
+    cloth_detail(px, k, 0, 16 * k, 20 * k, 29 * k, jeans, rng, density=120)
 
 
 def player_skin(path, hoodie, jeans, skin, seed, female=False):
@@ -267,9 +457,11 @@ def player_skin(path, hoodie, jeans, skin, seed, female=False):
         px[14][11] = lips
         px[14][12] = lips
 
-    # person.b3d sampelt nur die obere Bildhaelfte (v in [0, 0.5])
-    big = [row[:] for row in px] + [[(0, 0, 0, 0)] * 64 for _ in range(32)]
-    write_png(path, 64, 64, big)
+    # person.b3d sampelt nur die obere Bildhaelfte (v in [0, 0.5]) -
+    # Hi-Res: 4x skaliert (256x256), UV-Layout unveraendert.
+    out = hires_canvas(px, SCALE)
+    player_detail(out, SCALE, hoodie, jeans, rng)
+    write_png(path, 64 * SCALE, 64 * SCALE, out)
 
 
 def read_png(path):
@@ -321,6 +513,19 @@ def read_png(path):
     return width, height, pixels
 
 
+def _load_png_pixels(path):
+    """Laedt ein RGBA-PNG als Pixelraster - bevorzugt per PIL, denn der
+    Hand-Decoder (read_png) kann PILs adaptive Filter falsch rekonstruieren
+    (verstreute Farbpixel). Fallback nur fuer eigene write_png-Dateien."""
+    try:
+        from PIL import Image
+    except ImportError:
+        return None
+    im = Image.open(path).convert("RGBA")
+    w, h = im.size
+    return w, h, [[im.getpixel((x, y)) for x in range(w)] for y in range(h)]
+
+
 def police_female_skin(src_path, dst_path):
     """Polizistin: leitet police_skin.png ab (reine Pixel-Operationen,
     damit der SVG-Umweg entfaellt). Haarfarbe aendern, lange Haare an
@@ -333,113 +538,53 @@ def police_female_skin(src_path, dst_path):
     def shade(c, f):
         return (clamp(c[0] * f), clamp(c[1] * f), clamp(c[2] * f), c[3])
 
-    width, height, px = read_png(src_path)
+    loaded = _load_png_pixels(src_path)
+    if loaded is not None:
+        width, height, px = loaded
+    else:
+        width, height, px = read_png(src_path)
+    k = max(1, width // 64)             # Skalierung (64er-Basis -> hires)
     hair_old = (60, 52, 44)             # #3c342c
     hair = (110, 62, 40, 255)           # kastanie
     lips = (168, 88, 88, 255)
-    for y in range(16):                 # Haarfarbe im Kopfstreifen tauschen
-        for x in range(32):
+    skin = (242, 201, 154, 255)         # #f2c99a aus dem SVG
+    for y in range(16 * k):             # Haarfarbe im Kopfstreifen tauschen
+        for x in range(32 * k):
             if px[y][x][:3] == hair_old:
                 px[y][x] = hair
-    for y in range(12, 16):             # lange Haare: Seiten + Hinterkopf
-        for x in range(0, 8):
+    for y in range(12 * k, 16 * k):     # lange Haare: Seiten + Hinterkopf
+        for x in range(0, 8 * k):
             px[y][x] = shade(hair, rng.uniform(0.8, 1.0))
-        for x in range(16, 32):
+        for x in range(16 * k, 32 * k):
             px[y][x] = shade(hair, rng.uniform(0.85, 1.05))
-    for y in range(11, 16):             # Strahnen am Gesicht (Front 8..15)
-        px[y][8] = shade(hair, rng.uniform(0.9, 1.05))
-        px[y][15] = shade(hair, rng.uniform(0.8, 0.95))
-    px[14][11] = lips
-    px[14][12] = lips
+    for y in range(11 * k, 16 * k):     # Strahnen am Gesicht (Front 8..15)
+        for x in range(8 * k, 9 * k):
+            px[y][x] = shade(hair, rng.uniform(0.9, 1.05))
+        for x in range(15 * k, 16 * k):
+            px[y][x] = shade(hair, rng.uniform(0.8, 0.95))
+    # SVG-Mundblock (#a5694a, 11..12 x 14 logisch) zu Haut machen und
+    # dafuer schmale weibliche Lippen mit leichtem Laecheln zeichnen
+    for y in range(14 * k, 15 * k):
+        for x in range(11 * k, 13 * k):
+            if px[y][x][:3] == (165, 105, 74):
+                px[y][x] = shade(skin, rng.uniform(0.97, 1.02))
+    for y in range(14 * k + 1, 14 * k + 3):
+        for x in range(11 * k + 2, 12 * k + 2):
+            px[y][x] = lips
+    for x in range(11 * k, 11 * k + 2):
+        px[14 * k][x] = shade(lips, 0.92)
+    for x in range(12 * k + 2, 13 * k):
+        px[14 * k][x] = shade(lips, 0.92)
     big = [row[:] for row in px]
-    if height > 32:                     # Layout unten unveraendert lassen
+    if height > 32 * k:                 # Layout unten unveraendert lassen
         pass
     write_png(dst_path, width, height, big)
 
 
 def main():
-    os.makedirs(NODES, exist_ok=True)
     os.makedirs(NPCS, exist_ok=True)
 
-    noise_texture(os.path.join(NODES, "agitator_asphalt.png"),
-                  (52, 52, 56), 10, seed=11,
-                  blotches=[((70, 70, 74, 255), 6), ((38, 38, 42, 255), 6)])
-    noise_texture(os.path.join(NODES, "agitator_sidewalk.png"),
-                  (140, 136, 128), 8, seed=22,
-                  blotches=[((120, 116, 108, 255), 10)])
-    noise_texture(os.path.join(NODES, "agitator_facade.png"),
-                  (158, 84, 60), 12, seed=33,
-                  blotches=[((120, 60, 44, 255), 8), ((180, 100, 74, 255), 8)])
-    noise_texture(os.path.join(NODES, "agitator_facade2.png"),
-                  (168, 150, 118), 10, seed=44,
-                  blotches=[((140, 124, 96, 255), 10)])
-    noise_texture(os.path.join(NODES, "agitator_wall.png"),
-                  (86, 88, 92), 8, seed=55,
-                  blotches=[((70, 72, 76, 255), 8)])
-    noise_texture(os.path.join(NODES, "agitator_courtyard.png"),
-                  (92, 120, 70), 14, seed=66,
-                  blotches=[((78, 104, 58, 255), 12)])
-    noise_texture(os.path.join(NODES, "agitator_street_line.png"),
-                  (200, 190, 120), 6, seed=77)
-    noise_texture(os.path.join(NODES, "agitator_base.png"),
-                  (46, 44, 42), 6, seed=88)
-
-    # Altstadt-Detailnodes (Amenaza-Stil)
-    noise_texture(os.path.join(NODES, "agitator_curb.png"),
-                  (168, 164, 154), 7, seed=91,
-                  blotches=[((150, 146, 136, 255), 8)])
-    noise_texture(os.path.join(NODES, "agitator_cobble.png"),
-                  (118, 116, 112), 12, seed=92,
-                  blotches=[((96, 94, 90, 255), 30), ((136, 134, 128, 255), 20),
-                            ((84, 82, 78, 255), 10)])
-    noise_texture(os.path.join(NODES, "agitator_cobble_trim.png"),
-                  (146, 142, 134), 10, seed=93,
-                  blotches=[((124, 120, 112, 255), 20),
-                            ((164, 160, 150, 255), 12)])
-    noise_texture(os.path.join(NODES, "agitator_window.png"),
-                  (42, 52, 72), 8, seed=94,
-                  blotches=[((96, 92, 84, 255), 14), ((60, 70, 92, 255), 8)])
-    noise_texture(os.path.join(NODES, "agitator_window_lit.png"),
-                  (244, 204, 122), 10, seed=95,
-                  blotches=[((255, 224, 150, 255), 6),
-                            ((96, 92, 84, 255), 12)])
-    noise_texture(os.path.join(NODES, "agitator_cornice.png"),
-                  (186, 180, 168), 7, seed=96,
-                  blotches=[((160, 154, 142, 255), 10)])
-    noise_texture(os.path.join(NODES, "agitator_wall_cream.png"),
-                  (202, 186, 142), 9, seed=97,
-                  blotches=[((180, 164, 120, 255), 8)])
-    noise_texture(os.path.join(NODES, "agitator_wall_ochre.png"),
-                  (192, 142, 82), 10, seed=98,
-                  blotches=[((168, 120, 66, 255), 8)])
-    noise_texture(os.path.join(NODES, "agitator_wall_terra.png"),
-                  (172, 92, 72), 10, seed=99,
-                  blotches=[((146, 74, 58, 255), 8)])
-    noise_texture(os.path.join(NODES, "agitator_wall_slate.png"),
-                  (112, 118, 130), 9, seed=100,
-                  blotches=[((92, 98, 110, 255), 8)])
-    noise_texture(os.path.join(NODES, "agitator_rusticated.png"),
-                  (132, 126, 114), 16, seed=101,
-                  blotches=[((106, 100, 90, 255), 24),
-                            ((154, 148, 134, 255), 12)])
-    noise_texture(os.path.join(NODES, "agitator_roof.png"),
-                  (88, 64, 58), 10, seed=102,
-                  blotches=[((70, 50, 46, 255), 14), ((104, 78, 68, 255), 10)])
-    noise_texture(os.path.join(NODES, "agitator_lantern_post.png"),
-                  (44, 44, 50), 6, seed=103,
-                  blotches=[((34, 34, 40, 255), 8)])
-    noise_texture(os.path.join(NODES, "agitator_lantern_on.png"),
-                  (255, 222, 140), 12, seed=104)
-    noise_texture(os.path.join(NODES, "agitator_grass.png"),
-                  (94, 142, 72), 14, seed=105,
-                  blotches=[((80, 126, 60, 255), 16),
-                            ((110, 158, 84, 255), 10)])
-    noise_texture(os.path.join(NODES, "agitator_tree_trunk.png"),
-                  (94, 66, 46), 10, seed=106,
-                  blotches=[((76, 52, 36, 255), 10)])
-    noise_texture(os.path.join(NODES, "agitator_tree_leaves.png"),
-                  (62, 112, 52), 16, seed=107,
-                  blotches=[((50, 94, 42, 255), 20), ((78, 130, 62, 255), 14)])
+    # Node-Texturen stammen aus tools/upgrade_city_textures.py
 
     sad_variants = [
         ((70, 76, 92, 255), (48, 48, 56, 255), (50, 40, 34, 255)),

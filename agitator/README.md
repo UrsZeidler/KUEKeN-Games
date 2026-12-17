@@ -126,7 +126,9 @@ mods/agitator_mapgen/         – Level-Bau (VoxelManip), LEVELS-Tabelle, Seeds
 mods/agitator_npcs/           – Passanten (person.b3d, sad -> happy nahe Graffiti)
 mods/agitator_core/           – Level-Zustandsmaschine, Timer, HUD, Commands
 mods/tag_agitator/            – Kopie des Mods (Dose, Graffiti, Polizei)
-tools/gen_textures.py         – erzeugt Node-Texturen und Passanten-Sprites
+tools/upgrade_city_textures.py – erzeugt die Stadt-Node-Texturen (64px)
+tools/gen_textures.py         – erzeugt Passanten-/Spieler-/Maler-Skins (256px)
+tools/render_police_hires.py  – rendert Polizei-Skin und -Sprite (256px)
 ```
 
 ## Hinweis zur Mod-Kopie
@@ -134,3 +136,22 @@ tools/gen_textures.py         – erzeugt Node-Texturen und Passanten-Sprites
 `mods/tag_agitator/` ist eine bewusste Kopie des Mod-Stands aus dem Repo-Wurzel
 `tag_agitator/` (der bleibt für Mineclonia-Tests). Änderungen am Mod müssen in
 beide Kopien übernommen werden – siehe `docs/TECHNISCHES_SPEC.md`.
+
+## Grafiken & Credits
+
+Genutzte externe Grafikquellen (Pflichtangabe):
+
+- **[SharpNet Photo-Realism-Texturenpack](https://github.com/Sharpik/Minetest-SharpNet-Photo-Realism-Texturespack)**
+  (64px) von Sharpik – Lizenz: **Public Domain (Unlicense)**. Daraus stammen
+  (teils direkt kopiert, teils als getönte/abgeleitete Varianten) die
+  Stadt-Node-Texturen in `mods/agitator_nodes/textures/`: Asphalt,
+  Kopfsteinpflaster, Bürgersteig, Beton, Gras, Baumstamm, Laub, Kies sowie die
+  Ziegel-Wand-Paletten, Fassaden, Dach, Fenster, Laternen und Straßenmarkierung.
+  Details und Regeneration: `docs/TEXTURE_SOURCES.md`,
+  `tools/upgrade_city_textures.py`.
+
+Alles andere ist selbst generiert und benötigt keine Fremdquellen: die
+Charakter-Skins (Passanten, Spieler, Maler, Polizei, jeweils 256×256) kommen
+aus `tools/gen_textures.py` und `tools/render_police_hires.py` (Polizei-SVGs
+liegen als Quellen in `mods/tag_agitator/textures/`), Minimap-Texturen aus
+`tools/gen_minimap.py`, Graffiti-Decal/HUD/Spray-Dose im Repo.

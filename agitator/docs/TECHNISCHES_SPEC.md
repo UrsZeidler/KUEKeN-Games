@@ -364,6 +364,18 @@ Regeln daraus:
 - Reine Flächen komprimieren extrem gut: eine 384×384-Karte ist als PNG nur
   ~3,6 KB groß – **Dateigröße ist kein Korruptionsindikator**.
 
+### 12.1a Stadt-Texturen 64x64 (SharpNet Photo-Realism)
+
+Die Node-Texturen in `mods/agitator_nodes/textures/` sind 64x64 und stammen aus
+dem Public-Domain-Pack **SharpNet Photo-Realism** – direkt kopiert oder als
+Tints/Rahmen/Gluhen daraus abgeleitet. Herkunftstabelle und Regeneration:
+`docs/TEXTURE_SOURCES.md`, Generator `tools/upgrade_city_textures.py`.
+Skins bleiben beim 64x64-UV-Mapping von `person.b3d` und werden weiter von
+`tools/gen_textures.py` erzeugt – seit dem 64px-Update in 4x (256x256,
+Layout unveraendert) mit Hi-Res-Details; die Polizei-Skins rendert
+`tools/render_police_hires.py` aus den SVG-Quellen. Credits-Pflicht
+(externe Quellen wie SharpNet) steht im README unter "Grafiken & Credits".
+
 ### 12.2 Texturname == Dateiname (Media-Index)
 
 - Der Media-Index registriert Dateien aus `mods/*/textures|sounds|media|models|

@@ -28,7 +28,6 @@ local PASSANT_TEXTURES = {
 	"agitator_person_sad_3.png",
 	"agitator_person_sad_4.png",
 	"agitator_person_sad_5.png",
-	"agitator_person_sad.png",
 }
 local PASSANT_TEXTURES_F = {
 	"agitator_person_sad_f_1.png",
@@ -36,7 +35,6 @@ local PASSANT_TEXTURES_F = {
 	"agitator_person_sad_f_3.png",
 	"agitator_person_sad_f_4.png",
 	"agitator_person_sad_f_5.png",
-	"agitator_person_sad_f.png",
 }
 
 local function captured_time()

@@ -295,6 +295,18 @@ function node_at(x, y, z)
 end
 ''')
 
+import re
+with open(p('mods/tag_agitator/src/captured.lua')) as f:
+    captured_src = f.read()
+captured_tex_names = sorted(set(re.findall(r'"([A-Za-z0-9_]+\.png)"', captured_src)))
+tex_dirs = [p('mods/agitator_npcs/textures'), p('mods/agitator_core/textures'),
+            p('mods/tag_agitator/textures')]
+captured_tex_missing = [n for n in captured_tex_names
+                        if not any(os.path.exists(os.path.join(d, n))
+                                   for d in tex_dirs)]
+lua.globals()['captured_tex_missing'] = lua.table(*captured_tex_missing)
+lua.globals()['captured_tex_count'] = len(captured_tex_names)
+
 lua.execute(r'''
 results = {}
 local function check(name, cond, detail)
@@ -1506,6 +1518,13 @@ check("Polizist geschlagen: Absitzzeit +60 s",
 TagAgitator.captured.release(urs, "time")
 urs:set_hp(20)
 TagAgitator.hud.hide_captured(urs)
+
+-- Regression: jede in captured.lua referenzierte Textur muss existieren
+-- (fehlende Namen => Model ohne Skin beim Gefangenwerden).
+check("captured.lua: Texturen vorhanden", #captured_tex_missing == 0,
+  table.concat(captured_tex_missing, ", "))
+check("captured.lua: genuegend Passanten-Skins",
+  captured_tex_count >= 10, "nur " .. captured_tex_count)
 
 local fails = 0
 for _, r in ipairs(results) do
