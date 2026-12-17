@@ -1,13 +1,14 @@
 -- TagAgitator – HUD
 -- Alarm-Statuszeile und Fortschrittsbalken waehrend des Spruehens.
 
+local S = minetest.get_translator("tag_agitator")
 TagAgitator.hud = {}
 
 local players = {}
 
-local ALARM_DEFAULT_TEXT = "GRUEN – Sicher"
+local ALARM_DEFAULT_TEXT = S("GRUEN – Sicher")
 local ALARM_DEFAULT_COLOR = 0x55ff55
-local ALARM_NPC_TEXT = "NPC - Sicher"
+local ALARM_NPC_TEXT = S("NPC - Sicher")
 local ALARM_NPC_COLOR = 0x5599ff
 
 local function alarm_def(text, color)
@@ -212,7 +213,7 @@ function TagAgitator.hud.show_progress(player, duration, label, color)
 	if not player or not player:is_player() then
 		return
 	end
-	label = label or "Spruehen"
+	label = label or S("Spruehen")
 	color = color or 0x3cdc3c
 	local name = player:get_player_name()
 	-- Alte Anzeige entfernen (Phasenwechsel: sonst bleibt der alte Balken stehen)
@@ -305,7 +306,7 @@ function TagAgitator.hud.show_stamina(player, fraction, label)
 		y = PROGRESS_BAR_HEIGHT / 8,
 	})
 	player:hud_change(state.stamina_label_id, "text",
-		(label or "Rennen") .. " " .. math.floor(fraction * 100 + 0.5) .. " %")
+		(S(label or "Rennen")) .. " " .. math.floor(fraction * 100 + 0.5) .. " %")
 end
 
 function TagAgitator.hud.hide_stamina(player)
@@ -350,7 +351,7 @@ function TagAgitator.hud.show_captured(player, fraction, label)
 		x = (PROGRESS_BAR_WIDTH / 8) * fraction,
 		y = PROGRESS_BAR_HEIGHT / 8,
 	})
-	player:hud_change(state.captured_label_id, "text", label or "Gefangen")
+	player:hud_change(state.captured_label_id, "text", label or S("Gefangen"))
 end
 
 function TagAgitator.hud.hide_captured(player)

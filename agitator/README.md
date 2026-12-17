@@ -115,6 +115,16 @@ freizupumpen. Sonst endet die Absitzzeit von selbst
 - `/agitator restart` – aktuelles Level neu bauen
 - `/agitator status` – Symbole und Restzeit anzeigen
 
+## Sprachen
+
+Das Spiel ist zweisprachig: Deutsch (Quellsprache) und Englisch.
+Die Sprache folgt der in Luanti eingestellten Sprache
+(`Einstellungen → Allgemeine Einstellungen → Sprache`); auf Deutsch
+werden die Originaltexte angezeigt, auf Englisch die Übersetzungen aus
+den `locale/*.en.tr`-Dateien der Mods (`agitator_core`,
+`agitator_nodes`, `tag_agitator`). Details: Abschnitt 19 im
+`docs/TECHNISCHES_SPEC.md`.
+
 ## Aufbau
 
 ```

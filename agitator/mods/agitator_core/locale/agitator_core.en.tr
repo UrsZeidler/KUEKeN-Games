@@ -1,0 +1,22 @@
+# Agitator core – English translations (source language: German)
+# Player-visible texts; %d/%s/@1 are placeholders and must be kept.
+
+Level %d: Spruehe %d Symbole in %d:%02d Minuten!=Level %d: Spray %d symbols in %d:%02d minutes!
+Alle Level geschafft! Die Stadt ist voller Symbole. Sieg!=All levels cleared! The city is covered in symbols. Victory!
+Level %d geschafft! Weiter geht's ...=Level %d cleared! On to the next ...
+Level verloren: @1 – Nochmal mit /agitator restart=Level lost: @1 – Try again with /agitator restart
+Zeit abgelaufen=Time is up
+Symbol zu nah an einem gezaehlten Symbol (mindestens %d Nodes Abstand) - es zaehlt nicht!=Symbol too close to a counted symbol (at least %d nodes apart) - it does not count!
+Willkommen in der Stadt!=Welcome to the city!
+Waehle deinen Charakter:=Choose your character:
+Maennlich=Male
+Weiblich=Female
+Charakter: weiblich.=Character: female.
+Charakter: maennlich.=Character: male.
+Agitator-Level steuern=Control Agitator levels
+Benutzung: /agitator start <1-3>=Usage: /agitator start <1-3>
+Level %d wird gebaut ...=Building level %d ...
+Level %d wird neu gebaut ...=Rebuilding level %d ...
+Kein Level aktiv. (/agitator start 1)=No level running. (/agitator start 1)
+Level %d, Symbole %d, Zeit %.0fs=Level %d, symbols %d, time %.0fs
+Benutzung: /agitator start <1-3> | restart | status=Usage: /agitator start <1-3> | restart | status

@@ -1,6 +1,7 @@
 -- TagAgitator – Polizei-Patrouillen
 -- Entity mit Zustandsmaschine: PATROL -> SUSPICIOUS -> CHASE -> ARREST -> RETURN.
 
+local S = minetest.get_translator("tag_agitator")
 TagAgitator.police = {}
 
 TagAgitator.police.STATE = {
@@ -389,7 +390,7 @@ local function enter_patrol(self)
 	set_state(self, STATE.PATROL)
 	local player = self.target
 	if player and player:is_player() then
-		TagAgitator.hud.set_alarm(player, "GRUEN – Sicher", 0x55ff55)
+		TagAgitator.hud.set_alarm(player, S("GRUEN – Sicher"), 0x55ff55)
 	end
 	self.target = nil
 	self.last_known = nil
@@ -421,7 +422,7 @@ local function patrol_step(self, dtime)
 		self.lost_timer = 0
 		self.target = player
 		self.last_known = player:get_pos()
-		TagAgitator.hud.set_alarm(player, "GELB – Verdacht", 0xffaa00)
+		TagAgitator.hud.set_alarm(player, S("GELB – Verdacht"), 0xffaa00)
 		play_state_sound("police_suspicion_sound", "was_ist_da",
 			self.object:get_pos(), self.female)
 		return
@@ -452,7 +453,7 @@ local function suspicious_step(self, dtime)
 		if self.suspicion_timer >= SUSPICION_TIME then
 			set_state(self, STATE.CHASE)
 			self.lost_timer = 0
-			TagAgitator.hud.set_alarm(player, "ROT – Verfolgung!", 0xff5555)
+			TagAgitator.hud.set_alarm(player, S("ROT – Verfolgung!"), 0xff5555)
 			play_state_sound("police_chase_sound", "halt_stehen_bleiben",
 				self.object:get_pos(), self.female)
 		end
@@ -699,7 +700,7 @@ function TagAgitator.police.arrest_player(player, extra_time)
 		return false
 	end
 	minetest.chat_send_player(name,
-		minetest.colorize("#ff5555", "Verhaftet! Du wurdest von einer Patrouille gestellt."))
+		minetest.colorize("#ff5555", S("Verhaftet! Du wurdest von einer Patrouille gestellt.")))
 	player:set_pos(TagAgitator.config.spawn_pos)
 	player:set_hp(ARREST_MIN_HP)
 	TagAgitator.hud.npc_alarm(player)
