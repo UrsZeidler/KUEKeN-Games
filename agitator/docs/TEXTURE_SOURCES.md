@@ -67,9 +67,12 @@ unverraenderter Namen nach `mods/agitator_nodes/textures/`.
   (256x256, Amtsstil mit Kopfband/Emblem/Fusszeile) und die Holz-Rahmen-
   Textur; Nodes `agitator_nodes:billboard_wall_{zn,zp,xn,xp}_*` (je eine
   pro Wandseite). Der Mapgen haengt sie automatisch zufaellig an
-  Hauswaende (Wandzelle mit begehbarem Feld davor) - kein Karten-Zeichen
-  noetig. Das Paneel-Box ueberdeckt die volle Node-Flaeche, weil Luanti
-  Nodebox-Tiles auf die ganze Node-Flaeche mappt (sonst zeigt das Face
-  nur einen Mittel-Ausschnitt des Posters).
+  Hauswaende (Wandzelle mit begehbarem Feld davor, kein Karten-Zeichen,
+  keine Wandzellen mit Fenster im Band hh = 3). Nodebox-UV-Falle: Luanti
+  5.8 baut die Textur-Fenster aus Box + Node-Position, V = 1 - (nodeY +
+  boxY + 0.5) - eine Box ueber die volle Node-Hoehe schneidet das Bild
+  in der Mitte durch und vertauscht die Haelften. Das Paneel liegt
+  deshalb vertikal zentriert im Node (y -0.5..0.5); `align_style`
+  aendert daran nichts.
 - Minimap-Texturen: von `tools/gen_minimap.py` erzeugt.
 - `symbol_100mm.png`, `hud_bar.png`: Graffiti-Decal / HUD.

@@ -505,32 +505,38 @@ function agitator_mapgen.build_level(level_index, on_done)
 
 			-- Werbetafeln: Propaganda-Poster an Aussenwaenden. Kandidaten
 			-- sind Wandzellen mit begehbarem Feld davor; das Paneel
-			-- haengt bündig an der Wandseite dieses Feldes, auf
-			-- Sockelhoehe. Jedes Haus mit Zugang bekommt mindestens
-			-- eine, weitere zufaellig.
+			-- haengt bündig an der Wandseite dieses Feldes (Node auf
+			-- ground_y + 2, Paneel 2,5-3,5 m). Wandzellen mit Fenster
+			-- im Band hh = 3 (das Paneel ragt bis 3,5 m hinauf) werden
+			-- ausgeschlossen, das Poster verdeckt kein Fenster. Jedes
+			-- Haus mit Zugang bekommt mindestens eine, weitere zufaellig.
 			local bb_cand = {}
 			for _, c in ipairs(cells) do
 				if is_wall[key(c[1], c[2])] then
-					for _, o in ipairs({ { -1, 0 }, { 1, 0 },
-							{ 0, -1 }, { 0, 1 } }) do
-						local ec = grid_char(map, c[1] + o[1], c[2] + o[2])
-						if ec == "." or ec == "," then
-							-- o zeigt von der Wand weg: Gegenrichtung
-							-- ist die Wandseite der Billboard-Zelle.
-							local side
-							if o[2] == 1 then
-								side = "zn"
-							elseif o[2] == -1 then
-								side = "zp"
-							elseif o[1] == -1 then
-								side = "xp"
-							else
-								side = "xn"
+					local along = (c[2] == minz or c[2] == maxz)
+						and c[1] or c[2]
+					if along % 3 ~= 1 then
+						for _, o in ipairs({ { -1, 0 }, { 1, 0 },
+								{ 0, -1 }, { 0, 1 } }) do
+							local ec = grid_char(map, c[1] + o[1], c[2] + o[2])
+							if ec == "." or ec == "," then
+								-- o zeigt von der Wand weg: Gegenrichtung
+								-- ist die Wandseite der Billboard-Zelle.
+								local side
+								if o[2] == 1 then
+									side = "zn"
+								elseif o[2] == -1 then
+									side = "zp"
+								elseif o[1] == -1 then
+									side = "xp"
+								else
+									side = "xn"
+								end
+								bb_cand[#bb_cand + 1] = {
+									x = c[1] + o[1], z = c[2] + o[2],
+									side = side,
+								}
 							end
-							bb_cand[#bb_cand + 1] = {
-								x = c[1] + o[1], z = c[2] + o[2],
-								side = side,
-							}
 						end
 					end
 				end

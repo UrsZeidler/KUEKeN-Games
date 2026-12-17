@@ -68,12 +68,15 @@ city_node("agitator_nodes:tree_leaves", "Laub", "agitator_tree_leaves.png")
 
 -- Propaganda-Werbetafeln: doppelseitiges Poster auf zwei Pfosten
 -- (Poster auf Vorder- und Rueckseite, Pfosten/Rahmen im Holz-Tile).
--- Wichtig bei Nodebox-Texturierung: Luanti mappt das Tile auf die
--- volle Node-Flaeche, ein Face zeigt also genau den Ausschnitt, den
--- die Box in der Node einnimmt. Das Wand-Paneel fuellt deshalb die
--- volle Node-Flaeche (x/z -0.5..0.5, y 0..1) - nur so erscheint das
--- Poster komplett und nicht als Mittel-Ausschnitt ("wrappt ab der
--- Mitte"). align_style = "node" haelt die Projektion node-stabil.
+-- Nodebox-UV-Falle (Luanti 5.8, generateCuboidTextureCoords): die
+-- Textur-Fenster werden aus Box + Node-Position im Mesh gebaut, die
+-- V-Koordinate ist 1 - (nodeY + boxY + 0.5). Eine Box ueber die volle
+-- Node-Hoehe (y 0..1) startet das Fenster darum bei x.5 - das Bild
+-- wird in der Mitte durchgeschnitten und die Haelften vertauscht
+-- ("Poster steht auf dem Kopf"). align_style aendert daran nichts
+-- (steuert nur das Autoscale). Das Paneel liegt deshalb vertikal
+-- ZENTRIERT im Node (y -0.5..0.5), dann beginnt das Fenster an einer
+-- Ganzzahl und das Poster erscheint komplett und aufrecht.
 local POSTERS = {
 	{ key = "regierung", desc = "Regierung",
 		tex = "agitator_billboard_regierung.png" },
@@ -99,13 +102,15 @@ end
 -- An Hauswaenden: Paneel ohne Pfosten, keine Kollision (haengt frei
 -- an der Wand, Passanten und Polizei laufen unbehindert vorbei).
 -- side = Wandseite der Zelle (zn/zp/xn/xp): die Box liegt 1 cm vor
--- der Wandflaeche (4 cm dick, kein Z-Fighting) und ueberdeckt die
--- volle Node-Flaeche, damit das Poster-Tile 1:1 erscheint.
+-- der Wandflaeche (4 cm dick, kein Z-Fighting), spannt ueber die
+-- volle Breite und ist vertikal zentriert (siehe UV-Falle oben) -
+-- der Mapgen setzt den Node auf ground_y + 2, das Paneel haengt
+-- damit auf 2,5-3,5 m Hoehe.
 local SIDE_BOX = {
-	zn = { -0.5, 0, -0.49, 0.5, 1, -0.45 },
-	zp = { -0.5, 0, 0.45, 0.5, 1, 0.49 },
-	xn = { -0.49, 0, -0.5, -0.45, 1, 0.5 },
-	xp = { 0.45, 0, -0.5, 0.49, 1, 0.5 },
+	zn = { -0.5, -0.5, -0.49, 0.5, 0.5, -0.45 },
+	zp = { -0.5, -0.5, 0.45, 0.5, 0.5, 0.49 },
+	xn = { -0.49, -0.5, -0.5, -0.45, 0.5, 0.5 },
+	xp = { 0.45, -0.5, -0.5, 0.49, 0.5, 0.5 },
 }
 
 local function wall_billboard(name, desc, poster, side)

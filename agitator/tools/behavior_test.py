@@ -1577,6 +1577,42 @@ end
 check("Werbetafeln an Hauswaenden platziert", bb_placed >= 1,
   "nur " .. tostring(bb_placed))
 
+-- Regression: kein Poster ueber einem Fenster. Das Paneel haengt auf
+-- 2,5-3,5 m und ragt damit ins Fensterband hh = 3 (3-4 m) hinein;
+-- der Mapgen muss Wandzellen mit Fenster dort ausschliessen. Die
+-- Wandseite steht im Node-Namen (zn/zp/xn/xp).
+local bb_found, bb_win_hits = 0, 0
+for _, vm in ipairs(vm_all) do
+  for idx, v in ipairs(vm.data) do
+    local name = cid_name[v]
+    if name and name:find("billboard_wall_", 1, true) then
+      bb_found = bb_found + 1
+      local side = name:match("billboard_wall_(%a+)_")
+      local W, H = vm.W, vm.H
+      local xo = idx - 1 - math.floor((idx - 1) / W) * W
+      local rem = math.floor((idx - 1 - xo) / W)
+      local yo = rem - math.floor(rem / H) * H
+      local x = vm.emin.x + xo
+      local z = vm.emin.z + math.floor((rem - yo) / H)
+      local dx, dz = 0, 0
+      if side == "zn" then dz = -1
+      elseif side == "zp" then dz = 1
+      elseif side == "xn" then dx = -1
+      else dx = 1 end
+      local wy = agitator_mapgen.GROUND_Y + 3
+      local wi = ((z + dz - vm.emin.z) * H + (wy - vm.emin.y)) * W
+        + (x + dx - vm.emin.x) + 1
+      local wn = cid_name[vm.data[wi]] or ""
+      if wn:find("window", 1, true) then
+        bb_win_hits = bb_win_hits + 1
+      end
+    end
+  end
+end
+check("Werbetafeln gefunden", bb_found >= 1, "nur " .. tostring(bb_found))
+check("Werbetafeln nicht ueber Fenstern", bb_win_hits == 0,
+  bb_win_hits .. " Treffer")
+
 local fails = 0
 for _, r in ipairs(results) do
   print((r.ok and "PASS" or "FAIL") .. "  " .. r.name .. (r.ok and "" or ("  -- " .. r.detail)))
