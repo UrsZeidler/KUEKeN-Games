@@ -1702,14 +1702,26 @@ check("Dropdown-Auswahl uebernommen", menu_handled and last2 ~= nil
 check("Menue zeigt Level-2-Zeit", last2 ~= nil
   and last2.spec:find("Zeit: 6:00", 1, true) ~= nil)
 
--- Start-Button startet das gewaehlte Level
+-- Start-Button: der echte Client sendet den Dropdown-Wert und quit mit
 chat_lines = {}
+shown_formspecs = {}
 for _, f in ipairs(registered_on_receive) do
-  f(urs, "agitator:levels", { start = "Starten" })
+  f(urs, "agitator:levels", { start = "Starten", level_sel = "Level 2",
+    quit = "true" })
 end
 check("Menue-Start-Button startet Level 2", agitator.current_level == 2,
   tostring(agitator.current_level))
 check("Menue-Start-Meldung", chat_contains("Karte fuer 2 bis 6 Spieler ausgelegt."))
+check("Start trotz mitgesendetem Dropdown", #shown_formspecs == 0)
+
+-- Esc (quit ohne Button) schliesst, ohne neu anzuzeigen / zu starten
+chat_lines = {}
+shown_formspecs = {}
+for _, f in ipairs(registered_on_receive) do
+  f(urs, "agitator:levels", { quit = "true" })
+end
+check("Esc schliesst Menue ohne Neu-Anzeige", #shown_formspecs == 0
+  and agitator.current_level == 2)
 
 -- i18n-Konsistenz: jeder S("...")-String im Mod-Code braucht einen
 -- Key in der .en.tr-Datei (und umgekehrt). Verkettete Literale

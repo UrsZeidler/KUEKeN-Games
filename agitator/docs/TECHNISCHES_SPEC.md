@@ -479,6 +479,12 @@ Layout unveraendert) mit Hi-Res-Details; die Polizei-Skins rendert
   `start_level()`. Dropdown-Events re-showen das Formspec, die Auswahl
   liegt pro Spieler in `menu_sel` (nach Start zurueckgesetzt).
   `start <1-3>` funktioniert weiter.
+  Fallen (Engine-Verhalten 5.8): Dropdown-Items **ohne `S()`** bauen –
+  der Client sendet den Item-Text nur escape-unescaped zurueck,
+  Uebersetzungs-Markup wuerde die Auswahl unlesbar machen. Im
+  Field-Handler zuerst `start` pruefen (der Start-Klick sendet den
+  Dropdown-Wert mit), dann `quit` (Esc schliesst, nichts neu anzeigen),
+  erst dann `level_sel` re-showen.
 - Harmlose Warnung im Log: `calc_lighting called for a non-mapgen VoxelManip`
   – kommt vom VoxelManip-Bau außerhalb des Mapgens, kein Fehler.
 

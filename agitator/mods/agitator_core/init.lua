@@ -530,7 +530,10 @@ function agitator.show_level_menu(name)
 
 	local items = {}
 	for i = 1, count do
-		items[#items + 1] = S("Level @1", i)
+		-- Absichtlich ohne S(): der Client sendet den Item-Text ohne
+		-- Uebersetzung zurueck, Markup wuerde die Auswahl unlesbar machen.
+		-- "Level 1" ist in beiden Sprachen identisch.
+		items[#items + 1] = "Level " .. i
 	end
 
 	local fs = {
@@ -559,18 +562,26 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 		return false
 	end
 	local name = player:get_player_name()
-	if fields.level_sel then
-		local n = tonumber(fields.level_sel:match("^Level (%d+)$"))
-		if n then
-			menu_sel[name] = n
-			agitator.show_level_menu(name)
-		end
-		return true
-	end
+	-- Wichtig: Beim Klick auf "Starten" sendet der Client den aktuellen
+	-- Dropdown-Wert mit; deshalb zunaechst den Button pruefen. Beim
+	-- Schliessen (Esc) nur aufräumen, nicht neu anzeigen.
 	if fields.start then
 		local n = menu_sel[name] or agitator.current_level or 1
 		if agitator.start_level(n) then
 			menu_sel[name] = nil
+		end
+		return true
+	end
+	if fields.quit then
+		menu_sel[name] = nil
+		return true
+	end
+	if fields.level_sel then
+		local n = tonumber(fields.level_sel)
+			or tonumber(fields.level_sel:match("(%d+)"))
+		if n then
+			menu_sel[name] = n
+			agitator.show_level_menu(name)
 		end
 		return true
 	end
