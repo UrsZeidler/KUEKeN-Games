@@ -1,0 +1,57 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  behavior-test:
+    name: Behavior-Tests (agitator)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Python einrichten
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Abhaengigkeiten installieren
+        run: pip install lupa
+
+      - name: Behavior-Tests ausfuehren
+        working-directory: agitator
+        run: |
+          set -o pipefail
+          python3 tools/behavior_test.py 2>&1 | tee "$GITHUB_WORKSPACE/test_output.txt"
+
+      - name: Test-Report ins Job-Summary schreiben
+        if: always()
+        run: |
+          {
+            echo "## Behavior-Tests"
+            if [ -f test_output.txt ]; then
+              echo '```'
+              grep -E "^(FAIL|PASS)" test_output.txt | grep -E "^FAIL" || true
+              tail -n 5 test_output.txt
+              echo '```'
+              fails=$(grep -c "^FAIL" test_output.txt || true)
+              if [ "$fails" -gt 0 ]; then
+                echo ":x: $fails fehlgeschlagene Checks"
+              else
+                echo ":white_check_mark: alle Checks bestanden"
+              fi
+            else
+              echo "Keine Test-Ausgabe vorhanden (Job abgebrochen, bevor die Tests liefen)."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Test-Ausgabe als Artefakt ablegen
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: behavior-test-output
+          path: test_output.txt
+          if-no-files-found: ignore
