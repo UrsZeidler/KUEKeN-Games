@@ -16,6 +16,7 @@ agitator.level.running = false
 agitator.level.start_seq = 0
 
 local modpath = minetest.get_modpath("agitator_core")
+local S = minetest.get_translator("agitator_core")
 
 local function log(msg)
 	minetest.log("action", "[agitator] " .. msg)
@@ -128,9 +129,9 @@ TagAgitator.graffiti.place_graffiti = function(pos, dir, player_name)
 						agitator_mapgen.LEVELS[agitator.current_level].required_symbols))
 					if player_name then
 						minetest.chat_send_player(player_name,
-							("Symbol zu nah an einem gezaehlten Symbol " ..
-							"(mindestens %d Nodes Abstand) - es zaehlt nicht!")
-							:format(abstand))
+							S("Symbol zu nah an einem gezaehlten Symbol " ..
+							"(mindestens @1 Nodes Abstand) - es zaehlt nicht!",
+							abstand))
 					end
 					return ok
 				end
@@ -236,9 +237,10 @@ function agitator.start_level(level_index)
 		agitator_npcs.spawn_civilians(level_index, cfg.civilians)
 
 		minetest.chat_send_all(minetest.colorize("#55ff55",
-			("Level %d: Spruehe %d Symbole in %d:%02d Minuten!"):format(
+			S("Level @1: Spruehe @2 Symbole in @3:@4 Minuten!",
 				level_index, cfg.required_symbols,
-				math.floor(cfg.time_limit / 60), cfg.time_limit % 60)))
+				math.floor(cfg.time_limit / 60),
+				string.format("%02d", cfg.time_limit % 60))))
 		log(("Level %d gestartet, Spawn %s"):format(level_index,
 			minetest.pos_to_string(spawn)))
 	end)
@@ -275,12 +277,12 @@ function agitator.win_level()
 	play_win_sound()
 	if level_index >= #agitator_mapgen.LEVELS then
 		minetest.chat_send_all(minetest.colorize("#55ff55",
-			"Alle Level geschafft! Die Stadt ist voller Symbole. Sieg!"))
+			S("Alle Level geschafft! Die Stadt ist voller Symbole. Sieg!")))
 		log("Sieg: alle Level geschafft")
 		return
 	end
 	minetest.chat_send_all(minetest.colorize("#55ff55",
-		("Level %d geschafft! Weiter geht's ..."):format(level_index)))
+		S("Level @1 geschafft! Weiter geht's ...", level_index)))
 	local seq = agitator.level.start_seq
 	minetest.after(4, function()
 		-- Zwischenzeitlich manuell gestartet (restart/start)? Dann
@@ -297,8 +299,8 @@ function agitator.lose_level(reason)
 	for _, player in ipairs(minetest.get_connected_players()) do
 		clear_hud(player)
 		minetest.chat_send_player(player:get_player_name(),
-			minetest.colorize("#ff5555", "Level verloren: " .. reason
-				.. " – Nochmal mit /agitator restart"))
+			minetest.colorize("#ff5555",
+				S("Level verloren: @1 – Nochmal mit /agitator restart", reason)))
 	end
 	log("Level verloren: " .. reason)
 end
@@ -326,7 +328,7 @@ minetest.register_globalstep(function(dtime)
 	agitator.level.time_left = agitator.level.time_left - dtime
 	if agitator.level.time_left <= 0 then
 		agitator.level.time_left = 0
-		agitator.lose_level("Zeit abgelaufen")
+		agitator.lose_level(S("Zeit abgelaufen"))
 		return
 	end
 
@@ -390,10 +392,10 @@ end
 local function show_gender_formspec(name)
 	minetest.show_formspec(name, "agitator:gender",
 		"size[7,3.5]" ..
-		"label[0.5,0.5;Willkommen in der Stadt!]" ..
-		"label[0.5,1;Waehle deinen Charakter:]" ..
-		"button[0.5,2;2.5,1;male;Maennlich]" ..
-		"button[3.5,2;2.5,1;female;Weiblich]")
+		"label[0.5,0.5;" .. S("Willkommen in der Stadt!") .. "]" ..
+		"label[0.5,1;" .. S("Waehle deinen Charakter:") .. "]" ..
+		"button[0.5,2;2.5,1;male;" .. S("Maennlich") .. "]" ..
+		"button[3.5,2;2.5,1;female;" .. S("Weiblich") .. "]")
 end
 
 minetest.register_on_player_receive_fields(function(player, formname, fields)
@@ -418,7 +420,7 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 		apply_player_visual(player, gender)
 	end
 	minetest.chat_send_player(name, gender == "f"
-		and "Charakter: weiblich." or "Charakter: maennlich.")
+		and S("Charakter: weiblich.") or S("Charakter: maennlich."))
 	return true
 end)
 
@@ -483,7 +485,7 @@ end)
 
 minetest.register_chatcommand("agitator", {
 	params = "start <1-3> | restart | status",
-	description = "Agitator-Level steuern",
+	description = S("Agitator-Level steuern"),
 	privs = { server = true },
 
 	func = function(name, param)
@@ -494,25 +496,25 @@ minetest.register_chatcommand("agitator", {
 		if sub == "start" then
 			local n = tonumber(args)
 			if not n then
-				return false, "Benutzung: /agitator start <1-3>"
+				return false, S("Benutzung: /agitator start <1-3>")
 			end
 			local ok, err = agitator.start_level(n)
-			return ok, ok and ("Level %d wird gebaut ..."):format(n) or err
+			return ok, ok and S("Level @1 wird gebaut ...", n) or err
 
 		elseif sub == "restart" then
 			local n = agitator.current_level or 1
 			local ok, err = agitator.start_level(n)
-			return ok, ok and ("Level %d wird neu gebaut ..."):format(n) or err
+			return ok, ok and S("Level @1 wird neu gebaut ...", n) or err
 
 		elseif sub == "status" then
 			if not agitator.level.running then
-				return true, "Kein Level aktiv. (/agitator start 1)"
+				return true, S("Kein Level aktiv. (/agitator start 1)")
 			end
-			return true, ("Level %d, Symbole %d, Zeit %.0fs"):format(
+			return true, S("Level @1, Symbole @2, Zeit @3s",
 				agitator.current_level, agitator.level.symbols,
-				agitator.level.time_left)
+				string.format("%.0f", agitator.level.time_left))
 		end
-		return false, "Benutzung: /agitator start <1-3> | restart | status"
+		return false, S("Benutzung: /agitator start <1-3> | restart | status")
 	end,
 })
 

@@ -1613,6 +1613,132 @@ check("Werbetafeln gefunden", bb_found >= 1, "nur " .. tostring(bb_found))
 check("Werbetafeln nicht ueber Fenstern", bb_win_hits == 0,
   bb_win_hits .. " Treffer")
 
+-- i18n-Konsistenz: jeder S("...")-String im Mod-Code braucht einen
+-- Key in der .en.tr-Datei (und umgekehrt). Verkettete Literale
+-- (S("a" .. "b")) werden zusammengesetzt.
+local function read_literal(code, i)
+  local j, buf = i + 1, {}
+  while true do
+    local c = code:sub(j, j)
+    if c == '"' then
+      return table.concat(buf), j + 1
+    end
+    if c == "\\" then
+      j = j + 2
+    else
+      buf[#buf + 1] = c
+      j = j + 1
+    end
+  end
+end
+local function extract_s_strings(code)
+  local out, i = {}, 1
+  while true do
+    local st = code:find('S("', i, true)
+    if not st then
+      break
+    end
+    if not code:sub(st - 1, st - 1):match("[%w_]") then
+      local lit, j = read_literal(code, st + 2)
+      while true do
+        local k = j
+        while code:sub(k, k):match("%s") do
+          k = k + 1
+        end
+        if code:sub(k, k + 1) ~= ".." then
+          break
+        end
+        k = k + 2
+        while code:sub(k, k):match("%s") do
+          k = k + 1
+        end
+        if code:sub(k, k) ~= '"' then
+          break
+        end
+        local lit2, k2 = read_literal(code, k)
+        lit = lit .. lit2
+        j = k2
+      end
+      out[#out + 1] = lit
+      i = j
+    else
+      i = st + 2
+    end
+  end
+  return out
+end
+local function read_tr_keys(path)
+  local f = io.open(path, "r")
+  if not f then
+    return nil
+  end
+  local keys = {}
+  for line in f:lines() do
+    if line:sub(1, 1) ~= "#" and line ~= "" then
+      local eq = line:find("=", 1, true)
+      keys[line:sub(1, eq - 1)] = line:sub(eq + 1)
+    end
+  end
+  f:close()
+  return keys
+end
+for _, domain in ipairs({
+  { "agitator_core", { "mods/agitator_core/init.lua" } },
+  { "agitator_nodes", { "mods/agitator_nodes/init.lua" } },
+  { "tag_agitator", {
+    "mods/tag_agitator/init.lua",
+    "mods/tag_agitator/src/config.lua",
+    "mods/tag_agitator/src/detection.lua",
+    "mods/tag_agitator/src/police.lua",
+    "mods/tag_agitator/src/graffiti.lua",
+    "mods/tag_agitator/src/painter.lua",
+    "mods/tag_agitator/src/hud.lua",
+    "mods/tag_agitator/src/sprint.lua",
+    "mods/tag_agitator/src/captured.lua",
+    "mods/tag_agitator/src/commands.lua",
+  } },
+}) do
+  -- Jede .tr-Datei muss ihre Textdomain deklarieren, sonst landen die
+  -- Eintraege unter leerer Domain und der Client findet sie nie
+  -- (S() sucht unter "<modname>|<String>").
+  local trf = io.open("mods/" .. domain[1] .. "/locale/"
+    .. domain[1] .. ".en.tr", "r")
+  if trf then
+    local first = trf:read("*l")
+    trf:close()
+    check("i18n: textdomain-Zeile: " .. domain[1],
+      first == ("# textdomain: " .. domain[1]), tostring(first))
+  end
+  local keys = read_tr_keys("mods/" .. domain[1] .. "/locale/"
+    .. domain[1] .. ".en.tr")
+  check("i18n: .en.tr vorhanden: " .. domain[1], keys ~= nil, "fehlt")
+  if keys then
+    local used = {}
+    for _, file in ipairs(domain[2]) do
+      local f = io.open(file, "r")
+      if f then
+        local code = f:read("*a")
+        f:close()
+        for _, lit in ipairs(extract_s_strings(code)) do
+          used[lit] = true
+          if not keys[lit] then
+            check("i18n: S-String uebersetzt: " .. domain[1], false, lit)
+          end
+          if lit:match("%%[%.dxs0-9]") then
+            check("i18n: S-String ohne %%-Platzhalter (Args als @1 uebergeben): "
+              .. domain[1], false, lit)
+          end
+        end
+      end
+    end
+    for k in pairs(keys) do
+      if not used[k] then
+        check("i18n: .tr-Key im Code benutzt: " .. domain[1], false, k)
+      end
+    end
+  end
+end
+
 local fails = 0
 for _, r in ipairs(results) do
   print((r.ok and "PASS" or "FAIL") .. "  " .. r.name .. (r.ok and "" or ("  -- " .. r.detail)))

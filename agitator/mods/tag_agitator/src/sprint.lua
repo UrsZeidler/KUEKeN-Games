@@ -5,6 +5,7 @@
 -- wieder ein Teil erholt ist. Rennbalken wie der Spruehbalken, nur
 -- runterzaehlend. Umgesetzt als physics_override-Speed.
 
+local S = minetest.get_translator("tag_agitator")
 local SPRINT_SPEED_DEFAULT = 1.6
 local STAMINA_DEFAULT = 50
 local RECOVER_TIME_DEFAULT = 15
@@ -103,7 +104,7 @@ minetest.register_globalstep(function(dtime)
 				local frac = st.stamina / stamina_max()
 				if frac < 1 then
 					TagAgitator.hud.show_stamina(player, frac,
-						st.exhausted and "Erschoepft" or "Rennen")
+						st.exhausted and S("Erschoepft") or S("Rennen"))
 				else
 					TagAgitator.hud.hide_stamina(player)
 				end

@@ -1,0 +1,32 @@
+# textdomain: tag_agitator
+# TagAgitator – English translations (source language: German)
+
+GRUEN – Sicher=GREEN – Safe
+GELB – Verdacht=YELLOW – Suspicion
+ROT – Verfolgung!=RED – Chase!
+NPC - Sicher=NPC - Safe
+Verhaftet! Du wurdest von einer Patrouille gestellt.=Arrested! You were caught by a patrol.
+Gefangen! Als Passant getarnt – frei in @1:@2 Minuten oder an einem Symbol vorbei.=Caught! Disguised as a pedestrian – free in @1:@2 minutes or run past a symbol.
+Absitzzeit vorbei – du bist wieder du selbst.=Time served – you are yourself again.
+Ein Symbol hat dich befreit! Du bist wieder Spieler.=A symbol set you free! You are a player again.
+Neues Level – du bist wieder Spieler.=New level – you are a player again.
+Hier ist schon ein Symbol.=There is already a symbol here.
+Dieses Gebiet ist geschuetzt.=This area is protected.
+Spruehvorgang abgebrochen.=Spraying cancelled.
+Noch nicht bereit.=Not ready yet.
+Symbol gesprueht.=Symbol sprayed.
+Dose schuetteln=Shake can
+Spruehen=Spraying
+Spruehdose (Symbol)=Spray can (symbol)
+Rennen=Run
+Erschoepft=Exhausted
+Gefangen=Caught
+Gefangen @1:@2=Caught @1:@2
+TagAgitator-Verwaltung (Patrouillen, Graffiti, Konfiguration)=TagAgitator administration (patrols, graffiti, configuration)
+Benutzung: /tag_agitator spawn <x> <y> <z>=Usage: /tag_agitator spawn <x> <y> <z>
+Patrouille konnte nicht gespawnt werden.=Could not spawn patrol.
+Patrouille gespawnt bei @1, Patrouillen-Rechteck @2x@3 Nodes.=Patrol spawned at @1, patrol rectangle @2x@3 nodes.
+@1 Graffiti entfernt.=Removed @1 graffiti.
+Konfiguration neu geladen.=Configuration reloaded.
+Debug-Modus: @1=Debug mode: @1
+Unbekannter Subcommand. Benutzung: /tag_agitator spawn <x> <y> <z> | cleargraffiti | reload | debug=Unknown subcommand. Usage: /tag_agitator spawn <x> <y> <z> | cleargraffiti | reload | debug

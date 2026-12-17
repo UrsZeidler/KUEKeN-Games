@@ -797,3 +797,47 @@ Alle Schwellwerte sind lokale Konstanten in `police.lua`:
 | `CHASE_GIVE_UP_DIST` | 20 | Distanz, ab der die Jagd aufgegeben wird |
 | `ARREST_DIST` | 1,5 | Verhaftungs-Abstand |
 | `max_hear_distance` (Rufe) | 25 | wie weit SPIELER Polizeirufe hoeren |
+
+## 19. Mehrsprachigkeit (i18n)
+
+Deutsch ist die Quellsprache: alle Spieler-sichtbaren Strings stehen
+auf Deutsch im Code und werden mit `S()` aus
+`minetest.get_translator("<modname>")` gewrappt. Englisch liegt als
+`locale/<modname>.en.tr` im jeweiligen Mod-Ordner (Format
+`original=translated`, **ohne** Leerzeichen um das `=`, Kommentare mit
+`#`, dynamische Teile als `@1`-Platzhalter im Key erhalten – Luanti
+teilt am ersten `=` und verlangt exakte Keys). Log-/Debug-Ausgaben
+(`[tag_agitator] ...`, `log()`) sind absichtlich nicht uebersetzt.
+
+**Pflicht:** Jede `.tr`-Datei beginnt mit der Zeile
+`# textdomain: <modname>`. Ohne sie landen alle Eintraege unter
+leerer Textdomain, waehrend `S()` unter `<modname>|<String>` sucht –
+nichts wird gefunden und der Client zeigt (Fehl-)Fallback, sprich
+deutschen Quelltext.
+
+**Verboten:** `S("..."):format(...)` und `%d`/`%s` in S-Strings.
+`string.format` nach `S()` ersetzt die Platzhalter schon serverseitig,
+der Client sucht dann mit Zahlen statt Template im Woerterbuch und
+findet nichts. Dynamische Teile immer als `S("... @1 ...", arg)`
+uebergeben (Args aufsteigend `@1..@n` ohne Luecken, exakt so viele
+Args wie Platzhalter); Zahlenformatierung (`%02d`, `%.0f`) serverseitig
+per `string.format` als Argument. HUD-/Formspec-Texte uebersetzt der
+Client ebenfalls (Markup wird dort interpretiert).
+
+Mods mit Textdomain: `agitator_core`, `agitator_nodes`,
+`tag_agitator` (eine Textdomain pro Mod, auch ueber die
+`src/*.lua`-Dateien hinweg). `agitator_mapgen` und `agitator_npcs`
+haben keine Spieler-Texte (nur Logs) und daher keine Locale-Datei.
+
+Regeln (Checkliste):
+12. Neuer Spieler-Text? → String auf Deutsch in `S("...")` fassen und
+    den **exakten** Key in die `.en.tr` des Mods eintragen; dynamische
+    Teile als `@1`-Argument (`S("... @1", x)`) statt
+    String-Konkatenation. Der Behavior-Test prueft beide Richtungen
+    (S-String ohne Key und Key ohne Nutzung schlagen fehl); lange
+    Literale darf der Test nur als `S("a" .. "b")`-Verkettung
+    zusammenfuehren – im Zweifel einzeilig schreiben.
+13. Formspec-/HUD-Texte genauso; `minetest.colorize` um `S(...)` ist
+    ok (Konkatenation), aber keine Saetze in Teile zerschneiden.
+14. `.tr`-Datei beginnt mit `# textdomain: <modname>`; keine
+    `%-Platzhalter` in S-Strings (der Behavior-Test prueft beides).

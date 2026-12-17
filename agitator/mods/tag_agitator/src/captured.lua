@@ -5,6 +5,7 @@
 -- Er wird wieder Spieler, wenn die Absitzzeit abgelaufen ist oder er
 -- an einem gespruehten Symbol vorbeikommt.
 
+local S = minetest.get_translator("tag_agitator")
 TagAgitator.captured = {}
 
 local CAPTURED_TIME_DEFAULT = 180
@@ -193,17 +194,17 @@ function TagAgitator.captured.start(player, extra_seconds)
 	apply_passant_look(player)
 	player:set_physics_override({ speed = 0 })
 	minetest.chat_send_player(name, minetest.colorize("#ff5555",
-		("Gefangen! Als Passant getarnt – frei in %d:%02d Minuten oder an einem Symbol vorbei.")
-			:format(math.floor(duration / 60), math.floor(duration % 60))))
+		S("Gefangen! Als Passant getarnt – frei in @1:@2 Minuten oder an einem Symbol vorbei.",
+			math.floor(duration / 60), string.format("%02d", math.floor(duration % 60)))))
 	minetest.log("action", ("[tag_agitator] Spieler %s gefangen, Passant bis %d")
 		:format(name, until_ts))
 	return true
 end
 
 local RELEASE_TEXT = {
-	time = "Absitzzeit vorbei – du bist wieder du selbst.",
-	symbol = "Ein Symbol hat dich befreit! Du bist wieder Spieler.",
-	reset = "Neues Level – du bist wieder Spieler.",
+	time = S("Absitzzeit vorbei – du bist wieder du selbst."),
+	symbol = S("Ein Symbol hat dich befreit! Du bist wieder Spieler."),
+	reset = S("Neues Level – du bist wieder Spieler."),
 }
 
 function TagAgitator.captured.release(player, reason)
@@ -296,8 +297,9 @@ minetest.register_globalstep(function(dtime)
 					local fraction = math.max(0, math.min(1,
 						remaining / (st.duration or captured_time())))
 					TagAgitator.hud.show_captured(player, fraction,
-						("Gefangen %d:%02d"):format(
-							math.floor(remaining / 60), remaining % 60))
+						S("Gefangen @1:@2",
+							math.floor(remaining / 60),
+							string.format("%02d", remaining % 60)))
 				end
 			end
 		end

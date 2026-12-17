@@ -2,6 +2,7 @@
 -- Spruehdose, Sprueh-Vorgang mit Abbruch bei Schaden, Decal-Entities,
 -- Anti-Spam-Regel und Persistenz ueber mod_storage.
 
+local S = minetest.get_translator("tag_agitator")
 TagAgitator.graffiti = {}
 
 TagAgitator.graffiti.storage = {}
@@ -174,14 +175,14 @@ function TagAgitator.graffiti.place_graffiti(pos, dir, player_name)
 	local key = pos_key(pos)
 	if TagAgitator.graffiti.storage[key] then
 		if player_name then
-			minetest.chat_send_player(player_name, "Hier ist schon ein Symbol.")
+			minetest.chat_send_player(player_name, S("Hier ist schon ein Symbol."))
 		end
 		return false
 	end
 	if player_name and minetest.is_protected(pos, player_name) then
 		minetest.record_protection_violation(pos, player_name)
 		if player_name then
-			minetest.chat_send_player(player_name, "Dieses Gebiet ist geschuetzt.")
+			minetest.chat_send_player(player_name, S("Dieses Gebiet ist geschuetzt."))
 		end
 		return false
 	end
@@ -271,7 +272,7 @@ local function cancel_spray_name(name)
 	end
 	TagAgitator.hud.hide_progress(p)
 	minetest.chat_send_player(name,
-		minetest.colorize("#ffaa00", "Spruehvorgang abgebrochen."))
+		minetest.colorize("#ffaa00", S("Spruehvorgang abgebrochen.")))
 end
 
 function TagAgitator.graffiti.cancel_spray(player)
@@ -321,13 +322,13 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing,
 	end
 	local now = os.time()
 	if (TagAgitator.graffiti.cooldowns[name] or 0) > now then
-		minetest.chat_send_player(name, "Noch nicht bereit.")
+		minetest.chat_send_player(name, S("Noch nicht bereit."))
 		return itemstack
 	end
 	local node_pos = pointed_thing.under
 	if minetest.is_protected(node_pos, name) then
 		minetest.record_protection_violation(node_pos, name)
-		minetest.chat_send_player(name, "Dieses Gebiet ist geschuetzt.")
+		minetest.chat_send_player(name, S("Dieses Gebiet ist geschuetzt."))
 		return itemstack
 	end
 	local face_dir = vector.direction(pointed_thing.under, pointed_thing.above)
@@ -364,7 +365,7 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing,
 			TagAgitator.police.hear_sound(user_pos)
 		end
 	end
-	TagAgitator.hud.show_progress(user, shake_duration, "Dose schuetteln", 0xffcc00)
+	TagAgitator.hud.show_progress(user, shake_duration, S("Dose schuetteln"), 0xffcc00)
 
 	minetest.after(shake_duration, function()
 		if job.finished then
@@ -385,7 +386,7 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing,
 				max_hear_distance = SOUND_MAX_HEAR_DISTANCE,
 			}, false)
 		end
-		TagAgitator.hud.show_progress(p, duration, "Spruehen", 0x00e5ff)
+		TagAgitator.hud.show_progress(p, duration, S("Spruehen"), 0x00e5ff)
 		minetest.after(duration, function()
 			if job.finished then
 				return
@@ -398,7 +399,7 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing,
 			end
 			TagAgitator.hud.hide_progress(p2)
 			if TagAgitator.graffiti.place_graffiti(node_pos, face_dir, name) then
-				minetest.chat_send_player(name, "Symbol gesprueht.")
+				minetest.chat_send_player(name, S("Symbol gesprueht."))
 			end
 		end)
 	end)
@@ -406,7 +407,7 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing,
 end
 
 minetest.register_craftitem("tag_agitator:spray_can", {
-	description = "Spruehdose (Symbol)",
+	description = S("Spruehdose (Symbol)"),
 	inventory_image = "spray_can.png",
 	stack_max = 1,
 	on_use = function(itemstack, user, pointed_thing)
