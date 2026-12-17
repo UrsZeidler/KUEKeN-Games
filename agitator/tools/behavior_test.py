@@ -1536,22 +1536,34 @@ check("captured.lua: genuegend Passanten-Skins",
 
 -- Werbetafeln: Wand-Nodes registriert, und der Levelbau haengt
 -- tatsaechlich Poster an Hauswaende (Content-IDs im VoxelManip zaehlen).
-for _, n in ipairs({"agitator_nodes:billboard_wall_z_regierung",
-    "agitator_nodes:billboard_wall_z_melden",
-    "agitator_nodes:billboard_wall_z_spray",
-    "agitator_nodes:billboard_wall_x_regierung",
-    "agitator_nodes:billboard_wall_x_melden",
-    "agitator_nodes:billboard_wall_x_spray"}) do
+for _, n in ipairs({"agitator_nodes:billboard_wall_zn_regierung",
+    "agitator_nodes:billboard_wall_zn_melden",
+    "agitator_nodes:billboard_wall_zn_spray",
+    "agitator_nodes:billboard_wall_zp_regierung",
+    "agitator_nodes:billboard_wall_zp_melden",
+    "agitator_nodes:billboard_wall_zp_spray",
+    "agitator_nodes:billboard_wall_xn_regierung",
+    "agitator_nodes:billboard_wall_xn_melden",
+    "agitator_nodes:billboard_wall_xn_spray",
+    "agitator_nodes:billboard_wall_xp_regierung",
+    "agitator_nodes:billboard_wall_xp_melden",
+    "agitator_nodes:billboard_wall_xp_spray"}) do
   check("Werbetafel registriert: " .. n,
     minetest.registered_nodes[n] ~= nil, tostring(minetest.registered_nodes[n]))
 end
 local bb_ids, bb_lookup = {}, {}
-for _, n in ipairs({"agitator_nodes:billboard_wall_z_regierung",
-    "agitator_nodes:billboard_wall_z_melden",
-    "agitator_nodes:billboard_wall_z_spray",
-    "agitator_nodes:billboard_wall_x_regierung",
-    "agitator_nodes:billboard_wall_x_melden",
-    "agitator_nodes:billboard_wall_x_spray"}) do
+for _, n in ipairs({"agitator_nodes:billboard_wall_zn_regierung",
+    "agitator_nodes:billboard_wall_zn_melden",
+    "agitator_nodes:billboard_wall_zn_spray",
+    "agitator_nodes:billboard_wall_zp_regierung",
+    "agitator_nodes:billboard_wall_zp_melden",
+    "agitator_nodes:billboard_wall_zp_spray",
+    "agitator_nodes:billboard_wall_xn_regierung",
+    "agitator_nodes:billboard_wall_xn_melden",
+    "agitator_nodes:billboard_wall_xn_spray",
+    "agitator_nodes:billboard_wall_xp_regierung",
+    "agitator_nodes:billboard_wall_xp_melden",
+    "agitator_nodes:billboard_wall_xp_spray"}) do
   local id = minetest.get_content_id(n)
   bb_ids[#bb_ids + 1] = id
   bb_lookup[id] = true

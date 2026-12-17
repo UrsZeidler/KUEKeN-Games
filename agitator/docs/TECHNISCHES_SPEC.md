@@ -506,12 +506,14 @@ Ergänzend zu Abschnitt 11:
     (`tools/gen_billboards.py` als Muster: Amtsstil, `fit_font` gegen
     Abschneidung). Wandmontage ohne Karten-Zeichen: der Mapgen sucht pro
     Haus Wandzellen mit begehbarem Feld davor und setzt zufaellig
-    `billboard_wall_z_*` / `billboard_wall_x_*` (2 Orientierungen statt
-    facedir). Nodebox-Paneel braucht in den Tiles `align_style = "node"`
-    (Default "world" ist weltbuendig: das Paneel liegt nicht am Node-
-    Ursprung, die Textur beginnt in der Bildmitte und laeuft oben wieder
-    ein). Freihaengende Paneele: `collision_box` leer + `walkable = false`
-    (kein Hindernis im Weg).
+    `billboard_wall_{zn,zp,xn,xp}_*` (4 Wandseiten statt facedir), das
+    Paneel liegt 1 cm vor der Wandflaeche. **Nodebox-UV-Falle:** Luanti
+    mappt Tiles auf die volle Node-Flaeche - ein Teilrechteck-Box zeigt
+    nur den Mittel-Ausschnitt der Textur (beginnt "in der Mitte und
+    wrappt oben wieder ein"). Deko-Paneel deshalb ueber die volle
+    Node-Flaeche spannen (Poster-Textur enthaelt den Rahmen) und in den
+    Tiles `align_style = "node"` setzen. Freihaengende Paneele:
+    `collision_box` leer + `walkable = false`.
 
 ## 14. Gefangenenzustand (Passanten-Tarnung)
 

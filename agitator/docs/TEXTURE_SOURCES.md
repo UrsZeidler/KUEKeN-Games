@@ -65,8 +65,11 @@ unverraenderter Namen nach `mods/agitator_nodes/textures/`.
   - SVG-Quellen in `mods/tag_agitator/textures/` bleiben die Referenz.
 - Werbetafeln: `tools/gen_billboards.py` erzeugt die drei Propaganda-Poster
   (256x256, Amtsstil mit Kopfband/Emblem/Fusszeile) und die Holz-Rahmen-
-  Textur; Nodes `agitator_nodes:billboard_wall_z_*` / `billboard_wall_x_*`.
-  Der Mapgen haengt sie automatisch zufaellig an Hauswaende (Wandzelle mit
-  begehbarem Feld davor) - kein Karten-Zeichen noetig.
+  Textur; Nodes `agitator_nodes:billboard_wall_{zn,zp,xn,xp}_*` (je eine
+  pro Wandseite). Der Mapgen haengt sie automatisch zufaellig an
+  Hauswaende (Wandzelle mit begehbarem Feld davor) - kein Karten-Zeichen
+  noetig. Das Paneel-Box ueberdeckt die volle Node-Flaeche, weil Luanti
+  Nodebox-Tiles auf die ganze Node-Flaeche mappt (sonst zeigt das Face
+  nur einen Mittel-Ausschnitt des Posters).
 - Minimap-Texturen: von `tools/gen_minimap.py` erzeugt.
 - `symbol_100mm.png`, `hud_bar.png`: Graffiti-Decal / HUD.

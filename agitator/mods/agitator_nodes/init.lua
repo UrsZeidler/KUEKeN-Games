@@ -68,11 +68,12 @@ city_node("agitator_nodes:tree_leaves", "Laub", "agitator_tree_leaves.png")
 
 -- Propaganda-Werbetafeln: doppelseitiges Poster auf zwei Pfosten
 -- (Poster auf Vorder- und Rueckseite, Pfosten/Rahmen im Holz-Tile).
--- Kollision wie beim Laternenmast etwas breiter, damit der Sprint
--- nicht durch die duenne Paneel-Box tunnelt.
--- Wichtig: align_style = "node" - ohne das werden Nodebox-Texturen
--- weltbündig projiziert, das Paneel zeigt dann nur einen Ausschnitt
--- der Posters (wrappt ab der Node-Mitte).
+-- Wichtig bei Nodebox-Texturierung: Luanti mappt das Tile auf die
+-- volle Node-Flaeche, ein Face zeigt also genau den Ausschnitt, den
+-- die Box in der Node einnimmt. Das Wand-Paneel fuellt deshalb die
+-- volle Node-Flaeche (x/z -0.5..0.5, y 0..1) - nur so erscheint das
+-- Poster komplett und nicht als Mittel-Ausschnitt ("wrappt ab der
+-- Mitte"). align_style = "node" haelt die Projektion node-stabil.
 local POSTERS = {
 	{ key = "regierung", desc = "Regierung",
 		tex = "agitator_billboard_regierung.png" },
@@ -96,29 +97,34 @@ local function billboard_tiles(poster, thin)
 end
 
 -- An Hauswaenden: Paneel ohne Pfosten, keine Kollision (haengt frei
--- vor der Wand, Passanten und Polizei laufen unbehindert vorbei).
-local function wall_billboard(name, desc, poster, thin)
-	local box
-	if thin == "z" then
-		box = { { -0.44, 0.15, -0.03, 0.44, 0.85, 0.03 } }
-	else
-		box = { { -0.03, 0.15, -0.44, 0.03, 0.85, 0.44 } }
-	end
+-- an der Wand, Passanten und Polizei laufen unbehindert vorbei).
+-- side = Wandseite der Zelle (zn/zp/xn/xp): die Box liegt 1 cm vor
+-- der Wandflaeche (4 cm dick, kein Z-Fighting) und ueberdeckt die
+-- volle Node-Flaeche, damit das Poster-Tile 1:1 erscheint.
+local SIDE_BOX = {
+	zn = { -0.5, 0, -0.49, 0.5, 1, -0.45 },
+	zp = { -0.5, 0, 0.45, 0.5, 1, 0.49 },
+	xn = { -0.49, 0, -0.5, -0.45, 1, 0.5 },
+	xp = { 0.45, 0, -0.5, 0.49, 1, 0.5 },
+}
+
+local function wall_billboard(name, desc, poster, side)
+	local box = { SIDE_BOX[side] }
 	city_node(name, desc, "agitator_billboard_frame.png", {
 		drawtype = "nodebox",
 		node_box = { type = "fixed", fixed = box },
 		collision_box = { type = "fixed", fixed = {} },
 		selection_box = { type = "fixed", fixed = box },
 		walkable = false,
-		tiles = billboard_tiles(poster, thin),
+		tiles = billboard_tiles(poster, side:sub(1, 1)),
 	})
 end
 
 for _, p in ipairs(POSTERS) do
-	wall_billboard("agitator_nodes:billboard_wall_z_" .. p.key,
-		"Werbetafel an Wand (" .. p.desc .. ")", p.tex, "z")
-	wall_billboard("agitator_nodes:billboard_wall_x_" .. p.key,
-		"Werbetafel an Wand (" .. p.desc .. ")", p.tex, "x")
+	for _, side in ipairs({ "zn", "zp", "xn", "xp" }) do
+		wall_billboard("agitator_nodes:billboard_wall_" .. side .. "_" .. p.key,
+			"Werbetafel an Wand (" .. p.desc .. ")", p.tex, side)
+	end
 end
 
 -- Level-Aussenmauer: unzerstoerbar, unkletterbar (walkable, ohne Climb).

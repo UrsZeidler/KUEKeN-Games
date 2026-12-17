@@ -228,12 +228,18 @@ function agitator_mapgen.build_level(level_index, on_done)
 			leaves = N .. "tree_leaves",
 			lantern_post = N .. "lantern_post",
 			lantern_on = N .. "lantern_on",
-			billboard_z1 = N .. "billboard_wall_z_regierung",
-			billboard_z2 = N .. "billboard_wall_z_melden",
-			billboard_z3 = N .. "billboard_wall_z_spray",
-			billboard_x1 = N .. "billboard_wall_x_regierung",
-			billboard_x2 = N .. "billboard_wall_x_melden",
-			billboard_x3 = N .. "billboard_wall_x_spray",
+			billboard_zn1 = N .. "billboard_wall_zn_regierung",
+			billboard_zn2 = N .. "billboard_wall_zn_melden",
+			billboard_zn3 = N .. "billboard_wall_zn_spray",
+			billboard_zp1 = N .. "billboard_wall_zp_regierung",
+			billboard_zp2 = N .. "billboard_wall_zp_melden",
+			billboard_zp3 = N .. "billboard_wall_zp_spray",
+			billboard_xn1 = N .. "billboard_wall_xn_regierung",
+			billboard_xn2 = N .. "billboard_wall_xn_melden",
+			billboard_xn3 = N .. "billboard_wall_xn_spray",
+			billboard_xp1 = N .. "billboard_wall_xp_regierung",
+			billboard_xp2 = N .. "billboard_wall_xp_melden",
+			billboard_xp3 = N .. "billboard_wall_xp_spray",
 		}) do
 			cid[key] = minetest.get_content_id(name)
 		end
@@ -498,9 +504,10 @@ function agitator_mapgen.build_level(level_index, on_done)
 			end
 
 			-- Werbetafeln: Propaganda-Poster an Aussenwaenden. Kandidaten
-			-- sind Wandzellen mit begehbarem Feld davor; das Paneel haengt
-			-- in diesem Feld, parallel zur Wand, auf Sockelhoehe. Jedes
-			-- Haus mit Zugang bekommt mindestens eine, weitere zufaellig.
+			-- sind Wandzellen mit begehbarem Feld davor; das Paneel
+			-- haengt bündig an der Wandseite dieses Feldes, auf
+			-- Sockelhoehe. Jedes Haus mit Zugang bekommt mindestens
+			-- eine, weitere zufaellig.
 			local bb_cand = {}
 			for _, c in ipairs(cells) do
 				if is_wall[key(c[1], c[2])] then
@@ -508,9 +515,21 @@ function agitator_mapgen.build_level(level_index, on_done)
 							{ 0, -1 }, { 0, 1 } }) do
 						local ec = grid_char(map, c[1] + o[1], c[2] + o[2])
 						if ec == "." or ec == "," then
+							-- o zeigt von der Wand weg: Gegenrichtung
+							-- ist die Wandseite der Billboard-Zelle.
+							local side
+							if o[2] == 1 then
+								side = "zn"
+							elseif o[2] == -1 then
+								side = "zp"
+							elseif o[1] == -1 then
+								side = "xp"
+							else
+								side = "xn"
+							end
 							bb_cand[#bb_cand + 1] = {
 								x = c[1] + o[1], z = c[2] + o[2],
-								thin = (o[1] ~= 0) and "x" or "z",
+								side = side,
 							}
 						end
 					end
@@ -519,7 +538,7 @@ function agitator_mapgen.build_level(level_index, on_done)
 			if #bb_cand > 0 then
 				local pick = function(cand)
 					set(lx(cand.x), ground_y + 2, lz(cand.z),
-						cid["billboard_" .. cand.thin .. (r(3) + 1)])
+						cid["billboard_" .. cand.side .. (r(3) + 1)])
 				end
 				local first = bb_cand[r(#bb_cand) + 1]
 				pick(first)
