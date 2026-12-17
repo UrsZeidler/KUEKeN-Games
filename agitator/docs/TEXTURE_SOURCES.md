@@ -50,10 +50,18 @@ unverraenderter Namen nach `mods/agitator_nodes/textures/`.
 | agitator_lantern_on.png | (neu) | Laterne mit warmem Kern |
 | agitator_street_line.png | streets_asphalt | weisse gestrichelte Mittellinie |
 
-## Nicht veraendert
+## Nicht veraendert (keine Fremdquellen)
 
-- Skins (`person_*`, `player_hoodie*`): 64x64-UV-Mapping von `person.b3d`,
-  weiter von `tools/gen_textures.py` erzeugt.
-- `spray_can` / Polizei-SVGs: eigene Grafiken.
+- Skins (Passanten, Spieler, Maler, Polizei): eigene Generatoren, jetzt
+  256x256 mit gleichem UV-Layout (4x des klassischen 64x32-MC-Layouts):
+  - `tools/gen_textures.py` – Passanten (sad/happy, w/m), Spieler-Hoodie,
+    Maler; mit Hi-Res-Details (Gesicht, Haar-Straehnen, Knopfleiste,
+    Aermelbund, Haende, Schnuerschuhe, Stoff-Rauschen). Erzeugt seit dem
+    64px-Update **keine** Node-Texturen mehr (dazu s. o.).
+  - `tools/render_police_hires.py` – rendert `police_skin.svg` (solide
+    Rechtecke) direkt auf 256x256 und baut `police_front.svg` als
+    PIL-Nachbau auf 256x512 nach; `police_skin_f.png` (Polizistin) wird in
+    `tools/gen_textures.py` aus der Hi-Res-Variante abgeleitet.
+  - SVG-Quellen in `mods/tag_agitator/textures/` bleiben die Referenz.
 - Minimap-Texturen: von `tools/gen_minimap.py` erzeugt.
 - `symbol_100mm.png`, `hud_bar.png`: Graffiti-Decal / HUD.

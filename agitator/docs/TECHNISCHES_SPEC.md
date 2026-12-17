@@ -371,7 +371,10 @@ dem Public-Domain-Pack **SharpNet Photo-Realism** – direkt kopiert oder als
 Tints/Rahmen/Gluhen daraus abgeleitet. Herkunftstabelle und Regeneration:
 `docs/TEXTURE_SOURCES.md`, Generator `tools/upgrade_city_textures.py`.
 Skins bleiben beim 64x64-UV-Mapping von `person.b3d` und werden weiter von
-`tools/gen_textures.py` erzeugt.
+`tools/gen_textures.py` erzeugt – seit dem 64px-Update in 4x (256x256,
+Layout unveraendert) mit Hi-Res-Details; die Polizei-Skins rendert
+`tools/render_police_hires.py` aus den SVG-Quellen. Credits-Pflicht
+(externe Quellen wie SharpNet) steht im README unter "Grafiken & Credits".
 
 ### 12.2 Texturname == Dateiname (Media-Index)
 
