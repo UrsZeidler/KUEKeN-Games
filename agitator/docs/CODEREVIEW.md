@@ -69,6 +69,29 @@ das Problem und den Fix. Nach jedem Fix liefen die Verhaltenstests
   „Manueller Levelstart im Sieg-Fenster ok".
 - **Commit:** `12ac8c3`
 
+### 6. tag_agitator/painter.lua – Maler nicht sichtbar (Spieler-Feedback)
+- **Problem:** Der Maler spawnt 18–22 Blöcke vom Symbol und läuft per
+  `set_pos`-Schritten mit nur EINEM Seitwärtsschritt bei Blockade. In der
+  Stadt blieb er dadurch regelmäßig an der ersten Häuserecke stehen –
+  unsichtbar für die Spieler – und übermälte das Symbol erst nach dem
+  60-s-TIMEOUT aus der Entfernung. Simulation auf den echten Levelkarten
+  (Türen modelliert): nur **47–60 % Ankunft** vor dem Timeout (Level 1–3);
+  ein einfaches 3×90°-Ausweichen verbessert nichts (30–39 %). Textur und
+  Modell waren in Ordnung (64×64-Skin, gleiche Struktur wie die
+  funktionierenden Passanten-Skins).
+- **Fix:** Beim Ruf wird eine Breitensuche-Route über begehbare Zellen
+  (`free_spot`, eine Ebene, Rechteck Start↔Ziel +2 Rand, max. 80×80
+  Zellen) berechnet und als Ecken-Wegpunkte abgelaufen
+  (`TagAgitator.painter.find_path`); kein Fortschritt über 3 s → Route
+  vom aktuellen Standpunkt neu berechnen; ohne Route weiter direktes
+  Laufen mit Timeout-Fallback. Simulierte Ankunftsrate mit BFS:
+  74–80 % in der 2D-Karten-Nachbildung, die Türen und Höfe nur
+  unvollständig abbildet – im Spiel (echte `free_spot`-Prüfung mit
+  offenen Türen und begehbaren Innenhöfen) deutlich besser.
+- **Tests:** Neu: „Maler: Route ueber Strassen berechnet", „Maler: kein
+  Weg ins Leere", „Maler: Route wird abgelaufen"; 157/157 grün.
+- **Commit:** `311f9e9`
+
 ## Angesehen ohne Handlungsbedarf (Auszug)
 
 - **agitator_mapgen/init.lua:** VoxelManip-Indexrechnung (VoxelArea-Konvention
