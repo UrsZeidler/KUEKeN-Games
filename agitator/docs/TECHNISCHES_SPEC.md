@@ -805,9 +805,24 @@ auf Deutsch im Code und werden mit `S()` aus
 `minetest.get_translator("<modname>")` gewrappt. Englisch liegt als
 `locale/<modname>.en.tr` im jeweiligen Mod-Ordner (Format
 `original=translated`, **ohne** Leerzeichen um das `=`, Kommentare mit
-`#`, Platzhalter `%d`/`@1` muessen im Key erhalten bleiben – Luanti
+`#`, dynamische Teile als `@1`-Platzhalter im Key erhalten – Luanti
 teilt am ersten `=` und verlangt exakte Keys). Log-/Debug-Ausgaben
 (`[tag_agitator] ...`, `log()`) sind absichtlich nicht uebersetzt.
+
+**Pflicht:** Jede `.tr`-Datei beginnt mit der Zeile
+`# textdomain: <modname>`. Ohne sie landen alle Eintraege unter
+leerer Textdomain, waehrend `S()` unter `<modname>|<String>` sucht –
+nichts wird gefunden und der Client zeigt (Fehl-)Fallback, sprich
+deutschen Quelltext.
+
+**Verboten:** `S("..."):format(...)` und `%d`/`%s` in S-Strings.
+`string.format` nach `S()` ersetzt die Platzhalter schon serverseitig,
+der Client sucht dann mit Zahlen statt Template im Woerterbuch und
+findet nichts. Dynamische Teile immer als `S("... @1 ...", arg)`
+uebergeben (Args aufsteigend `@1..@n` ohne Luecken, exakt so viele
+Args wie Platzhalter); Zahlenformatierung (`%02d`, `%.0f`) serverseitig
+per `string.format` als Argument. HUD-/Formspec-Texte uebersetzt der
+Client ebenfalls (Markup wird dort interpretiert).
 
 Mods mit Textdomain: `agitator_core`, `agitator_nodes`,
 `tag_agitator` (eine Textdomain pro Mod, auch ueber die
@@ -824,3 +839,5 @@ Regeln (Checkliste):
     zusammenfuehren – im Zweifel einzeilig schreiben.
 13. Formspec-/HUD-Texte genauso; `minetest.colorize` um `S(...)` ist
     ok (Konkatenation), aber keine Saetze in Teile zerschneiden.
+14. `.tr`-Datei beginnt mit `# textdomain: <modname>`; keine
+    `%-Platzhalter` in S-Strings (der Behavior-Test prueft beides).

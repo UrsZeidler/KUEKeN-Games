@@ -29,12 +29,12 @@ minetest.register_chatcommand("tag_agitator", {
 			if not obj then
 				return false, S("Patrouille konnte nicht gespawnt werden.")
 			end
-			return true, S("Patrouille gespawnt bei %s, Patrouillen-Rechteck %dx%d Nodes.")
-				:format(minetest.pos_to_string(pos), d, d)
+			return true, S("Patrouille gespawnt bei @1, Patrouillen-Rechteck @2x@3 Nodes.",
+				minetest.pos_to_string(pos), d, d)
 
 		elseif sub == "cleargraffiti" then
 			local removed = TagAgitator.graffiti.clear_all()
-			return true, S("%d Graffiti entfernt."):format(removed)
+			return true, S("@1 Graffiti entfernt.", removed)
 
 		elseif sub == "reload" then
 			TagAgitator.config.reload()

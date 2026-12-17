@@ -1698,6 +1698,17 @@ for _, domain in ipairs({
     "mods/tag_agitator/src/commands.lua",
   } },
 }) do
+  -- Jede .tr-Datei muss ihre Textdomain deklarieren, sonst landen die
+  -- Eintraege unter leerer Domain und der Client findet sie nie
+  -- (S() sucht unter "<modname>|<String>").
+  local trf = io.open("mods/" .. domain[1] .. "/locale/"
+    .. domain[1] .. ".en.tr", "r")
+  if trf then
+    local first = trf:read("*l")
+    trf:close()
+    check("i18n: textdomain-Zeile: " .. domain[1],
+      first == ("# textdomain: " .. domain[1]), tostring(first))
+  end
   local keys = read_tr_keys("mods/" .. domain[1] .. "/locale/"
     .. domain[1] .. ".en.tr")
   check("i18n: .en.tr vorhanden: " .. domain[1], keys ~= nil, "fehlt")
@@ -1712,6 +1723,10 @@ for _, domain in ipairs({
           used[lit] = true
           if not keys[lit] then
             check("i18n: S-String uebersetzt: " .. domain[1], false, lit)
+          end
+          if lit:match("%%[%.dxs0-9]") then
+            check("i18n: S-String ohne %%-Platzhalter (Args als @1 uebergeben): "
+              .. domain[1], false, lit)
           end
         end
       end

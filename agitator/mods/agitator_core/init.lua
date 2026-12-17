@@ -130,8 +130,8 @@ TagAgitator.graffiti.place_graffiti = function(pos, dir, player_name)
 					if player_name then
 						minetest.chat_send_player(player_name,
 							S("Symbol zu nah an einem gezaehlten Symbol " ..
-							"(mindestens %d Nodes Abstand) - es zaehlt nicht!")
-							:format(abstand))
+							"(mindestens @1 Nodes Abstand) - es zaehlt nicht!",
+							abstand))
 					end
 					return ok
 				end
@@ -237,9 +237,10 @@ function agitator.start_level(level_index)
 		agitator_npcs.spawn_civilians(level_index, cfg.civilians)
 
 		minetest.chat_send_all(minetest.colorize("#55ff55",
-			S("Level %d: Spruehe %d Symbole in %d:%02d Minuten!"):format(
+			S("Level @1: Spruehe @2 Symbole in @3:@4 Minuten!",
 				level_index, cfg.required_symbols,
-				math.floor(cfg.time_limit / 60), cfg.time_limit % 60)))
+				math.floor(cfg.time_limit / 60),
+				string.format("%02d", cfg.time_limit % 60))))
 		log(("Level %d gestartet, Spawn %s"):format(level_index,
 			minetest.pos_to_string(spawn)))
 	end)
@@ -281,7 +282,7 @@ function agitator.win_level()
 		return
 	end
 	minetest.chat_send_all(minetest.colorize("#55ff55",
-		S("Level %d geschafft! Weiter geht's ..."):format(level_index)))
+		S("Level @1 geschafft! Weiter geht's ...", level_index)))
 	local seq = agitator.level.start_seq
 	minetest.after(4, function()
 		-- Zwischenzeitlich manuell gestartet (restart/start)? Dann
@@ -498,20 +499,20 @@ minetest.register_chatcommand("agitator", {
 				return false, S("Benutzung: /agitator start <1-3>")
 			end
 			local ok, err = agitator.start_level(n)
-			return ok, ok and S("Level %d wird gebaut ..."):format(n) or err
+			return ok, ok and S("Level @1 wird gebaut ...", n) or err
 
 		elseif sub == "restart" then
 			local n = agitator.current_level or 1
 			local ok, err = agitator.start_level(n)
-			return ok, ok and S("Level %d wird neu gebaut ..."):format(n) or err
+			return ok, ok and S("Level @1 wird neu gebaut ...", n) or err
 
 		elseif sub == "status" then
 			if not agitator.level.running then
 				return true, S("Kein Level aktiv. (/agitator start 1)")
 			end
-			return true, S("Level %d, Symbole %d, Zeit %.0fs"):format(
+			return true, S("Level @1, Symbole @2, Zeit @3s",
 				agitator.current_level, agitator.level.symbols,
-				agitator.level.time_left)
+				string.format("%.0f", agitator.level.time_left))
 		end
 		return false, S("Benutzung: /agitator start <1-3> | restart | status")
 	end,
