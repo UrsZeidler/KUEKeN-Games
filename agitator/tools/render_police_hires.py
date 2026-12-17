@@ -33,6 +33,10 @@ def hexcol(h):
     return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) + (255,)
 
 
+def shade(c, f):
+    return tuple(max(0, min(255, int(v * f))) for v in c[:3]) + (c[3],)
+
+
 def mul(c, f):
     return tuple(max(0, min(255, int(v * f))) for v in c[:3]) + (c[3],)
 
@@ -75,9 +79,10 @@ DARK = (16, 21, 28, 255)
 
 
 def skin_detail(im, seed=42):
-    """Gesicht + Haare in Hi-Res auf dem 256er-Skin."""
+    """Gesicht + Haare in Hi-Res auf dem 256er-Skin (strenger Blick)."""
     rng = random.Random(seed)
     px = im.load()
+    k = S
 
     def hrect(x0, y0, x1, y1, c):
         for y in range(y0, y1 + 1):
@@ -85,9 +90,28 @@ def skin_detail(im, seed=42):
                 px[x, y] = c
 
     hair = (60, 52, 44, 255)
-    # Augenbrauen (ueber den Augen, Reihe 45..47)
-    hrect(36, 45, 45, 47, hair)
-    hrect(50, 45, 59, 47, hair)
+
+    def h(x0, y0, x1, y1, c):
+        hrect(x0, y0, x1, y1, c)
+
+    # SVG-Mundblock (#a5694a) zu Haut machen
+    mouth_old = (165, 105, 74, 255)
+    for y in range(14 * k, 15 * k):
+        for x in range(11 * k, 13 * k):
+            if px[x, y] == mouth_old:
+                px[x, y] = mul(SKIN, rng.uniform(0.97, 1.02))
+    # strenger Mund: gerade, kraeftige Linie, Winkel deutlich nach unten
+    lip = (128, 68, 56, 255)
+    h(45, 57, 50, 58, lip)
+    h(43, 58, 44, 59, lip)
+    h(51, 58, 52, 59, lip)
+    px[44, 57] = mul(lip, 0.85)
+    px[51, 57] = mul(lip, 0.85)
+    # Zornesfalten-Brauen: V-Form, Binnenenden tiefgezogen
+    h(36, 45, 44, 46, hair)
+    h(44, 46, 46, 48, shade(hair, 0.85))
+    h(50, 46, 52, 48, shade(hair, 0.85))
+    h(52, 45, 60, 46, hair)
     # Augen: Lederhaut + Iris + Glanzpunkt (links 40..43, rechts 52..55)
     for ex in (40, 52):
         hrect(ex - 1, 48, ex + 4, 51, (248, 244, 238, 255))
@@ -193,12 +217,17 @@ def render_front(path, scale):
     circ(32, 23, 11, SKIN)
     circ(27.5, 23, 1.3, hexcol("#20242a"))
     circ(36.5, 23, 1.3, hexcol("#20242a"))
-    d.line([25.5 * s, 19.5 * s, 30 * s, 19.5 * s], fill=hexcol("#3c342c"),
+    d.line([25.5 * s, 19 * s, 30 * s, 20.5 * s], fill=hexcol("#3c342c"),
            width=int(1.4 * s))
-    d.line([34 * s, 19.5 * s, 38.5 * s, 19.5 * s], fill=hexcol("#3c342c"),
+    d.line([34 * s, 20.5 * s, 38.5 * s, 19 * s], fill=hexcol("#3c342c"),
            width=int(1.4 * s))
-    d.arc([28.5 * s, 27 * s, 35.5 * s, 33 * s], 20, 160,
-          fill=hexcol("#a5694a"), width=int(1.4 * s))
+    # strenger Mund: gerade Linie, Winkel nach unten (kein Laecheln)
+    d.line([28.5 * s, 30 * s, 35.5 * s, 30 * s], fill=hexcol("#a5694a"),
+           width=int(1.4 * s))
+    d.line([27.5 * s, 31 * s, 28.5 * s, 30 * s], fill=hexcol("#a5694a"),
+           width=int(1.2 * s))
+    d.line([35.5 * s, 30 * s, 36.5 * s, 31 * s], fill=hexcol("#a5694a"),
+           width=int(1.2 * s))
     # Muetze
     d.pieslice([20 * s, 4 * s, 44 * s, 28 * s], 180, 360, fill=navy)
     rr(19, 15, 45, 19.5, 2, hexcol("#142540"))
