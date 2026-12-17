@@ -69,6 +69,87 @@ local function free_spot(pos)
 	return node_walkable({ x = fx, y = fy - 1, z = fz })
 end
 
+-- Wegsuche: Breitensuche ueber begehbare Zellen (free_spot) im Rechteck
+-- zwischen Start und Ziel (+2 Rand, max. 80x80 Zellen). Nur eine Ebene
+-- (die Y-Position des Starts): der Maler laeuft auf Strassenniveau.
+-- Liefert die Ecken des Pfads als Wegpunkte oder nil, wenn kein Weg in
+-- der Box existiert (dann laeuft er direkt + Timeout-Fallback). Ohne
+-- Route blieb er frueher an der ersten Haeuserecke stehen (nur ein
+-- Seitwaertsschritt) und uebermaelte das Symbol nach 60 s unsichtbar
+-- aus der Entfernung.
+local function find_path(from_pos, to_pos)
+	local sx = math.floor(from_pos.x + 0.5)
+	local sz = math.floor(from_pos.z + 0.5)
+	local gx = math.floor(to_pos.x + 0.5)
+	local gz = math.floor(to_pos.z + 0.5)
+	local y = from_pos.y
+	local function walkable(x, z)
+		return free_spot(vector.new(x, y, z))
+	end
+	if not (walkable(sx, sz) and walkable(gx, gz)) then
+		return nil
+	end
+	local x0, x1 = math.min(sx, gx) - 2, math.max(sx, gx) + 2
+	local z0, z1 = math.min(sz, gz) - 2, math.max(sz, gz) + 2
+	if (x1 - x0 + 1) * (z1 - z0 + 1) > 80 * 80 then
+		return nil
+	end
+	local key = function(x, z)
+		return (z - z0) * (x1 - x0 + 1) + (x - x0)
+	end
+	local prev = { [key(sx, sz)] = false }
+	local queue = { { sx, sz } }
+	local head = 1
+	while queue[head] do
+		local cur = queue[head]
+		head = head + 1
+		if cur[1] == gx and cur[2] == gz then
+			break
+		end
+		for _, n in ipairs({ { cur[1] + 1, cur[2] }, { cur[1] - 1, cur[2] },
+				{ cur[1], cur[2] + 1 }, { cur[1], cur[2] - 1 } }) do
+			local nx, nz = n[1], n[2]
+			if nx >= x0 and nx <= x1 and nz >= z0 and nz <= z1
+					and prev[key(nx, nz)] == nil and walkable(nx, nz) then
+				prev[key(nx, nz)] = cur
+				queue[#queue + 1] = { nx, nz }
+			end
+		end
+	end
+	if prev[key(gx, gz)] == nil then
+		return nil
+	end
+	local path = {}
+	local cur = { gx, gz }
+	while cur do
+		path[#path + 1] = cur
+		cur = prev[key(cur[1], cur[2])]
+	end
+	local fwd = {}
+	for i = #path, 1, -1 do
+		fwd[#fwd + 1] = path[i]
+	end
+	local corners = { fwd[1] }
+	for i = 2, #fwd - 1 do
+		local d1x = fwd[i][1] - fwd[i - 1][1]
+		local d1z = fwd[i][2] - fwd[i - 1][2]
+		local d2x = fwd[i + 1][1] - fwd[i][1]
+		local d2z = fwd[i + 1][2] - fwd[i][2]
+		if d1x ~= d2x or d1z ~= d2z then
+			corners[#corners + 1] = fwd[i]
+		end
+	end
+	corners[#corners + 1] = fwd[#fwd]
+	local route = {}
+	for i = 2, #corners do
+		route[#route + 1] = vector.new(corners[i][1], y, corners[i][2])
+	end
+	if #route == 0 then
+		return nil
+	end
+	return route
+end
+
 local ANIM_STAND = { x = 0, y = 24 }
 local ANIM_WALK = { x = 24, y = 72 }
 
@@ -152,6 +233,10 @@ minetest.register_entity("tag_agitator:painter", {
 		self.key = staticdata
 		self.painting = 0
 		self.age = 0
+		self.route = nil
+		self.route_index = 1
+		self.blocked_time = 0
+		self.last_walk_pos = nil
 		self.anim_name = "stand"
 		self.object:set_acceleration(vector.new(0, -9.81, 0))
 		self.object:set_animation(ANIM_STAND, 15, 0)
@@ -236,12 +321,53 @@ minetest.register_entity("tag_agitator:painter", {
 			return
 		end
 
-		walk_step(self, target, dtime)
+		-- Festhaengen erkennen: bewegt sich der Maler nicht, Route vom
+		-- aktuellen Standpunkt neu berechnen (nil = direkt laufen, der
+		-- TIMEOUT-Uebermal-Fallback greift weiter hinten).
+		self.last_walk_pos = self.last_walk_pos or pos
+		local moved = vector.distance(
+			vector.new(pos.x, 0, pos.z),
+			vector.new(self.last_walk_pos.x, 0, self.last_walk_pos.z))
+		if moved < 0.01 then
+			self.blocked_time = (self.blocked_time or 0) + dtime
+			if self.blocked_time >= 3 then
+				self.blocked_time = 0
+				self.route = find_path(pos, target)
+				self.route_index = 1
+			end
+		else
+			self.blocked_time = 0
+		end
+		self.last_walk_pos = pos
+
+		local route = self.route
+		if route then
+			local wp = route[self.route_index]
+			if not wp then
+				walk_step(self, target, dtime)
+			else
+				local dxz = vector.distance(
+					vector.new(pos.x, 0, pos.z),
+					vector.new(wp.x, 0, wp.z))
+				if dxz < 0.6 then
+					self.route_index = self.route_index + 1
+				else
+					walk_step(self, wp, dtime)
+				end
+			end
+		else
+			walk_step(self, target, dtime)
+		end
 	end,
 })
 
 function TagAgitator.painter.is_summoned(key)
 	return summoned[key] == true
+end
+
+-- Wegsuche fuer Tests/Debug sichtbar (BFS ueber begehbare Zellen).
+function TagAgitator.painter.find_path(from_pos, to_pos)
+	return find_path(from_pos, to_pos)
 end
 
 function TagAgitator.painter.clear_summon(key)
@@ -310,7 +436,21 @@ function TagAgitator.painter.summon_near(pos)
 		return false
 	end
 	if obj:get_luaentity() then
-		obj:get_luaentity().spawn_pos = spawn_pos
+		local ent = obj:get_luaentity()
+		ent.spawn_pos = spawn_pos
+		-- Route zum Symbol vorausberechnen (BFS ueber begehbare Zellen),
+		-- damit der Maler nicht an der ersten Ecke stecken bleibt.
+		local entry = best_entry
+		local target = vector.new(
+			entry.pos.x + (entry.dir.x or 0), spawn_pos.y,
+			entry.pos.z + (entry.dir.z or 0))
+		ent.route = find_path(spawn_pos, target)
+		ent.route_index = 1
+		if not ent.route then
+			minetest.log("action", ("[tag_agitator] Maler: keine Route zu " ..
+				"Symbol %s - laeuft direkt (Timeout-Fallback)")
+				:format(best_key))
+		end
 	end
 	minetest.log("action", ("[tag_agitator] Polizist ruft Maler zu Symbol %s " ..
 		"(spawn %s)"):format(best_key, minetest.pos_to_string(spawn_pos)))

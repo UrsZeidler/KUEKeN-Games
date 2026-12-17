@@ -10,6 +10,10 @@ agitator.current_level = nil
 agitator.level.time_left = 0
 agitator.level.symbols = 0
 agitator.level.running = false
+-- Zaehler der Levelstarts: der Auto-Advance nach dem Sieg darf einen
+-- zwischenzeitlich manuell gestarteten Level (/agitator start/restart)
+-- nicht ueberschreiben.
+agitator.level.start_seq = 0
 
 local modpath = minetest.get_modpath("agitator_core")
 
@@ -197,6 +201,7 @@ function agitator.start_level(level_index)
 	if not agitator_mapgen.LEVELS[level_index] then
 		return false, "Unbekanntes Level: " .. tostring(level_index)
 	end
+	agitator.level.start_seq = agitator.level.start_seq + 1
 
 	local old_origin = agitator.current_level
 		and agitator_mapgen.level_origin(agitator.current_level) or nil
@@ -276,7 +281,13 @@ function agitator.win_level()
 	end
 	minetest.chat_send_all(minetest.colorize("#55ff55",
 		("Level %d geschafft! Weiter geht's ..."):format(level_index)))
+	local seq = agitator.level.start_seq
 	minetest.after(4, function()
+		-- Zwischenzeitlich manuell gestartet (restart/start)? Dann
+		-- nicht automatisch in das naechste Level ueberschreiben.
+		if agitator.level.start_seq ~= seq then
+			return
+		end
 		agitator.start_level(level_index + 1)
 	end)
 end
@@ -421,7 +432,9 @@ minetest.register_on_joinplayer(function(player)
 	player:set_moon({ visible = false })
 	player:set_sun({ visible = true, sunrise_visible = false })
 	player:set_stars({ visible = false })
-	player:set_physics_override({ speed = 1.15 })
+	-- Speed steuert ausschliesslich sprint.lua (Sprint-Multiplikator bzw.
+	-- 1.0): ein hier gesetzter Basis-Speed wuerde im naechsten Globalstep
+	-- vom Sprint-Modul ueberschrieben (toter Code).
 	-- Spieler-Figur: Mesh-Charakter im gewaehlten Geschlecht
 	-- (singlenode hat kein player_api; Mesh + lokale Animation reichen,
 	-- person.b3d-Layout: stehen 0..24, laufen 24..72).

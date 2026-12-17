@@ -303,7 +303,10 @@ function agitator_npcs.spawn_civilians(level_index, count)
 		return 0
 	end
 	local spawned = 0
-	math.randomseed(level_index * 7919 + 13)
+	-- Bewusst KEIN math.randomseed hier: ein Re-Seed setzt den globalen
+	-- Zufallsgenerator zurueck und macht alle nachfolgenden Zufalls-
+	-- entscheidungen (Polizistinnen-Geschlecht, Passanten-Texturen ...)
+	-- bei jedem Levelstart gleich.
 	for i = 1, count do
 		local base = points[(i - 1) % #points + 1]
 		-- Zufaelliger Versatz kann in ein Gebaeude/Hof zeigen: nur

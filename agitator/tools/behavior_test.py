@@ -16,6 +16,9 @@ lua = lupa.LuaRuntime(unpack_returned_tuples=True)
 
 lua.execute(r'''
 math.atan2 = function(y, x) return math.atan(y, x) end
+-- Fester Seed: der Test darf nicht von lupas prozesszufaelligem
+-- Startwert abhaengen (Geschlechts-Wuerfe, Spawn-Positionen ...).
+math.randomseed(12345)
 TagAgitator = {config = {}}
 registered_nodes = {}
 registered_entities = {}
@@ -390,7 +393,9 @@ if p_ent then
   p_ent.target = vector.new(2000, 1, 20)
   passant_def.on_step(p_ent, 0.2)
   local old_target = p_ent.target
-  for i = 1, 8 do passant_def.on_step(p_ent, 0.2) end
+  -- Erster Branch-Durchlauf setzt nur den Anker, das Retargeting
+  -- erfolgt beim zweiten Mal (nach weiteren ~1,5 s Stillstand).
+  for i = 1, 18 do passant_def.on_step(p_ent, 0.2) end
   p_retargeted = p_ent.target ~= old_target
 end
 check("Passant: Festhaengen fuehrt zu neuem Ziel", p_retargeted)
@@ -557,6 +562,22 @@ for _, p in ipairs(pending) do p.f() end
 check("Level 2 gestartet", agitator.current_level == 2)
 check("Level 2 laeuft", agitator.level.running == true)
 
+-- Auto-Next-Race: Sieg in Level 2, dann manuell Level 1 starten -
+-- der pending Advance darf das nicht ueberschreiben.
+agitator.level.symbols = agitator_mapgen.LEVELS[2].required_symbols
+for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+check("Auto-Advance nach Sieg geplant", #pending > 0)
+local ok2, err2 = agitator.start_level(1)
+check("Manueller Levelstart im Sieg-Fenster ok", ok2 == true, tostring(err2))
+for _, p in ipairs(pending) do p.f() end
+check("Auto-Advance ueberschreibt manuellen Start nicht",
+  agitator.current_level == 1, tostring(agitator.current_level))
+-- Zustand fuer die Folge-Tests wiederherstellen (Level 2 aktiv)
+agitator.start_level(2)
+for _, p in ipairs(pending) do p.f() end
+check("Level 2 wieder aktiv", agitator.current_level == 2
+  and agitator.level.running == true)
+
 -- Niederlage: Zeit ablaufen lassen
 agitator.level.time_left = 0.2
 for _, gs in ipairs(registered_globalsteps) do gs(0.5) end
@@ -720,6 +741,26 @@ check("Spruehen: Abbruch bei losgelassener Taste", aborted)
 check("Spruehen: Cooldown nach Abbruch frei", cooldown_free)
 check("Spruehen: Sound beim Abbruch gestoppt", #sound_stops >= 1)
 
+-- Abbruch ohne Spieler-Objekt (Ausloggen/Rejoin-Rest): cancel_spray(nil)
+-- ist ein No-op (ohne Namen nichts abbrechbar) und der Globalstep mit
+-- verschwundenem Spieler bricht per Name ab – beides ohne Absturz.
+TagAgitator.graffiti.on_use_spray(nil, urs, spray_pt, "LMB")
+local job_there = TagAgitator.graffiti.active["urs"] ~= nil
+TagAgitator.graffiti.cancel_spray(nil)
+local still_there = TagAgitator.graffiti.active["urs"] ~= nil
+-- Spieler verschwindet (Stub liefert nil) -> Globalstep bricht per Name ab
+local orig_by_name = minetest.get_player_by_name
+minetest.get_player_by_name = function(n) return nil end
+for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+minetest.get_player_by_name = orig_by_name
+local nil_safe = job_there and still_there
+  and TagAgitator.graffiti.active["urs"] == nil
+check("Spruehen: Abbruch ohne Spieler-Objekt crash-frei", nil_safe,
+  string.format("job=%s active=%s", tostring(job_there),
+    tostring(TagAgitator.graffiti.active["urs"])))
+TagAgitator.graffiti.active["urs"] = nil
+TagAgitator.graffiti.cooldowns["urs"] = nil
+
 -- Erfolg: Taste durchgehend gehalten -> Symbol erscheint
 local n0 = #pending
 TagAgitator.graffiti.on_use_spray(nil, urs, spray_pt, "LMB")
@@ -855,6 +896,17 @@ for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
 check("Gefangen: Absitzzeit befreit",
   not TagAgitator.captured.is_captured("urs"))
 
+-- Verlaengerte Absitzzeit (+60 s Widerstand): Dauer wird gemessen,
+-- damit der HUD-Balken richtig skaliert (nicht dauerhaft 100 %).
+TagAgitator.police.arrest_player(urs, 60)
+local cap_ext = TagAgitator.captured.debug_state("urs")
+local expected_dur = math.floor(TagAgitator.config.captured_time) + 60
+check("Gefangen: verlaengerte Dauer gemessen", cap_ext ~= nil
+  and cap_ext.duration == expected_dur,
+  string.format("duration=%s erwartet=%d",
+    tostring(cap_ext and cap_ext.duration), expected_dur))
+TagAgitator.captured.release(urs, "reset")
+
 -- Rejoin: Tarnung bleibt erhalten (agitator_core-Join ruft reapply)
 urs:set_hp(20)
 TagAgitator.police.arrest_player(urs)
@@ -957,7 +1009,7 @@ local gtex = gplayer.props and gplayer.props.textures
   and gplayer.props.textures[1]
 check("Gefangen: weibliche Tarnung", gplayer.props
   and gplayer.props.mesh == "person.b3d"
-  and gtex and gtex:find("_f_", 1, true) ~= nil, tostring(gtex))
+  and gtex and gtex:find("sad_f", 1, true) ~= nil, tostring(gtex))
 TagAgitator.captured.release_all()
 check("Gefangen: Freilassung beachtet Geschlecht",
   gplayer.props and gplayer.props.textures
@@ -992,6 +1044,32 @@ for i = 1, 20 do
   end
 end
 check("Maler: gerufen", painter ~= nil)
+
+-- Wegsuche (BFS ueber begehbare Zellen): Route ueber die Strassen,
+-- kein Weg ins Leere. Ohne Route blieb der Maler frueher an der ersten
+-- Ecke stehen und uebermaelte unsichtbar nach 60 s aus der Entfernung.
+local sp_pts = agitator_mapgen.street_points(agitator.current_level)
+local wp_b = nil
+for _, p in ipairs(sp_pts) do
+  local d = vector.distance(p, sp_pts[1])
+  if d > 20 and d < 60 then wp_b = p break end
+end
+local route_ab = TagAgitator.painter.find_path(sp_pts[1], wp_b)
+check("Maler: Route ueber Strassen berechnet", route_ab ~= nil
+  and #route_ab >= 1, tostring(route_ab and #route_ab))
+local route_void = TagAgitator.painter.find_path(sp_pts[1],
+  vector.new(sp_pts[1].x + 9999, 1, sp_pts[1].z))
+check("Maler: kein Weg ins Leere", route_void == nil)
+if painter and painter.route then
+  local pdef_rt = registered_entities["tag_agitator:painter"]
+  local advanced = painter.route_index > 1
+  for _ = 1, 60 do
+    pdef_rt.on_step(painter, 0.2)
+    if (painter.route_index or 1) > 1 then advanced = true break end
+  end
+  check("Maler: Route wird abgelaufen", advanced,
+    tostring(painter.route_index))
+end
 -- Spawnpunkt ~20 Bloecke vom Symbol entfernt (nicht am Symbol)
 local spawn_dist_ok = false
 if painter then
@@ -1008,7 +1086,10 @@ check("Maler: spawnt 18-22 Bloecke entfernt", spawn_dist_ok,
   end)() or "kein Maler")
 local painter_sound = false
 for _, s in ipairs(played_sounds) do
-  if s.name == "ich_ruf_den_maler" then painter_sound = true end
+  -- Männliche und weibliche Polizisten-Stimme (50/50-Wurf beim Spawn)
+  if s.name == "ich_ruf_den_maler" or s.name == "ich_ruf_den_maler_w" then
+    painter_sound = true
+  end
 end
 check("Maler: Polizist ruft per Sound", painter_sound)
 local painters_n = 0
@@ -1025,7 +1106,9 @@ if painter then
   local never_in_wall = true
   local painter_leaves = false
   local alive_after_paint = nil
-  for i = 1, 300 do
+  -- Anfahrt + Uebermalen + Rueckweg; bei verblocktem Rueckweg greift
+  -- spaetestens das LEAVE_TIMEOUT (~93 s) -> Entity entfernt.
+  for i = 1, 500 do
     painter_def.on_step(painter, 0.2)
     if painter.leaving then painter_leaves = true end
     if alive_after_paint == nil

@@ -187,7 +187,10 @@ function TagAgitator.captured.start(player, extra_seconds)
 	end
 	local duration = captured_time() + (extra_seconds or 0)
 	local until_ts = os.time() + duration
-	captured[name] = { until_ts = until_ts, check_acc = 0, hud_acc = 0 }
+	-- Dauer merken: der HUD-Balken muss auch bei verlaengerter
+	-- Absitzzeit (z. B. +60 s Widerstand) richtig skalieren.
+	captured[name] = { until_ts = until_ts, duration = duration,
+		check_acc = 0, hud_acc = 0 }
 	player:get_meta():set_string("tag_agitator_captured", tostring(until_ts))
 	apply_passant_look(player)
 	player:set_physics_override({ speed = 0 })
@@ -251,7 +254,9 @@ function TagAgitator.captured.reapply(player)
 	local raw = player:get_meta():get_string("tag_agitator_captured")
 	local until_ts = tonumber(raw)
 	if until_ts and os.time() < until_ts then
-		captured[name] = { until_ts = until_ts, check_acc = 0, hud_acc = 0 }
+		captured[name] = { until_ts = until_ts,
+			duration = math.max(1, until_ts - os.time()),
+			check_acc = 0, hud_acc = 0 }
 		apply_passant_look(player)
 		player:set_physics_override({ speed = 0 })
 		TagAgitator.hud.npc_alarm(player)
@@ -291,7 +296,7 @@ minetest.register_globalstep(function(dtime)
 					st.hud_acc = 0
 					local remaining = math.max(0, st.until_ts - now)
 					local fraction = math.max(0, math.min(1,
-						remaining / captured_time()))
+						remaining / (st.duration or captured_time())))
 					TagAgitator.hud.show_captured(player, fraction,
 						("Gefangen %d:%02d"):format(
 							math.floor(remaining / 60), remaining % 60))
