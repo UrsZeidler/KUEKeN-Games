@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """Erzeugt die Propaganda-Werbetafeln fuer agitator_nodes (256x256,
-reines PIL, keine externen Grafikquellen).
+reines PIL, keine externen Grafikquellen). Die PIL-Standardfont stellt
+Umlaute nicht zuverlaessig dar, daher alle Texte in ASCII (ae/oe/ue).
 
 Drei staatliche Poster im düsteren Amtsstil:
   agitator_billboard_regierung.png - DIE REGIERUNG HAT RECHT
@@ -165,30 +166,30 @@ def main():
     poster(
         os.path.join(OUT, "agitator_billboard_regierung.png"),
         "DIE REGIERUNG HAT RECHT",
-        ["Wer zweifelt, lügt.",
-         "Zweifel gefährden die",
-         "öffentliche Ordnung.",
-         "Ordnung ist Glück."],
+        ["Wer zweifelt, luegt.",
+         "Zweifel gefaehrden die",
+         "oeffentliche Ordnung.",
+         "Ordnung ist Glueck."],
         "AMTSBLATT Nr. 17 - UNENTGELTLICH",
         STATE_BLUE,
     )
     poster(
         os.path.join(OUT, "agitator_billboard_melden.png"),
-        "MELDE UNRUHIGE BÜRGER!",
+        "MELDE UNRUHIGE BUERGER!",
         ["Wer etwas zu verbergen hat,",
          "hat etwas getan.",
-         "Deine Wachsamkeit schützt",
+         "Deine Wachsamkeit schuetzt",
          "die Gemeinschaft."],
         "MELDESTELLE: JEDES DIENSTGEBAEUDE",
         RED,
     )
     poster(
         os.path.join(OUT, "agitator_billboard_spray.png"),
-        "WER SPRÜHT, WIRD GEFANGEN",
+        "WER SPRUEHT, WIRD GEFANGEN",
         ["Schmierereien verderben",
-         "den öffentlichen Raum.",
-         "Täter werden der Arbeits-",
-         "pflicht zugeführt."],
+         "den oeffentlichen Raum.",
+         "Taeter werden der Arbeits-",
+         "pflicht zugefuehrt."],
         "VERORDNUNG 44 - ZU BEACHTEN",
         (40, 40, 44, 255),
     )

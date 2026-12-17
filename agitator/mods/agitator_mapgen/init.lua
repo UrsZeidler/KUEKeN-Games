@@ -15,7 +15,8 @@
 --   S  Spruehwand: niedrige Fassade (4 Nodes hoch), gut spraybar
 --   T  Baum
 --   L  Laterne
---   W  Werbetafel (Propaganda-Poster, zufaellige Variante, doppelseitig)
+--   (Werbetafeln haengt der Generator zufaellig an Hauswaende - kein
+--   Karten-Zeichen noetig)
 --   P  Spieler-Spawn
 -- Metadaten (optional, eine Angabe je Zeile):
 --   ! zeit: 300        Zeitlimit in Sekunden
@@ -227,9 +228,12 @@ function agitator_mapgen.build_level(level_index, on_done)
 			leaves = N .. "tree_leaves",
 			lantern_post = N .. "lantern_post",
 			lantern_on = N .. "lantern_on",
-			billboard_1 = N .. "billboard_regierung",
-			billboard_2 = N .. "billboard_melden",
-			billboard_3 = N .. "billboard_spray",
+			billboard_z1 = N .. "billboard_wall_z_regierung",
+			billboard_z2 = N .. "billboard_wall_z_melden",
+			billboard_z3 = N .. "billboard_wall_z_spray",
+			billboard_x1 = N .. "billboard_wall_x_regierung",
+			billboard_x2 = N .. "billboard_wall_x_melden",
+			billboard_x3 = N .. "billboard_wall_x_spray",
 		}) do
 			cid[key] = minetest.get_content_id(name)
 		end
@@ -348,12 +352,6 @@ function agitator_mapgen.build_level(level_index, on_done)
 						set(lx(x), ground_y + hh, lz(z), cid.lantern_post)
 					end
 					set(lx(x), ground_y + 4, lz(z), cid.lantern_on)
-				elseif c == "W" then
-					-- Werbetafel: zufaelliges Propaganda-Poster, Paneel
-					-- zeigt nach ±Z (steht also an Strassen, die in X laufen)
-					local r = rng_for(level_index, x, z)
-					set(lx(x), ground_y + 1, lz(z),
-						cid["billboard_" .. (r(3) + 1)])
 				elseif c == "T" then
 					place_tree(x, z)
 				end
@@ -497,6 +495,40 @@ function agitator_mapgen.build_level(level_index, on_done)
 					end
 				end
 				place_tree(cx, cz)
+			end
+
+			-- Werbetafeln: Propaganda-Poster an Aussenwaenden. Kandidaten
+			-- sind Wandzellen mit begehbarem Feld davor; das Paneel haengt
+			-- in diesem Feld, parallel zur Wand, auf Sockelhoehe. Jedes
+			-- Haus mit Zugang bekommt mindestens eine, weitere zufaellig.
+			local bb_cand = {}
+			for _, c in ipairs(cells) do
+				if is_wall[key(c[1], c[2])] then
+					for _, o in ipairs({ { -1, 0 }, { 1, 0 },
+							{ 0, -1 }, { 0, 1 } }) do
+						local ec = grid_char(map, c[1] + o[1], c[2] + o[2])
+						if ec == "." or ec == "," then
+							bb_cand[#bb_cand + 1] = {
+								x = c[1] + o[1], z = c[2] + o[2],
+								thin = (o[1] ~= 0) and "x" or "z",
+							}
+						end
+					end
+				end
+			end
+			if #bb_cand > 0 then
+				local pick = function(cand)
+					set(lx(cand.x), ground_y + 2, lz(cand.z),
+						cid["billboard_" .. cand.thin .. (r(3) + 1)])
+				end
+				local first = bb_cand[r(#bb_cand) + 1]
+				pick(first)
+				if r(100) < 60 then
+					local more = bb_cand[r(#bb_cand) + 1]
+					if more.x ~= first.x or more.z ~= first.z then
+						pick(more)
+					end
+				end
 			end
 		end
 

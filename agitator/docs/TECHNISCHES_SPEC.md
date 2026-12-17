@@ -504,10 +504,14 @@ Ergänzend zu Abschnitt 11:
     Renderer in `tools/gen_level_maps.py` pflegen.
 11. Neues Deko-Node mit Text? → Poster-Textur mit PIL generieren
     (`tools/gen_billboards.py` als Muster: Amtsstil, `fit_font` gegen
-    Abschneidung), `W`-artiges Zeichen in der Mapgen-Legende + `cid`-
-    Eintrag + Setzen im Karten-Loop; node_box-Paneel bekommt wie der
-    Laternenmast eine **breitere** `collision_box` (Tunneling beim
-    Sprint, 417).
+    Abschneidung). Wandmontage ohne Karten-Zeichen: der Mapgen sucht pro
+    Haus Wandzellen mit begehbarem Feld davor und setzt zufaellig
+    `billboard_wall_z_*` / `billboard_wall_x_*` (2 Orientierungen statt
+    facedir). Nodebox-Paneel braucht in den Tiles `align_style = "node"`
+    (Default "world" ist weltbuendig: das Paneel liegt nicht am Node-
+    Ursprung, die Textur beginnt in der Bildmitte und laeuft oben wieder
+    ein). Freihaengende Paneele: `collision_box` leer + `walkable = false`
+    (kein Hindernis im Weg).
 
 ## 14. Gefangenenzustand (Passanten-Tarnung)
 

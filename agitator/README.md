@@ -153,7 +153,7 @@ Genutzte externe Grafikquellen (Pflichtangabe):
 
 Alles andere ist selbst generiert und benötigt keine Fremdquellen: die
 Propaganda-Werbetafeln (`tools/gen_billboards.py`, drei staatliche Poster
-plus Holz-Rahmen) und die
+plus Holz-Rahmen, die der Generator zufällig an Hauswände hängt) und die
 Charakter-Skins (Passanten, Spieler, Maler, Polizei, jeweils 256×256) kommen
 aus `tools/gen_textures.py` und `tools/render_police_hires.py` (Polizei-SVGs
 liegen als Quellen in `mods/tag_agitator/textures/`), Minimap-Texturen aus

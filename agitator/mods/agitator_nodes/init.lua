@@ -70,32 +70,56 @@ city_node("agitator_nodes:tree_leaves", "Laub", "agitator_tree_leaves.png")
 -- (Poster auf Vorder- und Rueckseite, Pfosten/Rahmen im Holz-Tile).
 -- Kollision wie beim Laternenmast etwas breiter, damit der Sprint
 -- nicht durch die duenne Paneel-Box tunnelt.
-local function billboard(name, desc, poster)
+-- Wichtig: align_style = "node" - ohne das werden Nodebox-Texturen
+-- weltbündig projiziert, das Paneel zeigt dann nur einen Ausschnitt
+-- der Posters (wrappt ab der Node-Mitte).
+local POSTERS = {
+	{ key = "regierung", desc = "Regierung",
+		tex = "agitator_billboard_regierung.png" },
+	{ key = "melden", desc = "Meldung",
+		tex = "agitator_billboard_melden.png" },
+	{ key = "spray", desc = "Spruehwarnung",
+		tex = "agitator_billboard_spray.png" },
+}
+
+local function billboard_tiles(poster, thin)
+	-- Reihenfolge der Tile-Faces: +Y, -Y, +X, -X, +Z, -Z; das Poster
+	-- sitzt auf den beiden breiten Seiten, alles andere Rahmenholz.
+	local t = {}
+	for i = 1, 6 do
+		t[i] = { name = "agitator_billboard_frame.png",
+			align_style = "node" }
+	end
+	t[thin == "z" and 5 or 3] = { name = poster, align_style = "node" }
+	t[thin == "z" and 6 or 4] = { name = poster, align_style = "node" }
+	return t
+end
+
+-- An Hauswaenden: Paneel ohne Pfosten, keine Kollision (haengt frei
+-- vor der Wand, Passanten und Polizei laufen unbehindert vorbei).
+local function wall_billboard(name, desc, poster, thin)
+	local box
+	if thin == "z" then
+		box = { { -0.44, 0.15, -0.03, 0.44, 0.85, 0.03 } }
+	else
+		box = { { -0.03, 0.15, -0.44, 0.03, 0.85, 0.44 } }
+	end
 	city_node(name, desc, "agitator_billboard_frame.png", {
 		drawtype = "nodebox",
-		node_box = { type = "fixed", fixed = {
-			{ -0.42, -0.5, -0.04, -0.34, 0.34, 0.04 },
-			{ 0.34, -0.5, -0.04, 0.42, 0.34, 0.04 },
-			{ -0.46, 0.3, -0.03, 0.46, 0.92, 0.03 },
-		} },
-		collision_box = { type = "fixed",
-			fixed = { { -0.46, -0.5, -0.12, 0.46, 0.5, 0.12 } } },
-		selection_box = { type = "fixed",
-			fixed = { { -0.46, -0.5, -0.12, 0.46, 0.5, 0.12 } } },
-		tiles = { "agitator_billboard_frame.png",
-			"agitator_billboard_frame.png",
-			"agitator_billboard_frame.png",
-			"agitator_billboard_frame.png",
-			poster, poster },
+		node_box = { type = "fixed", fixed = box },
+		collision_box = { type = "fixed", fixed = {} },
+		selection_box = { type = "fixed", fixed = box },
+		walkable = false,
+		tiles = billboard_tiles(poster, thin),
 	})
 end
 
-billboard("agitator_nodes:billboard_regierung", "Werbetafel (Regierung)",
-	"agitator_billboard_regierung.png")
-billboard("agitator_nodes:billboard_melden", "Werbetafel (Meldung)",
-	"agitator_billboard_melden.png")
-billboard("agitator_nodes:billboard_spray", "Werbetafel (Spruehwarnung)",
-	"agitator_billboard_spray.png")
+for _, p in ipairs(POSTERS) do
+	wall_billboard("agitator_nodes:billboard_wall_z_" .. p.key,
+		"Werbetafel an Wand (" .. p.desc .. ")", p.tex, "z")
+	wall_billboard("agitator_nodes:billboard_wall_x_" .. p.key,
+		"Werbetafel an Wand (" .. p.desc .. ")", p.tex, "x")
+end
 
 -- Level-Aussenmauer: unzerstoerbar, unkletterbar (walkable, ohne Climb).
 city_node("agitator_nodes:perimeter", "Level-Mauer", "agitator_wall.png", {

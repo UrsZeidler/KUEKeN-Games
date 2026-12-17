@@ -35,6 +35,7 @@ clock = 0
 storage_data = {}
 vm_written = 0
 vm_last = nil
+vm_all = {}
 log_lines = {}
 chat_lines = {}
 pending = {}
@@ -148,6 +149,7 @@ minetest = {
 
 node_at = function() return 0 end
 cid_name = {}
+local cid_by_name = {}
 function minetest.get_voxel_manip(p1, p2)
   local emin, emax = p1, p2
   local W, H, D = emax.x-emin.x+1, emax.y-emin.y+1, emax.z-emin.z+1
@@ -159,7 +161,9 @@ function minetest.get_voxel_manip(p1, p2)
   function vm:set_data(d) data = d end
   function vm:write_to_map()
     vm_written = vm_written + 1
-    vm_last = {emin = emin, emax = emax, data = data, W = W, H = H, D = D}
+    local rec = {emin = emin, emax = emax, data = data, W = W, H = H, D = D}
+    vm_last = rec
+    vm_all[#vm_all + 1] = rec
   end
   function vm:update_map() end
   function vm:set_lighting() end
@@ -167,7 +171,11 @@ function minetest.get_voxel_manip(p1, p2)
   return vm
 end
 function minetest.get_content_id(name)
+  if cid_by_name[name] then
+    return cid_by_name[name]
+  end
   cid_name[#cid_name + 1] = name
+  cid_by_name[name] = #cid_name
   return #cid_name
 end
 
@@ -306,13 +314,6 @@ captured_tex_missing = [n for n in captured_tex_names
                                    for d in tex_dirs)]
 lua.globals()['captured_tex_missing'] = lua.table(*captured_tex_missing)
 lua.globals()['captured_tex_count'] = len(captured_tex_names)
-
-import glob
-level_billboard_count = 0
-for lf in glob.glob(os.path.join(GAME_ROOT, 'mods',
-                                 'agitator_mapgen', 'levels', 'level*.txt')):
-    level_billboard_count += open(lf).read().count('W')
-lua.globals()['level_billboard_count'] = level_billboard_count
 
 lua.execute(r'''
 results = {}
@@ -1533,14 +1534,36 @@ check("captured.lua: Texturen vorhanden", #captured_tex_missing == 0,
 check("captured.lua: genuegend Passanten-Skins",
   captured_tex_count >= 10, "nur " .. captured_tex_count)
 
--- Werbetafeln: Nodes registriert, Poster-Texturen vorhanden
-for _, n in ipairs({"agitator_nodes:billboard_regierung",
-    "agitator_nodes:billboard_melden", "agitator_nodes:billboard_spray"}) do
+-- Werbetafeln: Wand-Nodes registriert, und der Levelbau haengt
+-- tatsaechlich Poster an Hauswaende (Content-IDs im VoxelManip zaehlen).
+for _, n in ipairs({"agitator_nodes:billboard_wall_z_regierung",
+    "agitator_nodes:billboard_wall_z_melden",
+    "agitator_nodes:billboard_wall_z_spray",
+    "agitator_nodes:billboard_wall_x_regierung",
+    "agitator_nodes:billboard_wall_x_melden",
+    "agitator_nodes:billboard_wall_x_spray"}) do
   check("Werbetafel registriert: " .. n,
     minetest.registered_nodes[n] ~= nil, tostring(minetest.registered_nodes[n]))
 end
-check("Werbetafeln in Levelkarten",
-  level_billboard_count >= 12, "nur " .. tostring(level_billboard_count))
+local bb_ids, bb_lookup = {}, {}
+for _, n in ipairs({"agitator_nodes:billboard_wall_z_regierung",
+    "agitator_nodes:billboard_wall_z_melden",
+    "agitator_nodes:billboard_wall_z_spray",
+    "agitator_nodes:billboard_wall_x_regierung",
+    "agitator_nodes:billboard_wall_x_melden",
+    "agitator_nodes:billboard_wall_x_spray"}) do
+  local id = minetest.get_content_id(n)
+  bb_ids[#bb_ids + 1] = id
+  bb_lookup[id] = true
+end
+local bb_placed = 0
+for _, vm in ipairs(vm_all) do
+  for _, v in ipairs(vm.data) do
+    if bb_lookup[v] then bb_placed = bb_placed + 1 end
+  end
+end
+check("Werbetafeln an Hauswaenden platziert", bb_placed >= 1,
+  "nur " .. tostring(bb_placed))
 
 local fails = 0
 for _, r in ipairs(results) do
