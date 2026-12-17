@@ -66,6 +66,37 @@ city_node("agitator_nodes:grass", "Rasen", "agitator_grass.png")
 city_node("agitator_nodes:tree_trunk", "Stamm", "agitator_tree_trunk.png")
 city_node("agitator_nodes:tree_leaves", "Laub", "agitator_tree_leaves.png")
 
+-- Propaganda-Werbetafeln: doppelseitiges Poster auf zwei Pfosten
+-- (Poster auf Vorder- und Rueckseite, Pfosten/Rahmen im Holz-Tile).
+-- Kollision wie beim Laternenmast etwas breiter, damit der Sprint
+-- nicht durch die duenne Paneel-Box tunnelt.
+local function billboard(name, desc, poster)
+	city_node(name, desc, "agitator_billboard_frame.png", {
+		drawtype = "nodebox",
+		node_box = { type = "fixed", fixed = {
+			{ -0.42, -0.5, -0.04, -0.34, 0.34, 0.04 },
+			{ 0.34, -0.5, -0.04, 0.42, 0.34, 0.04 },
+			{ -0.46, 0.3, -0.03, 0.46, 0.92, 0.03 },
+		} },
+		collision_box = { type = "fixed",
+			fixed = { { -0.46, -0.5, -0.12, 0.46, 0.5, 0.12 } } },
+		selection_box = { type = "fixed",
+			fixed = { { -0.46, -0.5, -0.12, 0.46, 0.5, 0.12 } } },
+		tiles = { "agitator_billboard_frame.png",
+			"agitator_billboard_frame.png",
+			"agitator_billboard_frame.png",
+			"agitator_billboard_frame.png",
+			poster, poster },
+	})
+end
+
+billboard("agitator_nodes:billboard_regierung", "Werbetafel (Regierung)",
+	"agitator_billboard_regierung.png")
+billboard("agitator_nodes:billboard_melden", "Werbetafel (Meldung)",
+	"agitator_billboard_melden.png")
+billboard("agitator_nodes:billboard_spray", "Werbetafel (Spruehwarnung)",
+	"agitator_billboard_spray.png")
+
 -- Level-Aussenmauer: unzerstoerbar, unkletterbar (walkable, ohne Climb).
 city_node("agitator_nodes:perimeter", "Level-Mauer", "agitator_wall.png", {
 	groups = { cracky = 0, level = 3, unbreakable = 1 },

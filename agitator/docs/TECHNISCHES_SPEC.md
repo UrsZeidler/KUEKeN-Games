@@ -502,6 +502,12 @@ Ergänzend zu Abschnitt 11:
 10. Textkarten-Charakter ergänzt? → Legende im Kopf von
     `agitator_mapgen/init.lua`, Palette in `tools/gen_minimap.py` und
     Renderer in `tools/gen_level_maps.py` pflegen.
+11. Neues Deko-Node mit Text? → Poster-Textur mit PIL generieren
+    (`tools/gen_billboards.py` als Muster: Amtsstil, `fit_font` gegen
+    Abschneidung), `W`-artiges Zeichen in der Mapgen-Legende + `cid`-
+    Eintrag + Setzen im Karten-Loop; node_box-Paneel bekommt wie der
+    Laternenmast eine **breitere** `collision_box` (Tunneling beim
+    Sprint, 417).
 
 ## 14. Gefangenenzustand (Passanten-Tarnung)
 

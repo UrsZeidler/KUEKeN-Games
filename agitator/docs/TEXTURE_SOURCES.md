@@ -63,5 +63,9 @@ unverraenderter Namen nach `mods/agitator_nodes/textures/`.
     PIL-Nachbau auf 256x512 nach; `police_skin_f.png` (Polizistin) wird in
     `tools/gen_textures.py` aus der Hi-Res-Variante abgeleitet.
   - SVG-Quellen in `mods/tag_agitator/textures/` bleiben die Referenz.
+- Werbetafeln: `tools/gen_billboards.py` erzeugt die drei Propaganda-Poster
+  (256x256, Amtsstil mit Kopfband/Emblem/Fusszeile) und die Holz-Rahmen-
+  Textur; Nodes `agitator_nodes:billboard_*`, Level-Zeichen `W` in der
+  Karten-Legende des Mapgen.
 - Minimap-Texturen: von `tools/gen_minimap.py` erzeugt.
 - `symbol_100mm.png`, `hud_bar.png`: Graffiti-Decal / HUD.

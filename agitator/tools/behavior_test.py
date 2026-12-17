@@ -307,6 +307,13 @@ captured_tex_missing = [n for n in captured_tex_names
 lua.globals()['captured_tex_missing'] = lua.table(*captured_tex_missing)
 lua.globals()['captured_tex_count'] = len(captured_tex_names)
 
+import glob
+level_billboard_count = 0
+for lf in glob.glob(os.path.join(GAME_ROOT, 'mods',
+                                 'agitator_mapgen', 'levels', 'level*.txt')):
+    level_billboard_count += open(lf).read().count('W')
+lua.globals()['level_billboard_count'] = level_billboard_count
+
 lua.execute(r'''
 results = {}
 local function check(name, cond, detail)
@@ -1525,6 +1532,15 @@ check("captured.lua: Texturen vorhanden", #captured_tex_missing == 0,
   table.concat(captured_tex_missing, ", "))
 check("captured.lua: genuegend Passanten-Skins",
   captured_tex_count >= 10, "nur " .. captured_tex_count)
+
+-- Werbetafeln: Nodes registriert, Poster-Texturen vorhanden
+for _, n in ipairs({"agitator_nodes:billboard_regierung",
+    "agitator_nodes:billboard_melden", "agitator_nodes:billboard_spray"}) do
+  check("Werbetafel registriert: " .. n,
+    minetest.registered_nodes[n] ~= nil, tostring(minetest.registered_nodes[n]))
+end
+check("Werbetafeln in Levelkarten",
+  level_billboard_count >= 12, "nur " .. tostring(level_billboard_count))
 
 local fails = 0
 for _, r in ipairs(results) do

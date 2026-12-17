@@ -15,6 +15,7 @@
 --   S  Spruehwand: niedrige Fassade (4 Nodes hoch), gut spraybar
 --   T  Baum
 --   L  Laterne
+--   W  Werbetafel (Propaganda-Poster, zufaellige Variante, doppelseitig)
 --   P  Spieler-Spawn
 -- Metadaten (optional, eine Angabe je Zeile):
 --   ! zeit: 300        Zeitlimit in Sekunden
@@ -226,6 +227,9 @@ function agitator_mapgen.build_level(level_index, on_done)
 			leaves = N .. "tree_leaves",
 			lantern_post = N .. "lantern_post",
 			lantern_on = N .. "lantern_on",
+			billboard_1 = N .. "billboard_regierung",
+			billboard_2 = N .. "billboard_melden",
+			billboard_3 = N .. "billboard_spray",
 		}) do
 			cid[key] = minetest.get_content_id(name)
 		end
@@ -344,6 +348,12 @@ function agitator_mapgen.build_level(level_index, on_done)
 						set(lx(x), ground_y + hh, lz(z), cid.lantern_post)
 					end
 					set(lx(x), ground_y + 4, lz(z), cid.lantern_on)
+				elseif c == "W" then
+					-- Werbetafel: zufaelliges Propaganda-Poster, Paneel
+					-- zeigt nach ±Z (steht also an Strassen, die in X laufen)
+					local r = rng_for(level_index, x, z)
+					set(lx(x), ground_y + 1, lz(z),
+						cid["billboard_" .. (r(3) + 1)])
 				elseif c == "T" then
 					place_tree(x, z)
 				end
