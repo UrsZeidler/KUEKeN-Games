@@ -513,6 +513,19 @@ def read_png(path):
     return width, height, pixels
 
 
+def _load_png_pixels(path):
+    """Laedt ein RGBA-PNG als Pixelraster - bevorzugt per PIL, denn der
+    Hand-Decoder (read_png) kann PILs adaptive Filter falsch rekonstruieren
+    (verstreute Farbpixel). Fallback nur fuer eigene write_png-Dateien."""
+    try:
+        from PIL import Image
+    except ImportError:
+        return None
+    im = Image.open(path).convert("RGBA")
+    w, h = im.size
+    return w, h, [[im.getpixel((x, y)) for x in range(w)] for y in range(h)]
+
+
 def police_female_skin(src_path, dst_path):
     """Polizistin: leitet police_skin.png ab (reine Pixel-Operationen,
     damit der SVG-Umweg entfaellt). Haarfarbe aendern, lange Haare an
@@ -525,11 +538,16 @@ def police_female_skin(src_path, dst_path):
     def shade(c, f):
         return (clamp(c[0] * f), clamp(c[1] * f), clamp(c[2] * f), c[3])
 
-    width, height, px = read_png(src_path)
+    loaded = _load_png_pixels(src_path)
+    if loaded is not None:
+        width, height, px = loaded
+    else:
+        width, height, px = read_png(src_path)
     k = max(1, width // 64)             # Skalierung (64er-Basis -> hires)
     hair_old = (60, 52, 44)             # #3c342c
     hair = (110, 62, 40, 255)           # kastanie
     lips = (168, 88, 88, 255)
+    skin = (242, 201, 154, 255)         # #f2c99a aus dem SVG
     for y in range(16 * k):             # Haarfarbe im Kopfstreifen tauschen
         for x in range(32 * k):
             if px[y][x][:3] == hair_old:
@@ -544,9 +562,19 @@ def police_female_skin(src_path, dst_path):
             px[y][x] = shade(hair, rng.uniform(0.9, 1.05))
         for x in range(15 * k, 16 * k):
             px[y][x] = shade(hair, rng.uniform(0.8, 0.95))
-    for y in range(14 * k, 15 * k):     # Lippen
+    # SVG-Mundblock (#a5694a, 11..12 x 14 logisch) zu Haut machen und
+    # dafuer schmale weibliche Lippen mit leichtem Laecheln zeichnen
+    for y in range(14 * k, 15 * k):
         for x in range(11 * k, 13 * k):
+            if px[y][x][:3] == (165, 105, 74):
+                px[y][x] = shade(skin, rng.uniform(0.97, 1.02))
+    for y in range(14 * k + 1, 14 * k + 3):
+        for x in range(11 * k + 2, 12 * k + 2):
             px[y][x] = lips
+    for x in range(11 * k, 11 * k + 2):
+        px[14 * k][x] = shade(lips, 0.92)
+    for x in range(12 * k + 2, 13 * k):
+        px[14 * k][x] = shade(lips, 0.92)
     big = [row[:] for row in px]
     if height > 32 * k:                 # Layout unten unveraendert lassen
         pass
