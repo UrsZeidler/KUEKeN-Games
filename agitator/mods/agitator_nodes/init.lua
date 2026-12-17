@@ -66,6 +66,72 @@ city_node("agitator_nodes:grass", "Rasen", "agitator_grass.png")
 city_node("agitator_nodes:tree_trunk", "Stamm", "agitator_tree_trunk.png")
 city_node("agitator_nodes:tree_leaves", "Laub", "agitator_tree_leaves.png")
 
+-- Propaganda-Werbetafeln: doppelseitiges Poster auf zwei Pfosten
+-- (Poster auf Vorder- und Rueckseite, Pfosten/Rahmen im Holz-Tile).
+-- Nodebox-UV-Falle (Luanti 5.8, generateCuboidTextureCoords): die
+-- Textur-Fenster werden aus Box + Node-Position im Mesh gebaut, die
+-- V-Koordinate ist 1 - (nodeY + boxY + 0.5). Eine Box ueber die volle
+-- Node-Hoehe (y 0..1) startet das Fenster darum bei x.5 - das Bild
+-- wird in der Mitte durchgeschnitten und die Haelften vertauscht
+-- ("Poster steht auf dem Kopf"). align_style aendert daran nichts
+-- (steuert nur das Autoscale). Das Paneel liegt deshalb vertikal
+-- ZENTRIERT im Node (y -0.5..0.5), dann beginnt das Fenster an einer
+-- Ganzzahl und das Poster erscheint komplett und aufrecht.
+local POSTERS = {
+	{ key = "regierung", desc = "Regierung",
+		tex = "agitator_billboard_regierung.png" },
+	{ key = "melden", desc = "Meldung",
+		tex = "agitator_billboard_melden.png" },
+	{ key = "spray", desc = "Spruehwarnung",
+		tex = "agitator_billboard_spray.png" },
+}
+
+local function billboard_tiles(poster, thin)
+	-- Reihenfolge der Tile-Faces: +Y, -Y, +X, -X, +Z, -Z; das Poster
+	-- sitzt auf den beiden breiten Seiten, alles andere Rahmenholz.
+	local t = {}
+	for i = 1, 6 do
+		t[i] = { name = "agitator_billboard_frame.png",
+			align_style = "node" }
+	end
+	t[thin == "z" and 5 or 3] = { name = poster, align_style = "node" }
+	t[thin == "z" and 6 or 4] = { name = poster, align_style = "node" }
+	return t
+end
+
+-- An Hauswaenden: Paneel ohne Pfosten, keine Kollision (haengt frei
+-- an der Wand, Passanten und Polizei laufen unbehindert vorbei).
+-- side = Wandseite der Zelle (zn/zp/xn/xp): die Box liegt 1 cm vor
+-- der Wandflaeche (4 cm dick, kein Z-Fighting), spannt ueber die
+-- volle Breite und ist vertikal zentriert (siehe UV-Falle oben) -
+-- der Mapgen setzt den Node auf ground_y + 2, das Paneel haengt
+-- damit auf 2,5-3,5 m Hoehe.
+local SIDE_BOX = {
+	zn = { -0.5, -0.5, -0.49, 0.5, 0.5, -0.45 },
+	zp = { -0.5, -0.5, 0.45, 0.5, 0.5, 0.49 },
+	xn = { -0.49, -0.5, -0.5, -0.45, 0.5, 0.5 },
+	xp = { 0.45, -0.5, -0.5, 0.49, 0.5, 0.5 },
+}
+
+local function wall_billboard(name, desc, poster, side)
+	local box = { SIDE_BOX[side] }
+	city_node(name, desc, "agitator_billboard_frame.png", {
+		drawtype = "nodebox",
+		node_box = { type = "fixed", fixed = box },
+		collision_box = { type = "fixed", fixed = {} },
+		selection_box = { type = "fixed", fixed = box },
+		walkable = false,
+		tiles = billboard_tiles(poster, side:sub(1, 1)),
+	})
+end
+
+for _, p in ipairs(POSTERS) do
+	for _, side in ipairs({ "zn", "zp", "xn", "xp" }) do
+		wall_billboard("agitator_nodes:billboard_wall_" .. side .. "_" .. p.key,
+			"Werbetafel an Wand (" .. p.desc .. ")", p.tex, side)
+	end
+end
+
 -- Level-Aussenmauer: unzerstoerbar, unkletterbar (walkable, ohne Climb).
 city_node("agitator_nodes:perimeter", "Level-Mauer", "agitator_wall.png", {
 	groups = { cracky = 0, level = 3, unbreakable = 1 },

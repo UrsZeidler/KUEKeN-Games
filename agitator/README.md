@@ -129,6 +129,7 @@ mods/tag_agitator/            – Kopie des Mods (Dose, Graffiti, Polizei)
 tools/upgrade_city_textures.py – erzeugt die Stadt-Node-Texturen (64px)
 tools/gen_textures.py         – erzeugt Passanten-/Spieler-/Maler-Skins (256px)
 tools/render_police_hires.py  – rendert Polizei-Skin und -Sprite (256px)
+tools/gen_billboards.py       – erzeugt die Propaganda-Werbetafeln (256px)
 ```
 
 ## Hinweis zur Mod-Kopie
@@ -151,6 +152,8 @@ Genutzte externe Grafikquellen (Pflichtangabe):
   `tools/upgrade_city_textures.py`.
 
 Alles andere ist selbst generiert und benötigt keine Fremdquellen: die
+Propaganda-Werbetafeln (`tools/gen_billboards.py`, drei staatliche Poster
+plus Holz-Rahmen, die der Generator zufällig an Hauswände hängt) und die
 Charakter-Skins (Passanten, Spieler, Maler, Polizei, jeweils 256×256) kommen
 aus `tools/gen_textures.py` und `tools/render_police_hires.py` (Polizei-SVGs
 liegen als Quellen in `mods/tag_agitator/textures/`), Minimap-Texturen aus

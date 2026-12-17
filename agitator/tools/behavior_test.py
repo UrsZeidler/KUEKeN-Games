@@ -35,6 +35,7 @@ clock = 0
 storage_data = {}
 vm_written = 0
 vm_last = nil
+vm_all = {}
 log_lines = {}
 chat_lines = {}
 pending = {}
@@ -148,6 +149,7 @@ minetest = {
 
 node_at = function() return 0 end
 cid_name = {}
+local cid_by_name = {}
 function minetest.get_voxel_manip(p1, p2)
   local emin, emax = p1, p2
   local W, H, D = emax.x-emin.x+1, emax.y-emin.y+1, emax.z-emin.z+1
@@ -159,7 +161,9 @@ function minetest.get_voxel_manip(p1, p2)
   function vm:set_data(d) data = d end
   function vm:write_to_map()
     vm_written = vm_written + 1
-    vm_last = {emin = emin, emax = emax, data = data, W = W, H = H, D = D}
+    local rec = {emin = emin, emax = emax, data = data, W = W, H = H, D = D}
+    vm_last = rec
+    vm_all[#vm_all + 1] = rec
   end
   function vm:update_map() end
   function vm:set_lighting() end
@@ -167,7 +171,11 @@ function minetest.get_voxel_manip(p1, p2)
   return vm
 end
 function minetest.get_content_id(name)
+  if cid_by_name[name] then
+    return cid_by_name[name]
+  end
   cid_name[#cid_name + 1] = name
+  cid_by_name[name] = #cid_name
   return #cid_name
 end
 
@@ -1525,6 +1533,85 @@ check("captured.lua: Texturen vorhanden", #captured_tex_missing == 0,
   table.concat(captured_tex_missing, ", "))
 check("captured.lua: genuegend Passanten-Skins",
   captured_tex_count >= 10, "nur " .. captured_tex_count)
+
+-- Werbetafeln: Wand-Nodes registriert, und der Levelbau haengt
+-- tatsaechlich Poster an Hauswaende (Content-IDs im VoxelManip zaehlen).
+for _, n in ipairs({"agitator_nodes:billboard_wall_zn_regierung",
+    "agitator_nodes:billboard_wall_zn_melden",
+    "agitator_nodes:billboard_wall_zn_spray",
+    "agitator_nodes:billboard_wall_zp_regierung",
+    "agitator_nodes:billboard_wall_zp_melden",
+    "agitator_nodes:billboard_wall_zp_spray",
+    "agitator_nodes:billboard_wall_xn_regierung",
+    "agitator_nodes:billboard_wall_xn_melden",
+    "agitator_nodes:billboard_wall_xn_spray",
+    "agitator_nodes:billboard_wall_xp_regierung",
+    "agitator_nodes:billboard_wall_xp_melden",
+    "agitator_nodes:billboard_wall_xp_spray"}) do
+  check("Werbetafel registriert: " .. n,
+    minetest.registered_nodes[n] ~= nil, tostring(minetest.registered_nodes[n]))
+end
+local bb_ids, bb_lookup = {}, {}
+for _, n in ipairs({"agitator_nodes:billboard_wall_zn_regierung",
+    "agitator_nodes:billboard_wall_zn_melden",
+    "agitator_nodes:billboard_wall_zn_spray",
+    "agitator_nodes:billboard_wall_zp_regierung",
+    "agitator_nodes:billboard_wall_zp_melden",
+    "agitator_nodes:billboard_wall_zp_spray",
+    "agitator_nodes:billboard_wall_xn_regierung",
+    "agitator_nodes:billboard_wall_xn_melden",
+    "agitator_nodes:billboard_wall_xn_spray",
+    "agitator_nodes:billboard_wall_xp_regierung",
+    "agitator_nodes:billboard_wall_xp_melden",
+    "agitator_nodes:billboard_wall_xp_spray"}) do
+  local id = minetest.get_content_id(n)
+  bb_ids[#bb_ids + 1] = id
+  bb_lookup[id] = true
+end
+local bb_placed = 0
+for _, vm in ipairs(vm_all) do
+  for _, v in ipairs(vm.data) do
+    if bb_lookup[v] then bb_placed = bb_placed + 1 end
+  end
+end
+check("Werbetafeln an Hauswaenden platziert", bb_placed >= 1,
+  "nur " .. tostring(bb_placed))
+
+-- Regression: kein Poster ueber einem Fenster. Das Paneel haengt auf
+-- 2,5-3,5 m und ragt damit ins Fensterband hh = 3 (3-4 m) hinein;
+-- der Mapgen muss Wandzellen mit Fenster dort ausschliessen. Die
+-- Wandseite steht im Node-Namen (zn/zp/xn/xp).
+local bb_found, bb_win_hits = 0, 0
+for _, vm in ipairs(vm_all) do
+  for idx, v in ipairs(vm.data) do
+    local name = cid_name[v]
+    if name and name:find("billboard_wall_", 1, true) then
+      bb_found = bb_found + 1
+      local side = name:match("billboard_wall_(%a+)_")
+      local W, H = vm.W, vm.H
+      local xo = idx - 1 - math.floor((idx - 1) / W) * W
+      local rem = math.floor((idx - 1 - xo) / W)
+      local yo = rem - math.floor(rem / H) * H
+      local x = vm.emin.x + xo
+      local z = vm.emin.z + math.floor((rem - yo) / H)
+      local dx, dz = 0, 0
+      if side == "zn" then dz = -1
+      elseif side == "zp" then dz = 1
+      elseif side == "xn" then dx = -1
+      else dx = 1 end
+      local wy = agitator_mapgen.GROUND_Y + 3
+      local wi = ((z + dz - vm.emin.z) * H + (wy - vm.emin.y)) * W
+        + (x + dx - vm.emin.x) + 1
+      local wn = cid_name[vm.data[wi]] or ""
+      if wn:find("window", 1, true) then
+        bb_win_hits = bb_win_hits + 1
+      end
+    end
+  end
+end
+check("Werbetafeln gefunden", bb_found >= 1, "nur " .. tostring(bb_found))
+check("Werbetafeln nicht ueber Fenstern", bb_win_hits == 0,
+  bb_win_hits .. " Treffer")
 
 local fails = 0
 for _, r in ipairs(results) do

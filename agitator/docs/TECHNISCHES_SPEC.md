@@ -502,6 +502,20 @@ Ergänzend zu Abschnitt 11:
 10. Textkarten-Charakter ergänzt? → Legende im Kopf von
     `agitator_mapgen/init.lua`, Palette in `tools/gen_minimap.py` und
     Renderer in `tools/gen_level_maps.py` pflegen.
+11. Neues Deko-Node mit Text? → Poster-Textur mit PIL generieren
+    (`tools/gen_billboards.py` als Muster: Amtsstil, `fit_font` gegen
+    Abschneidung). Wandmontage ohne Karten-Zeichen: der Mapgen sucht pro
+    Haus Wandzellen mit begehbarem Feld davor und setzt zufaellig
+    `billboard_wall_{zn,zp,xn,xp}_*` (4 Wandseiten statt facedir), das
+    Paneel liegt 1 cm vor der Wandflaeche; Wandzellen mit Fenster im
+    verdeckten Band (hh = 3) werden ausgeschlossen. **Nodebox-UV-Falle
+    (5.8):** die Textur-Fenster werden aus Box + Node-Position im Mesh
+    gebaut (V = 1 - (nodeY + boxY + 0.5), `align_style` wirkt nicht
+    darauf) - eine Box ueber die volle Node-Hoehe schneidet das Bild in
+    der Mitte durch und vertauscht die Haelften ("Poster steht auf dem
+    Kopf"). Deko-Paneel deshalb vertikal ZENTRIERT im Node spannen
+    (y -0.5..0.5) und in den Tiles `align_style = "node"` setzen.
+    Freihaengende Paneele: `collision_box` leer + `walkable = false`.
 
 ## 14. Gefangenenzustand (Passanten-Tarnung)
 
