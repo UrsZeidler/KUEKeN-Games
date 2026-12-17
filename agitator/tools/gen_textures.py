@@ -53,7 +53,39 @@ def shade(c, f):
     return (clamp(c[0] * f), clamp(c[1] * f), clamp(c[2] * f), c[3])
 
 
-def face_detail(px, k, skin, hair, mood, rng):
+def mouth_detail(px, k, skin, mood, female, rng):
+    """Hi-Res-Mund auf der Kopf-Front: radierert die 64px-Mundbloecke
+    (logische Reihen 13..15) weg und zeichnet glücklich einen Lachbogen
+    mit hochgezogenen Winkeln, unglücklich einen nach unten gezogenen
+    Mund. Mitte liegt bei Gesichtsmitte, unterhalb der Nase."""
+    fx = 8 * k
+    cx = fx + 4 * k                       # Gesichtsmitte (phys 48)
+    lip = (172, 92, 92, 255) if female else (140, 72, 62, 255)
+
+    # alte Mundbloecke ausradieren (Hautton mit ganz feinem Rauschen)
+    for y in range(13 * k, 16 * k):
+        for x in range(fx + 2 * k, fx + 6 * k):
+            px[y][x] = shade(skin, rng.uniform(0.97, 1.02))
+
+    if mood == "happy":
+        # Lachbogen: Ecken oben (Reihe 14k), Bogen unten (14k+2..3)
+        hrect(px, cx - 5, 14 * k, cx - 4, 14 * k + 1, lip)
+        hrect(px, cx + 4, 14 * k, cx + 5, 14 * k + 1, lip)
+        hrect(px, cx - 4, 14 * k + 1, cx - 3, 14 * k + 2, lip)
+        hrect(px, cx + 3, 14 * k + 1, cx + 4, 14 * k + 2, lip)
+        hrect(px, cx - 3, 14 * k + 2, cx + 2, 14 * k + 3, lip)
+        # Unterlippen-Glanz
+        hrect(px, cx - 2, 14 * k + 4, cx + 1, 14 * k + 4, shade(skin, 1.06))
+    else:
+        # Mundlinie Mitte oben, Winkel nach unten gezogen
+        hrect(px, cx - 3, 14 * k, cx + 2, 14 * k + 1, lip)
+        hrect(px, cx - 4, 14 * k + 1, cx - 3, 14 * k + 2, lip)
+        hrect(px, cx + 3, 14 * k + 1, cx + 4, 14 * k + 2, lip)
+        hrect(px, cx - 5, 14 * k + 2, cx - 4, 14 * k + 4, lip)
+        hrect(px, cx + 4, 14 * k + 2, cx + 5, 14 * k + 4, lip)
+
+
+def face_detail(px, k, skin, hair, mood, rng, female=False):
     """Hi-Res-Gesicht auf der Kopf-Front (logisch 8..15,8..15):
     Augen mit Iris und Glanzpunkt, Augenbrauen, Nase, Wangen, Kinn."""
     dark = (18, 20, 26, 255)
@@ -84,6 +116,8 @@ def face_detail(px, k, skin, hair, mood, rng):
         h(fx + 2 * k - 1, 11 * k, fx + 2 * k + 6, 11 * k + 1, hair)
         h(fx + (11 * k) // 2 - 1, 11 * k, fx + (11 * k) // 2 + 6,
           11 * k + 1, hair)
+    # Mund (vor der Nase, da er die alten 64px-Bloecke wegradierert)
+    mouth_detail(px, k, skin, mood, female, rng)
     # Nase (Gesichtsmitte) mit Nasenloechern
     h(fx + 4 * k - 1, 12 * k + 4, fx + 4 * k, 13 * k + 2, shade(skin, 0.92))
     px[13 * k + 2][fx + 4 * k - 3] = shade(skin, 0.85)
@@ -124,13 +158,13 @@ def cloth_detail(px, k, x0, x1, y0, y1, color, rng, density=300):
             px[y][x] = shade(color, rng.uniform(0.88, 1.1))
 
 
-def person_detail(px, k, shirt, pants, hair, mood, rng):
+def person_detail(px, k, shirt, pants, hair, mood, rng, female=False):
     """Hi-Res-Details fuer Passanten/Maler: Gesicht, Haar-Straehnen,
     Knopfleiste, Aermelbund, Haende, Schuhe."""
     skin = (222, 184, 140, 255)
     shoes = (40, 38, 36, 255)
 
-    face_detail(px, k, skin, hair, mood, rng)
+    face_detail(px, k, skin, hair, mood, rng, female)
 
     # Haar-Straehnen (vertikal, im Kopfbereich 0..7 logisch)
     for lx in range(8, 24):
@@ -277,7 +311,7 @@ def character_skin(path, shirt, pants, hair, mood, seed, female=False):
     # - das klassische 64x32-Layout liegt in den Zeilen 0..31. Hi-Res:
     # 4x skaliert (256x256), UV-Layout unveraendert.
     out = hires_canvas(px, SCALE)
-    person_detail(out, SCALE, shirt, pants, hair, mood, rng)
+    person_detail(out, SCALE, shirt, pants, hair, mood, rng, female)
     write_png(path, 64 * SCALE, 64 * SCALE, out)
 
 
