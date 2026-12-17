@@ -471,6 +471,14 @@ Layout unveraendert) mit Hi-Res-Details; die Polizei-Skins rendert
   Hin- und Rückweg bilden eine geschlossene Route – kein Quadrat mehr.
 - Karten-Draufsicht fürs HUD kommt aus **derselben** Textkarte
   (`tools/gen_minimap.py`): Level und Karte können nicht auseinanderlaufen.
+- Level-Menue (`agitator_core`, Formspec `agitator:levels`): `/agitator`
+  bzw. `/agitator menu` oeffnet es (Privileg `server`). Dropdown mit
+  `Level 1..n` (wahlweise Vorauswahl = laufendes Level), darunter Meta-
+  Infos (Zeit, Symbole, Cops, Passanten, spieler_min/max) und als
+  `image[]` die Minimap-Textur des Levels; `Starten`-Button ruft
+  `start_level()`. Dropdown-Events re-showen das Formspec, die Auswahl
+  liegt pro Spieler in `menu_sel` (nach Start zurueckgesetzt).
+  `start <1-3>` funktioniert weiter.
 - Harmlose Warnung im Log: `calc_lighting called for a non-mapgen VoxelManip`
   – kommt vom VoxelManip-Bau außerhalb des Mapgens, kein Fehler.
 
