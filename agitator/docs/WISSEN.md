@@ -81,6 +81,38 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16).
 
 ## Offene Punkte
 
+### Bugs aus dem Test 2026-12-18 (Tonspuren, werden gefixt)
+
+1. **Spruehen bricht nicht ab** (`20261218152456.WAV`): legt man die
+   Spraydose weg (anpumpen, weiter ins naechste Fenster), laeuft der
+   Sprueh-Vorgang weiter; dreht man sich beim Spruehen, bleibt das Ziel
+   am Block, wo man angefangen hat. Fix: Spruehen abbrechen bei
+   Waffenwechsel und deutlicher Drehung.
+2. **Level 2 zu dunkel** (`20261218152638.WAV`): "Marktviertel" ist
+   ziemlich dunkel – Beleuchtung pruefen (Laternen/Tagzeit).
+3. **Rennanzeige defekt** (`20261218152749.WAV`): beim Rennen ist die
+   Anzeige weg, es wird eine Prozentanzeige gebraucht.
+4. **Verstaerkungsruf kommt nicht an** (`20261218170000.WAV`): Sound und
+   Chat ("Der Polizist ruft nach Verstaerkung!") erscheinen, aber es
+   kommen keine Kollegen – Ursache suchen (vermutlich: keine Patrouille
+   im Ruf-Radius 30, dann muss der Ruf weiter greifen).
+5. **HUD-Alarm aktualisiert nicht** (`20261218170105.WAV`): die Anzeige
+   oben bleibt stehen, wenn die Verfolgung beginnt/endet; nur
+   "NPC - Sicher" funktioniert.
+
+### Wuensche aus dem Test 2026-12-18 (merken, nicht gefixt)
+
+- **Schoene Hand** (`20261218152605.WAV`): First-Person-Hand-Modell,
+  "wenn wir mal nichts zu tun haben" (aktuell kein Bug, bewusst offen).
+- **Schwarze Punkte auf den Beinen** (`20261218170804.WAV`): kleine
+  schwarze Punkte auf den Beinen der Passantinnen/Polizistinnen
+  (Skins/UV, kosmetisch; am Spielerskin keine).
+- **Passanten rufen die Polizei** (`20261218170911.WAV`): schlaegt man
+  eine/n Passant/in, soll er/sie "Ich ruf die Polizei!" rufen und die
+  Polizei soll kommen (wie beim Maler-Alarm).
+
+### Sonstige offene Punkte (Bestand)
+
 - Harmlose Engine-Warnung „out-of-bounds (1869,69) for [combine" bei
   Level 3 im User-Log (Minimap, noch nicht untersucht).
 - Optional von mir vorgeschlagen, vom User noch nicht entschieden:
