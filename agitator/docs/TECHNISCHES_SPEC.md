@@ -794,6 +794,13 @@ Alle Schwellwerte sind lokale Konstanten in `police.lua`:
   ("Der Polizist ruft nach Verstaerkung!"). Cooldown pro Patrouille:
   `police_call_cooldown` (Default 15 s, in `on_step` runtergezaehlt).
   `alarm_at` (Maler-Angriff, Radius 60) nutzt dieselbe Funktion.
+- **Suche am Suchpunkt:** hat ein Suchender (CHASE ohne Sichtkontakt)
+  die letzte bekannte Position bis auf 2 Nodes erreicht
+  (`SEARCH_STAND_DIST`), bleibt er stehen, sieht sich abwechselnd nach
+  links und rechts um (`SEARCH_LOOK_TIME` 1,5 s pro Drehung,
+  `SEARCH_LOOK_TURN` 2 rad, Stand-Animation) und gibt erst nach
+  `CHASE_LOST_TIME` auf -> PATROL. Ohne dieses Verhalten stand er am
+  Suchpunkt mit Laufanimation, bis der Timer abliel.
 - **ARREST:** Spieler wird auf 5 HP gesetzt, zum Spawn teleportiert und
   in den Gefangenzustand ueberfuehrt (`captured.start`, Abschnitt 14).
   Symbole bleiben unberuehrt – entfernt werden sie nur durch den

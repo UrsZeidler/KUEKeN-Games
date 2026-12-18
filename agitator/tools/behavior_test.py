@@ -1815,6 +1815,59 @@ check("Verstaerkung: Cooldown verhindert Doppelruf",
   tostring(#chat_lines - chat_before) .. "/" .. tostring(#played_sounds - sounds_before))
 end
 
+-- Suche nach dem Verstaerkungsruf: wer den Suchpunkt erreicht hat,
+-- sieht sich dort um (Stand-Animation, Drehungen, keine Gehgeschwin-
+-- digkeit), statt mit Laufanimation wie eine Statue stehenzubleiben.
+-- Erst nach CHASE_LOST_TIME (ab Ruf: +ALARM_GRACE) kehrt er zur
+-- Patrouille zurueck.
+do
+local runner = make_player("suchfluechtling", {x = 5200, y = 1, z = 0})
+players_list[#players_list + 1] = runner
+players_by_name["suchfluechtling"] = runner
+local cop_o = minetest.add_entity({x = 5100, y = 1, z = 0}, "tag_agitator:police")
+local cop = cop_o and cop_o:get_luaentity()
+if cop then
+  cop.state = "CHASE"
+  cop.target = nil
+  cop.last_known = vector.new(5120, 1, 0)
+  cop.lost_timer = -10
+  cop.call_cd = 15
+  police_def.on_step(cop, 0.2)
+  local vel = cop.object:get_velocity()
+  check("Suche: Anreise zum Suchpunkt", cop.state == "CHASE" and vel.x > 0,
+    cop.state .. "/" .. tostring(vel.x))
+
+  cop.object:set_pos({x = 5120, y = 1, z = 0})
+  local anim_calls = 0
+  cop.object.set_animation = function(self) anim_calls = anim_calls + 1 end
+  local yaws = {}
+  for _ = 1, 10 do
+    police_def.on_step(cop, 0.2)
+    yaws[#yaws + 1] = cop.object:get_yaw()
+  end
+  local vel2 = cop.object:get_velocity()
+  check("Suche: steht am Suchpunkt (Stand, ohne Gehgeschw.)",
+    cop.anim_name == "stand" and anim_calls >= 1
+      and vel2.x == 0 and vel2.z == 0,
+    tostring(cop.anim_name) .. "/" .. tostring(anim_calls)
+      .. "/" .. tostring(vel2.x))
+  local turned = false
+  for i = 2, #yaws do
+    if math.abs(yaws[i] - yaws[1]) > 0.1 then turned = true end
+  end
+  check("Suche: sieht sich um (Blick dreht)", turned,
+    tostring(#yaws) .. " Yaws")
+  check("Suche: gibt am Suchpunkt nicht vorzeitig auf",
+    cop.state == "CHASE", cop.state)
+
+  for _ = 1, 70 do
+    police_def.on_step(cop, 0.2)
+  end
+  check("Suche: nach CHASE_LOST_TIME zurueck zur Patrouille",
+    cop.state == "PATROL", cop.state)
+end
+end
+
 -- i18n-Konsistenz: jeder S("...")-String im Mod-Code braucht einen
 -- Key in der .en.tr-Datei (und umgekehrt). Verkettete Literale
 -- (S("a" .. "b")) werden zusammengesetzt.

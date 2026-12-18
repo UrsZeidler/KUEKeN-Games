@@ -30,6 +30,9 @@ local PUNCH_EXTRA_TIME = 60
 local ALARM_RADIUS = 60
 local ALARM_GRACE = 10
 local DETOUR_MAX_TIME = 3.0
+local SEARCH_STAND_DIST = 2.0
+local SEARCH_LOOK_TIME = 1.5
+local SEARCH_LOOK_TURN = 2.0
 
 local function cfg(key, default)
 	local value = TagAgitator.config[key]
@@ -467,6 +470,25 @@ local function suspicious_step(self, dtime)
 	end
 end
 
+-- Suche an der letzten bekannten Position: stehen bleiben und sich
+-- abwechselnd nach links und rechts umsehen. Ohne dieses Verhalten
+-- blieb der Polizist nach dem Verstaerkungsruf am Suchpunkt mit
+-- Laufanimation stehen (move_towards nullt dort nur die Velocity),
+-- bis die Suche aufgegeben wurde.
+local function search_look_step(self, dtime)
+	local vel = self.object:get_velocity()
+	self.object:set_velocity(vector.new(0, math.max(vel.y, -1), 0))
+	set_animation(self, "stand", STAND_SPEED)
+	self.search_look_timer = (self.search_look_timer or 0) - dtime
+	if self.search_look_timer <= 0 then
+		self.search_look_timer = SEARCH_LOOK_TIME
+		local yaw = (self.object:get_yaw() or 0)
+			+ (self.search_look_dir or 1) * SEARCH_LOOK_TURN
+		self.object:set_yaw(yaw)
+		self.search_look_dir = -(self.search_look_dir or 1)
+	end
+end
+
 local function chase_step(self, dtime)
 	local player = find_visible_player(self)
 	if player then
@@ -510,9 +532,17 @@ local function chase_step(self, dtime)
 			end
 			minetest.log("action", ("[tag_agitator] Verstaerkung gerufen bei %s")
 				:format(minetest.pos_to_string(self.last_known, 1)))
+			self.search_look_timer = 0
 			return
 		end
 		enter_patrol(self)
+		return
+	end
+	if not player and dist <= SEARCH_STAND_DIST then
+		-- Suchpunkt erreicht: an Ort und Stelle umsehen, bis die Suche
+		-- aufgegeben wird (lost_timer >= CHASE_LOST_TIME -> Patrouille).
+		self.stuck_timer = 0
+		search_look_step(self, dtime)
 		return
 	end
 	move_towards(self, target, cfg("police_chase_speed", 3.5), dtime)
@@ -708,6 +738,7 @@ function TagAgitator.police.call_reinforcements(pos, radius)
 			ent.target = nil
 			ent.last_known = vector.new(pos.x, pos.y, pos.z)
 			ent.lost_timer = -ALARM_GRACE
+			ent.search_look_timer = 0
 			any_female = any_female or ent.female
 			called = called + 1
 		end
