@@ -306,7 +306,10 @@ function TagAgitator.hud.show_stamina(player, fraction, label)
 		y = PROGRESS_BAR_HEIGHT / 8,
 	})
 	player:hud_change(state.stamina_label_id, "text",
-		(S(label or "Rennen")) .. " " .. math.floor(fraction * 100 + 0.5) .. " %")
+		-- label kommt bereits als S()-Ergebnis (Markup) vom Aufrufer;
+		-- hier NICHT nochmal S() drauf setzen - verschachteltes Markup
+		-- wirft "Ignoring escape sequence ... in translation".
+		(label or S("Rennen")) .. " " .. math.floor(fraction * 100 + 0.5) .. " %")
 end
 
 function TagAgitator.hud.hide_stamina(player)

@@ -400,6 +400,19 @@ function agitator.player_gender(player)
 		and "f" or "m"
 end
 
+-- Formspec-Texte: label[]-Elemente uebersetzt der Client nicht (nur
+-- button/checkbox/dropdown, siehe guiFormSpecMenu.cpp parseLabel),
+-- deshalb server-seitig in der vom Client gemeldeten Sprache
+-- uebersetzen (get_translated_string + get_player_information).
+function agitator.client_lang(name)
+	local info = minetest.get_player_information(name)
+	return info and info.lang_code or ""
+end
+
+local function fs_text(name, str)
+	return minetest.get_translated_string(agitator.client_lang(name), str)
+end
+
 local function apply_player_visual(player, gender)
 	player:set_properties({
 		visual = "mesh",
@@ -412,12 +425,13 @@ local function apply_player_visual(player, gender)
 end
 
 local function show_gender_formspec(name)
+	local t = function(s) return fs_text(name, s) end
 	minetest.show_formspec(name, "agitator:gender",
 		"size[7,3.5]" ..
-		"label[0.5,0.5;" .. S("Willkommen in der Stadt!") .. "]" ..
-		"label[0.5,1;" .. S("Waehle deinen Charakter:") .. "]" ..
-		"button[0.5,2;2.5,1;male;" .. S("Maennlich") .. "]" ..
-		"button[3.5,2;2.5,1;female;" .. S("Weiblich") .. "]")
+		"label[0.5,0.5;" .. t(S("Willkommen in der Stadt!")) .. "]" ..
+		"label[0.5,1;" .. t(S("Waehle deinen Charakter:")) .. "]" ..
+		"button[0.5,2;2.5,1;male;" .. t(S("Maennlich")) .. "]" ..
+		"button[3.5,2;2.5,1;female;" .. t(S("Weiblich")) .. "]")
 end
 
 minetest.register_on_player_receive_fields(function(player, formname, fields)
@@ -536,18 +550,19 @@ function agitator.show_level_menu(name)
 		items[#items + 1] = "Level " .. i
 	end
 
+	local t = function(s) return fs_text(name, s) end
 	local fs = {
 		"size[11,8]",
-		"label[0.5,0.5;" .. S("Level auswaehlen:") .. "]",
+		"label[0.5,0.5;" .. t(S("Level auswaehlen:")) .. "]",
 		"dropdown[0.5,1;3,1;level_sel;"
 			.. table.concat(items, ",") .. ";" .. sel .. "]",
-		"label[0.5,2.3;" .. S("Zeit: @1", string.format("%d:%02d",
-			math.floor(cfg.time_limit / 60), cfg.time_limit % 60)) .. "]",
-		"label[0.5,2.9;" .. S("Symbole: @1", cfg.required_symbols) .. "]",
-		"label[0.5,3.5;" .. S("Cops: @1", cfg.cops) .. "]",
-		"label[0.5,4.1;" .. S("Passanten: @1", cfg.civilians) .. "]",
-		"label[0.5,4.7;" .. level_players_label(cfg) .. "]",
-		"button[0.5,6.2;3,1;start;" .. S("Starten") .. "]",
+		"label[0.5,2.3;" .. t(S("Zeit: @1", string.format("%d:%02d",
+			math.floor(cfg.time_limit / 60), cfg.time_limit % 60))) .. "]",
+		"label[0.5,2.9;" .. t(S("Symbole: @1", cfg.required_symbols)) .. "]",
+		"label[0.5,3.5;" .. t(S("Cops: @1", cfg.cops)) .. "]",
+		"label[0.5,4.1;" .. t(S("Passanten: @1", cfg.civilians)) .. "]",
+		"label[0.5,4.7;" .. t(level_players_label(cfg)) .. "]",
+		"button[0.5,6.2;3,1;start;" .. t(S("Starten")) .. "]",
 	}
 	local mm = agitator_mapgen.minimap_texture(sel)
 	if mm then

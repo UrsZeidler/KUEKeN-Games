@@ -838,6 +838,18 @@ Englische fallen, statt beim deutschen Quelltext zu bleiben. Die
 de.tr macht Deutsch explizit. Die Keys muessen zwischen en.tr und
 de.tr identisch sein (Behavior-Test prueft beide Richtungen).
 
+**Formspec-Regel:** `label[]`-Elemente werden vom Client **nicht**
+uebersetzt (guiFormSpecMenu `parseLabel` ruft `translate_string` nicht
+auf; nur `button`, `checkbox`, `dropdown` tun es). Formspec-Texte
+werden deshalb server-seitig in der gemeldeten Client-Sprache
+uebersetzt: `fs_text(name, S(...))` ruft
+`minetest.get_translated_string(agitator.client_lang(name), ...)`
+(gender- und Level-Formspec). Und: ein `S()`-Ergebnis niemals nochmal
+in `S()` stecken (z. B. ueber Variable) - verschachteltes Markup wirft
+`Ignoring escape sequence 'T...' in translation` und bricht die
+Anzeige. HUD-`text`-Felder uebersetzt der Client selbst
+(`unescape_translate` in hud.cpp), dort ist Markup okay.
+
 **Pflicht:** Jede `.tr`-Datei beginnt mit der Zeile
 `# textdomain: <modname>`. Ohne sie landen alle Eintraege unter
 leerer Textdomain, waehrend `S()` unter `<modname>|<String>` sucht –
