@@ -198,11 +198,26 @@ function TagAgitator.hud.set_alarm(player, text, color)
 	end
 	local name = player:get_player_name()
 	local state = get_state(name)
-	if not state.alarm_id then
-		state.alarm_id = player:hud_add(alarm_def(text, color))
-	else
-		player:hud_change(state.alarm_id, "text", text)
-		player:hud_change(state.alarm_id, "number", color)
+	-- HUD-Texte uebersetzt der Client nicht (wie Formspec-Labels, siehe
+	-- PR "Formspec-Uebersetzung") – serverseitig in der Client-Sprache
+	-- aufloesen, damit kein Markup beim Spieler ankommt.
+	local info = minetest.get_player_information(name)
+	local lang = info and info.lang_code or ""
+	local shown = text
+	if minetest.get_translated_string then
+		shown = minetest.get_translated_string(lang, text)
+	end
+	-- Bei Aenderung das Element neu anlegen: hud_change auf den Text
+	-- aktualisierte die Anzeige im Spiel nicht zuverlaessig (Test
+	-- 2026-12-18: nur der NPC-Status erschien). Unveraenderte Werte
+	-- führen zu keinem hud_add (kein Spam aus suspicious_step).
+	if state.alarm_text ~= shown or state.alarm_color ~= color then
+		if state.alarm_id then
+			player:hud_remove(state.alarm_id)
+		end
+		state.alarm_id = player:hud_add(alarm_def(shown, color))
+		state.alarm_text = shown
+		state.alarm_color = color
 	end
 end
 

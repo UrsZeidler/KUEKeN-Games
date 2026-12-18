@@ -1556,6 +1556,39 @@ copA_o:remove()
 copB_o:remove()
 painter_o:remove()
 
+-- Alarm-Statuszeile: eine Textaenderung legt das Element neu an
+-- (hud_change auf den Text zeigte im Spiel keine Wirkung, Test
+-- 2026-12-18: nur der NPC-Status erschien) und uebersetzt serverseitig
+-- in der Client-Sprache. Gleiche Werte legen nichts neu an.
+do
+local function alarm_entry(p)
+  for k, h in pairs(p) do
+    if type(k) == "string" and k:sub(1, 3) == "hud"
+        and type(h) == "table" and h.name == "tag_agitator_alarm" then
+      return k, h
+    end
+  end
+  return nil, nil
+end
+TagAgitator.hud.set_alarm(urs, "ROT - Verfolgung!", 0xff5555)
+local ak1, ah1 = alarm_entry(urs)
+check("Alarm: Text bei Verfolgung aktualisiert", ah1 ~= nil
+  and ah1.text == "ROT - Verfolgung!" and ah1.number == 0xff5555,
+  tostring(ah1 and ah1.text))
+TagAgitator.hud.set_alarm(urs, "GRUEN - Sicher", 0x55ff55)
+local ak2, ah2 = alarm_entry(urs)
+check("Alarm: Wechsel zurueck auf GRUEN", ah2 ~= nil
+  and ah2.text == "GRUEN - Sicher" and ah2.number == 0x55ff55,
+  tostring(ah2 and ah2.text))
+check("Alarm: alt entfernt, nur ein Element",
+  ak1 == nil or urs[ak1] == nil, tostring(ak1) .. "/" .. tostring(ak2))
+local ak3 = alarm_entry(urs)
+TagAgitator.hud.set_alarm(urs, "GRUEN - Sicher", 0x55ff55)
+local ak4 = alarm_entry(urs)
+check("Alarm: gleicher Wert legt nicht neu an", ak3 == ak4,
+  tostring(ak3) .. "/" .. tostring(ak4))
+end
+
 -- Festnahme raeumt den roten Alarm weg (HUD zeigt wieder GRUEN).
 urs:set_hp(20)
 TagAgitator.hud.set_alarm(urs, "ROT - Verfolgung!", 0xff5555)
