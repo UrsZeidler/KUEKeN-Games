@@ -12,7 +12,7 @@ alle Node-Texturen 16x16 und wurden prozedural generiert.
 ## Regeneration
 
 `python3 tools/upgrade_city_textures.py /pfad/zum/sharpnet-pack`
-(aus `agitator/`, benoetigt Pillow). Das Skript schreibt alle Dateien
+(aus dem Repo-Root, benoetigt Pillow). Das Skript schreibt alle Dateien
 unverraenderter Namen nach `mods/agitator_nodes/textures/`.
 
 ## Direkte Kopien (auf 64x64 skaliert)

@@ -17,7 +17,7 @@ das Amenaza-Beispiel aus dem Luanti Game Jam 2026. Es nutzt die Mod
 
 ## Installation
 
-1. Dieses Verzeichnis (`agitator/`) als Ganzes ins `games/`-Verzeichnis der
+1. Dieses Verzeichnis (Repo-Root, mit `game.conf`) als Ganzes ins `games/`-Verzeichnis der
    Luanti-Installation kopieren (z. B. `~/.minetest/games/agitator`).
 2. Luanti neu starten, neues Spiel „Agitator" anlegen (Mapgen wird vom Spiel
    vorgegeben: `singlenode`, Schaden an, kein Kreativmodus).
@@ -91,7 +91,7 @@ stehen als `!-Zeilen` im Kopf der Datei. **Neues Level anfügen = neue Datei
 umgeben von einer unüberwindbaren Perimeter-Mauer: Strassengitter mit breiten
 Boulevards, Häuserblocks mit Kopfsteinpflaster-Gassen, 2–4 Stockwerke hohe
 Häuser mit Sockel/Fenstern/Gesims/Dachrand, Parks, zentraler Platz) lassen sich
-mit `python3 agitator/tools/gen_level_maps.py` neu erzeugen oder direkt
+mit `python3 tools/gen_level_maps.py` neu erzeugen oder direkt
 bearbeiten:
 
 | Level | Zeitlimit | Symbole | Cops | Passanten | Spieler (Min–Max) |
@@ -162,9 +162,11 @@ tools/gen_billboards.py       – erzeugt die Propaganda-Werbetafeln (256px)
 
 ## Hinweis zur Mod-Kopie
 
-`mods/tag_agitator/` ist eine bewusste Kopie des Mod-Stands aus dem Repo-Wurzel
-`tag_agitator/` (der bleibt für Mineclonia-Tests). Änderungen am Mod müssen in
-beide Kopien übernommen werden – siehe `docs/TECHNISCHES_SPEC.md`.
+Die eigenstaendige Mod-Kopie im Repo-Wurzel (`tag_agitator/`, fuer
+Mineclonia-Tests) ist mit dem ContentDB-Umzug entfernt worden – sie lebt im
+Git-Verlauf weiter. `mods/tag_agitator/` im Spiel ist jetzt die einzige
+gepflegte Fassung; Aenderungen nur noch dort – siehe
+`docs/TECHNISCHES_SPEC.md`.
 
 ## Lizenz
 

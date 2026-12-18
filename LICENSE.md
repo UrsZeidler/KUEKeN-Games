@@ -1,6 +1,6 @@
 # Agitator — Lizenzen
 
-Das Spiel „Agitator" (`agitator/`) besteht aus Code und Medien mit getrennten
+Das Spiel „Agitator" (Repo-Root) besteht aus Code und Medien mit getrennten
 Lizenzen (Pflicht bei ContentDB: Code und Kunst trennen, CC nur für Medien).
 
 ## Code: MIT License
@@ -41,13 +41,13 @@ Creative Commons Attribution-ShareAlike 4.0 International
 (https://creativecommons.org/licenses/by-sa/4.0/).
 
 Urheber: UrsZeidler (eigene Aufnahmen und generierte Grafiken, siehe
-`agitator/docs/TEXTURE_SOURCES.md` und `agitator/README.md`).
+`docs/TEXTURE_SOURCES.md` und `README.md`).
 
 ## Ausnahme: SharpNet-Texturen (Unlicense)
 
 Die aus dem Texturenpack **SharpNet Photo-Realism** von Sharpik übernommenen
 bzw. davon abgeleiteten Node-Texturen in
-`agitator/mods/agitator_nodes/textures/` stehen unter der
+`mods/agitator_nodes/textures/` stehen unter der
 **Unlicense** (Public-Domain-Äquivalent, https://unlicense.org/):
 freie Kopie, Veränderung und Weiterverwendung ohne Bedingungen.
-Vollständige Herkunftsliste: `agitator/docs/TEXTURE_SOURCES.md`.
+Vollständige Herkunftsliste: `docs/TEXTURE_SOURCES.md`.

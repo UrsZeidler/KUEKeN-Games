@@ -1,7 +1,7 @@
 {
 	"$schema": "https://content.luanti.org/api/cdb_schema/",
 	"title": "Agitator",
-	"short_description": "Kooperatives Untergrund-Spiel: Sprueht gemeinsam Symbole an die Waende, bevor euch die Polizei schnappt. Wer gefangen wird, wird zum Passanten.",
+	"short_description": "Co-op underground game: spray protest symbols on the walls together before the police catch you. Get caught and you become a bystander.",
 	"tags": ["multiplayer", "singleplayer", "category_action", "pve"],
 	"website": "https://github.com/UrsZeidler/KUEKeN-Games",
 	"issue_tracker": "https://github.com/UrsZeidler/KUEKeN-Games/issues",

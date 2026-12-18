@@ -25,7 +25,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16).
 
 - **Commit-Stil:** deutsch, Präfix `agitator:` bzw. `tag_agitator:`; niemals
   `tools/__pycache__/` committen, immer gezielt per Pfadd adden.
-- **Tests:** `cd agitator && pip install lupa && python3 tools/behavior_test.py`
+- **Tests:** `pip install lupa && python3 tools/behavior_test.py (Repo-Root)`
   (lupa nach Sandbox-Neustart neu installieren). Stand: 109/109 grün.
   Stub-Besonderheiten: `urs`-Spieler lokal im Chunk (extern per
   `players_by_name["urs"]`), `minetest.after` → `pending`-Liste manuell
