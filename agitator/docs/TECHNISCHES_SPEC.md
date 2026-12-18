@@ -789,7 +789,11 @@ Alle Schwellwerte sind lokale Konstanten in `police.lua`:
   `last_known` = letzte bekannte Spielerposition,
   `lost_timer = -ALARM_GRACE` = suchen dort ca. 15 s) und der Rufer
   selbst sucht weiter. ARREST und Verfolger mit Sichtkontakt werden
-  nicht umgeleitet. Die Gerufenen bekommen je einen eigenen Suchpunkt
+  nicht umgeleitet. Der Rufer selbst ist vom Ruf ausgeschlossen (er
+  sucht mit der echten letzten Position weiter). Sind keine ANDEREN
+  Patrouillen im Ruf-Radius, eskaliert der Ruf auf den Alarm-Radius
+  (60) – sonst kam trotz Sound/Chat nie Verstärkung an (Test
+  2026-12-18). Die Gerufenen bekommen je einen eigenen Suchpunkt
   im Umkreis `police_reinforce_spread` (Default **10**, Winkel
   gleichmaessig ueber den Index verteilt, Abstand zufaellig), damit
   sie sich nicht auf einem Punkt sammeln, sondern verstreut anreisen

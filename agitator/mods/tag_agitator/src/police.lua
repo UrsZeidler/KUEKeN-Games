@@ -554,14 +554,19 @@ local function chase_step(self, dtime)
 			-- den Rufer selbst miterwisst - er sucht an der Stelle weiter.
 			self.target = nil
 			local call_pos = self.last_known
-			TagAgitator.police.call_reinforcements(call_pos)
+			local called = TagAgitator.police.call_reinforcements(
+				call_pos, nil, nil, self)
+			-- Rufer selbst sucht an der Stelle weiter (ohne eigenen
+			-- Suchpunkt-Anteil an der Verteilung).
+			self.lost_timer = -ALARM_GRACE
 			if runner and runner:is_player() then
 				minetest.chat_send_player(runner:get_player_name(),
 					minetest.colorize("#ff9900",
 						S("Der Polizist ruft nach Verstaerkung!")))
 			end
-			minetest.log("action", ("[tag_agitator] Verstaerkung gerufen bei %s")
-				:format(minetest.pos_to_string(call_pos, 1)))
+			minetest.log("action", ("[tag_agitator] Verstaerkung gerufen " ..
+				"bei %s, %d Patrouille(n) brechen auf")
+				:format(minetest.pos_to_string(call_pos, 1), called))
 			self.search_repick = 0
 			self.search_target = nil
 			return
@@ -758,7 +763,25 @@ minetest.register_entity("tag_agitator:police", {
 -- (Winkel gleichmaessig ueber den Index verteilt, Abstand zufaellig),
 -- damit sich die Patrouillen nicht auf einem Punkt sammeln, sondern
 -- verstreut suchen. 0 = alle zur exakten Position (Maler-Alarm).
-function TagAgitator.police.call_reinforcements(pos, radius, spread)
+-- exclude: wird nicht gerufen (der Rufer selbst - er sucht weiter,
+-- chase_step setzt seinen lost_timer); erst ohne ihn entscheidet sich,
+-- ob ueberhaupt ANDERE Patrouillen im Radius sind und der Ruf eskalieren
+-- muss (sonst war der Rufer immer "eine Patrouille im Radius" und es
+-- kamen nie Kollegen an, beobachtet im Test 2026-12-18).
+local function collect_candidates(pos, radius, exclude)
+	local candidates = {}
+	for _, obj in ipairs(minetest.get_objects_inside_radius(pos, radius)) do
+		local ent = obj and obj:get_luaentity()
+		if ent and ent ~= exclude and ent.name == "tag_agitator:police"
+				and ent.state ~= STATE.ARREST
+				and not (ent.state == STATE.CHASE and ent.target) then
+			candidates[#candidates + 1] = ent
+		end
+	end
+	return candidates
+end
+
+function TagAgitator.police.call_reinforcements(pos, radius, spread, exclude)
 	if radius == nil then
 		radius = cfg("police_reinforce_radius", 30)
 	end
@@ -768,13 +791,15 @@ function TagAgitator.police.call_reinforcements(pos, radius, spread)
 	if spread == nil then
 		spread = cfg("police_reinforce_spread", 10)
 	end
-	local candidates = {}
-	for _, obj in ipairs(minetest.get_objects_inside_radius(pos, radius)) do
-		local ent = obj and obj:get_luaentity()
-		if ent and ent.name == "tag_agitator:police"
-				and ent.state ~= STATE.ARREST
-				and not (ent.state == STATE.CHASE and ent.target) then
-			candidates[#candidates + 1] = ent
+	local candidates = collect_candidates(pos, radius, exclude)
+	if #candidates == 0 and radius < ALARM_RADIUS then
+		-- Keine andere Patrouille im Ruf-Radius: ohne Eskalation kaeme
+		-- nie Verstärkung an. Ruf dann im Alarm-Radius erneut versuchen.
+		candidates = collect_candidates(pos, ALARM_RADIUS, exclude)
+		if #candidates > 0 then
+			minetest.log("action", ("[tag_agitator] Verstaerkung: Ruf-Radius " ..
+				"erweitert auf %d (keine Patrouille im Umkreis %d)")
+				:format(ALARM_RADIUS, radius))
 		end
 	end
 	local called, any_female = 0, false

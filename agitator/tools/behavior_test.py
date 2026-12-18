@@ -1796,9 +1796,11 @@ players_list[#players_list + 1] = fleeing
 players_by_name["fluechtling"] = fleeing
 local caller_o = minetest.add_entity({x = 4035, y = 1, z = 0}, "tag_agitator:police")
 local mate_o = minetest.add_entity({x = 4020, y = 1, z = 0}, "tag_agitator:police")
+local mate2_o = minetest.add_entity({x = 4080, y = 1, z = 0}, "tag_agitator:police")
 local far_o = minetest.add_entity({x = 4150, y = 1, z = 0}, "tag_agitator:police")
 local caller = caller_o and caller_o:get_luaentity()
 local mate = mate_o and mate_o:get_luaentity()
+local mate2 = mate2_o and mate2_o:get_luaentity()
 local far_cop = far_o and far_o:get_luaentity()
 local chat_before = #chat_lines
 local sounds_before = #played_sounds
@@ -1832,12 +1834,18 @@ check("Verstaerkung: Kollege im Radius bricht auf",
   mate and (mate.state .. "/" .. tostring(mate.last_known
     and mate.last_known.x)) or "nil")
 check("Verstaerkung: Suchpunkte im Umkreis verteilt",
-  caller and mate and caller.last_known and mate.last_known
-    and vector.distance(caller.last_known, vector.new(4050, 1, 0)) <= 10.01
-    and vector.distance(caller.last_known, mate.last_known) > 1,
-  caller and mate and string.format("%.1f/%.1f",
-    vector.distance(caller.last_known, vector.new(4050, 1, 0)),
-    vector.distance(caller.last_known, mate.last_known)) or "nil")
+  mate and mate2 and mate.last_known and mate2.last_known
+    and vector.distance(mate.last_known, vector.new(4050, 1, 0)) <= 10.01
+    and vector.distance(mate2.last_known, vector.new(4050, 1, 0)) <= 10.01
+    and vector.distance(mate.last_known, mate2.last_known) > 1,
+  mate and mate2 and string.format("%.1f/%.1f",
+    vector.distance(mate.last_known, vector.new(4050, 1, 0)),
+    vector.distance(mate.last_known, mate2.last_known)) or "nil")
+check("Verstaerkung: Rufer behaelt echte letzte Position",
+  caller and caller.last_known
+    and vector.distance(caller.last_known,
+      vector.new(4050, 1, 0)) < 0.01,
+  caller and tostring(caller.last_known and caller.last_known.x) or "nil")
 check("Verstaerkung: Rufer sucht selbst weiter",
   caller and caller.state == "CHASE" and (caller.lost_timer or 0) < 0,
   caller and (caller.state .. "/" .. tostring(caller.lost_timer)) or "nil")
@@ -1857,6 +1865,36 @@ end
 check("Verstaerkung: Cooldown verhindert Doppelruf",
   #chat_lines == chat_before and #played_sounds == sounds_before,
   tostring(#chat_lines - chat_before) .. "/" .. tostring(#played_sounds - sounds_before))
+end
+
+-- Verstaerkung Eskalation: keine Patrouille im Ruf-Radius (30) -> der
+-- Ruf greift im Alarm-Radius (60), sonst kaeme nie jemand an.
+do
+local runner = make_player("eskalfluechtling", {x = 5400, y = 1, z = 0})
+players_list[#players_list + 1] = runner
+players_by_name["eskalfluechtling"] = runner
+local far_o = minetest.add_entity({x = 5350, y = 1, z = 0}, "tag_agitator:police")
+local far_cop = far_o and far_o:get_luaentity()
+local caller_o = minetest.add_entity({x = 5370, y = 1, z = 0}, "tag_agitator:police")
+local caller = caller_o and caller_o:get_luaentity()
+if far_cop and caller then
+  far_cop.state = "PATROL"
+  caller.state = "CHASE"
+  caller.target = runner
+  caller.last_known = vector.new(5400, 1, 0)
+  caller.lost_timer = 6.0
+  caller.call_cd = 0
+  police_def.on_step(caller, 0.2)
+  check("Verstaerkung: Eskalation holt Patrouille aus 50 Nodes",
+    far_cop.state == "CHASE" and far_cop.last_known
+      and vector.distance(far_cop.last_known,
+        vector.new(5400, 1, 0)) <= 10.01
+      and (far_cop.lost_timer or 0) < 0,
+    far_cop and (far_cop.state .. "/" .. tostring(
+      far_cop.last_known and far_cop.last_known.x)) or "nil")
+end
+if far_o then far_o:remove() end
+if caller_o then caller_o:remove() end
 end
 
 -- Suche nach dem Verstaerkungsruf: wer den Suchpunkt erreicht hat,
