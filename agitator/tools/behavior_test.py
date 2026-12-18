@@ -1672,6 +1672,57 @@ for _, p in ipairs(pending) do p.f() end
 check("Warnung bei zu vielen Spielern",
   chat_contains("9 Spieler anwesend - Karte ist fuer hoechstens 4 ausgelegt."))
 
+-- Level-Menue: /agitator (ohne Sub) oeffnet Formspec mit Meta + Minimap
+local cmd = registered_chatcommands["agitator"]
+check("Chatcommand agitator da", cmd ~= nil)
+chat_lines = {}
+local cmd_ok = cmd.func("urs", "")
+local last = shown_formspecs[#shown_formspecs]
+check("Level-Menue geoeffnet", cmd_ok == true and last ~= nil
+  and last.form == "agitator:levels", tostring(last and last.form))
+check("Menue zeigt Minimap", last ~= nil
+  and last.spec:find("agitator_mapgen_minimap_level", 1, true) ~= nil)
+check("Menue zeigt Meta-Zeit", last ~= nil
+  and last.spec:find("Zeit: ", 1, true) ~= nil)
+check("Menue zeigt Spielerzahl", last ~= nil
+  and (last.spec:find("Karte fuer ", 1, true) ~= nil))
+
+-- Dropdown-Auswahl wechseln -> Formspec zeigt Level 2
+shown_formspecs = {}
+local menu_handled = false
+for _, f in ipairs(registered_on_receive) do
+  if f(urs, "agitator:levels", { level_sel = "Level 2" }) then
+    menu_handled = true
+  end
+end
+local last2 = shown_formspecs[#shown_formspecs]
+check("Dropdown-Auswahl uebernommen", menu_handled and last2 ~= nil
+  and last2.spec:find("agitator_mapgen_minimap_level2.png", 1, true) ~= nil,
+  tostring(last2 and last2.spec:sub(1, 120)))
+check("Menue zeigt Level-2-Zeit", last2 ~= nil
+  and last2.spec:find("Zeit: 6:00", 1, true) ~= nil)
+
+-- Start-Button: der echte Client sendet den Dropdown-Wert und quit mit
+chat_lines = {}
+shown_formspecs = {}
+for _, f in ipairs(registered_on_receive) do
+  f(urs, "agitator:levels", { start = "Starten", level_sel = "Level 2",
+    quit = "true" })
+end
+check("Menue-Start-Button startet Level 2", agitator.current_level == 2,
+  tostring(agitator.current_level))
+check("Menue-Start-Meldung", chat_contains("Karte fuer 2 bis 6 Spieler ausgelegt."))
+check("Start trotz mitgesendetem Dropdown", #shown_formspecs == 0)
+
+-- Esc (quit ohne Button) schliesst, ohne neu anzuzeigen / zu starten
+chat_lines = {}
+shown_formspecs = {}
+for _, f in ipairs(registered_on_receive) do
+  f(urs, "agitator:levels", { quit = "true" })
+end
+check("Esc schliesst Menue ohne Neu-Anzeige", #shown_formspecs == 0
+  and agitator.current_level == 2)
+
 -- i18n-Konsistenz: jeder S("...")-String im Mod-Code braucht einen
 -- Key in der .en.tr-Datei (und umgekehrt). Verkettete Literale
 -- (S("a" .. "b")) werden zusammengesetzt.

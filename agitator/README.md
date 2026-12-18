@@ -116,7 +116,11 @@ freizupumpen. Sonst endet die Absitzzeit von selbst
 
 ## Chatcommands
 
-- `/agitator start <1-3>` – Level starten (Privileg `server`)
+- `/agitator` oder `/agitator menu` – **Level-Menü** öffnen (Privileg `server`):
+  Level per Dropdown auswählen, dazu Meta-Infos (Zeitlimit, Symbole, Cops,
+  Passanten, Spielerzahl) und die Minimap-Karte des Levels; Startknopf unten
+  links startet das gewählte Level
+- `/agitator start <1-3>` – Level direkt starten
 - `/agitator restart` – aktuelles Level neu bauen
 - `/agitator status` – Symbole und Restzeit anzeigen
 

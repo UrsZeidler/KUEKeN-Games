@@ -502,11 +502,98 @@ minetest.register_on_leaveplayer(function(player)
 end)
 
 -- ---------------------------------------------------------------------------
--- Chatcommands: /agitator start <1-3> | restart | status
+-- Level-Menue: Formspec mit Levelauswahl, Meta-Infos und Minimap
+-- ---------------------------------------------------------------------------
+
+local menu_sel = {}
+
+local function level_players_label(cfg)
+	if cfg.players_max > 0 then
+		return S("Karte fuer @1 bis @2 Spieler ausgelegt.",
+			cfg.players_min, cfg.players_max)
+	end
+	return S("Karte fuer mindestens @1 Spieler ausgelegt.",
+		cfg.players_min)
+end
+
+function agitator.show_level_menu(name)
+	local count = #agitator_mapgen.LEVELS
+	if count == 0 then
+		return false
+	end
+	local sel = menu_sel[name] or agitator.current_level or 1
+	if sel < 1 or sel > count then
+		sel = 1
+	end
+	menu_sel[name] = sel
+	local cfg = agitator_mapgen.LEVELS[sel]
+
+	local items = {}
+	for i = 1, count do
+		-- Absichtlich ohne S(): der Client sendet den Item-Text ohne
+		-- Uebersetzung zurueck, Markup wuerde die Auswahl unlesbar machen.
+		-- "Level 1" ist in beiden Sprachen identisch.
+		items[#items + 1] = "Level " .. i
+	end
+
+	local fs = {
+		"size[11,8]",
+		"label[0.5,0.5;" .. S("Level auswaehlen:") .. "]",
+		"dropdown[0.5,1;3,1;level_sel;"
+			.. table.concat(items, ",") .. ";" .. sel .. "]",
+		"label[0.5,2.3;" .. S("Zeit: @1", string.format("%d:%02d",
+			math.floor(cfg.time_limit / 60), cfg.time_limit % 60)) .. "]",
+		"label[0.5,2.9;" .. S("Symbole: @1", cfg.required_symbols) .. "]",
+		"label[0.5,3.5;" .. S("Cops: @1", cfg.cops) .. "]",
+		"label[0.5,4.1;" .. S("Passanten: @1", cfg.civilians) .. "]",
+		"label[0.5,4.7;" .. level_players_label(cfg) .. "]",
+		"button[0.5,6.2;3,1;start;" .. S("Starten") .. "]",
+	}
+	local mm = agitator_mapgen.minimap_texture(sel)
+	if mm then
+		fs[#fs + 1] = "image[4,1;6.5,6.5;" .. mm .. "]"
+	end
+	minetest.show_formspec(name, "agitator:levels", table.concat(fs))
+	return true
+end
+
+minetest.register_on_player_receive_fields(function(player, formname, fields)
+	if formname ~= "agitator:levels" then
+		return false
+	end
+	local name = player:get_player_name()
+	-- Wichtig: Beim Klick auf "Starten" sendet der Client den aktuellen
+	-- Dropdown-Wert mit; deshalb zunaechst den Button pruefen. Beim
+	-- Schliessen (Esc) nur aufräumen, nicht neu anzeigen.
+	if fields.start then
+		local n = menu_sel[name] or agitator.current_level or 1
+		if agitator.start_level(n) then
+			menu_sel[name] = nil
+		end
+		return true
+	end
+	if fields.quit then
+		menu_sel[name] = nil
+		return true
+	end
+	if fields.level_sel then
+		local n = tonumber(fields.level_sel)
+			or tonumber(fields.level_sel:match("(%d+)"))
+		if n then
+			menu_sel[name] = n
+			agitator.show_level_menu(name)
+		end
+		return true
+	end
+	return true
+end)
+
+-- ---------------------------------------------------------------------------
+-- Chatcommands: /agitator menu | start <1-3> | restart | status
 -- ---------------------------------------------------------------------------
 
 minetest.register_chatcommand("agitator", {
-	params = "start <1-3> | restart | status",
+	params = "menu | start <1-3> | restart | status",
 	description = S("Agitator-Level steuern"),
 	privs = { server = true },
 
@@ -515,7 +602,10 @@ minetest.register_chatcommand("agitator", {
 		sub = (sub or ""):lower()
 		local args = param:sub(#sub + 1):match("^%s*(.-)%s*$")
 
-		if sub == "start" then
+		if sub == "" or sub == "menu" then
+			return agitator.show_level_menu(name)
+
+		elseif sub == "start" then
 			local n = tonumber(args)
 			if not n then
 				return false, S("Benutzung: /agitator start <1-3>")
@@ -536,7 +626,7 @@ minetest.register_chatcommand("agitator", {
 				agitator.current_level, agitator.level.symbols,
 				string.format("%.0f", agitator.level.time_left))
 		end
-		return false, S("Benutzung: /agitator start <1-3> | restart | status")
+		return false, S("Benutzung: /agitator menu | start <1-3> | restart | status")
 	end,
 })
 
