@@ -281,6 +281,14 @@ function make_player(name, pos)
   function p:set_controls(t) self.controls = t end
   function p:get_meta() return meta end
   function p:set_yaw(y) self.yaw = y end
+  function p:get_yaw() return self.yaw or 0 end
+  function p:get_look_horizontal() return self.look_yaw or 0 end
+  function p:get_look_vertical() return self.look_pitch or 0 end
+  function p:get_wielded_item()
+    if self.wielded ~= nil then return self.wielded end
+    return { get_name = function() return "tag_agitator:spray_can" end }
+  end
+  function p:set_wielded_item(s) self.wielded = s end
   function p:get_look_yaw() return 0 end
   function p:get_look_dir() return {x=0,y=0,z=1} end
   function p:is_player() return true end
@@ -835,6 +843,34 @@ local sprayed = TagAgitator.graffiti.storage[minetest.pos_to_string(spray_wall)]
 check("Spruehen: Vorgang gestartet", running)
 check("Spruehen: Symbol bei gehaltener Taste gesprueht", sprayed)
 TagAgitator.graffiti.clear_all()
+
+-- Abbruch bei Waffenwechsel: Dose aus der Hand gelegt (Slot gewechselt)
+-- -> Vorgang bricht ab, kein Symbol.
+TagAgitator.graffiti.clear_all()
+TagAgitator.graffiti.cooldowns["urs"] = nil
+urs:set_controls({ LMB = true })
+TagAgitator.graffiti.on_use_spray(nil, urs, spray_pt, "LMB")
+urs:set_wielded_item({ get_name = function() return "default:dirt" end })
+for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+urs:set_wielded_item(nil)
+local wield_aborted = TagAgitator.graffiti.active["urs"] == nil
+  and TagAgitator.graffiti.storage[minetest.pos_to_string(spray_wall)] == nil
+check("Spruehen: Abbruch bei Waffenwechsel", wield_aborted)
+TagAgitator.graffiti.clear_all()
+TagAgitator.graffiti.cooldowns["urs"] = nil
+
+-- Abbruch beim Drehen: deutliche Blick-Aenderung waehrend des Spruehens
+-- -> Vorgang bricht ab (das Symbol waere sonst am Start-Block).
+urs:set_controls({ LMB = true })
+TagAgitator.graffiti.on_use_spray(nil, urs, spray_pt, "LMB")
+urs.look_yaw = 1.0
+for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+urs.look_yaw = 0
+local turn_aborted = TagAgitator.graffiti.active["urs"] == nil
+  and TagAgitator.graffiti.storage[minetest.pos_to_string(spray_wall)] == nil
+check("Spruehen: Abbruch beim Drehen", turn_aborted)
+TagAgitator.graffiti.clear_all()
+TagAgitator.graffiti.cooldowns["urs"] = nil
 
 -- Sprint-Ausdauer: 50 Bloecke Rennen, dann Erschoepfung (Sprint gesperrt,
 -- Rennbalken sichtbar), danach Erholung und Sprint wieder frei.
