@@ -2,6 +2,7 @@
 ! symbole: 4
 ! cops: 5
 ! passanten: 15
+! abstand: 20
 ! spieler_min: 1
 ! spieler_max: 4
 
