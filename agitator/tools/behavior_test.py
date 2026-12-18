@@ -281,6 +281,14 @@ function make_player(name, pos)
   function p:set_controls(t) self.controls = t end
   function p:get_meta() return meta end
   function p:set_yaw(y) self.yaw = y end
+  function p:get_yaw() return self.yaw or 0 end
+  function p:get_look_horizontal() return self.look_yaw or 0 end
+  function p:get_look_vertical() return self.look_pitch or 0 end
+  function p:get_wielded_item()
+    if self.wielded ~= nil then return self.wielded end
+    return { get_name = function() return "tag_agitator:spray_can" end }
+  end
+  function p:set_wielded_item(s) self.wielded = s end
   function p:get_look_yaw() return 0 end
   function p:get_look_dir() return {x=0,y=0,z=1} end
   function p:is_player() return true end
@@ -836,6 +844,66 @@ check("Spruehen: Vorgang gestartet", running)
 check("Spruehen: Symbol bei gehaltener Taste gesprueht", sprayed)
 TagAgitator.graffiti.clear_all()
 
+-- Abbruch bei Waffenwechsel: Dose aus der Hand gelegt (Slot gewechselt)
+-- -> Vorgang bricht ab, kein Symbol.
+TagAgitator.graffiti.clear_all()
+TagAgitator.graffiti.cooldowns["urs"] = nil
+urs:set_controls({ LMB = true })
+TagAgitator.graffiti.on_use_spray(nil, urs, spray_pt, "LMB")
+urs:set_wielded_item({ get_name = function() return "default:dirt" end })
+for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+urs:set_wielded_item(nil)
+local wield_aborted = TagAgitator.graffiti.active["urs"] == nil
+  and TagAgitator.graffiti.storage[minetest.pos_to_string(spray_wall)] == nil
+check("Spruehen: Abbruch bei Waffenwechsel", wield_aborted)
+TagAgitator.graffiti.clear_all()
+TagAgitator.graffiti.cooldowns["urs"] = nil
+
+-- Abbruch beim Drehen: deutliche Blick-Aenderung waehrend des Spruehens
+-- -> Vorgang bricht ab (das Symbol waere sonst am Start-Block).
+urs:set_controls({ LMB = true })
+TagAgitator.graffiti.on_use_spray(nil, urs, spray_pt, "LMB")
+urs.look_yaw = 1.0
+for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+urs.look_yaw = 0
+local turn_aborted = TagAgitator.graffiti.active["urs"] == nil
+  and TagAgitator.graffiti.storage[minetest.pos_to_string(spray_wall)] == nil
+check("Spruehen: Abbruch beim Drehen", turn_aborted)
+TagAgitator.graffiti.clear_all()
+TagAgitator.graffiti.cooldowns["urs"] = nil
+
+-- Symbol-Abstand: im Level mit Meta "! abstand" zaehlt ein zweites
+-- Symbol im Umkreis eines gezaehlten nicht (Regression-Check).
+do
+local old_level = agitator.current_level
+local old_running = agitator.level.running
+local old_symbols = agitator.level.symbols
+agitator.current_level = 2
+agitator.level.running = true
+agitator.level.symbols = 0
+TagAgitator.graffiti.clear_all()
+TagAgitator.graffiti.cooldowns["urs"] = nil
+local base_x = 300 + 16
+local p1 = vector.new(base_x, 1, 12)
+local p2 = vector.new(base_x, 1, 20)
+local p3 = vector.new(base_x, 1, 60)
+chat_lines = {}
+TagAgitator.graffiti.place_graffiti(p1, vector.new(0, 0, 1), "urs")
+TagAgitator.graffiti.place_graffiti(p2, vector.new(0, 0, 1), "urs")
+local too_close = agitator.level.symbols == 1
+  and chat_contains("zu nah")
+TagAgitator.graffiti.place_graffiti(p3, vector.new(0, 0, 1), "urs")
+local far_counted = agitator.level.symbols == 2
+check("Abstand: zu nah gespruehtes Symbol zaehlt nicht",
+  too_close and far_counted,
+  tostring(agitator.level.symbols) .. "/chat=" .. tostring(too_close))
+agitator.current_level = old_level
+agitator.level.running = old_running
+agitator.level.symbols = old_symbols
+TagAgitator.graffiti.clear_all()
+TagAgitator.graffiti.cooldowns["urs"] = nil
+end
+
 -- Sprint-Ausdauer: 50 Bloecke Rennen, dann Erschoepfung (Sprint gesperrt,
 -- Rennbalken sichtbar), danach Erholung und Sprint wieder frei.
 TagAgitator.graffiti.clear_all()
@@ -869,6 +937,18 @@ check("Sprint: Erschoepfung nach Rennweg", exhausted_now
 check("Sprint: gesperrt bei Erschoepfung (speed 1.0)", sp_speed == 1.0,
   tostring(sp_speed))
 check("Sprint: Rennbalken sichtbar", stamina_hud)
+do
+local stamina_label = nil
+for k = 1, (urs.hud_n or 0) do
+  local def = urs["hud"..k]
+  if def and def.name == "tag_agitator_stamina_label"
+      and def.text and def.text:find("%%") then
+    stamina_label = def.text
+  end
+end
+check("Sprint: Prozentanzeige im Rennbalken", stamina_label ~= nil,
+  tostring(stamina_label))
+end
 
 -- Erholung: Taste loslassen, Sprint ab 20 % wieder frei
 urs:set_controls({})
@@ -1520,6 +1600,39 @@ copA_o:remove()
 copB_o:remove()
 painter_o:remove()
 
+-- Alarm-Statuszeile: eine Textaenderung legt das Element neu an
+-- (hud_change auf den Text zeigte im Spiel keine Wirkung, Test
+-- 2026-12-18: nur der NPC-Status erschien) und uebersetzt serverseitig
+-- in der Client-Sprache. Gleiche Werte legen nichts neu an.
+do
+local function alarm_entry(p)
+  for k, h in pairs(p) do
+    if type(k) == "string" and k:sub(1, 3) == "hud"
+        and type(h) == "table" and h.name == "tag_agitator_alarm" then
+      return k, h
+    end
+  end
+  return nil, nil
+end
+TagAgitator.hud.set_alarm(urs, "ROT - Verfolgung!", 0xff5555)
+local ak1, ah1 = alarm_entry(urs)
+check("Alarm: Text bei Verfolgung aktualisiert", ah1 ~= nil
+  and ah1.text == "ROT - Verfolgung!" and ah1.number == 0xff5555,
+  tostring(ah1 and ah1.text))
+TagAgitator.hud.set_alarm(urs, "GRUEN - Sicher", 0x55ff55)
+local ak2, ah2 = alarm_entry(urs)
+check("Alarm: Wechsel zurueck auf GRUEN", ah2 ~= nil
+  and ah2.text == "GRUEN - Sicher" and ah2.number == 0x55ff55,
+  tostring(ah2 and ah2.text))
+check("Alarm: alt entfernt, nur ein Element",
+  ak1 == nil or urs[ak1] == nil, tostring(ak1) .. "/" .. tostring(ak2))
+local ak3 = alarm_entry(urs)
+TagAgitator.hud.set_alarm(urs, "GRUEN - Sicher", 0x55ff55)
+local ak4 = alarm_entry(urs)
+check("Alarm: gleicher Wert legt nicht neu an", ak3 == ak4,
+  tostring(ak3) .. "/" .. tostring(ak4))
+end
+
 -- Festnahme raeumt den roten Alarm weg (HUD zeigt wieder GRUEN).
 urs:set_hp(20)
 TagAgitator.hud.set_alarm(urs, "ROT - Verfolgung!", 0xff5555)
@@ -1760,9 +1873,11 @@ players_list[#players_list + 1] = fleeing
 players_by_name["fluechtling"] = fleeing
 local caller_o = minetest.add_entity({x = 4035, y = 1, z = 0}, "tag_agitator:police")
 local mate_o = minetest.add_entity({x = 4020, y = 1, z = 0}, "tag_agitator:police")
+local mate2_o = minetest.add_entity({x = 4080, y = 1, z = 0}, "tag_agitator:police")
 local far_o = minetest.add_entity({x = 4150, y = 1, z = 0}, "tag_agitator:police")
 local caller = caller_o and caller_o:get_luaentity()
 local mate = mate_o and mate_o:get_luaentity()
+local mate2 = mate2_o and mate2_o:get_luaentity()
 local far_cop = far_o and far_o:get_luaentity()
 local chat_before = #chat_lines
 local sounds_before = #played_sounds
@@ -1796,12 +1911,18 @@ check("Verstaerkung: Kollege im Radius bricht auf",
   mate and (mate.state .. "/" .. tostring(mate.last_known
     and mate.last_known.x)) or "nil")
 check("Verstaerkung: Suchpunkte im Umkreis verteilt",
-  caller and mate and caller.last_known and mate.last_known
-    and vector.distance(caller.last_known, vector.new(4050, 1, 0)) <= 10.01
-    and vector.distance(caller.last_known, mate.last_known) > 1,
-  caller and mate and string.format("%.1f/%.1f",
-    vector.distance(caller.last_known, vector.new(4050, 1, 0)),
-    vector.distance(caller.last_known, mate.last_known)) or "nil")
+  mate and mate2 and mate.last_known and mate2.last_known
+    and vector.distance(mate.last_known, vector.new(4050, 1, 0)) <= 10.01
+    and vector.distance(mate2.last_known, vector.new(4050, 1, 0)) <= 10.01
+    and vector.distance(mate.last_known, mate2.last_known) > 1,
+  mate and mate2 and string.format("%.1f/%.1f",
+    vector.distance(mate.last_known, vector.new(4050, 1, 0)),
+    vector.distance(mate.last_known, mate2.last_known)) or "nil")
+check("Verstaerkung: Rufer behaelt echte letzte Position",
+  caller and caller.last_known
+    and vector.distance(caller.last_known,
+      vector.new(4050, 1, 0)) < 0.01,
+  caller and tostring(caller.last_known and caller.last_known.x) or "nil")
 check("Verstaerkung: Rufer sucht selbst weiter",
   caller and caller.state == "CHASE" and (caller.lost_timer or 0) < 0,
   caller and (caller.state .. "/" .. tostring(caller.lost_timer)) or "nil")
@@ -1821,6 +1942,36 @@ end
 check("Verstaerkung: Cooldown verhindert Doppelruf",
   #chat_lines == chat_before and #played_sounds == sounds_before,
   tostring(#chat_lines - chat_before) .. "/" .. tostring(#played_sounds - sounds_before))
+end
+
+-- Verstaerkung Eskalation: keine Patrouille im Ruf-Radius (30) -> der
+-- Ruf greift im Alarm-Radius (60), sonst kaeme nie jemand an.
+do
+local runner = make_player("eskalfluechtling", {x = 5400, y = 1, z = 0})
+players_list[#players_list + 1] = runner
+players_by_name["eskalfluechtling"] = runner
+local far_o = minetest.add_entity({x = 5350, y = 1, z = 0}, "tag_agitator:police")
+local far_cop = far_o and far_o:get_luaentity()
+local caller_o = minetest.add_entity({x = 5370, y = 1, z = 0}, "tag_agitator:police")
+local caller = caller_o and caller_o:get_luaentity()
+if far_cop and caller then
+  far_cop.state = "PATROL"
+  caller.state = "CHASE"
+  caller.target = runner
+  caller.last_known = vector.new(5400, 1, 0)
+  caller.lost_timer = 6.0
+  caller.call_cd = 0
+  police_def.on_step(caller, 0.2)
+  check("Verstaerkung: Eskalation holt Patrouille aus 50 Nodes",
+    far_cop.state == "CHASE" and far_cop.last_known
+      and vector.distance(far_cop.last_known,
+        vector.new(5400, 1, 0)) <= 10.01
+      and (far_cop.lost_timer or 0) < 0,
+    far_cop and (far_cop.state .. "/" .. tostring(
+      far_cop.last_known and far_cop.last_known.x)) or "nil")
+end
+if far_o then far_o:remove() end
+if caller_o then caller_o:remove() end
 end
 
 -- Suche nach dem Verstaerkungsruf: wer den Suchpunkt erreicht hat,

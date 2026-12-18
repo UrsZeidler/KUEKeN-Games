@@ -63,7 +63,7 @@ city_node("agitator_nodes:lantern_post", S("Laternenmast"),
 		fixed = { { -0.3, -0.5, -0.3, 0.3, 0.5, 0.3 } } },
 })
 city_node("agitator_nodes:lantern_on", S("Laterne"), "agitator_lantern_on.png",
-	{ light_source = 9 })
+	{ light_source = 14 })
 city_node("agitator_nodes:grass", S("Rasen"), "agitator_grass.png")
 city_node("agitator_nodes:tree_trunk", S("Stamm"), "agitator_tree_trunk.png")
 city_node("agitator_nodes:tree_leaves", S("Laub"), "agitator_tree_leaves.png")

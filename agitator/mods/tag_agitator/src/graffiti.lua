@@ -17,6 +17,9 @@ local SYMBOL_TEXTURE = "symbol_100mm.png"
 local FALLBACK_TEXTURE = "[combine:16x16:0,0=blank.png^[colorize:#ff0000:200"
 local DECAL_OFFSET = 0.51
 local SOUND_MAX_HEAR_DISTANCE = 25
+-- Spruehen bricht ab, wenn der Spieler sich deutlich dreht (das Symbol
+-- waere sonst am Block der Start-Blickrichtung, egal wohin man schaut).
+local SPRAY_TURN_ABORT = math.rad(30)
 
 local symbol_path = minetest.get_modpath("tag_agitator") .. "/textures/symbol_100mm.png"
 local file = io.open(symbol_path, "r")
@@ -293,7 +296,21 @@ minetest.register_globalstep(function(dtime)
 			else
 				local ctrl = p:get_player_control()
 				local held = (job.button == "RMB") and ctrl.RMB or ctrl.LMB
-				if not held then
+				-- Dose aus der Hand gelegt (Slot gewechselt)? Abbruch.
+				local stack = p:get_wielded_item()
+				local wield_ok = stack
+					and stack:get_name() == "tag_agitator:spray_can"
+				-- Deutlich gedreht? Abbruch (Ziel waere sonst der
+				-- Start-Block, egal wohin man nun schaut).
+				local dyaw = math.abs(p:get_look_horizontal()
+					- (job.look_yaw or 0))
+				if dyaw > math.pi then
+					dyaw = 2 * math.pi - dyaw
+				end
+				local turned = dyaw > SPRAY_TURN_ABORT
+					or math.abs(p:get_look_vertical()
+						- (job.look_pitch or 0)) > SPRAY_TURN_ABORT
+				if not held or not wield_ok or turned then
 					cancel_spray_name(name)
 				end
 			end
@@ -346,7 +363,9 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing,
 
 	local old_speed = user:get_physics_override().speed or 1
 	local job = { finished = false, old_speed = old_speed,
-		button = button or "LMB" }
+		button = button or "LMB",
+		look_yaw = user:get_look_horizontal(),
+		look_pitch = user:get_look_vertical() }
 	TagAgitator.graffiti.active[name] = job
 
 	user:set_physics_override({ speed = 0 })
