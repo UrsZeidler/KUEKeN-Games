@@ -1,0 +1,35 @@
+# agitator_core — Level-Zustandsmaschine
+
+Herzstück des Spiels K-Agitator: verwaltet den Level-Ablauf über allen anderen Mods.
+
+## Aufgaben
+
+- **Level-Zustand:** `agitator.level` (running, current_level, Zeitlimit,
+  Symbol-Ziel, gezählte Symbole), inklusive Schutz des gemeinsamen Fortschritts
+  (Score nur gemeinsam, kein individueller Score).
+- **Level-Start:** Chatcommand `/agitator start <1-3>` (Privileg `server`) oder
+  das **Level-Menü** (Formspec mit Dropdown, Meta-Infos und Minimap-Vorschau);
+  alle Spieler werden in den Umkleide-/Lobby-Bereich bzw. auf die Karte teleportiert.
+- **Symbol-Abstand:** Wrapper um `place_graffiti` — ein Symbol zählt nur in den
+  Score, wenn kein gezähltes Symbol im Umkreis des Level-Metas `! abstand`
+  liegt (alle Level: 20 Nodes); zu nah gesprühte Symbole geben eine Chat-Meldung.
+- **HUD:** gemeinsamer Fortschritt (Symbole X/Y, Restzeit), serverseitig in der
+  Client-Sprache übersetzt (`minetest.get_translated_string`).
+- **Sieg/Niederlage:** Zeit abgelaufen oder Ziel erreicht → gemeinsame Meldung,
+  Sieg-Jingle (`sounds/win_theme*.ogg`), Rückkehr in die Lobby.
+- **Spieler-Modell:** eigenes B3D-Modell (`models/agitator_player.b3d`, Hoodie).
+- **Minimap:** Level-Übersicht + Punkte für Spieler/Polizei/Symbole
+  (`minimap.lua`, Texturen aus `agitator_mapgen`).
+
+## Schnittstellen
+
+- `agitator.level`, `agitator.current_level`, `agitator.counted_symbols`
+- `agitator.in_level_area(pos)`, `agitator_mapgen.symbol_abstand(level)`
+- Chatcommand `/agitator start <1-3>` / `/agitator` (Menü), Privileg `server`
+
+## Abhängigkeiten
+
+Depends auf alle anderen Mods (`agitator_nodes`, `agitator_mapgen`,
+`agitator_npcs`, `tag_agitator`) und lädt deshalb zuletzt.
+
+Details: `../../docs/TECHNISCHES_SPEC.md`.

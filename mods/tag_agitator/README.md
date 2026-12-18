@@ -1,43 +1,55 @@
-# Tag-Agitator
+# tag_agitator
 
-Minetest/Luanti-Mod (5.8+): Du bist ein Untergrund-Agitator. Sprühe
-regimekritische Symbole an Wände – während Polizei-Patrouillen mit
-Sichtkegeln durch das Gebiet streifen und dich bei Entdeckung jagen.
+Luanti-Mod (5.8+) und Kern des Spiels **K-Agitator**: Du bist ein
+Untergrund-Agitator. Sprühe regimekritische Symbole an Wände – während
+Polizei-Patrouillen mit Sichtkegeln durch das Gebiet streifen und dich bei
+Entdeckung jagen.
 
-## Installation
+Die Mod läuft als Spielmod unter `mods/tag_agitator/` im Spiel K-Agitator
+(dort ist sie die einzige gepflegte Fassung). Eigenständig geht sie auch:
+Ordner ins `mods`-Verzeichnis (bzw. `worldmods`) kopieren – `default` ist nur
+optional (`optional_depends = default`), die Sprühdose gibt es per
+`/giveme tag_agitator:spray_can`. Fehlt `textures/symbol_100mm.png`, stürzt
+der Mod nicht ab: Warnung im Log und einfarbige Fallback-Textur.
 
-1. Ordner `tag_agitator` in das `mods`-Verzeichnis von Minetest kopieren
-   (bzw. in `worldmods` für eine einzelne Welt).
-2. Welt/Server starten – der Mod lädt auch ohne den `default`-Mod
-   (`optional_depends = default`).
-3. Sprühdose per Chat erhalten: `/giveme tag_agitator:spray_can`.
-4. Patrouille (Server-Privileg) spawnen: `/tag_agitator spawn <x> <y> <z>`.
-
-Fehlt `textures/symbol_100mm.png`, stürzt der Mod nicht ab: Es wird eine
-Warnung geloggt und eine einfarbige Fallback-Textur verwendet.
+Technische Details und gesammelte Fallstricke (B3D-Format, Rotationen, Sounds,
+Formspecs, i18n): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.md).
 
 ## Spielweise
 
-Technische Details und gesammelte Fallstricke (B3D-Format, Rotationen, Sounds,
-Werkzeuge): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.md).
-
-- Die Sprühdose auf eine Wand, den Boden oder die Decke anwenden: Zuerst wird die Dose
-  geschüttelt (`shake_can.ogg`, 10 s Standard – sprühen ist vorher nicht bereit, die Hand
-  wackelt mit), dann steht der Spieler 3 Sekunden (Standard) still und sprüht
-  (`spray_hiss.ogg`) – Aufenthaltsdauer ist Risiko.
-  Schaden bricht den Sprühvorgang ab.
-- Patrouillen sehen im 90°-Sichtkegel bis 15 Nodes weit (Sichtlinie auf
-  Augenhöhe). Erst Verdacht (GELB), nach 1,5 s Verfolgung (ROT). Das
-  Dosenschütteln ist zu hören: Patrouillen im Umkreis von 12 Nodes (Standard)
-  drehen sich in die Richtung des Sprühers.
-- Bewegung: Der Weg vor der Patrouille wird geprüft. Ein überspringbares
+- **Sprühdose** auf Wand, Boden oder Decke anwenden: Zuerst wird die Dose
+  geschüttelt (`shake_can.ogg`, Standard 5 s – sprühen ist vorher nicht bereit,
+  die Hand wackelt mit), dann steht der Spieler 3 Sekunden (Standard) still und
+  sprüht (`spray_hiss.ogg`) – Aufenthaltsdauer ist Risiko. Schaden, Waffenwechsel
+  oder Drehen um mehr als 30° brechen den Sprühvorgang ab.
+- **Sicht:** Patrouillen sehen im 90°-Sichtkegel bis 15 Nodes weit (Sichtlinie
+  auf Augenhöhe). Erst Verdacht (GELB), nach 1,5 s Verfolgung (ROT). Geduckte
+  (Sneak) Spieler werden nur mit 40 % der Sichtweite erkannt. Das Dosenschütteln
+  ist zu hören: Patrouillen im Umkreis von 12 Nodes (Standard) drehen sich in
+  die Richtung des Sprühers.
+- **Verstärkung:** verliert die Patrouille den Sichtkontakt zum Flüchtigen,
+  ruft sie „Ich rufe meine Kollegen!" – Patrouillen im Umkreis von 30 Nodes
+  (Standard) brechen Richtung letzter bekannter Position auf; jeder gerufene
+  Polizist bekommt einen eigenen Suchpunkt im Umkreis von 10 Nodes, damit sie
+  sich nicht an einem Punkt sammeln. Ein Ruf ist 15 s gesperrt.
+- **Maler:** entdeckt die Patrouille ein Graffiti in ihrer Nähe, ruft sie den
+  Maler (`ich_ruf_den_maler`); er läuft hin und übermalt das Symbol in 20 s –
+  das senkt den gemeinsamen Score.
+- **Bewegung:** Der Weg vor der Patrouille wird geprüft. Ein überspringbares
   1-Node-Hindernis wird übersprungen, bei einer Wand weicht sie immer nach
   rechts aus, Wasser (und andere Flüssigkeiten) meidet sie.
-- Der Polizist ist ein animiertes B3D-Modell (`models/police.b3d`,
-  Minecraft-Skin-Layout): Idle-Animation wenn er steht und sucht,
-  Gehzyklus beim Patrouillieren (schneller bei Verfolgung).
-- Bei Festnahme: Teleport zum Spawn, HP auf 5, Graffiti im Umkreis von
-  30 Nodes werden entfernt.
+- **Polizist:** animiertes B3D-Modell (`models/police.b3d`,
+  Minecraft-Skin-Layout): Idle-Animation wenn er steht und sucht, Gehzyklus
+  beim Patrouillieren (schneller bei Verfolgung). Polizistinnen tragen
+  `police_skin_f.png` (50/50 beim Spawn).
+- **Sprint:** `E` gedrückt halten – 1,6× Tempo, aber nur 50 Blöcke Ausdauer am
+  Stück (danach 15 s Erholung, Anzeige als Balken im HUD).
+- **Festnahme:** Teleport zum Spawn (`spawn_pos`), HP auf 5, NPC-Alarm im HUD.
+  Der Spieler wird für `captured_time` (Standard 180 s) zum **Passanten**:
+  kann nur zuschauen und den Kopf drehen (Passantentempo 1,2). Widerstand
+  (Schlag auf eine Patrouille) verlängert die Absitzzeit um 60 s und ruft
+  `wiederstand_staatsgewalt`. **Befreiung:** ein Mitspieler sprüht ein Symbol
+  im Umkreis von 3 Nodes neben ihn – dann ist er sofort frei.
 - Graffiti bleiben über Serverneustarts erhalten (`mod_storage`).
 
 ## Settings
@@ -45,46 +57,59 @@ Werkzeuge): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.md).
 | Setting | Typ | Default | Bedeutung |
 |---|---|---|---|
 | `tag_agitator.police_sight_range` | int | 15 | Max. Sichtweite in Nodes |
+| `tag_agitator.police_sneak_range_factor` | float | 0.4 | Sichtweite gegen geduckte Spieler (Faktor) |
 | `tag_agitator.police_fov_deg` | int | 90 | Voller Sichtkegel-Winkel in Grad |
 | `tag_agitator.police_patrol_speed` | float | 2.0 | Nodes/s beim Patrouillieren |
 | `tag_agitator.police_chase_speed` | float | 3.5 | Nodes/s beim Verfolgen |
 | `tag_agitator.spray_duration` | float | 3.0 | Sekunden Sprühzeit (Risiko) |
-| `tag_agitator.spray_shake_duration` | float | 10.0 | Sekunden Schütteln vor dem Sprühen |
+| `tag_agitator.spray_shake_duration` | float | 5.0 | Sekunden Schütteln vor dem Sprühen |
 | `tag_agitator.spray_shake_sound` | string | "shake_can" | Sound beim Schütteln (Name ohne `.ogg`, leer = aus) |
 | `tag_agitator.spray_sound` | string | "spray_hiss" | Sound beim Sprühen (Name ohne `.ogg`, leer = aus) |
 | `tag_agitator.spray_cooldown` | float | 1.0 | Abklingzeit zwischen Sprühvorgängen |
 | `tag_agitator.enable_hud` | bool | true | HUD-Anzeige (Alarm-Level, Fortschritt) |
-| `tag_agitator.debug` | bool | false | Zeichnet Sichtkegel-Ränder als Partikel und schaltet die Bewegungs-Diagnose-Logs ein (Zustandsübergänge, Passanten-Blockaden) |
+| `tag_agitator.debug` | bool | false | Zeichnet Sichtkegel-Ränder als Partikel und schaltet die Bewegungs-Diagnose-Logs ein |
 | `tag_agitator.spawn_pos` | string | "0,10,0" | Teleport-Ziel nach Verhaftung, `"x,y,z"` |
-| `tag_agitator.police_suspicion_sound` | string | "was_ist_da,sie_da_stehen_bleiben" | Sounds bei SUSPICIOUS, kommagetrennt – einer wird zufällig gespielt (Namen ohne `.ogg`, leer = aus) |
-| `tag_agitator.police_chase_sound` | string | "halt_stehen_bleiben,wir_kriegen_dich,ich_rufe_meine_kollegen" | Sounds bei CHASE, kommagetrennt – einer wird zufällig gespielt |
-| `tag_agitator.police_punch_sound` | string | "wiederstand_staatsgewalt" | Sounds wenn ein Spieler eine Patrouille schlägt, kommagetrennt |
-| `tag_agitator.police_hearing_radius` | int | 12 | Radius (Nodes) in dem Patrouillen das Dosenschütteln hören (0 = aus) |
+| `tag_agitator.police_suspicion_sound` | string | "was_ist_da,sie_da_stehen_bleiben" | Sounds bei SUSPICIOUS, kommagetrennt – einer wird zufällig gespielt |
+| `tag_agitator.police_chase_sound` | string | "halt_stehen_bleiben,wir_kriegen_dich,ich_rufe_meine_kollegen" | Sounds bei CHASE, kommagetrennt |
+| `tag_agitator.police_punch_sound` | string | "wiederstand_staatsgewalt" | Sounds wenn ein Spieler eine Patrouille schlägt |
+| `tag_agitator.police_painter_sound` | string | "ich_ruf_den_maler" | Sound beim Maler-Ruf |
+| `tag_agitator.police_hearing_radius` | int | 12 | Radius, in dem Patrouillen das Dosenschütteln hören (0 = aus) |
 | `tag_agitator.police_sound_gain` | float | 1.0 | Lautstärke der Patrouillen-Sounds |
-| `tag_agitator.patrol_rect_size` | int | 10 | Kantenlänge (Nodes) des Wegpunkte-Rechtecks bei `/tag_agitator spawn` |
+| `tag_agitator.police_reinforce_radius` | int | 30 | Radius, in dem Patrouillen auf den Verstärkungsruf aufbrechen (0 = aus) |
+| `tag_agitator.police_reinforce_spread` | int | 10 | Verteilung der Suchpunkte um die letzte bekannte Position (0 = alle zum selben Punkt) |
+| `tag_agitator.police_call_cooldown` | int | 15 | Wartezeit (s), bevor erneut Verstärkung gerufen werden kann |
+| `tag_agitator.patrol_rect_size` | int | 10 | Kantenlänge des Wegpunkte-Rechtecks bei `/tag_agitator spawn` |
+| `tag_agitator.sprint_speed` | float | 1.6 | Sprint-Faktor (Taste `E`) |
+| `tag_agitator.sprint_stamina` | float | 50 | Sprint-Ausdauer in Blöcken |
+| `tag_agitator.sprint_recover_time` | float | 15 | Sekunden Erholung nach leerer Ausdauer |
+| `tag_agitator.captured_time` | float | 180 | Sekunden Passanten-Modus nach Verhaftung |
+| `tag_agitator.captured_symbol_radius` | float | 3.0 | Radius, in dem ein Befreiungs-Symbol neben dem Gefangenen zählt |
+| `tag_agitator.captured_speed` | float | 1.2 | Tempo im Passanten-Modus |
+| `tag_agitator.painter_call_radius` | float | 3.0 | Abstand, aus dem die Patrouille den Maler für ein Graffiti ruft |
+| `tag_agitator.painter_paint_time` | float | 20.0 | Sekunden, bis der Maler ein Symbol übermalt hat |
 
 ## Sounds
 
-Patrouillen spielen beim Übergang zu SUSPICIOUS (`was_ist_da`) und CHASE
-(`halt_stehen_bleiben`) einen Sound. Luanti unterstützt **nur Ogg Vorbis**
-(`sounds/*.ogg`), MP3 wird ignoriert – die Quelldateien liegen als MP3 im
-Ordner `sounds/` und müssen für den Mod nicht mitgeliefert werden:
+Patrouillen spielen bei Zustandswechseln einen Spruch; die Varianten mit `_w`
+sind die weiblichen Stimmen. Luanti unterstützt **nur Ogg Vorbis**
+(`sounds/*.ogg`), MP3 wird ignoriert – Fehlt die `.ogg`-Datei, schreibt der
+Mod beim Start eine Warnung und überspringt den Sound. Umwandlung:
 
 ```
 ffmpeg -i sound/name.mp3 -ac 1 -c:a libvorbis -q:a 4 sounds/name.ogg
 ```
 
-Fehlt die `.ogg`-Datei, schreibt der Mod beim Start eine Warnung und
-überspringt den Sound.
-
 ## Commands
 
 | Command | Privileg | Wirkung |
 |---|---|---|
-| `/tag_agitator spawn <x> <y> <z>` | server | Spawnt Patrouille mit Wegpunkt `<pos> + (10,0,0)` |
+| `/tag_agitator spawn <x> <y> <z>` | server | Spawnt Patrouille mit Wegpunkt-Rechteck um `<pos>` |
 | `/tag_agitator cleargraffiti` | server | Entfernt alle Graffiti weltweit |
 | `/tag_agitator reload` | server | Lädt die Settings neu |
 | `/tag_agitator debug` | server | Schaltet den Debug-Partikelmodus um |
+
+(Level-Steuerung gehört zum Spiel: `/agitator` bzw. das Level-Menü, siehe
+`mods/agitator_core/`.)
 
 ## Fehlersuche
 
@@ -107,6 +132,13 @@ Bleibt der Polizist unsichtbar, obwohl der Server ihn aktiviert hat, im
 Client-Log nach `Could not load mesh` oder `Invalid vertex index` suchen –
 das Laden von Modellen passiert clientseitig und wird dort geloggt.
 
+## Übersetzungen
+
+Alle Spieler-Texte sind zweisprachig: deutsche Quellstrings (`S("...")`) plus
+`locale/tag_agitator.en.tr` (Englisch) und `locale/tag_agitator.de.tr`
+(`de.txt`/`template.txt` liegen als Vorlage bei). Der i18n-Konsistenzcheck im
+Behavior-Test vergleicht `S()`-Literale und `.tr`-Keys in beide Richtungen.
+
 ## Tests
 
 ```bash
@@ -116,15 +148,24 @@ lua tests/detection.lua   # Exit-Code 0 bei Erfolg
 Das Skript ist eigenständig ausführbar und stubbt die Minetest-Umgebung;
 geprüft werden `in_fov` (0°/45°-Rand/89°/90°/180°), `distance`,
 `has_line_of_sight` (freie Sicht, Wand, identische Position) und `can_see`.
+Die spielübergreifenden Verhaltenstests laufen über `tools/behavior_test.py`
+(Repo-Root).
 
 ## Architektur
 
 - `init.lua` – Einstiegspunkt, Lade-Reihenfolge, Persistenz-Hooks
 - `src/config.lua` – Settings nach `TagAgitator.config` (inkl. `reload`)
 - `src/detection.lua` – FOV, Sichtlinie, `can_see`
-- `src/police.lua` – Entity `tag_agitator:police`, Zustandsmaschine, Festnahme
-- `src/graffiti.lua` – Sprühdose, Decal-Entity, Storage, Anti-Spam
-- `src/hud.lua` – Alarm-Statuszeile und Sprüh-Fortschrittsbalken
+- `src/police.lua` – Entity `tag_agitator:police`, Zustandsmaschine, Festnahme,
+  Verstärkungsruf, Maler-Ruf
+- `src/graffiti.lua` – Sprühdose, Decal-Entity, Storage, Anti-Spam, Abbruch
+  bei Waffenwechsel/Drehen
+- `src/captured.lua` – Passanten-Modus nach Verhaftung (Look, Tempo, HUD-Balken,
+  Befreiung durch Symbol)
+- `src/painter.lua` – Entity `tag_agitator:painter`, läuft zum Graffiti und
+  übermalt es
+- `src/sprint.lua` – Sprint mit Ausdauer (`E`), HUD-Balken
+- `src/hud.lua` – Alarm-Statuszeile (GRUEN/GELB/ROT/NPC) und Sprüh-/Absitz-Balken
 - `src/commands.lua` – `/tag_agitator`-Subcommands
 
 ## Textures & Modell
@@ -141,8 +182,5 @@ Fehlt das Modell, greift automatisch der Fallback-Sprite
 
 SVG-Quelldateien für eigene Anpassungen liegen in `textures/`
 (`spray_can.svg` 128×128, `police_skin.svg` 64×64) – daraus lässt sich das
-jeweilige PNG erzeugen und die Platzhalter ersetzen.
-
-Polizistinnen tragen `police_skin_f.png`; die Variante wird von
-`python3 tools/gen_textures.py` (aus `agitator/`) per Pixel-Operation aus
-`police_skin.png` abgeleitet. Beim Spawn wird das Geschlecht 50/50 gewürfelt.
+jeweilige PNG erzeugen und die Platzhalter ersetzen. Die `_f`-Skin-Varianten
+leitet `python3 tools/gen_textures.py` per Pixel-Operation ab.

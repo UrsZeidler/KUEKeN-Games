@@ -1,0 +1,24 @@
+# agitator_nodes — Stadt-Bausteine
+
+Die Node-Palette der Stadt im Stil des Amenaza-Beispiels: Strassen, Bordsteine,
+Kopfsteinpflaster, Häuser (Sockel/Fassaden/Fenster/Gesims/Dach), Mauern,
+Laternen, Bäume, Rasen.
+
+## Aufbau
+
+- Alle Nodes entstehen über den Helfer `city_node(name, description, texture, extra)`
+  — einheitliche Registrierung inkl. deutscher Beschreibung per `S()`.
+- **Laternen:** `lantern_post` (Mast, begehbar, schmale Node-Box gegen Tunneling)
+  und `lantern_on` (`light_source = 14` — einzelne Laterne leuchtet weit).
+- **Werbetafeln:** drei staatliche Propaganda-Poster (Regierung, Meldung,
+  Sprühwarnung) als doppelseitige Nodeboxen, die `gen_billboards.py` an
+  Hauswände hängt. Nodebox-UV-Falle (Poster steht kopf) ist im Quelltext
+  dokumentiert — Paneel vertikal zentriert im Node.
+
+## Texturen
+
+64×64, Quelle überwiegend das Texturenpack **SharpNet Photo-Realism** (Unlicense),
+teils direkt kopiert, teils getönte Ableitungen. Herkunftstabelle und
+Regeneration: `../../docs/TEXTURE_SOURCES.md`, `tools/upgrade_city_textures.py`.
+
+Beschreibungen sind übersetzt (`locale/*.tr`, Deutsch = Quellsprache).
