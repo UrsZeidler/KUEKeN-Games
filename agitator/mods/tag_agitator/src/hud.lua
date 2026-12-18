@@ -310,21 +310,37 @@ function TagAgitator.hud.show_stamina(player, fraction, label)
 	if not state.stamina_id then
 		state.stamina_bg_id = player:hud_add(stamina_bg_def())
 		state.stamina_id = player:hud_add(stamina_fg_def(color))
-		state.stamina_label_id = player:hud_add(stamina_label_def(label, color))
-	else
-		player:hud_change(state.stamina_id, "text",
-			"hud_bar.png^[colorize:#" .. string.format("%06x", color) .. ":255")
-		player:hud_change(state.stamina_label_id, "number", color)
+		state.stamina_color = color
+	elseif state.stamina_color ~= color then
+		player:hud_remove(state.stamina_id)
+		state.stamina_id = player:hud_add(stamina_fg_def(color))
+		state.stamina_color = color
 	end
 	player:hud_change(state.stamina_id, "scale", {
 		x = (PROGRESS_BAR_WIDTH / 8) * fraction,
 		y = PROGRESS_BAR_HEIGHT / 8,
 	})
-	player:hud_change(state.stamina_label_id, "text",
-		-- label kommt bereits als S()-Ergebnis (Markup) vom Aufrufer;
-		-- hier NICHT nochmal S() drauf setzen - verschachteltes Markup
-		-- wirft "Ignoring escape sequence ... in translation".
-		(label or S("Rennen")) .. " " .. math.floor(fraction * 100 + 0.5) .. " %")
+	-- Label-Text serverseitig in der Client-Sprache aufloesen (HUD-Texte
+	-- uebersetzt der Client nicht, wie Formspec-Labels) und bei Aenderung
+	-- das Element neu anlegen: hud_change auf den Text zeigte im Spiel
+	-- keine Wirkung (Test 2026-12-18: Prozentanzeige fehlte beim Rennen).
+	local info = minetest.get_player_information(name)
+	local lang = info and info.lang_code or ""
+	local base = label or S("Rennen")
+	if minetest.get_translated_string then
+		base = minetest.get_translated_string(lang, base)
+	end
+	local shown = base .. " "
+		.. math.floor(fraction * 100 + 0.5) .. " %"
+	if state.stamina_label_text ~= shown
+			or state.stamina_label_color ~= color then
+		if state.stamina_label_id then
+			player:hud_remove(state.stamina_label_id)
+		end
+		state.stamina_label_id = player:hud_add(stamina_label_def(shown, color))
+		state.stamina_label_text = shown
+		state.stamina_label_color = color
+	end
 end
 
 function TagAgitator.hud.hide_stamina(player)
@@ -339,6 +355,7 @@ function TagAgitator.hud.hide_stamina(player)
 	if state.stamina_id then
 		player:hud_remove(state.stamina_id)
 		state.stamina_id = nil
+		state.stamina_color = nil
 	end
 	if state.stamina_bg_id then
 		player:hud_remove(state.stamina_bg_id)
@@ -348,6 +365,8 @@ function TagAgitator.hud.hide_stamina(player)
 		player:hud_remove(state.stamina_label_id)
 		state.stamina_label_id = nil
 	end
+	state.stamina_label_text = nil
+	state.stamina_label_color = nil
 end
 
 function TagAgitator.hud.show_captured(player, fraction, label)

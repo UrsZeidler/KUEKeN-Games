@@ -905,6 +905,18 @@ check("Sprint: Erschoepfung nach Rennweg", exhausted_now
 check("Sprint: gesperrt bei Erschoepfung (speed 1.0)", sp_speed == 1.0,
   tostring(sp_speed))
 check("Sprint: Rennbalken sichtbar", stamina_hud)
+do
+local stamina_label = nil
+for k = 1, (urs.hud_n or 0) do
+  local def = urs["hud"..k]
+  if def and def.name == "tag_agitator_stamina_label"
+      and def.text and def.text:find("%%") then
+    stamina_label = def.text
+  end
+end
+check("Sprint: Prozentanzeige im Rennbalken", stamina_label ~= nil,
+  tostring(stamina_label))
+end
 
 -- Erholung: Taste loslassen, Sprint ab 20 % wieder frei
 urs:set_controls({})
