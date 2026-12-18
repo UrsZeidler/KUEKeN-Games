@@ -1847,6 +1847,32 @@ for _, domain in ipairs({
       end
     end
   end
+
+  -- Deutsch-Datei: muss existieren (Identitaets-Zuordnung), sonst faellt
+  -- der Client auf neueren Engine-Versionen vom fehlenden Deutsch in die
+  -- mitgelieferte englische Fallback-Datei statt auf den Quelltext.
+  local dpath = "mods/" .. domain[1] .. "/locale/" .. domain[1] .. ".de.tr"
+  local df = io.open(dpath, "r")
+  check("i18n: .de.tr vorhanden: " .. domain[1], df ~= nil, "fehlt")
+  if df then
+    local dfirst = df:read("*l")
+    df:close()
+    check("i18n: textdomain-Zeile (de): " .. domain[1],
+      dfirst == ("# textdomain: " .. domain[1]), tostring(dfirst))
+    local dkeys = read_tr_keys(dpath)
+    if keys and dkeys then
+      for k in pairs(keys) do
+        if not dkeys[k] then
+          check("i18n: de.tr-Key fehlt: " .. domain[1], false, k)
+        end
+      end
+      for k in pairs(dkeys) do
+        if not keys[k] then
+          check("i18n: de.tr-Key zu viel: " .. domain[1], false, k)
+        end
+      end
+    end
+  end
 end
 
 local fails = 0

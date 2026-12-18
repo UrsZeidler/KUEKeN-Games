@@ -821,12 +821,22 @@ Alle Schwellwerte sind lokale Konstanten in `police.lua`:
 
 Deutsch ist die Quellsprache: alle Spieler-sichtbaren Strings stehen
 auf Deutsch im Code und werden mit `S()` aus
-`minetest.get_translator("<modname>")` gewrappt. Englisch liegt als
-`locale/<modname>.en.tr` im jeweiligen Mod-Ordner (Format
+`minetest.get_translator("<modname>")` gewrappt. Beide Sprachen liegen
+als Dateien im jeweiligen Mod-Ordner: `locale/<modname>.en.tr`
+(Uebersetzung) und `locale/<modname>.de.tr` (Identitaets-Zuordnung
+`original=original`). (Format
 `original=translated`, **ohne** Leerzeichen um das `=`, Kommentare mit
 `#`, dynamische Teile als `@1`-Platzhalter im Key erhalten – Luanti
 teilt am ersten `=` und verlangt exakte Keys). Log-/Debug-Ausgaben
 (`[tag_agitator] ...`, `log()`) sind absichtlich nicht uebersetzt.
+
+**Warum die de.tr?** Der Server schickt dem Client nur `.tr`-Dateien
+seiner Sprache (5.8-5.11: strikter Filter); neuere Engine-Versionen
+liefern zusaetzlich die englische Datei als Fallback mit. Ohne de.tr
+wuerde ein Deutsch-Client dann vom fehlenden Deutsch direkt ins
+Englische fallen, statt beim deutschen Quelltext zu bleiben. Die
+de.tr macht Deutsch explizit. Die Keys muessen zwischen en.tr und
+de.tr identisch sein (Behavior-Test prueft beide Richtungen).
 
 **Pflicht:** Jede `.tr`-Datei beginnt mit der Zeile
 `# textdomain: <modname>`. Ohne sie landen alle Eintraege unter

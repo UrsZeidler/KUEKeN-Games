@@ -619,12 +619,16 @@ minetest.register_chatcommand("agitator", {
 			return ok, ok and S("Level @1 wird neu gebaut ...", n) or err
 
 		elseif sub == "status" then
+			local info = minetest.get_player_information(name)
+			local lang = info and info.lang_code or "?"
 			if not agitator.level.running then
 				return true, S("Kein Level aktiv. (/agitator start 1)")
+					.. "\n" .. S("Client-Sprache: @1", lang)
 			end
 			return true, S("Level @1, Symbole @2, Zeit @3s",
 				agitator.current_level, agitator.level.symbols,
 				string.format("%.0f", agitator.level.time_left))
+				.. "\n" .. S("Client-Sprache: @1", lang)
 		end
 		return false, S("Benutzung: /agitator menu | start <1-3> | restart | status")
 	end,

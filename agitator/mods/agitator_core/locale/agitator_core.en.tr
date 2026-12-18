@@ -20,6 +20,7 @@ Charakter: weiblich.=Character: female.
 Charakter: maennlich.=Character: male.
 Agitator-Level steuern=Control Agitator levels
 Benutzung: /agitator start <1-3>=Usage: /agitator start <1-3>
+Client-Sprache: @1=Client language: @1
 Level @1 wird gebaut ...=Building level @1 ...
 Level @1 wird neu gebaut ...=Rebuilding level @1 ...
 Kein Level aktiv. (/agitator start 1)=No level running. (/agitator start 1)

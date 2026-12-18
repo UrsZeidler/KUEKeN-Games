@@ -1,0 +1,25 @@
+# textdomain: agitator_core
+Level @1: Spruehe @2 Symbole in @3:@4 Minuten!=Level @1: Spruehe @2 Symbole in @3:@4 Minuten!
+Karte fuer @1 bis @2 Spieler ausgelegt.=Karte fuer @1 bis @2 Spieler ausgelegt.
+Karte fuer mindestens @1 Spieler ausgelegt.=Karte fuer mindestens @1 Spieler ausgelegt.
+Nur @1 Spieler anwesend - Karte ist fuer mindestens @2 ausgelegt.=Nur @1 Spieler anwesend - Karte ist fuer mindestens @2 ausgelegt.
+@1 Spieler anwesend - Karte ist fuer hoechstens @2 ausgelegt.=@1 Spieler anwesend - Karte ist fuer hoechstens @2 ausgelegt.
+Alle Level geschafft! Die Stadt ist voller Symbole. Sieg!=Alle Level geschafft! Die Stadt ist voller Symbole. Sieg!
+Level @1 geschafft! Weiter geht's ...=Level @1 geschafft! Weiter geht's ...
+Level verloren: @1 – Nochmal mit /agitator restart=Level verloren: @1 – Nochmal mit /agitator restart
+Zeit abgelaufen=Zeit abgelaufen
+Symbol zu nah an einem gezaehlten Symbol (mindestens @1 Nodes Abstand) - es zaehlt nicht!=Symbol zu nah an einem gezaehlten Symbol (mindestens @1 Nodes Abstand) - es zaehlt nicht!
+Willkommen in der Stadt!=Willkommen in der Stadt!
+Waehle deinen Charakter:=Waehle deinen Charakter:
+Maennlich=Maennlich
+Weiblich=Weiblich
+Charakter: weiblich.=Charakter: weiblich.
+Charakter: maennlich.=Charakter: maennlich.
+Agitator-Level steuern=Agitator-Level steuern
+Benutzung: /agitator start <1-3>=Benutzung: /agitator start <1-3>
+Client-Sprache: @1=Client-Sprache: @1
+Level @1 wird gebaut ...=Level @1 wird gebaut ...
+Level @1 wird neu gebaut ...=Level @1 wird neu gebaut ...
+Kein Level aktiv. (/agitator start 1)=Kein Level aktiv. (/agitator start 1)
+Level @1, Symbole @2, Zeit @3s=Level @1, Symbole @2, Zeit @3s
+Benutzung: /agitator start <1-3> | restart | status=Benutzung: /agitator start <1-3> | restart | status
