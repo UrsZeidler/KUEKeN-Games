@@ -75,6 +75,16 @@ local function load_config()
 	c.police_punch_sound = get_string("tag_agitator.police_punch_sound",
 		"wiederstand_staatsgewalt")
 	c.police_hearing_radius = get_int("tag_agitator.police_hearing_radius", 12)
+	-- Verstaerkungs-Ruf: verliert ein Verfolger den Spieler aus den Augen,
+	-- ruft er (Ruf-Sound) Kollegen im Radius zur letzten bekannten Position;
+	-- nach dem Ruf sucht er dort selbst weiter. Cooldown pro Patrouille.
+	c.police_reinforce_radius = get_float("tag_agitator.police_reinforce_radius", 30)
+	-- Verteilung: jeder gerufene Polizist bekommt einen eigenen Suchpunkt
+	-- im Umkreis dieser Groesse (0 = alle zur exakten Position).
+	c.police_reinforce_spread = get_float("tag_agitator.police_reinforce_spread", 10)
+	c.police_call_cooldown = get_float("tag_agitator.police_call_cooldown", 15)
+	c.police_call_sound = get_string("tag_agitator.police_call_sound",
+		"ich_rufe_meine_kollegen")
 	c.sprint_speed = get_float("tag_agitator.sprint_speed", 1.6)
 	-- Ausdauer: so viele Bloecke kann am Stueck gesprintet werden,
 	-- danach (und bis zur Erholung auf 20 %) ist Sprint gesperrt.

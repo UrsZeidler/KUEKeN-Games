@@ -782,6 +782,34 @@ Alle Schwellwerte sind lokale Konstanten in `police.lua`:
   oder Spieler **5,0 s** nicht gesehen (`CHASE_LOST_TIME`) ->
   PATROL. Zum Vergleich: sprintende Spieler sind mit 1,6x schneller –
   man kann eine Verfolgung auslaufen.
+- **Verstaekkungsruf** (bei Aufgabe nach Sicht-Verlust): verliert ein
+  Verfolger den Spieler aus den Augen, ruft er
+  `call_reinforcements(last_known)` – Patrouillen im
+  `police_reinforce_radius` (Default **30**) brechen auf (CHASE,
+  `last_known` = letzte bekannte Spielerposition,
+  `lost_timer = -ALARM_GRACE` = suchen dort ca. 15 s) und der Rufer
+  selbst sucht weiter. ARREST und Verfolger mit Sichtkontakt werden
+  nicht umgeleitet. Die Gerufenen bekommen je einen eigenen Suchpunkt
+  im Umkreis `police_reinforce_spread` (Default **10**, Winkel
+  gleichmaessig ueber den Index verteilt, Abstand zufaellig), damit
+  sie sich nicht auf einem Punkt sammeln, sondern verstreut anreisen
+  und von dort suchen; 0 = alle zur exakten Position. Dazu Ruf-Sound
+  (`police_call_sound`, Default
+  `ich_rufe_meine_kollegen`) und Chat-Hinweis an den Fluechtling
+  ("Der Polizist ruft nach Verstaerkung!"). Cooldown pro Patrouille:
+  `police_call_cooldown` (Default 15 s, in `on_step` runtergezaehlt).
+  `alarm_at` (Maler-Angriff, Radius 60) nutzt dieselbe Funktion mit
+  spread 0 – dort soll sich die Polizei gebuendelt an der Quelle
+  sammeln.
+- **Suche am Suchpunkt:** hat ein Suchender (CHASE ohne Sichtkontakt)
+  die letzte bekannte Position bis auf 2 Nodes erreicht
+  (`SEARCH_STAND_DIST`), schlaendert er aktiv in kleinen Schleifen um
+  den Punkt: zufaellige Suchziele im Umkreis `SEARCH_WANDER_RADIUS`
+  (4 Nodes), alle `SEARCH_REPICK_TIME` (3 s) oder bei Ziel erreicht /
+  Festhaengen neu gewaehlt, im Patrouillentempo. Erst nach
+  `CHASE_LOST_TIME` gibt er auf -> PATROL. Ohne dieses Verhalten stand
+  er am Suchpunkt mit Laufanimation, bis der Timer abliel; reines
+  Kopf-Drehen lasse er weiterhin wie ein Standbild wirken.
 - **ARREST:** Spieler wird auf 5 HP gesetzt, zum Spawn teleportiert und
   in den Gefangenzustand ueberfuehrt (`captured.start`, Abschnitt 14).
   Symbole bleiben unberuehrt – entfernt werden sie nur durch den
@@ -814,6 +842,9 @@ Alle Schwellwerte sind lokale Konstanten in `police.lua`:
 | `SUSPICION_LOST_TIME` | 2,0 s | Sicht-Verlust bis Patrouille weitergeht |
 | `CHASE_LOST_TIME` | 5,0 s | Sicht-Verlust bis die Jagd aufgegeben wird |
 | `CHASE_GIVE_UP_DIST` | 20 | Distanz, ab der die Jagd aufgegeben wird |
+| `tag_agitator.police_reinforce_radius` | 30 | Verstaekkungsruf: Radius, in dem Kollegen aufbrechen |
+| `tag_agitator.police_call_cooldown` | 15 s | Verstaekkungsruf: Cooldown pro Patrouille |
+| `tag_agitator.police_call_sound` | ich_rufe_meine_kollegen | Ruf-Sound bei Sicht-Verlust |
 | `ARREST_DIST` | 1,5 | Verhaftungs-Abstand |
 | `max_hear_distance` (Rufe) | 25 | wie weit SPIELER Polizeirufe hoeren |
 

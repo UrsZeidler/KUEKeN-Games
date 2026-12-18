@@ -118,7 +118,18 @@ minetest = {
   colorize = function(_, s) return s end,
   is_protected = function() return false end,
   record_protection_violation = function() end,
-  get_objects_inside_radius = function() return objects_list end,
+  get_objects_inside_radius = function(pos, r)
+    -- echte Radius-Filterung (wie im Spiel); Objekte ohne Position
+    -- (z. B. entfernte) fallen heraus.
+    local res = {}
+    for _, o in ipairs(objects_list) do
+      local ok, p = pcall(function() return o:get_pos() end)
+      if ok and p and vector.distance(p, pos) <= r then
+        res[#res + 1] = o
+      end
+    end
+    return res
+  end,
   add_entity = function(pos, name, staticdata)
     local def = registered_entities[name]
     local ent = {name = name}
@@ -1739,6 +1750,138 @@ for _, f in ipairs(registered_on_receive) do
 end
 check("Esc schliesst Menue ohne Neu-Anzeige", #shown_formspecs == 0
   and agitator.current_level == 2)
+
+-- Verstaerkungs-Ruf: verliert ein Verfolger den Spieler aus den Augen,
+-- ruft er Kollegen im Umkreis zur letzten bekannten Position. Der Ruf
+-- selbst bleibt im CHASE und sucht dort weiter.
+do
+local fleeing = make_player("fluechtling", {x = 4050, y = 1, z = 0})
+players_list[#players_list + 1] = fleeing
+players_by_name["fluechtling"] = fleeing
+local caller_o = minetest.add_entity({x = 4035, y = 1, z = 0}, "tag_agitator:police")
+local mate_o = minetest.add_entity({x = 4020, y = 1, z = 0}, "tag_agitator:police")
+local far_o = minetest.add_entity({x = 4150, y = 1, z = 0}, "tag_agitator:police")
+local caller = caller_o and caller_o:get_luaentity()
+local mate = mate_o and mate_o:get_luaentity()
+local far_cop = far_o and far_o:get_luaentity()
+local chat_before = #chat_lines
+local sounds_before = #played_sounds
+if caller then
+  caller.state = "CHASE"
+  caller.target = fleeing
+  caller.last_known = vector.new(4050, 1, 0)
+  caller.lost_timer = 6.0
+  caller.call_cd = 0
+  police_def.on_step(caller, 0.2)
+end
+local call_heard = false
+for i = sounds_before + 1, #played_sounds do
+  if played_sounds[i].name == "ich_rufe_meine_kollegen" then
+    call_heard = true
+  end
+end
+check("Verstaerkung: Ruf-Sound gespielt", call_heard)
+local call_chat = false
+for i = chat_before + 1, #chat_lines do
+  if chat_lines[i]:find("ruft nach Verstaerkung", 1, true) then
+    call_chat = true
+  end
+end
+check("Verstaerkung: Hinweis an den Fluechtling", call_chat,
+  tostring(#chat_lines - chat_before) .. " Chat-Zeilen")
+check("Verstaerkung: Kollege im Radius bricht auf",
+  mate and mate.state == "CHASE" and mate.last_known
+    and vector.distance(mate.last_known, vector.new(4050, 1, 0)) <= 10.01
+    and (mate.lost_timer or 0) < 0,
+  mate and (mate.state .. "/" .. tostring(mate.last_known
+    and mate.last_known.x)) or "nil")
+check("Verstaerkung: Suchpunkte im Umkreis verteilt",
+  caller and mate and caller.last_known and mate.last_known
+    and vector.distance(caller.last_known, vector.new(4050, 1, 0)) <= 10.01
+    and vector.distance(caller.last_known, mate.last_known) > 1,
+  caller and mate and string.format("%.1f/%.1f",
+    vector.distance(caller.last_known, vector.new(4050, 1, 0)),
+    vector.distance(caller.last_known, mate.last_known)) or "nil")
+check("Verstaerkung: Rufer sucht selbst weiter",
+  caller and caller.state == "CHASE" and (caller.lost_timer or 0) < 0,
+  caller and (caller.state .. "/" .. tostring(caller.lost_timer)) or "nil")
+check("Verstaerkung: Entfernter Polizist unberuehrt",
+  far_cop and far_cop.state ~= "CHASE",
+  far_cop and far_cop.state or "nil")
+
+-- Cooldown: direkt nach dem Ruf loest ein erneuter Sichtverlust
+-- keinen neuen Ruf aus (keine zweite Chat-Zeile, kein zweiter Sound).
+chat_before = #chat_lines
+sounds_before = #played_sounds
+if caller then
+  caller.target = fleeing
+  caller.lost_timer = 6.0
+  police_def.on_step(caller, 0.2)
+end
+check("Verstaerkung: Cooldown verhindert Doppelruf",
+  #chat_lines == chat_before and #played_sounds == sounds_before,
+  tostring(#chat_lines - chat_before) .. "/" .. tostring(#played_sounds - sounds_before))
+end
+
+-- Suche nach dem Verstaerkungsruf: wer den Suchpunkt erreicht hat,
+-- schlaendert in kleinen Schleifen um die letzte bekannte Position
+-- (wechseldene Suchziele, Patrouillentempo), statt mit Laufanimation
+-- wie eine Statue stehenzubleiben. Erst nach CHASE_LOST_TIME (ab Ruf:
+-- +ALARM_GRACE) kehrt er zur Patrouille zurueck.
+do
+local runner = make_player("suchfluechtling", {x = 5200, y = 1, z = 0})
+players_list[#players_list + 1] = runner
+players_by_name["suchfluechtling"] = runner
+local cop_o = minetest.add_entity({x = 5100, y = 1, z = 0}, "tag_agitator:police")
+local cop = cop_o and cop_o:get_luaentity()
+if cop then
+  cop.state = "CHASE"
+  cop.target = nil
+  cop.last_known = vector.new(5120, 1, 0)
+  cop.lost_timer = -10
+  cop.call_cd = 15
+  police_def.on_step(cop, 0.2)
+  local vel = cop.object:get_velocity()
+  check("Suche: Anreise zum Suchpunkt", cop.state == "CHASE" and vel.x > 0,
+    cop.state .. "/" .. tostring(vel.x))
+
+  cop.object:set_pos({x = 5120, y = 1, z = 0})
+  local max_speed = 0
+  local targets = {}
+  for _ = 1, 25 do
+    police_def.on_step(cop, 0.2)
+    local v = cop.object:get_velocity()
+    local sp = math.sqrt(v.x * v.x + v.z * v.z)
+    if sp > max_speed then max_speed = sp end
+    if cop.search_target then
+      targets[tostring(math.floor(cop.search_target.x)) .. ","
+        .. tostring(math.floor(cop.search_target.z))] = true
+    end
+  end
+  check("Suche: um den Suchpunkt herumlaufen (kein Standbild)",
+    max_speed > 0.5 and cop.anim_name == "walk",
+    tostring(max_speed) .. "/" .. tostring(cop.anim_name))
+  local target_count = 0
+  for _ in pairs(targets) do target_count = target_count + 1 end
+  check("Suche: wechselt die Suchziele", target_count >= 2,
+    tostring(target_count))
+  local near = true
+  if cop.search_target then
+    near = vector.distance(cop.search_target, cop.last_known) <= 4.01
+  end
+  check("Suche: Suchziele nahe am Suchpunkt", near,
+    tostring(cop.search_target and vector.distance(
+      cop.search_target, cop.last_known) or "nil"))
+  check("Suche: gibt am Suchpunkt nicht vorzeitig auf",
+    cop.state == "CHASE", cop.state)
+
+  for _ = 1, 65 do
+    police_def.on_step(cop, 0.2)
+  end
+  check("Suche: nach CHASE_LOST_TIME zurueck zur Patrouille",
+    cop.state == "PATROL", cop.state)
+end
+end
 
 -- i18n-Konsistenz: jeder S("...")-String im Mod-Code braucht einen
 -- Key in der .en.tr-Datei (und umgekehrt). Verkettete Literale
