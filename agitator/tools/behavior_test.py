@@ -42,6 +42,8 @@ pending = {}
 objects_list = {}
 players_list = {}
 players_by_name = {}
+player_lang = {}
+translated_strings = {}
 
 function string.split(s, sep)
   sep = sep or ","
@@ -96,6 +98,13 @@ minetest = {
     get_string = function(_, k) return storage_data[k] or "" end,
   } end,
   pos_to_string = function(p) return ("%g,%g,%g"):format(p.x, p.y, p.z) end,
+  get_player_information = function(name)
+    return { name = name, lang_code = player_lang[name] or "de" }
+  end,
+  get_translated_string = function(lang, s)
+    translated_strings[#translated_strings + 1] = { lang = lang, s = s }
+    return s
+  end,
   get_connected_players = function() return players_list end,
   get_player_by_name = function(n) return players_by_name[n] end,
   sound_play = function(name, def)
@@ -1676,6 +1685,7 @@ check("Warnung bei zu vielen Spielern",
 local cmd = registered_chatcommands["agitator"]
 check("Chatcommand agitator da", cmd ~= nil)
 chat_lines = {}
+translated_strings = {}
 local cmd_ok = cmd.func("urs", "")
 local last = shown_formspecs[#shown_formspecs]
 check("Level-Menue geoeffnet", cmd_ok == true and last ~= nil
@@ -1686,6 +1696,13 @@ check("Menue zeigt Meta-Zeit", last ~= nil
   and last.spec:find("Zeit: ", 1, true) ~= nil)
 check("Menue zeigt Spielerzahl", last ~= nil
   and (last.spec:find("Karte fuer ", 1, true) ~= nil))
+-- Formspec-Texte sind server-seitig uebersetzt (label[] wird vom
+-- Client nicht uebersetzt), fuer die gemeldete Client-Sprache.
+check("Menue-Texte serverseitig uebersetzt", #translated_strings >= 6,
+  tostring(#translated_strings))
+check("Uebersetzung nutzt Client-Sprache",
+  #translated_strings > 0 and translated_strings[1].lang == "de",
+  tostring(translated_strings[1] and translated_strings[1].lang))
 
 -- Dropdown-Auswahl wechseln -> Formspec zeigt Level 2
 shown_formspecs = {}
