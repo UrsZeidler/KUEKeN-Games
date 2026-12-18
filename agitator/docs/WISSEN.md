@@ -102,13 +102,13 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16).
 
 ### Wuensche aus dem Test 2026-12-18 (merken, nicht gefixt)
 
-- **Schoene Hand** (`20261218152605.WAV`): First-Person-Hand-Modell,
+- **Schoene Hand** (#13, `20261218152605.WAV`): First-Person-Hand-Modell,
   "wenn wir mal nichts zu tun haben" (aktuell kein Bug, bewusst offen).
-- **Schwarze Punkte auf den Beinen** (`20261218170804.WAV`): kleine
+- **Schwarze Punkte auf den Beinen** (#14, `20261218170804.WAV`): kleine
   schwarze Punkte auf den Beinen der Passantinnen/Polizistinnen
   (Skins/UV, kosmetisch; am Spielerskin keine).
-- **Passanten rufen die Polizei** (`20261218170911.WAV`): schlaegt man
-  eine/n Passant/in, soll er/sie "Ich ruf die Polizei!" rufen und die
+- **Passanten rufen die Polizei** (#15, `20261218170911.WAV`): schlaegt
+  man eine/n Passant/in, soll er/sie "Ich ruf die Polizei!" rufen und die
   Polizei soll kommen (wie beim Maler-Alarm).
 
 ### Sonstige offene Punkte (Bestand)
