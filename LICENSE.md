@@ -1,6 +1,6 @@
 # Agitator — Lizenzen
 
-Das Spiel „Agitator" (Repo-Root) besteht aus Code und Medien mit getrennten
+Das Spiel „K-Agitator" (KUEKeN Agitator, Repo-Root) besteht aus Code und Medien mit getrennten
 Lizenzen (Pflicht bei ContentDB: Code und Kunst trennen, CC nur für Medien).
 
 ## Code: MIT License

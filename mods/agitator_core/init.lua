@@ -609,7 +609,7 @@ end)
 
 minetest.register_chatcommand("agitator", {
 	params = "menu | start <1-3> | restart | status",
-	description = S("Agitator-Level steuern"),
+	description = S("K-Agitator-Level steuern"),
 	privs = { server = true },
 
 	func = function(name, param)

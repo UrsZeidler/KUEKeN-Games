@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lupa-Smoke- und Verhaltenstest für das Agitator-Spiel.
+"""Lupa-Smoke- und Verhaltenstest für das K-Agitator-Spiel (KUEKeN Agitator).
 
 Lädt alle Mods des Games in einen Minetest-Stub und prüft den Level-Ablauf
 (Levelbau, Spawns, Symbol-Zählung, Timer/Sieg/Niederlage, Sneak-Sichtweite).
