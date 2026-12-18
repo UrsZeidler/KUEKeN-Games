@@ -796,11 +796,13 @@ Alle Schwellwerte sind lokale Konstanten in `police.lua`:
   `alarm_at` (Maler-Angriff, Radius 60) nutzt dieselbe Funktion.
 - **Suche am Suchpunkt:** hat ein Suchender (CHASE ohne Sichtkontakt)
   die letzte bekannte Position bis auf 2 Nodes erreicht
-  (`SEARCH_STAND_DIST`), bleibt er stehen, sieht sich abwechselnd nach
-  links und rechts um (`SEARCH_LOOK_TIME` 1,5 s pro Drehung,
-  `SEARCH_LOOK_TURN` 2 rad, Stand-Animation) und gibt erst nach
-  `CHASE_LOST_TIME` auf -> PATROL. Ohne dieses Verhalten stand er am
-  Suchpunkt mit Laufanimation, bis der Timer abliel.
+  (`SEARCH_STAND_DIST`), schlaendert er aktiv in kleinen Schleifen um
+  den Punkt: zufaellige Suchziele im Umkreis `SEARCH_WANDER_RADIUS`
+  (4 Nodes), alle `SEARCH_REPICK_TIME` (3 s) oder bei Ziel erreicht /
+  Festhaengen neu gewaehlt, im Patrouillentempo. Erst nach
+  `CHASE_LOST_TIME` gibt er auf -> PATROL. Ohne dieses Verhalten stand
+  er am Suchpunkt mit Laufanimation, bis der Timer abliel; reines
+  Kopf-Drehen lasse er weiterhin wie ein Standbild wirken.
 - **ARREST:** Spieler wird auf 5 HP gesetzt, zum Spawn teleportiert und
   in den Gefangenzustand ueberfuehrt (`captured.start`, Abschnitt 14).
   Symbole bleiben unberuehrt – entfernt werden sie nur durch den

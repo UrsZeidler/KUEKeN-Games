@@ -1816,10 +1816,10 @@ check("Verstaerkung: Cooldown verhindert Doppelruf",
 end
 
 -- Suche nach dem Verstaerkungsruf: wer den Suchpunkt erreicht hat,
--- sieht sich dort um (Stand-Animation, Drehungen, keine Gehgeschwin-
--- digkeit), statt mit Laufanimation wie eine Statue stehenzubleiben.
--- Erst nach CHASE_LOST_TIME (ab Ruf: +ALARM_GRACE) kehrt er zur
--- Patrouille zurueck.
+-- schlaendert in kleinen Schleifen um die letzte bekannte Position
+-- (wechseldene Suchziele, Patrouillentempo), statt mit Laufanimation
+-- wie eine Statue stehenzubleiben. Erst nach CHASE_LOST_TIME (ab Ruf:
+-- +ALARM_GRACE) kehrt er zur Patrouille zurueck.
 do
 local runner = make_player("suchfluechtling", {x = 5200, y = 1, z = 0})
 players_list[#players_list + 1] = runner
@@ -1838,29 +1838,36 @@ if cop then
     cop.state .. "/" .. tostring(vel.x))
 
   cop.object:set_pos({x = 5120, y = 1, z = 0})
-  local anim_calls = 0
-  cop.object.set_animation = function(self) anim_calls = anim_calls + 1 end
-  local yaws = {}
-  for _ = 1, 10 do
+  local max_speed = 0
+  local targets = {}
+  for _ = 1, 25 do
     police_def.on_step(cop, 0.2)
-    yaws[#yaws + 1] = cop.object:get_yaw()
+    local v = cop.object:get_velocity()
+    local sp = math.sqrt(v.x * v.x + v.z * v.z)
+    if sp > max_speed then max_speed = sp end
+    if cop.search_target then
+      targets[tostring(math.floor(cop.search_target.x)) .. ","
+        .. tostring(math.floor(cop.search_target.z))] = true
+    end
   end
-  local vel2 = cop.object:get_velocity()
-  check("Suche: steht am Suchpunkt (Stand, ohne Gehgeschw.)",
-    cop.anim_name == "stand" and anim_calls >= 1
-      and vel2.x == 0 and vel2.z == 0,
-    tostring(cop.anim_name) .. "/" .. tostring(anim_calls)
-      .. "/" .. tostring(vel2.x))
-  local turned = false
-  for i = 2, #yaws do
-    if math.abs(yaws[i] - yaws[1]) > 0.1 then turned = true end
+  check("Suche: um den Suchpunkt herumlaufen (kein Standbild)",
+    max_speed > 0.5 and cop.anim_name == "walk",
+    tostring(max_speed) .. "/" .. tostring(cop.anim_name))
+  local target_count = 0
+  for _ in pairs(targets) do target_count = target_count + 1 end
+  check("Suche: wechselt die Suchziele", target_count >= 2,
+    tostring(target_count))
+  local near = true
+  if cop.search_target then
+    near = vector.distance(cop.search_target, cop.last_known) <= 4.01
   end
-  check("Suche: sieht sich um (Blick dreht)", turned,
-    tostring(#yaws) .. " Yaws")
+  check("Suche: Suchziele nahe am Suchpunkt", near,
+    tostring(cop.search_target and vector.distance(
+      cop.search_target, cop.last_known) or "nil"))
   check("Suche: gibt am Suchpunkt nicht vorzeitig auf",
     cop.state == "CHASE", cop.state)
 
-  for _ = 1, 70 do
+  for _ = 1, 65 do
     police_def.on_step(cop, 0.2)
   end
   check("Suche: nach CHASE_LOST_TIME zurueck zur Patrouille",

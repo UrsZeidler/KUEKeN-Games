@@ -67,8 +67,8 @@ das Amenaza-Beispiel aus dem Luanti Game Jam 2026. Es nutzt die Mod
   „Ich rufe meine Kollegen!" – Patrouillen im Umkreis von **30 Nodes**
   brechen auf und laufen zu deiner letzten bekannten Position, der Rufer
   selbst sucht dort weiter (Cooldown 15 s pro Polizist). Am Suchpunkt
-  angekommen, sehen sich die Polizisten eine Weile um, bevor sie zur
-  Patrouille zurückkehren.
+  angekommen, schlendern die Polizisten eine Weile in kleinen Schleifen
+  um die Stelle herum, bevor sie zur Patrouille zurückkehren.
 - **Verhaftung:** bei Kontakt wirst du zum Start teleportiert (siehe
   Spielbeschreibung). Deine gesprühten Symbole bleiben bestehen – sie
   verschwinden nur, wenn ein Polizist sie sieht und den Maler ruft.

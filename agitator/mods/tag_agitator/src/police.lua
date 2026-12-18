@@ -31,8 +31,8 @@ local ALARM_RADIUS = 60
 local ALARM_GRACE = 10
 local DETOUR_MAX_TIME = 3.0
 local SEARCH_STAND_DIST = 2.0
-local SEARCH_LOOK_TIME = 1.5
-local SEARCH_LOOK_TURN = 2.0
+local SEARCH_WANDER_RADIUS = 4.0
+local SEARCH_REPICK_TIME = 3.0
 
 local function cfg(key, default)
 	local value = TagAgitator.config[key]
@@ -400,6 +400,8 @@ local function enter_patrol(self)
 	self.target = nil
 	self.last_known = nil
 	self.lost_timer = 0
+	self.searching = false
+	self.search_target = nil
 end
 
 local function enter_return(self)
@@ -407,6 +409,8 @@ local function enter_return(self)
 	self.target = nil
 	self.last_known = nil
 	self.lost_timer = 0
+	self.searching = false
+	self.search_target = nil
 	local pos = self.object:get_pos()
 	local best_index, best_dist
 	for index, wp in ipairs(self.waypoints or {}) do
@@ -470,22 +474,46 @@ local function suspicious_step(self, dtime)
 	end
 end
 
--- Suche an der letzten bekannten Position: stehen bleiben und sich
--- abwechselnd nach links und rechts umsehen. Ohne dieses Verhalten
--- blieb der Polizist nach dem Verstaerkungsruf am Suchpunkt mit
--- Laufanimation stehen (move_towards nullt dort nur die Velocity),
--- bis die Suche aufgegeben wurde.
-local function search_look_step(self, dtime)
-	local vel = self.object:get_velocity()
-	self.object:set_velocity(vector.new(0, math.max(vel.y, -1), 0))
-	set_animation(self, "stand", STAND_SPEED)
-	self.search_look_timer = (self.search_look_timer or 0) - dtime
-	if self.search_look_timer <= 0 then
-		self.search_look_timer = SEARCH_LOOK_TIME
-		local yaw = (self.object:get_yaw() or 0)
-			+ (self.search_look_dir or 1) * SEARCH_LOOK_TURN
-		self.object:set_yaw(yaw)
-		self.search_look_dir = -(self.search_look_dir or 1)
+-- Aktive Suche an der letzten bekannten Position: statt mit
+-- Laufanimation wie eine Statue am Suchpunkt zu stehen (move_towards
+-- nullt dort nur die Velocity), schlaendert der Polizist in kleinen
+-- Schleifen um den Punkt (zufaellige Ziele im Umkreis), bis die
+-- Suche aufgegeben wird (lost_timer >= CHASE_LOST_TIME).
+local function search_step(self, dtime)
+	local anchor = self.last_known
+	if not anchor then
+		return
+	end
+	self.search_repick = (self.search_repick or 0) - dtime
+	local target = self.search_target
+	if not target or self.search_repick <= 0 then
+		local angle = math.random() * 2 * math.pi
+		local r = 1.0 + math.random() * (SEARCH_WANDER_RADIUS - 1.0)
+		target = vector.add(anchor, vector.new(
+			math.cos(angle) * r, 0, math.sin(angle) * r))
+		self.search_target = target
+		self.search_repick = SEARCH_REPICK_TIME
+	end
+	move_towards(self, target, cfg("police_patrol_speed", 2.0), dtime)
+	set_animation(self, "walk", WALK_SPEED_PATROL)
+	local pos = self.object:get_pos()
+	local moved = self.search_anchor
+		and vector.distance(pos, self.search_anchor) or math.huge
+	if moved < 0.05 then
+		self.search_stuck = (self.search_stuck or 0) + dtime
+	else
+		self.search_stuck = 0
+	end
+	self.search_anchor = pos
+	local dist = vector.distance(pos, target)
+	if dist < 0.5 or (self.stuck_timer or 0) > STUCK_SKIP_TIME
+			or self.search_stuck > STUCK_SKIP_TIME then
+		-- Zwischenziel erreicht oder kein Fortkommen (blockiert):
+		-- neues Suchziel waehlen, statt stehenzubleiben.
+		self.stuck_timer = 0
+		self.search_stuck = 0
+		self.search_target = nil
+		self.search_repick = 0
 	end
 end
 
@@ -495,6 +523,7 @@ local function chase_step(self, dtime)
 		self.lost_timer = 0
 		self.target = player
 		self.last_known = player:get_pos()
+		self.searching = false
 	else
 		self.lost_timer = self.lost_timer + dtime
 	end
@@ -532,17 +561,20 @@ local function chase_step(self, dtime)
 			end
 			minetest.log("action", ("[tag_agitator] Verstaerkung gerufen bei %s")
 				:format(minetest.pos_to_string(self.last_known, 1)))
-			self.search_look_timer = 0
+			self.search_repick = 0
+			self.search_target = nil
 			return
 		end
 		enter_patrol(self)
 		return
 	end
-	if not player and dist <= SEARCH_STAND_DIST then
-		-- Suchpunkt erreicht: an Ort und Stelle umsehen, bis die Suche
-		-- aufgegeben wird (lost_timer >= CHASE_LOST_TIME -> Patrouille).
+	if not player and (dist <= SEARCH_STAND_DIST or self.searching) then
+		-- Suchpunkt erreicht: in kleinen Schleifen um die letzte
+		-- bekannte Position suchen, bis die Suche aufgegeben wird
+		-- (lost_timer >= CHASE_LOST_TIME -> Patrouille).
+		self.searching = true
 		self.stuck_timer = 0
-		search_look_step(self, dtime)
+		search_step(self, dtime)
 		return
 	end
 	move_towards(self, target, cfg("police_chase_speed", 3.5), dtime)
@@ -738,7 +770,8 @@ function TagAgitator.police.call_reinforcements(pos, radius)
 			ent.target = nil
 			ent.last_known = vector.new(pos.x, pos.y, pos.z)
 			ent.lost_timer = -ALARM_GRACE
-			ent.search_look_timer = 0
+			ent.search_repick = 0
+			ent.search_target = nil
 			any_female = any_female or ent.female
 			called = called + 1
 		end
