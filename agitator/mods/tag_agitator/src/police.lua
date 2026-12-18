@@ -146,6 +146,8 @@ register_sound_list("police_chase_sound", "halt_stehen_bleiben,wir_kriegen_dich,
 register_sound_list("police_punch_sound", "wiederstand_staatsgewalt")
 -- Ruf des Malers, wenn ein Polizist an einem Symbol vorbeikommt.
 register_sound_list("police_painter_sound", "ich_ruf_den_maler")
+-- Verstaerkungs-Ruf bei verlorenem Sichtkontakt (chase_step).
+register_sound_list("police_call_sound", "ich_rufe_meine_kollegen")
 
 local function set_state(self, new_state)
 	local old_state = self.state
@@ -490,6 +492,26 @@ local function chase_step(self, dtime)
 	if (player and dist > CHASE_GIVE_UP_DIST)
 			or (not player and self.lost_timer >= CHASE_LOST_TIME)
 			or (not player and (self.stuck_timer or 0) > STUCK_SKIP_TIME) then
+		-- Spieler entkommen (aus den Augen verloren): Verstaerkung rufen.
+		-- Nur wenn kein Cooldown laeuft und eine letzte Position bekannt ist.
+		if not player and (self.call_cd or 0) <= 0 and self.last_known then
+			self.call_cd = cfg("police_call_cooldown", 15)
+			play_state_sound("police_call_sound", "ich_rufe_meine_kollegen",
+				pos, self.female)
+			local runner = self.target
+			-- Eigenes (erloschenes) Ziel loesen, damit call_reinforcements
+			-- den Rufer selbst miterwisst - er sucht an der Stelle weiter.
+			self.target = nil
+			TagAgitator.police.call_reinforcements(self.last_known)
+			if runner and runner:is_player() then
+				minetest.chat_send_player(runner:get_player_name(),
+					minetest.colorize("#ff9900",
+						S("Der Polizist ruft nach Verstaerkung!")))
+			end
+			minetest.log("action", ("[tag_agitator] Verstaerkung gerufen bei %s")
+				:format(minetest.pos_to_string(self.last_known, 1)))
+			return
+		end
 		enter_patrol(self)
 		return
 	end
@@ -564,6 +586,9 @@ local function on_step(self, dtime)
 			face_towards(self, self.look_target, dtime)
 		end
 	end
+
+	-- Cooldown des Verstaekkungsrufs runterzaehlen.
+	self.call_cd = math.max(0, (self.call_cd or 0) - dtime)
 
 	if self.state == STATE.PATROL then
 		patrol_step(self, dtime)
@@ -661,14 +686,20 @@ minetest.register_entity("tag_agitator:police", {
 })
 
 -- extra_time: verlaengert die Absitzzeit des Gefangenzustands (Sekunden).
--- Alarm (z. B. Angriff auf den Maler): alle Patrouillen in der Naehe
--- brechen auf und laufen zur Quelle ("aus allen Ecken"). Sie suchen dort
--- kurz (ALARM_GRACE zusaetzlich zur normalen Suche), finden sie nichts,
--- kehren sie zur Patrouille zurueck.
-function TagAgitator.police.alarm_at(pos)
-	local called = 0
-	local any_female = false
-	for _, obj in ipairs(minetest.get_objects_inside_radius(pos, ALARM_RADIUS)) do
+-- Verstaerkungs-/Alarm-Ruf: Patrouillen im Radius brechen auf und laufen
+-- zur letzten bekannten Position ("aus allen Ecken"). Bereits Verfolgende
+-- mit Sichtkontakt und Verhaftende werden nicht umgeleitet; der Rufer
+-- selbst (falls im Radius) bleibt in CHASE und sucht dort weiter
+-- (lost_timer = -ALARM_GRACE, siehe chase_step).
+function TagAgitator.police.call_reinforcements(pos, radius)
+	if radius == nil then
+		radius = cfg("police_reinforce_radius", 30)
+	end
+	if radius <= 0 then
+		return 0, false
+	end
+	local called, any_female = 0, false
+	for _, obj in ipairs(minetest.get_objects_inside_radius(pos, radius)) do
 		local ent = obj and obj:get_luaentity()
 		if ent and ent.name == "tag_agitator:police"
 				and ent.state ~= STATE.ARREST
@@ -681,6 +712,13 @@ function TagAgitator.police.alarm_at(pos)
 			called = called + 1
 		end
 	end
+	return called, any_female
+end
+
+-- Alarm (z. B. Angriff auf den Maler): grosser Radius, alle Patrouillen.
+function TagAgitator.police.alarm_at(pos)
+	local called, any_female =
+		TagAgitator.police.call_reinforcements(pos, ALARM_RADIUS)
 	if called > 0 then
 		play_state_sound("police_chase_sound", "halt_stehen_bleiben", pos,
 			any_female)

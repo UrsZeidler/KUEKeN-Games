@@ -118,7 +118,18 @@ minetest = {
   colorize = function(_, s) return s end,
   is_protected = function() return false end,
   record_protection_violation = function() end,
-  get_objects_inside_radius = function() return objects_list end,
+  get_objects_inside_radius = function(pos, r)
+    -- echte Radius-Filterung (wie im Spiel); Objekte ohne Position
+    -- (z. B. entfernte) fallen heraus.
+    local res = {}
+    for _, o in ipairs(objects_list) do
+      local ok, p = pcall(function() return o:get_pos() end)
+      if ok and p and vector.distance(p, pos) <= r then
+        res[#res + 1] = o
+      end
+    end
+    return res
+  end,
   add_entity = function(pos, name, staticdata)
     local def = registered_entities[name]
     local ent = {name = name}
@@ -1739,6 +1750,70 @@ for _, f in ipairs(registered_on_receive) do
 end
 check("Esc schliesst Menue ohne Neu-Anzeige", #shown_formspecs == 0
   and agitator.current_level == 2)
+
+-- Verstaerkungs-Ruf: verliert ein Verfolger den Spieler aus den Augen,
+-- ruft er Kollegen im Umkreis zur letzten bekannten Position. Der Ruf
+-- selbst bleibt im CHASE und sucht dort weiter.
+do
+local fleeing = make_player("fluechtling", {x = 4050, y = 1, z = 0})
+players_list[#players_list + 1] = fleeing
+players_by_name["fluechtling"] = fleeing
+local caller_o = minetest.add_entity({x = 4035, y = 1, z = 0}, "tag_agitator:police")
+local mate_o = minetest.add_entity({x = 4020, y = 1, z = 0}, "tag_agitator:police")
+local far_o = minetest.add_entity({x = 4150, y = 1, z = 0}, "tag_agitator:police")
+local caller = caller_o and caller_o:get_luaentity()
+local mate = mate_o and mate_o:get_luaentity()
+local far_cop = far_o and far_o:get_luaentity()
+local chat_before = #chat_lines
+local sounds_before = #played_sounds
+if caller then
+  caller.state = "CHASE"
+  caller.target = fleeing
+  caller.last_known = vector.new(4050, 1, 0)
+  caller.lost_timer = 6.0
+  caller.call_cd = 0
+  police_def.on_step(caller, 0.2)
+end
+local call_heard = false
+for i = sounds_before + 1, #played_sounds do
+  if played_sounds[i].name == "ich_rufe_meine_kollegen" then
+    call_heard = true
+  end
+end
+check("Verstaerkung: Ruf-Sound gespielt", call_heard)
+local call_chat = false
+for i = chat_before + 1, #chat_lines do
+  if chat_lines[i]:find("ruft nach Verstaerkung", 1, true) then
+    call_chat = true
+  end
+end
+check("Verstaerkung: Hinweis an den Fluechtling", call_chat,
+  tostring(#chat_lines - chat_before) .. " Chat-Zeilen")
+check("Verstaerkung: Kollege im Radius bricht auf",
+  mate and mate.state == "CHASE" and mate.last_known
+    and mate.last_known.x == 4050 and (mate.lost_timer or 0) < 0,
+  mate and (mate.state .. "/" .. tostring(mate.last_known
+    and mate.last_known.x)) or "nil")
+check("Verstaerkung: Rufer sucht selbst weiter",
+  caller and caller.state == "CHASE" and (caller.lost_timer or 0) < 0,
+  caller and (caller.state .. "/" .. tostring(caller.lost_timer)) or "nil")
+check("Verstaerkung: Entfernter Polizist unberuehrt",
+  far_cop and far_cop.state ~= "CHASE",
+  far_cop and far_cop.state or "nil")
+
+-- Cooldown: direkt nach dem Ruf loest ein erneuter Sichtverlust
+-- keinen neuen Ruf aus (keine zweite Chat-Zeile, kein zweiter Sound).
+chat_before = #chat_lines
+sounds_before = #played_sounds
+if caller then
+  caller.target = fleeing
+  caller.lost_timer = 6.0
+  police_def.on_step(caller, 0.2)
+end
+check("Verstaerkung: Cooldown verhindert Doppelruf",
+  #chat_lines == chat_before and #played_sounds == sounds_before,
+  tostring(#chat_lines - chat_before) .. "/" .. tostring(#played_sounds - sounds_before))
+end
 
 -- i18n-Konsistenz: jeder S("...")-String im Mod-Code braucht einen
 -- Key in der .en.tr-Datei (und umgekehrt). Verkettete Literale

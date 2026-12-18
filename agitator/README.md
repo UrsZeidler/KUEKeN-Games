@@ -63,6 +63,10 @@ das Amenaza-Beispiel aus dem Luanti Game Jam 2026. Es nutzt die Mod
   Verfolgung (Tempo 3,5 – mit Sprint (1,6×) kannst du sie auslaufen). Sie
   gibt auf, wenn sie dich **20+ Nodes** entfernt hält oder dich **5 s**
   nicht gesehen hat.
+- **Verstärkung:** verliert dich ein Verfolger aus den Augen, ruft er
+  „Ich rufe meine Kollegen!" – Patrouillen im Umkreis von **30 Nodes**
+  brechen auf und laufen zu deiner letzten bekannten Position, der Rufer
+  selbst sucht dort weiter (Cooldown 15 s pro Polizist).
 - **Verhaftung:** bei Kontakt wirst du zum Start teleportiert (siehe
   Spielbeschreibung). Deine gesprühten Symbole bleiben bestehen – sie
   verschwinden nur, wenn ein Polizist sie sieht und den Maler ruft.

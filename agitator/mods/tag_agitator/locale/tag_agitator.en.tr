@@ -30,3 +30,4 @@ Patrouille gespawnt bei @1, Patrouillen-Rechteck @2x@3 Nodes.=Patrol spawned at 
 Konfiguration neu geladen.=Configuration reloaded.
 Debug-Modus: @1=Debug mode: @1
 Unbekannter Subcommand. Benutzung: /tag_agitator spawn <x> <y> <z> | cleargraffiti | reload | debug=Unknown subcommand. Usage: /tag_agitator spawn <x> <y> <z> | cleargraffiti | reload | debug
+Der Polizist ruft nach Verstaerkung!=The policeman calls for reinforcements!
