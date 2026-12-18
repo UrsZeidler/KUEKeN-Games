@@ -872,6 +872,38 @@ check("Spruehen: Abbruch beim Drehen", turn_aborted)
 TagAgitator.graffiti.clear_all()
 TagAgitator.graffiti.cooldowns["urs"] = nil
 
+-- Symbol-Abstand: im Level mit Meta "! abstand" zaehlt ein zweites
+-- Symbol im Umkreis eines gezaehlten nicht (Regression-Check).
+do
+local old_level = agitator.current_level
+local old_running = agitator.level.running
+local old_symbols = agitator.level.symbols
+agitator.current_level = 2
+agitator.level.running = true
+agitator.level.symbols = 0
+TagAgitator.graffiti.clear_all()
+TagAgitator.graffiti.cooldowns["urs"] = nil
+local base_x = 300 + 16
+local p1 = vector.new(base_x, 1, 12)
+local p2 = vector.new(base_x, 1, 20)
+local p3 = vector.new(base_x, 1, 60)
+chat_lines = {}
+TagAgitator.graffiti.place_graffiti(p1, vector.new(0, 0, 1), "urs")
+TagAgitator.graffiti.place_graffiti(p2, vector.new(0, 0, 1), "urs")
+local too_close = agitator.level.symbols == 1
+  and chat_contains("zu nah")
+TagAgitator.graffiti.place_graffiti(p3, vector.new(0, 0, 1), "urs")
+local far_counted = agitator.level.symbols == 2
+check("Abstand: zu nah gespruehtes Symbol zaehlt nicht",
+  too_close and far_counted,
+  tostring(agitator.level.symbols) .. "/chat=" .. tostring(too_close))
+agitator.current_level = old_level
+agitator.level.running = old_running
+agitator.level.symbols = old_symbols
+TagAgitator.graffiti.clear_all()
+TagAgitator.graffiti.cooldowns["urs"] = nil
+end
+
 -- Sprint-Ausdauer: 50 Bloecke Rennen, dann Erschoepfung (Sprint gesperrt,
 -- Rennbalken sichtbar), danach Erholung und Sprint wieder frei.
 TagAgitator.graffiti.clear_all()
