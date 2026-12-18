@@ -166,6 +166,12 @@ tools/gen_billboards.py       – erzeugt die Propaganda-Werbetafeln (256px)
 `tag_agitator/` (der bleibt für Mineclonia-Tests). Änderungen am Mod müssen in
 beide Kopien übernommen werden – siehe `docs/TECHNISCHES_SPEC.md`.
 
+## Lizenz
+
+Code: **MIT**, Medien (Texturen, Skins, Sounds, Musik): **CC BY-SA 4.0**,
+die SharpNet-uebernommenen Node-Texturen: **Unlicense**.
+Details und Volltexte: `LICENSE.md` im Repo-Root.
+
 ## Grafiken & Credits
 
 Genutzte externe Grafikquellen (Pflichtangabe):
