@@ -79,6 +79,9 @@ local function load_config()
 	-- ruft er (Ruf-Sound) Kollegen im Radius zur letzten bekannten Position;
 	-- nach dem Ruf sucht er dort selbst weiter. Cooldown pro Patrouille.
 	c.police_reinforce_radius = get_float("tag_agitator.police_reinforce_radius", 30)
+	-- Verteilung: jeder gerufene Polizist bekommt einen eigenen Suchpunkt
+	-- im Umkreis dieser Groesse (0 = alle zur exakten Position).
+	c.police_reinforce_spread = get_float("tag_agitator.police_reinforce_spread", 10)
 	c.police_call_cooldown = get_float("tag_agitator.police_call_cooldown", 15)
 	c.police_call_sound = get_string("tag_agitator.police_call_sound",
 		"ich_rufe_meine_kollegen")

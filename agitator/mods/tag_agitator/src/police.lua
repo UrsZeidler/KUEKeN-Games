@@ -553,14 +553,15 @@ local function chase_step(self, dtime)
 			-- Eigenes (erloschenes) Ziel loesen, damit call_reinforcements
 			-- den Rufer selbst miterwisst - er sucht an der Stelle weiter.
 			self.target = nil
-			TagAgitator.police.call_reinforcements(self.last_known)
+			local call_pos = self.last_known
+			TagAgitator.police.call_reinforcements(call_pos)
 			if runner and runner:is_player() then
 				minetest.chat_send_player(runner:get_player_name(),
 					minetest.colorize("#ff9900",
 						S("Der Polizist ruft nach Verstaerkung!")))
 			end
 			minetest.log("action", ("[tag_agitator] Verstaerkung gerufen bei %s")
-				:format(minetest.pos_to_string(self.last_known, 1)))
+				:format(minetest.pos_to_string(call_pos, 1)))
 			self.search_repick = 0
 			self.search_target = nil
 			return
@@ -753,36 +754,56 @@ minetest.register_entity("tag_agitator:police", {
 -- mit Sichtkontakt und Verhaftende werden nicht umgeleitet; der Rufer
 -- selbst (falls im Radius) bleibt in CHASE und sucht dort weiter
 -- (lost_timer = -ALARM_GRACE, siehe chase_step).
-function TagAgitator.police.call_reinforcements(pos, radius)
+-- spread: jeder Gerufene bekommt einen eigenen Suchpunkt im Umkreis
+-- (Winkel gleichmaessig ueber den Index verteilt, Abstand zufaellig),
+-- damit sich die Patrouillen nicht auf einem Punkt sammeln, sondern
+-- verstreut suchen. 0 = alle zur exakten Position (Maler-Alarm).
+function TagAgitator.police.call_reinforcements(pos, radius, spread)
 	if radius == nil then
 		radius = cfg("police_reinforce_radius", 30)
 	end
 	if radius <= 0 then
 		return 0, false
 	end
-	local called, any_female = 0, false
+	if spread == nil then
+		spread = cfg("police_reinforce_spread", 10)
+	end
+	local candidates = {}
 	for _, obj in ipairs(minetest.get_objects_inside_radius(pos, radius)) do
 		local ent = obj and obj:get_luaentity()
 		if ent and ent.name == "tag_agitator:police"
 				and ent.state ~= STATE.ARREST
 				and not (ent.state == STATE.CHASE and ent.target) then
-			set_state(ent, STATE.CHASE)
-			ent.target = nil
-			ent.last_known = vector.new(pos.x, pos.y, pos.z)
-			ent.lost_timer = -ALARM_GRACE
-			ent.search_repick = 0
-			ent.search_target = nil
-			any_female = any_female or ent.female
-			called = called + 1
+			candidates[#candidates + 1] = ent
 		end
+	end
+	local called, any_female = 0, false
+	for index, ent in ipairs(candidates) do
+		local anchor = pos
+		if spread > 0 and #candidates > 1 then
+			local angle = (index / #candidates) * 2 * math.pi
+				+ math.random() * 0.5
+			local r = spread * (0.3 + 0.7 * math.random())
+			anchor = vector.add(pos, vector.new(
+				math.cos(angle) * r, 0, math.sin(angle) * r))
+		end
+		set_state(ent, STATE.CHASE)
+		ent.target = nil
+		ent.last_known = vector.new(anchor.x, anchor.y, anchor.z)
+		ent.lost_timer = -ALARM_GRACE
+		ent.search_repick = 0
+		ent.search_target = nil
+		any_female = any_female or ent.female
+		called = called + 1
 	end
 	return called, any_female
 end
 
--- Alarm (z. B. Angriff auf den Maler): grosser Radius, alle Patrouillen.
+-- Alarm (z. B. Angriff auf den Maler): grosser Radius, alle Patrouillen
+-- laufen gebuendelt zur Quelle (kein Verteilen).
 function TagAgitator.police.alarm_at(pos)
 	local called, any_female =
-		TagAgitator.police.call_reinforcements(pos, ALARM_RADIUS)
+		TagAgitator.police.call_reinforcements(pos, ALARM_RADIUS, 0)
 	if called > 0 then
 		play_state_sound("police_chase_sound", "halt_stehen_bleiben", pos,
 			any_female)

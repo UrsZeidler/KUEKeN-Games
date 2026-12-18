@@ -789,11 +789,18 @@ Alle Schwellwerte sind lokale Konstanten in `police.lua`:
   `last_known` = letzte bekannte Spielerposition,
   `lost_timer = -ALARM_GRACE` = suchen dort ca. 15 s) und der Rufer
   selbst sucht weiter. ARREST und Verfolger mit Sichtkontakt werden
-  nicht umgeleitet. Dazu Ruf-Sound (`police_call_sound`, Default
+  nicht umgeleitet. Die Gerufenen bekommen je einen eigenen Suchpunkt
+  im Umkreis `police_reinforce_spread` (Default **10**, Winkel
+  gleichmaessig ueber den Index verteilt, Abstand zufaellig), damit
+  sie sich nicht auf einem Punkt sammeln, sondern verstreut anreisen
+  und von dort suchen; 0 = alle zur exakten Position. Dazu Ruf-Sound
+  (`police_call_sound`, Default
   `ich_rufe_meine_kollegen`) und Chat-Hinweis an den Fluechtling
   ("Der Polizist ruft nach Verstaerkung!"). Cooldown pro Patrouille:
   `police_call_cooldown` (Default 15 s, in `on_step` runtergezaehlt).
-  `alarm_at` (Maler-Angriff, Radius 60) nutzt dieselbe Funktion.
+  `alarm_at` (Maler-Angriff, Radius 60) nutzt dieselbe Funktion mit
+  spread 0 – dort soll sich die Polizei gebuendelt an der Quelle
+  sammeln.
 - **Suche am Suchpunkt:** hat ein Suchender (CHASE ohne Sichtkontakt)
   die letzte bekannte Position bis auf 2 Nodes erreicht
   (`SEARCH_STAND_DIST`), schlaendert er aktiv in kleinen Schleifen um

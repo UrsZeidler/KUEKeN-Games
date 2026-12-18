@@ -1791,9 +1791,17 @@ check("Verstaerkung: Hinweis an den Fluechtling", call_chat,
   tostring(#chat_lines - chat_before) .. " Chat-Zeilen")
 check("Verstaerkung: Kollege im Radius bricht auf",
   mate and mate.state == "CHASE" and mate.last_known
-    and mate.last_known.x == 4050 and (mate.lost_timer or 0) < 0,
+    and vector.distance(mate.last_known, vector.new(4050, 1, 0)) <= 10.01
+    and (mate.lost_timer or 0) < 0,
   mate and (mate.state .. "/" .. tostring(mate.last_known
     and mate.last_known.x)) or "nil")
+check("Verstaerkung: Suchpunkte im Umkreis verteilt",
+  caller and mate and caller.last_known and mate.last_known
+    and vector.distance(caller.last_known, vector.new(4050, 1, 0)) <= 10.01
+    and vector.distance(caller.last_known, mate.last_known) > 1,
+  caller and mate and string.format("%.1f/%.1f",
+    vector.distance(caller.last_known, vector.new(4050, 1, 0)),
+    vector.distance(caller.last_known, mate.last_known)) or "nil")
 check("Verstaerkung: Rufer sucht selbst weiter",
   caller and caller.state == "CHASE" and (caller.lost_timer or 0) < 0,
   caller and (caller.state .. "/" .. tostring(caller.lost_timer)) or "nil")
