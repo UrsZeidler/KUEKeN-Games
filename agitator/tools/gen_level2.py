@@ -23,7 +23,7 @@ LEVELS_DIR = os.path.join(HERE, "..", "mods", "agitator_mapgen", "levels")
 
 SIZE = 128
 META = {"zeit": 360, "symbole": 5, "cops": 6, "passanten": 20,
-        "abstand": 20}
+        "abstand": 20, "spieler_min": 2, "spieler_max": 6}
 
 # Patrouillenring: 8 breit, symmetrisch (127-15=112, 127-8=119)
 RING_LO, RING_HI = 8, 15
@@ -68,6 +68,23 @@ LANTERNEN = (
     + [(8, 8), (8, 119), (119, 8), (119, 119),
        (CENTER, RING_LO), (CENTER, RING_HI2),
        (RING_LO, CENTER), (RING_HI2, CENTER)]
+    # Ring: dazwischen (vorher dunkle Strecken, Test 2026-12-18)
+    + [(x, RING_LO) for x in (21, 34, 47, 79, 92, 105)]
+    + [(x, RING_HI2) for x in (21, 34, 47, 79, 92, 105)]
+    + [(RING_LO, z) for z in (21, 34, 47, 79, 92, 105)]
+    + [(RING_HI2, z) for z in (21, 34, 47, 79, 92, 105)]
+    # Radialgassen: alle ~12 Nodes eine Laterne (Spawnpunkte freihalten)
+    + [(56, 22), (56, 34), (57, 45),      # Nord-West
+       (68, 22), (69, 34), (68, 45),      # Nord-Ost
+       (56, 82), (56, 94), (57, 105),     # Sued-West
+       (68, 82), (69, 94), (68, 105),     # Sued-Ost
+       (22, 56), (34, 56), (45, 57),      # West-Nord
+       (22, 68), (34, 69), (45, 68),      # West-Sued
+       (82, 56), (94, 57), (105, 56),     # Ost-Nord
+       (82, 68), (94, 69), (105, 68)]     # Ost-Sued
+    # Kopfstein-Laenen: Kreuzungspunkte der beiden Nord-Sued-/Ost-West-
+    # Laenen (vorher voellig unbeleuchtet)
+    + [(30, 30), (92, 30), (30, 92), (92, 92)]
 )
 # Spawn-Marker im Kartenformat: "C" = Polizist, "N" = Passant (Boden
 # wird wie Asphalt gebaut). Auf Asphaltzellen setzen, sonst Warnung.
@@ -166,7 +183,9 @@ def main():
              "! symbole: %d" % META["symbole"],
              "! cops: %d" % META["cops"],
              "! passanten: %d" % META["passanten"],
-             "! abstand: %d" % META["abstand"]]
+             "! abstand: %d" % META["abstand"],
+             "! spieler_min: %d" % META["spieler_min"],
+             "! spieler_max: %d" % META["spieler_max"]]
     lines += ["".join(row) for row in g]
     path = os.path.join(LEVELS_DIR, "level2.txt")
     with open(path, "w") as f:
