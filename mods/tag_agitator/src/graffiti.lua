@@ -155,8 +155,8 @@ function TagAgitator.graffiti.spawn_decal(pos, dir, texture)
 	return obj
 end
 
--- TODO(spec): Abschnitt 6.3 nennt JSON-Serialisierung, Abschnitt 6.5
--- minetest.serialize – implementiert ist 6.5 (minetest.serialize).
+-- Serialisierung per minetest.serialize (Spec-Abschnitt 6.5; JSON aus
+-- Abschnitt 6.3 ist bewusst nicht genutzt).
 function TagAgitator.graffiti.persist()
 	mod_storage:set_string(STORAGE_KEY, minetest.serialize(TagAgitator.graffiti.storage))
 end
