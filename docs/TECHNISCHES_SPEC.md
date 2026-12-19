@@ -230,8 +230,11 @@ den State-Funktionen definiert → beim ersten Aufruf
 - Cooldown wird beim **Start** gesetzt: `now = minetest.get_us_time() / 1000000`
   und `now + shake_duration + duration + cooldown`, ohne Runden.
 - Schaden-Abbruch hängt an `register_on_player_hpchange(..., false)`; die Speed-
-  Sperre (`set_physics_override { speed = 0 }`) wird in jedem Abbruchweg
-  (cancel_spray, Timer-Ende, Logout) zurückgesetzt.
+  Sperre (`set_physics_override { speed = 0 }`) wird bei `cancel_spray` und
+  Timer-Ende auf `job.old_speed` zurückgesetzt. Ist der Spieler inzwischen
+  gefangen, unterbleibt das Restore bewusst, damit dessen `speed = 0`
+  erhalten bleibt. Der Logout bricht den Job anhand des Spielernamens ab;
+  ein Restore setzt ein vorhandenes Spielerobjekt voraus.
 
 ---
 
