@@ -18,9 +18,9 @@ Laternen, Bäume, Rasen.
 
 ## Texturen
 
-Die Stadt-Texturen sind überwiegend 64×64 und stammen ganz oder teils aus dem
-Texturenpack **SharpNet Photo-Realism** (Unlicense); die Werbetafel-Poster
-sind eigens generierte 256×256-PNGs. Herkunftstabelle und Regeneration:
+Die Stadt-Texturen sind überwiegend 64×64 und stammen vollständig oder
+teilweise aus dem Texturenpack **SharpNet Photo-Realism** (Unlicense); die
+Werbetafel-Poster sind eigens generierte 256×256-PNGs. Herkunftstabelle und Regeneration:
 `../../docs/TEXTURE_SOURCES.md`, `tools/upgrade_city_textures.py`.
 
 Beschreibungen sind übersetzt (`locale/*.tr`, Deutsch = Quellsprache).

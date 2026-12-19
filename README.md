@@ -66,9 +66,10 @@ das Amenaza-Beispiel aus dem Luanti Game Jam 2026. Es nutzt die Mod
 - **Verdacht → Verfolgung:** hältst du **1,5 s** im Blickfeld, beginnt die
   Verfolgung (Tempo 3,5 – mit Sprint (1,6×) kannst du sie auslaufen). Die
   direkte Verfolgung bricht sie ab, wenn sie dich **mehr als 20 Nodes**
-  entfernt hält. Nach **5 s** ohne Sichtkontakt ruft sie stattdessen
-  zunächst Verstärkung und sucht weiter; gerufene Polizisten suchen ab dem
-  Ruf etwa 15 s, bevor die Abbruchbedingungen erneut geprüft werden.
+  entfernt hält. Nach **5 s** ohne Sichtkontakt ruft sie bei freiem
+  Cooldown stattdessen zunächst Verstärkung und sucht weiter; gerufene
+  Polizisten suchen ab dem Ruf etwa 15 s, bevor die Abbruchbedingungen
+  erneut geprüft werden.
 - **Verstärkung:** verliert dich ein Verfolger aus den Augen, ruft er
   „Ich rufe meine Kollegen!" – Patrouillen im Umkreis von **30 Nodes**
   brechen auf, bekommen aber je einen eigenen Suchpunkt, verteilt im
@@ -233,7 +234,8 @@ Genutzte externe Grafikquellen (Pflichtangabe):
 Alles andere ist selbst generiert und benötigt keine Fremdquellen: die
 Propaganda-Werbetafeln (Texturen aus `tools/gen_billboards.py`: drei
 staatliche Poster plus Holz-Rahmen; platziert werden sie zufällig vom
-Mapgen an Hauswänden) und die Charakter-Skins (Passanten, Spieler, Maler, Polizei, jeweils 256×256) kommen
-aus `tools/gen_textures.py` und `tools/render_police_hires.py` (Polizei-SVGs
-liegen als Quellen in `mods/tag_agitator/textures/`), Minimap-Texturen aus
+Mapgen an Hauswänden) und die Charakter-Skins (Passanten, Spieler, Maler,
+Polizei, jeweils 256×256) kommen aus `tools/gen_textures.py` und
+`tools/render_police_hires.py` (Polizei-SVGs liegen als Quellen in
+`mods/tag_agitator/textures/`), Minimap-Texturen aus
 `tools/gen_minimap.py`, Graffiti-Decal/HUD/Spray-Dose im Repo.

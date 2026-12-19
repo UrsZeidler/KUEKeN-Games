@@ -9,7 +9,8 @@ zweites Mal debuggen zu müssen.
 ## 1. Architektur im Überblick
 
 ```
-init.lua          – Ladeorder: config -> detection -> police -> graffiti -> painter -> hud -> sprint -> captured -> commands
+init.lua          – Ladeorder: config -> detection -> police -> graffiti -> painter
+                    -> hud -> sprint -> captured -> commands
 src/config.lua    – Alle Settings (minetest.settings) in TagAgitator.config
 src/detection.lua – Sichtkegel: in_fov, distance, has_line_of_sight, can_see
 src/police.lua    – Patrouillen-Entity: PATROL -> SUSPICIOUS -> CHASE -> ARREST -> RETURN
@@ -502,8 +503,8 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   der Klick ein No-op. Nach erfolgreicher Auswahl schliessen beide
   Dialoge via `minetest.close_formspec`. Dropdown-Events re-showen das
   Formspec, die Auswahl liegt pro Spieler in `menu_sel` (nach Start
-  zurueckgesetzt). `start <n>` startet ein vorhandenes Level; der Loader unterstützt
-  zusammenhängende Level 1–64.
+  zurueckgesetzt). `start <n>` startet ein vorhandenes Level; der Loader
+  unterstützt zusammenhängende Level 1–64.
   Fallen (Engine-Verhalten 5.8): Dropdown-Items **ohne `S()`** bauen –
   der Client sendet den Item-Text nur escape-unescaped zurueck,
   Uebersetzungs-Markup wuerde die Auswahl unlesbar machen. Im
@@ -540,8 +541,8 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
 Ergänzend zu Abschnitt 11:
 
 7. Neue Map-Textur? → `python3 tools/gen_minimap.py` aus dem Repo-Root
-   ausführen,
-   PNG mit PIL validieren, **Dateiname == Texturname im Code** (12.2).
+   ausführen; PNG mit PIL validieren und **Dateiname == Texturname im Code**
+   prüfen (12.2).
 8. Neues Entity? → Schwerkraft in `on_activate` setzen (12.4), an
    `initial_properties` denken.
 9. Hauptmenü-Asset ergänzt? → Nur Datei ablegen und committen (12.3), kein Code.
@@ -660,7 +661,7 @@ Kommt ein Polizist an einem gesprühten Symbol vorbei, ruft er den Maler
   Seitwärtsschritt bei Blockade – Simulation auf den Levelkarten: nur
   ~47–60 % Ankunft vor dem 60-s-Timeout, der Maler blieb unsichtbar an
   der ersten Ecke stehen.)
-- **Übertünchen:** Bei Ankunft (< 0,8 Blöcke horizontaler Abstand) steht er
+- **Übertünchen:** Bei Ankunft (horizontaler Abstand < 0,8 Blöcke) steht er
   `tag_agitator.painter_paint_time` (Default **20 s**), dann entfernt er Decal +
   Storage-Eintrag (`graffiti.remove_entry` + `persist`) **und** den
   Level-Score über `agitator.remove_symbol(pos)` (decrementiert

@@ -108,8 +108,8 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Spieler unter der Lobbyhöhe werden auf die Lobby gesetzt; Spieler ab
   dieser Höhe bleiben zunächst an ihrer gespeicherten Position. Neu
   gestartet wird mit `/agitator start <n>`. Graffiti-Decals persistieren
-  über den Mod-Storage und werden
-  beim Start von `tag_agitator` per `respawn_all()` neu aufgebaut.
+  über den Mod-Storage und werden beim Start von `tag_agitator` per
+  `respawn_all()` neu aufgebaut.
   Soll das Level je über Neustarts weiterlaufen, müssen Level-Index,
   Restzeit, Score, `counted_symbols`, Spawn-Marker für Cops/Passanten
   persistiert und die Entities beim Start neu gespawnt werden.
@@ -230,8 +230,7 @@ sinnvoll. Minimap-Palette kennt C/N (Asphalt-Farbe).
 
 Ein Symbol zaehlt nur in den Score, wenn kein GEZAEHLTES Symbol im
 Umkreis liegt (alle drei Level: `! abstand: 20`, Default 0). Nur die
-Zaehlung
-ist betroffen (Decal/Passanten/Maler/Befreiung unveraendert).
+Zaehlung ist betroffen (Decal/Passanten/Maler/Befreiung unveraendert).
 Buchhaltung: `agitator.counted_symbols` in agitator_core, gefuellt im
 place_graffiti-Wrapper; `agitator.remove_symbol(pos)` senkt den Score
 nur fuer gezaehlte Positionen (der Maler meldet jetzt die Symbol-Pos,
@@ -243,16 +242,18 @@ Zu nah gesprühte Symbole: Log + Chat-Hinweis an den Spieler.
 
 Sehen: 15 Nodes Sichtweite (tag_agitator.police_sight_range), 140 Grad
 FOV (police_fov_deg), Sichtlinie via core.line_of_sight auf Augenhoehe
-(+1,6); Sneak reduziert die Sichtweite auf Faktor 0,4 (~6 Nodes). Gefangene
-(is_captured) werden ignoriert. Hoeren: police_hearing_radius = 12
-Nodes, Ausloeser ist NUR das Dosen-Schuetteln (graffiti.lua ruft
+(+1,6); Sneak reduziert die Sichtweite auf Faktor 0,4 (~6 Nodes).
+Gefangene (is_captured) werden ignoriert. Hoeren:
+police_hearing_radius = 12 Nodes, Ausloeser ist NUR das Dosen-Schuetteln
+(graffiti.lua ruft
 police.hear_sound); Reaktion = nur Umdrehen zur Quelle (3 s
 look_timer), kein Zustandswechsel; Wichtige Abgrenzung
 max_hear_distance = 25 der Polizeirufe gilt nur fuer Spieler-Ohren.
 Zustaende: PATROL(2,0) -> SUSPICIOUS(1,5 s Sicht -> CHASE; 2,0 s
 Sichtverlust -> PATROL) -> CHASE(3,5; Arrest < 1,5; > 20 -> PATROL;
-nach 5,0 s blind zunächst Verstärkungsruf und `lost_timer = -10`,
-danach erneute Abbruchprüfung) -> ARREST (5 HP, Spawn, Captured;
+nach 5,0 s blind bei freiem Cooldown zunächst Verstärkungsruf und
+`lost_timer = -10`; danach erneute Abbruchprüfung) -> ARREST (5 HP, Spawn,
+Captured;
 Symbole bleiben erhalten; nur der Maler-Anruf entfernt sie und senkt den
 Score) -> RETURN -> PATROL. Zeitwerte sind lokale Konstanten in
 police.lua, Sicht-/Hoerwerte Settings.
