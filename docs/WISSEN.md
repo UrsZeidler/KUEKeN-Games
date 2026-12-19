@@ -81,8 +81,8 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
 - Diagnose-Logs (Spawn, blockiert, bewegt sich nicht, kein Wanderziel,
   Maler-Wegpunkte) sind noch drin – User hat Entfernen noch nicht
   angefordert.
-- Level-Größen vom User erhöht: L1 5 cops/15 Passanten, L2 6/16,
-  L3 10/28 (`agitator_mapgen/levels/level*.txt`).
+- Level-Größen vom User erhöht: L1 5 cops/15 Passanten, L2 6/20,
+  L3 10/28 (`mods/agitator_mapgen/levels/level*.txt`).
 - **Finaler Sieg räumt auf** (Spielrunde 2026-12-19): Nach dem letzten
   Level verschwinden Polizei, Passanten und laufende Maler (Summons
   werden freigegeben), gefangene Spieler kommen frei. Weitersprühen auf
