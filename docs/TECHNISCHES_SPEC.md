@@ -375,9 +375,10 @@ Die Node-Texturen in `mods/agitator_nodes/textures/` sind 64x64 und stammen aus
 dem Public-Domain-Pack **SharpNet Photo-Realism** – direkt kopiert oder als
 Tints/Rahmen/Gluhen daraus abgeleitet. Herkunftstabelle und Regeneration:
 `docs/TEXTURE_SOURCES.md`, Generator `tools/upgrade_city_textures.py`.
-Skins bleiben beim 64x64-UV-Mapping von `person.b3d` und werden weiter von
-`tools/gen_textures.py` erzeugt – seit dem 64px-Update in 4x (256x256,
-Layout unveraendert) mit Hi-Res-Details; die Polizei-Skins rendert
+`tools/gen_textures.py` skaliert das 64x32-Logikraster für `person.b3d`
+mit Faktor 4 in die obere 256x128-Hälfte einer 256x256-PNG; die untere
+Hälfte bleibt transparent, weil das Modell nur `v` in `[0, 0.5]` sampelt.
+Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
 `tools/render_police_hires.py` aus den SVG-Quellen. Credits-Pflicht
 (externe Quellen wie SharpNet) steht im README unter "Grafiken & Credits".
 
