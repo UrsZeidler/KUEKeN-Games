@@ -82,6 +82,13 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16).
   Level verschwinden Polizei, Passanten und laufende Maler (Summons
   werden freigegeben), gefangene Spieler kommen frei. Weitersprühen auf
   der Karte ist risikofrei; Verstärkungs-/Maler-Rufe enden.
+- **Level-Menü öffnet automatisch beim Join** (Server-Betrieb): Spieler mit
+  `server`-Privileg bekommen das Menü ohne `/agitator` angezeigt, solange
+  kein Level läuft; Erstanmeldung verkettet es nach der Charakter-Wahl.
+  Der Start-Klick prüft das Privileg selbst (Formspec kann ohne das
+  priv-geschützte Kommando erscheinen). Beide Dialoge schließen nach der
+  Auswahl (`minetest.close_formspec` – die Engine schließt Formspecs bei
+  Button-Klicks nicht von selbst).
 - **Movement-Anticheat ist aus** (`movement_anticheat = false` als
   Game-Default): Sprühen/Gefangenschaft setzen physiks speed=0, die
   Engine-Anticheat hat dabei null Toleranz und loeste im Spiel 2026-12-19

@@ -30,6 +30,7 @@ registered_on_join = {}
 registered_on_leave = {}
 registered_on_receive = {}
 shown_formspecs = {}
+server_privs = { urs = true }
 played_sounds = {}
 clock = 0
 storage_data = {}
@@ -87,6 +88,7 @@ minetest = {
   show_formspec = function(name, form, spec)
     shown_formspecs[#shown_formspecs+1] = {name = name, form = form, spec = spec}
   end,
+  check_player_privs = function(n, privs) return server_privs[n] == true end,
   register_on_player_receive_fields = function(f)
     registered_on_receive[#registered_on_receive+1] = f
   end,
@@ -2541,6 +2543,106 @@ check("Finaler Sieg: Gefangene frei",
 -- Folgetests wieder mit Level 2
 agitator.start_level(2)
 for _, p in ipairs(pending) do p.f() end
+end
+
+-- Server-Betrieb: Das Level-Menue oeffnet sich beim Join automatisch
+-- (Privileg server, kein laufendes Level), Erstanmeldung verkettet es
+-- nach der Charakter-Wahl.
+do
+local function count_menu_formspecs(pname, from)
+  local n = 0
+  for i = from, #shown_formspecs do
+    if shown_formspecs[i].name == pname
+        and shown_formspecs[i].form == "agitator:levels" then
+      n = n + 1
+    end
+  end
+  return n
+end
+
+local was_running = agitator.level.running
+agitator.level.running = false
+pending = {}
+
+-- privilegierte(r) Host mit gewaehltem Charakter: Menue beim Join
+server_privs["host"] = true
+local host = make_player("host", {x=2600, y=1, z=8})
+players_list[#players_list+1] = host
+players_by_name["host"] = host
+host:get_meta():set_string("agitator_gender", "m")
+local fs_before = #shown_formspecs
+for _, cb in ipairs(registered_on_join) do cb(host) end
+for _, f in ipairs(pending) do f.f() end
+check("Menue: Join oeffnet Level-Menue (server-Priv)",
+  count_menu_formspecs("host", fs_before + 1) == 1)
+check("Menue: Join oeffnet kein Gender-Dialog",
+  host:get_meta():get_string("agitator_gender") ~= "")
+
+-- kein Privileg: kein automatisches Menue
+local guest = make_player("guest", {x=2600, y=1, z=12})
+players_list[#players_list+1] = guest
+players_by_name["guest"] = guest
+guest:get_meta():set_string("agitator_gender", "f")
+fs_before = #shown_formspecs
+pending = {}
+for _, cb in ipairs(registered_on_join) do cb(guest) end
+for _, f in ipairs(pending) do f.f() end
+check("Menue: ohne server-Priv kein Auto-Menue",
+  count_menu_formspecs("guest", fs_before + 1) == 0)
+
+-- laufendes Level: kein Auto-Menue (nervt sonst bei jedem Rejoin)
+pending = {}
+agitator.level.running = true
+fs_before = #shown_formspecs
+for _, cb in ipairs(registered_on_join) do cb(host) end
+for _, f in ipairs(pending) do f.f() end
+check("Menue: kein Auto-Menue waehrend ein Level laeuft",
+  count_menu_formspecs("host", fs_before + 1) == 0)
+agitator.level.running = false
+
+-- Erstanmeldung: nach der Charakter-Wahl verkettet das Menue
+local newbie = make_player("newbie", {x=2600, y=1, z=16})
+players_list[#players_list+1] = newbie
+players_by_name["newbie"] = newbie
+server_privs["newbie"] = true
+pending = {}
+for _, cb in ipairs(registered_on_join) do cb(newbie) end
+for _, f in ipairs(pending) do f.f() end
+fs_before = #shown_formspecs
+for _, f in ipairs(registered_on_receive) do
+  f(newbie, "agitator:gender", { male = true })
+end
+check("Menue: Charakter-Wahl setzt Gender",
+  newbie:get_meta():get_string("agitator_gender") == "m")
+check("Menue: nach Charakter-Wahl oeffnet das Level-Menue",
+  count_menu_formspecs("newbie", fs_before + 1) == 1)
+
+server_privs["host"] = nil
+server_privs["newbie"] = nil
+pending = {}
+agitator.level.running = was_running
+
+-- Privileg-Schutz des Start-Klicks: ohne server-Priv startet der
+-- Klick auf "Starten" kein Level (das Menue kann automatisch erscheinen).
+do
+agitator.level.running = false
+local level_before = agitator.current_level
+fs_before = #shown_formspecs
+for _, f in ipairs(registered_on_receive) do
+  f(guest, "agitator:levels", { start = true })
+end
+check("Menue: ohne Priv kein Levelstart",
+  agitator.level.running == false
+  and agitator.current_level == level_before,
+  tostring(agitator.current_level))
+check("Menue: ohne Priv kein Neustart-Formspec",
+  count_menu_formspecs("guest", fs_before + 1) == 0)
+end
+
+server_privs["host"] = nil
+server_privs["newbie"] = nil
+pending = {}
+agitator.level.running = was_running
 end
 local cf = io.open("mods/tag_agitator/src/config.lua", "r")
 if cf then

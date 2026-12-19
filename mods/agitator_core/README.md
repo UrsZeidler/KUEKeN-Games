@@ -10,6 +10,11 @@ Herzstück des Spiels K-Agitator: verwaltet den Level-Ablauf über allen anderen
 - **Level-Start:** Chatcommand `/agitator start <1-3>` (Privileg `server`) oder
   das **Level-Menü** (Formspec mit Dropdown, Meta-Infos und Minimap-Vorschau);
   alle Spieler werden in den Umkleide-/Lobby-Bereich bzw. auf die Karte teleportiert.
+- **Auto-Menü im Server-Betrieb:** Das Level-Menü öffnet sich beim Join
+  automatisch für Spieler mit Privileg `server`, solange kein Level läuft
+  (bei Erstanmeldung erst nach der Charakter-Wahl – der Gender-Dialog hat
+  Vorrang). Der Start-Klick prüft das Privileg selbst, beide Dialoge
+  schließen nach der Auswahl via `minetest.close_formspec`.
 - **Symbol-Abstand:** Wrapper um `place_graffiti` — ein Symbol zählt nur in den
   Score, wenn kein gezähltes Symbol im Umkreis des Level-Metas `! abstand`
   liegt (alle Level: 20 Nodes); zu nah gesprühte Symbole geben eine Chat-Meldung.

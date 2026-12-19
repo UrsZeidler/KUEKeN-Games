@@ -488,6 +488,20 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 	end
 	minetest.chat_send_player(name, gender == "f"
 		and S("Charakter: weiblich.") or S("Charakter: maennlich."))
+	-- Dialog nach der Wahl schliessen: die Engine schliesst Formspecs
+	-- bei Button-Klicks nicht von selbst (der Spieler musste sonst
+	-- neben das Fenster klicken, damit es verschwindet).
+	if minetest.close_formspec then
+		minetest.close_formspec(name, "agitator:gender")
+	end
+	-- Erstanmeldung im Server-Betrieb: direkt nach der Charakter-Wahl das
+	-- Level-Menue anbieten, wenn der Spieler starten darf und kein Level
+	-- laeuft (der Join-Handler hat es wegen des Gender-Dialogs geskippt).
+	if minetest.check_player_privs
+		and minetest.check_player_privs(name, { server = true })
+		and not agitator.level.running then
+		agitator.show_level_menu(name)
+	end
 	return true
 end)
 
@@ -526,6 +540,23 @@ minetest.register_on_joinplayer(function(player)
 			local p = minetest.get_player_by_name(name)
 			if p and p:get_meta():get_string("agitator_gender") == "" then
 				show_gender_formspec(name)
+			end
+		end)
+	end
+	-- Server-Betrieb: Wer Level starten darf (Privileg server), bekommt
+	-- das Level-Menue beim Join automatisch angezeigt, solange kein Level
+	-- laeuft - das Eintippen von /agitator entfaellt. Erst nach der
+	-- Charakter-Wahl, sonst wuerde das Menue den Gender-Dialog
+	-- ueberschreiben (Erstanmeldung verkettet im Feld-Handler).
+	if minetest.check_player_privs
+		and minetest.check_player_privs(name, { server = true })
+		and player:get_meta():get_string("agitator_gender") ~= ""
+		and not agitator.level.running then
+		minetest.after(1.5, function()
+			local p = minetest.get_player_by_name(name)
+			if p and not agitator.level.running
+				and minetest.check_player_privs(name, { server = true }) then
+				agitator.show_level_menu(name)
 			end
 		end)
 	end
@@ -612,9 +643,21 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 	-- Dropdown-Wert mit; deshalb zunaechst den Button pruefen. Beim
 	-- Schliessen (Esc) nur aufräumen, nicht neu anzeigen.
 	if fields.start then
+		-- Das Menue kann ohne den Chatcommand erscheinen (Auto-Anzeige
+		-- beim Join): Das Privileg muss der Klick selbst pruefen, das
+		-- Kommando /agitator ist ebenfalls server-geschuetzt.
+		if not minetest.check_player_privs(name, { server = true }) then
+			return true
+		end
 		local n = menu_sel[name] or agitator.current_level or 1
 		if agitator.start_level(n) then
 			menu_sel[name] = nil
+			-- Menue nach dem Start schliessen: die Engine schliesst
+			-- Formspecs bei Button-Klicks nicht von selbst (der Spieler
+			-- musste sonst neben das Fenster klicken).
+			if minetest.close_formspec then
+				minetest.close_formspec(name, "agitator:levels")
+			end
 		end
 		return true
 	end

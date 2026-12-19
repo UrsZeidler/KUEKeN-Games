@@ -470,21 +470,30 @@ Layout unveraendert) mit Hi-Res-Details; die Polizei-Skins rendert
 - Karten-Draufsicht fürs HUD kommt aus **derselben** Textkarte
   (`tools/gen_minimap.py`): Level und Karte können nicht auseinanderlaufen.
 - Level-Menue (`agitator_core`, Formspec `agitator:levels`): `/agitator`
-  bzw. `/agitator menu` oeffnet es (Privileg `server`). Dropdown mit
+  bzw. `/agitator menu` oeffnet es (Privileg `server`). **Auto-Anzeige im
+  Server-Betrieb:** Beim Join oeffnet es sich automatisch fuer Spieler mit
+  Privileg `server`, solange kein Level laeuft; bei der Erstanmeldung
+  erst nach der Charakter-Wahl (der Gender-Dialog hat Vorrang, das Menue
+  verkettet im Gender-Feld-Handler). Dropdown mit
   `Level 1..n` (wahlweise Vorauswahl = laufendes Level), darunter Meta-
   Infos (Zeit, Symbole, Cops, Passanten, spieler_min/max) und als
   `image[]` die Minimap-Textur des Levels; `Starten`-Button ruft
-  `start_level()`. Dropdown-Events re-showen das Formspec, die Auswahl
-  liegt pro Spieler in `menu_sel` (nach Start zurueckgesetzt).
-  `start <1-3>` funktioniert weiter.
+  `start_level()` und prueft **das Privileg selbst** (`check_player_privs`
+  server – das Menue kann ohne das priv-geschaetzte Kommando erscheinen,
+  ein gemoddeter Client koennte sonst Level starten); ohne Privileg ist
+  der Klick ein No-op. Nach erfolgreicher Auswahl schliessen beide
+  Dialoge via `minetest.close_formspec`. Dropdown-Events re-showen das
+  Formspec, die Auswahl liegt pro Spieler in `menu_sel` (nach Start
+  zurueckgesetzt). `start <1-3>` funktioniert weiter.
   Fallen (Engine-Verhalten 5.8): Dropdown-Items **ohne `S()`** bauen –
   der Client sendet den Item-Text nur escape-unescaped zurueck,
   Uebersetzungs-Markup wuerde die Auswahl unlesbar machen. Im
   Field-Handler zuerst `start` pruefen (der Start-Klick sendet den
   Dropdown-Wert mit), dann `quit` (Esc schliesst, nichts neu anzeigen),
   erst dann `level_sel` re-showen.
-- Harmlose Warnung im Log: `calc_lighting called for a non-mapgen VoxelManip`
-  – kommt vom VoxelManip-Bau außerhalb des Mapgens, kein Fehler.
+- Lichtberechnung: `calc_lighting` braucht bei non-Mapgen-VoxelManip die
+  Bereichsargumente (`vm:calc_lighting(min, max)`), sonst warnt die Engine
+  („calc_lighting called for a non-mapgen VoxelManip object“).
 
 ### 12.8 Sprint-Ausdauer (tag_agitator/sprint.lua)
 
