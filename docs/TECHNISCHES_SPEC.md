@@ -436,8 +436,10 @@ Layout unveraendert) mit Hi-Res-Details; die Polizei-Skins rendert
 ### 12.5 HUD-Übersichtskarte
 
 - Fenster-Ausschnitt einer großen Karte: `[combine:WxH:dx,dy=bild.png` mit
-  **negativen** Offzenswerten croppt zuverlässig; die Karte folgt dem Spieler
-  (er bleibt mittig, weißer Eigen-Punkt als letzter Combine).
+  **negativen** Offzenswerten croppt zuverlässig; die Karte folgt dem Spieler.
+  An Kartenrändern wird die Fenstermitte geklemmt und der weiße Eigen-Punkt
+  (als letzter Combine) entsprechend zum Fensterrand verschoben. Das verhindert
+  Out-of-bounds-Warnungen bei `[combine`.
 - Eingebaute Minimap ausblenden: `player:hud_set_flags({ minimap = false })`.
 - Bild-HUDs: `size` (neuere Engine) plus `scale` (ältere) beide setzen ist
   harmlos und kompatibel.
