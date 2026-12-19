@@ -17,6 +17,10 @@ local CHECK_INTERVAL = 0.5
 
 -- name -> { until_ts, target, target_age, check_acc, hud_acc }
 local captured = {}
+-- Namen von offline freigegebenen Spielern: deren Meta kann ohne
+-- ObjectRef nicht geleert werden - reapply nimmt den Vermerk ab und
+-- verhindert das Wieder-Einsperren beim Rejoin.
+local force_release = {}
 
 local PLAYER_MESH = "agitator_player.b3d"
 -- Skin je nach gewaehltem Geschlecht (agitator.player_gender)
@@ -184,6 +188,7 @@ function TagAgitator.captured.start(player, extra_seconds)
 	if captured[name] then
 		return false
 	end
+	force_release[name] = nil
 	local duration = captured_time() + (extra_seconds or 0)
 	local until_ts = os.time() + duration
 	-- Dauer merken: der HUD-Balken muss auch bei verlaengerter
@@ -216,6 +221,7 @@ function TagAgitator.captured.release(player, reason)
 		return false
 	end
 	captured[name] = nil
+	force_release[name] = nil
 	player:get_meta():set_string("tag_agitator_captured", "")
 	apply_player_look(player)
 	player:set_physics_override({ speed = 1.0 })
@@ -239,6 +245,7 @@ function TagAgitator.captured.release_all()
 			TagAgitator.captured.release(player, "reset")
 		else
 			captured[name] = nil
+			force_release[name] = true
 		end
 	end
 end
@@ -251,6 +258,13 @@ function TagAgitator.captured.reapply(player)
 	end
 	local name = player:get_player_name()
 	local raw = player:get_meta():get_string("tag_agitator_captured")
+	if force_release[name] then
+		force_release[name] = nil
+		if raw ~= "" then
+			player:get_meta():set_string("tag_agitator_captured", "")
+		end
+		return
+	end
 	local until_ts = tonumber(raw)
 	if until_ts and os.time() < until_ts then
 		captured[name] = { until_ts = until_ts,
