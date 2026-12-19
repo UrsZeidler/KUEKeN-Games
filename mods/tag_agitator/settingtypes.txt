@@ -66,3 +66,33 @@ tag_agitator.police_call_cooldown (Verstaerkungs-Ruf-Cooldown (Sekunden)) int 15
 
 # Kantenlaenge des Rechtecks (Nodes), das /tag_agitator spawn als Wegpunkte erzeugt
 tag_agitator.patrol_rect_size (Patrouillen-Rechteck (Nodes)) int 10 2 100
+
+# Sprint-Faktor bei gedrueckter Sprint-Taste (E)
+tag_agitator.sprint_speed (Sprint-Faktor) float 1.6 1.0 5.0
+
+# Sprint-Ausdauer in Bloecken (danach Erholung)
+tag_agitator.sprint_stamina (Sprint-Ausdauer (Bloecke)) float 50 1 1000
+
+# Sekunden Erholung nach erschoepfter Ausdauer
+tag_agitator.sprint_recover_time (Sprint-Erholung (Sekunden)) float 15 1 300
+
+# Sekunden Passanten-Modus nach Verhaftung
+tag_agitator.captured_time (Absitzzeit (Sekunden)) float 180 10 3600
+
+# Radius (Nodes), in dem ein Befreiungs-Symbol neben dem Gefangenen zaehlt
+tag_agitator.captured_symbol_radius (Befreiungs-Radius (Nodes)) float 3.0 0.5 16
+
+# Tempo des gefangenen Passanten
+tag_agitator.captured_speed (Passanten-Tempo) float 1.2 0.1 10.0
+
+# Abstand (Nodes), aus dem die Patrouille den Maler fuer ein Graffiti ruft
+tag_agitator.painter_call_radius (Maler-Ruf-Radius (Nodes)) float 3.0 0.5 30
+
+# Tempo des Malers
+tag_agitator.painter_speed (Maler-Tempo) float 1.6 0.1 10.0
+
+# Sekunden, bis der Maler ein Symbol uebermalt hat
+tag_agitator.painter_paint_time (Maler-Zeit (Sekunden)) float 20.0 1 300
+
+# Sound beim Verstaerkungs-Ruf (Name ohne .ogg, leer = aus)
+tag_agitator.police_call_sound (Verstaerkungs-Ruf-Sound) string ich_rufe_meine_kollegen
