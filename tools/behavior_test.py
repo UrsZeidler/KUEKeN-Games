@@ -70,6 +70,7 @@ minetest = {
     end
   end,
   register_entity = function(name, def) registered_entities[name] = def end,
+  register_alias = function() end,
   register_node = function(name, def)
     -- Luanti-Default: solide Nodes sind begehbar (walkable=true), der
     -- Spielcode prueft def.walkable direkt.
