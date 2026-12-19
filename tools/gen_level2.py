@@ -13,8 +13,8 @@ mods/agitator_mapgen/init.lua):
 - Dazwischen Haeuserblocks (H), geschnitten von schmalen
   Kopfsteinlaenen (2 breit) und vier Gras-Innenhoefen mit Baeumen.
 
-Nicht mit tools/gen_level_maps.py neu erzeugen (das schreibt alle drei
-Level als Strassengitter) - fuer Level 2 ist dieses Skript massgeblich.
+tools/gen_level_maps.py erzeugt nur Level 1 und 3 - fuer Level 2 ist
+dieses Skript massgeblich.
 """
 import os
 

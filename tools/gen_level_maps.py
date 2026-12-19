@@ -3,7 +3,7 @@
 
 Die Textdateien sind die Quelle fuer den Mapgen (Sicht von oben,
 1 Zeichen = 1 Node, Legende siehe mods/agitator_mapgen/init.lua).
-Dieses Skript schreibt die drei Startlevel als dichte Kleinstadt:
+Dieses Skript schreibt Level 1 und 3 als dichte Kleinstadt:
 Strassengitter mit breiten Boulevards, Haeuserblocks mit Gassen,
 Platz, Parks, Laternen und Baeumen. Zum Anpassen: Werte unten aendern
 und das Skript neu ausfuehren -- oder die TXT-Datei direkt bearbeiten.
@@ -15,11 +15,12 @@ LEVELS_DIR = os.path.join(HERE, "..", "mods", "agitator_mapgen", "levels")
 
 SIZE = 128
 STREETS = [(12, 18), (60, 66), (106, 112)]
-META = [
-    {"zeit": 300, "symbole": 4, "cops": 2, "passanten": 5},
-    {"zeit": 360, "symbole": 5, "cops": 3, "passanten": 6},
-    {"zeit": 420, "symbole": 6, "cops": 4, "passanten": 8},
-]
+META = {
+    1: {"zeit": 300, "symbole": 4, "cops": 5, "passanten": 15,
+        "abstand": 20, "spieler_min": 1, "spieler_max": 4},
+    3: {"zeit": 420, "symbole": 6, "cops": 10, "passanten": 28,
+        "abstand": 20, "spieler_min": 3, "spieler_max": 8},
+}
 SPAWN = (75, 76)  # im zentralen Platz
 
 
@@ -138,16 +139,19 @@ def make_level(index):
         g[0][i] = g[SIZE - 1][i] = g[i][0] = g[i][SIZE - 1] = "#"
     g[SPAWN[1]][SPAWN[0]] = "P"
 
-    meta = META[index - 1]
+    meta = META[index]
     lines = [f"! zeit: {meta['zeit']}", f"! symbole: {meta['symbole']}",
-             f"! cops: {meta['cops']}", f"! passanten: {meta['passanten']}", ""]
+             f"! cops: {meta['cops']}", f"! passanten: {meta['passanten']}",
+             f"! abstand: {meta['abstand']}",
+             f"! spieler_min: {meta['spieler_min']}",
+             f"! spieler_max: {meta['spieler_max']}", ""]
     lines += ["".join(row) for row in g]
     return "\n".join(lines) + "\n"
 
 
 def main():
     os.makedirs(LEVELS_DIR, exist_ok=True)
-    for i in range(1, 4):
+    for i in (1, 3):
         path = os.path.join(LEVELS_DIR, f"level{i}.txt")
         with open(path, "w") as fh:
             fh.write(make_level(i))

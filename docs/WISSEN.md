@@ -200,8 +200,8 @@ x/z = 30/31 und 92/93) und vier Gras-Innenhoefen. Passanten 16 -> 20
 (Meta im Level-File). Validiert: 55 5x5-Strassenzonen (vorher 29), alle
 per Patrouillen-BFS ab P erreichbar, 22 Haeuserregionen (kleinste Kante
 10), Rand/Start unveraendert. Minimap neu generiert (tools/gen_minimap.py).
-Achtung: tools/gen_level_maps.py schreibt ALLE drei Level als
-Strassengitter - Level 2 nur ueber tools/gen_level2.py neu erzeugen.
+tools/gen_level_maps.py schreibt Level 1 und 3 als Strassengitter -
+Level 2 nur ueber tools/gen_level2.py neu erzeugen.
 
 ## Spawn-Marker im Kartenformat (C / N)
 
