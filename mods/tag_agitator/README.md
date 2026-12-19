@@ -80,6 +80,7 @@ Formspecs, i18n): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.m
 | `tag_agitator.police_reinforce_radius` | float | 30 | Radius, in dem Patrouillen auf den Verstärkungsruf aufbrechen (0 = aus) |
 | `tag_agitator.police_reinforce_spread` | float | 10 | Verteilung der Suchpunkte um die letzte bekannte Position (0 = alle zum selben Punkt) |
 | `tag_agitator.police_call_cooldown` | float | 15 | Wartezeit (s), bevor erneut Verstärkung gerufen werden kann |
+| `tag_agitator.police_call_sound` | string | "ich_rufe_meine_kollegen" | Sound beim Verstärkungsruf (Name ohne `.ogg`, leer = aus) |
 | `tag_agitator.patrol_rect_size` | int | 10 | Kantenlänge des Wegpunkte-Rechtecks bei `/tag_agitator spawn` |
 | `tag_agitator.sprint_speed` | float | 1.6 | Sprint-Faktor (Taste `E`) |
 | `tag_agitator.sprint_stamina` | float | 50 | Sprint-Ausdauer in Blöcken |
