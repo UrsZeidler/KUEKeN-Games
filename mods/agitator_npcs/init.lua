@@ -60,10 +60,10 @@ for _, fname in ipairs(minetest.get_dir_list(MODPATH .. "/textures", false)) do
 	end
 end
 if #sad_textures == 0 then
-	sad_textures[1] = "agitator_person_sad.png"
+	sad_textures[1] = "agitator_person_sad_1.png"
 end
 if #happy_textures == 0 then
-	happy_textures[1] = "agitator_person_happy.png"
+	happy_textures[1] = "agitator_person_happy_1.png"
 end
 -- Ohne weibliche Texturen (Generator nicht gelaufen) Maenner-Skins nehmen.
 if #sad_textures_f == 0 then

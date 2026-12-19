@@ -148,7 +148,11 @@ minetest = {
   registered_nodes = registered_nodes,
   registered_entities = registered_entities,
   is_creative_enabled = function() return false end,
-  serialize = function(t) return "" end,
+  serialize = function(t)
+    local n = 0
+    for _ in pairs(t) do n = n + 1 end
+    return "entries=" .. n
+  end,
   deserialize = function() return nil end,
   line_of_sight = function() return true end,
   get_node_or_nil = function(p) return {name = "air"} end,
@@ -2185,6 +2189,280 @@ for _, domain in ipairs({
     end
   end
 end
+
+''')
+
+# ---- Lua-Chunk 2: spaete Verhaltenstests (eigener Chunk, damit das
+# 200-Locals-Limit des Haupt-Chunks nicht sprengt). Greift ueber Globals
+# auf die Stub-Umgebung aus Chunk 1 zu (results, players_list, registered_entities).
+lua.execute(r'''
+local function check(name, cond, detail)
+  results[#results+1] = {name = name, ok = cond, detail = detail or ""}
+end
+local urs = players_by_name["urs"]
+local police_def = registered_entities["tag_agitator:police"]
+-- Chunk 1 baut players_list fuer die Spielerzahl-Tests neu (extra1..n);
+-- urs fuer die Sicht-Tests wieder aufnehmen.
+local urs_in_list = false
+for _, p in ipairs(players_list) do
+  if p == urs then urs_in_list = true end
+end
+if not urs_in_list then players_list[#players_list + 1] = urs end
+
+-- Gefangene (Passanten-Modus) koennen nicht spruehen: on_use_spray
+-- bricht ab, bevor ein Vorgang startet oder ein Symbol gezaehlt wird.
+do
+TagAgitator.graffiti.clear_all()
+TagAgitator.graffiti.cooldowns["urs"] = nil
+TagAgitator.graffiti.active["urs"] = nil
+agitator.level.running = true
+agitator.level.symbols = 0
+urs:set_pos({x = 3000, y = 1, z = 10})
+urs:set_hp(20)
+urs:set_wielded_item(
+  { get_name = function() return "tag_agitator:spray_can" end })
+TagAgitator.captured.start(urs, nil)
+TagAgitator.graffiti.on_use_spray(nil, urs,
+  { type = "node", under = vector.new(3001, 1, 10),
+    above = vector.new(3001, 1, 11) }, "LMB")
+check("Gefangen: Spruehen blockiert",
+  TagAgitator.graffiti.active["urs"] == nil
+  and agitator.level.symbols == 0,
+  tostring(TagAgitator.graffiti.active["urs"] ~= nil) .. "/symbols="
+    .. tostring(agitator.level.symbols))
+TagAgitator.captured.release(urs, "time")
+TagAgitator.graffiti.on_use_spray(nil, urs,
+  { type = "node", under = vector.new(3001, 1, 10),
+    above = vector.new(3001, 1, 11) }, "LMB")
+check("Gefangen: nach Freilassung sprueht es wieder",
+  TagAgitator.graffiti.active["urs"] ~= nil,
+  tostring(TagAgitator.graffiti.active["urs"] ~= nil))
+TagAgitator.graffiti.cancel_spray(urs)
+TagAgitator.graffiti.active["urs"] = nil
+TagAgitator.graffiti.clear_all()
+agitator.level.symbols = 0
+TagAgitator.hud.hide_captured(urs)
+end
+
+-- Meta "! abstand" gilt in ALLEN Levels (Regression 2026-12-19: vorher
+-- hatte nur Level 2 das Meta, Level 1/3 zaehlten ohne Mindestabstand).
+do
+for _, lvl in ipairs({1, 3}) do
+  TagAgitator.graffiti.clear_all()
+  agitator.level.running = true
+  agitator.level.symbols = 0
+  agitator.current_level = lvl
+  local pts = agitator_mapgen.street_points(lvl)
+  local nah, fern = nil, nil
+  for _, p in ipairs(pts) do
+    local d = vector.distance(p, pts[1])
+    if not nah and d > 0.1 and d < 20 then nah = p end
+    if not fern and d > 25 then fern = p end
+  end
+  check("Abstand Level " .. lvl .. ": Test-Punkte gefunden",
+    nah ~= nil and fern ~= nil)
+  if nah and fern then
+    TagAgitator.graffiti.place_graffiti(pts[1], {x=0, y=0, z=1}, nil)
+    TagAgitator.graffiti.place_graffiti(nah, {x=0, y=0, z=1}, nil)
+    check("Abstand Level " .. lvl .. ": zu nah nicht gezaehlt",
+      agitator.level.symbols == 1, tostring(agitator.level.symbols))
+    TagAgitator.graffiti.place_graffiti(fern, {x=0, y=0, z=1}, nil)
+    check("Abstand Level " .. lvl .. ": entfernt gezaehlt",
+      agitator.level.symbols == 2, tostring(agitator.level.symbols))
+  end
+  TagAgitator.graffiti.clear_all()
+  agitator.level.symbols = 0
+end
+agitator.current_level = 2
+end
+
+-- Hoeren: Dosenschuetteln dreht PATROL-Patrouillen im Hoer-Radius zur
+-- Quelle; CHASE-Patrouillen lassen sich nicht ablenken.
+do
+local hear_o = minetest.add_entity({x=3000, y=1, z=30}, "tag_agitator:police")
+local chase_o = minetest.add_entity({x=3000, y=1, z=34}, "tag_agitator:police")
+local hear_e = hear_o and hear_o:get_luaentity()
+local chase_e = chase_o and chase_o:get_luaentity()
+check("Hoeren: Test-Patrouillen da", hear_e ~= nil and chase_e ~= nil)
+if hear_e and chase_e then
+  hear_e.state = "PATROL"
+  chase_e.state = "CHASE"
+  local turned = TagAgitator.police.hear_sound({x=3000, y=1, z=40})
+  check("Hoeren: PATROL-Patrouille dreht zur Quelle",
+    hear_e.look_target ~= nil and (hear_e.look_timer or 0) > 0,
+    tostring(hear_e.look_target) .. "/" .. tostring(hear_e.look_timer))
+  check("Hoeren: CHASE-Patrouille nicht abgelenkt",
+    chase_e.look_target == nil, tostring(chase_e.look_target))
+  check("Hoeren: Rueckgabewert zaehlt gedrehte Patrouillen", turned == 1,
+    tostring(turned))
+end
+end
+
+-- Sicht-Eskalation: Sichtung macht SUSPICIOUS (GELB), gehaltener
+-- Blickkontakt ueber SUSPICION_TIME (1,5 s) eskaliert zu CHASE (ROT).
+do
+local esc_o = minetest.add_entity({x=2000, y=1, z=0}, "tag_agitator:police")
+local esc = esc_o and esc_o:get_luaentity()
+check("Eskalation: Test-Patrouille da", esc ~= nil)
+if esc then
+  esc.waypoints = nil
+  esc.state = "PATROL"
+  urs:set_pos({x=2000, y=1, z=8})
+  urs:set_hp(20)
+  TagAgitator.captured.release(urs, "time")
+  police_def.on_step(esc, 0.2)
+  check("Eskalation: Sichtung macht SUSPICIOUS",
+    esc.state == "SUSPICIOUS" and esc.target == urs,
+    tostring(esc.state))
+  police_def.on_step(esc, 1.0)
+  check("Eskalation: unter 1,5 s noch SUSPICIOUS",
+    esc.state == "SUSPICIOUS", tostring(esc.state))
+  police_def.on_step(esc, 1.0)
+  check("Eskalation: nach 1,5 s CHASE",
+    esc.state == "CHASE", tostring(esc.state))
+  local alarm_txt = nil
+  for k, h in pairs(urs) do
+    if type(k) == "string" and k:sub(1, 3) == "hud"
+        and type(h) == "table" and h.name == "tag_agitator_alarm" then
+      alarm_txt = h.text
+    end
+  end
+  check("Eskalation: ROT-Alarm im HUD",
+    alarm_txt ~= nil and alarm_txt:find("ROT", 1, true) ~= nil,
+    tostring(alarm_txt))
+  TagAgitator.hud.set_alarm(urs, "GRUEN - Sicher", 0x55ff55)
+end
+end
+
+-- Persistenz: gezaehlte Graffiti landen sofort im mod_storage
+-- (ueberleben Serverneustarts), clear_all raeumt den Storage leer.
+do
+TagAgitator.graffiti.clear_all()
+agitator.level.running = true
+agitator.level.symbols = 0
+local pers = agitator_mapgen.street_points(2)
+TagAgitator.graffiti.place_graffiti(pers[1], {x=0, y=0, z=1}, nil)
+local key = minetest.pos_to_string(pers[1])
+local raw = minetest.get_mod_storage():get_string("graffiti")
+check("Persistenz: Symbol im Storage",
+  TagAgitator.graffiti.storage[key] ~= nil
+  and raw:find("entries=1", 1, true) ~= nil,
+  tostring(raw))
+TagAgitator.graffiti.clear_all()
+local raw2 = minetest.get_mod_storage():get_string("graffiti")
+check("Persistenz: clear_all leert Storage",
+  TagAgitator.graffiti.storage[key] == nil
+  and raw2:find("entries=0", 1, true) ~= nil,
+  tostring(raw2))
+agitator.level.symbols = 0
+end
+
+-- Statische Checks: Default-Sounds muessen als .ogg existieren
+-- (fehlende Dateien = stiller Mod, fällt im Spiel nicht auf).
+do
+local missing = {}
+local function want_sound(mod, name)
+  if name == "" then return end
+  local f = io.open("mods/" .. mod .. "/sounds/" .. name .. ".ogg", "rb")
+  if not f then missing[#missing + 1] = mod .. ":" .. name end
+  if f then f:close() end
+end
+local cf = io.open("mods/tag_agitator/src/config.lua", "r")
+if cf then
+  local src = cf:read("*a")
+  cf:close()
+  for set, def in src:gmatch('get_%w+%("([%w_.]+)",%s*"([^"]*)"%)') do
+    if set:find("sound", 1, true) then
+      for name in def:gmatch("[^,%s]+") do
+        want_sound("tag_agitator", name)
+      end
+    end
+  end
+else
+  check("Sounds: config.lua lesbar", false, "fehlt")
+end
+for _, name in ipairs({"win_theme", "win_theme_1", "win_theme_2"}) do
+  want_sound("agitator_core", name)
+end
+check("Sounds: alle Default-Sounds vorhanden", #missing == 0,
+  table.concat(missing, ", "))
+end
+
+-- Statische Checks: jede im Code referenzierte agitator_*-Textur
+-- und jedes Modell muss existieren (Tippfehler => fehlende Skin im Spiel).
+do
+local tex_dirs = {}
+for _, mod in ipairs({"agitator_core", "agitator_mapgen", "agitator_nodes",
+    "agitator_npcs", "tag_agitator"}) do
+  tex_dirs[#tex_dirs + 1] = "mods/" .. mod .. "/textures/"
+end
+local function exists(rel)
+  local f = io.open(rel, "rb")
+  if f then f:close() return true end
+  return false
+end
+local missing = {}
+local files = {
+  "mods/agitator_core/init.lua", "mods/agitator_nodes/init.lua",
+  "mods/agitator_mapgen/init.lua", "mods/agitator_npcs/init.lua",
+  "mods/tag_agitator/init.lua", "mods/tag_agitator/src/graffiti.lua",
+  "mods/tag_agitator/src/police.lua", "mods/tag_agitator/src/hud.lua",
+  "mods/tag_agitator/src/captured.lua", "mods/tag_agitator/src/painter.lua",
+  "mods/tag_agitator/src/sprint.lua",
+}
+for _, file in ipairs(files) do
+  local f = io.open(file, "r")
+  if f then
+    local src = f:read("*a")
+    f:close()
+    for tex in src:gmatch('"([%w_]+%.png)"') do
+      if tex:sub(1, 9) == "agitator_" then
+        local found = false
+        for _, dir in ipairs(tex_dirs) do
+          if exists(dir .. tex) then found = true break end
+        end
+        if not found then missing[#missing + 1] = tex end
+      end
+    end
+    for mdl in src:gmatch('"([%w_]+%.b3d)"') do
+      if mdl:sub(1, 9) == "agitator_" then
+        if not exists("mods/tag_agitator/models/" .. mdl)
+            and not exists("mods/agitator_core/models/" .. mdl)
+            and not exists("mods/agitator_npcs/models/" .. mdl) then
+          missing[#missing + 1] = mdl
+        end
+      end
+    end
+  end
+end
+check("Assets: alle referenzierten agitator_*-Texturen/Modelle vorhanden",
+  #missing == 0, table.concat(missing, ", "))
+end
+
+-- Statische Checks: mod.conf-Dependencies muessen auf Mods des Spiels
+-- aufloesbar sein (default ist optional und wird nicht mitgeliefert).
+do
+local mod_names = {"agitator_core", "agitator_mapgen", "agitator_nodes",
+  "agitator_npcs", "tag_agitator"}
+local mods = {}
+for _, m in ipairs(mod_names) do mods[m] = true end
+for _, m in ipairs(mod_names) do
+  local f = io.open("mods/" .. m .. "/mod.conf", "r")
+  if f then
+    local src = f:read("*a")
+    f:close()
+    for field in src:gmatch("depends = ([^\n]+)") do
+      for dep in field:gmatch("[^,%s]+") do
+        if dep ~= "default" and not mods[dep] then
+          check("Dependencies: " .. m .. " -> " .. dep, false, "Mod fehlt")
+        end
+      end
+    end
+  end
+end
+check("Dependencies: alle aufloesbar", true)
+end
+
 
 local fails = 0
 for _, r in ipairs(results) do
