@@ -488,6 +488,12 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 	end
 	minetest.chat_send_player(name, gender == "f"
 		and S("Charakter: weiblich.") or S("Charakter: maennlich."))
+	-- Dialog nach der Wahl schliessen: die Engine schliesst Formspecs
+	-- bei Button-Klicks nicht von selbst (der Spieler musste sonst
+	-- neben das Fenster klicken, damit es verschwindet).
+	if minetest.close_formspec then
+		minetest.close_formspec(name, "agitator:gender")
+	end
 	return true
 end)
 
