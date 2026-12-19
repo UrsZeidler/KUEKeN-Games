@@ -21,7 +21,9 @@ Herzstück des Spiels K-Agitator: verwaltet den Level-Ablauf über allen anderen
 - **HUD:** gemeinsamer Fortschritt (Symbole X/Y, Restzeit), serverseitig in der
   Client-Sprache übersetzt (`minetest.get_translated_string`).
 - **Sieg/Niederlage:** Zeit abgelaufen oder Ziel erreicht → gemeinsame Meldung,
-  Sieg-Jingle (`sounds/win_theme*.ogg`), Rückkehr in die Lobby.
+  Sieg-Jingle (`sounds/win_theme*.ogg`). Bei normalen Levelsiegen und
+  Niederlagen kehren alle Spieler in die Lobby zurück; nach dem finalen Sieg
+  bleiben sie zum risikofreien Weiterspielen in der Stadt.
 - **Spieler-Modell:** eigenes B3D-Modell (`models/agitator_player.b3d`, Hoodie).
 - **Minimap:** Level-Übersicht + Punkte für Spieler/Polizei/Symbole
   (`minimap.lua`, Texturen aus `agitator_mapgen`).
