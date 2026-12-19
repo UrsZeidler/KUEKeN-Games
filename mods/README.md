@@ -13,5 +13,7 @@ Das Spiel besteht aus fünf Mods. Lade-Reihenfolge über `mod.conf`-Dependencies
 Details je Mod: `README.md` im jeweiligen Ordner. Technische Fallstricke und
 Design-Entscheidungen gesammelt: `docs/TECHNISCHES_SPEC.md`.
 
-Alle Texte sind zweisprachig (deutsche Quellstrings, `locale/*.tr` für Englisch);
-dazu eine README pro Mod.
+Alle Spieler-Texte der Mods mit Textdomain sind zweisprachig (deutsche
+Quellstrings, `locale/*.tr` für Englisch). `agitator_mapgen` und
+`agitator_npcs` haben keine Spieler-Texte und daher keine Locales. Dazu
+gibt es eine README pro Mod.
