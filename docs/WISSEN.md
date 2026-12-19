@@ -69,12 +69,13 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   **20 s** (`tag_agitator.painter_paint_time`), entfernt dann Decal +
   Storage + **Level-Score** (`agitator.remove_symbol`). TIMEOUT 60 s
   (malt notfalls aus der Entfernung). Nur der Maler dekrementiert den
-  Score – die Graffiti-Entfernung bei einer Verhaftung (Umkreis 30) tut
-  das bewusst nicht.
+  Score. Eine Verhaftung entfernt keine Graffiti und verändert weder
+  Score noch die Liste gezählter Symbole.
 
 ## Bewusste Design-Entscheidungen (nicht "versehentlich" ändern)
 
-- Verhaftung entfernt Graffiti im Umkreis 30, ändert den Score nicht.
+- Verhaftung entfernt keine Graffiti und ändert weder den Score noch die
+  Sperrliste gezählter Symbole.
 - Polizisten kollidieren mit Passanten, aber Passant-KI hat eigene
   Ausweichlogik; Polizei ruft Maler in jedem Zustand (auch Chase).
 - Diagnose-Logs (Spawn, blockiert, bewegt sich nicht, kein Wanderziel,
@@ -230,7 +231,7 @@ ist betroffen (Decal/Passanten/Maler/Befreiung unveraendert).
 Buchhaltung: `agitator.counted_symbols` in agitator_core, gefuellt im
 place_graffiti-Wrapper; `agitator.remove_symbol(pos)` senkt den Score
 nur fuer gezaehlte Positionen (der Maler meldet jetzt die Symbol-Pos,
-nicht den Front-Punkt). Verhaftungs-Raeumung laesst Score UND Sperre
+nicht den Front-Punkt). Eine Verhaftung laesst Score UND Sperre
 bestehen (kein Re-Farming der Stelle); clear_all (Levelstart) leert.
 Zu nah gesprühte Symbole: Log + Chat-Hinweis an den Spieler.
 
