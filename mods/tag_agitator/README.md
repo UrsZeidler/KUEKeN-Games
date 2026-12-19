@@ -75,9 +75,9 @@ Formspecs, i18n): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.m
 | `tag_agitator.police_painter_sound` | string | "ich_ruf_den_maler" | Sound beim Maler-Ruf |
 | `tag_agitator.police_hearing_radius` | int | 12 | Radius, in dem Patrouillen das Dosenschütteln hören (0 = aus) |
 | `tag_agitator.police_sound_gain` | float | 1.0 | Lautstärke der Patrouillen-Sounds |
-| `tag_agitator.police_reinforce_radius` | int | 30 | Radius, in dem Patrouillen auf den Verstärkungsruf aufbrechen (0 = aus) |
-| `tag_agitator.police_reinforce_spread` | int | 10 | Verteilung der Suchpunkte um die letzte bekannte Position (0 = alle zum selben Punkt) |
-| `tag_agitator.police_call_cooldown` | int | 15 | Wartezeit (s), bevor erneut Verstärkung gerufen werden kann |
+| `tag_agitator.police_reinforce_radius` | float | 30 | Radius, in dem Patrouillen auf den Verstärkungsruf aufbrechen (0 = aus) |
+| `tag_agitator.police_reinforce_spread` | float | 10 | Verteilung der Suchpunkte um die letzte bekannte Position (0 = alle zum selben Punkt) |
+| `tag_agitator.police_call_cooldown` | float | 15 | Wartezeit (s), bevor erneut Verstärkung gerufen werden kann |
 | `tag_agitator.patrol_rect_size` | int | 10 | Kantenlänge des Wegpunkte-Rechtecks bei `/tag_agitator spawn` |
 | `tag_agitator.sprint_speed` | float | 1.6 | Sprint-Faktor (Taste `E`) |
 | `tag_agitator.sprint_stamina` | float | 50 | Sprint-Ausdauer in Blöcken |
@@ -87,6 +87,7 @@ Formspecs, i18n): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.m
 | `tag_agitator.captured_speed` | float | 1.2 | Tempo im Passanten-Modus |
 | `tag_agitator.painter_call_radius` | float | 3.0 | Abstand, aus dem die Patrouille den Maler für ein Graffiti ruft |
 | `tag_agitator.painter_paint_time` | float | 20.0 | Sekunden, bis der Maler ein Symbol übermalt hat |
+| `tag_agitator.painter_speed` | float | 1.6 | Tempo des Malers auf dem Weg zum Symbol |
 
 ## Sounds
 
