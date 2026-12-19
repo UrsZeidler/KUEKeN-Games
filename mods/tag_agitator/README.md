@@ -36,9 +36,10 @@ Formspecs, i18n): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.m
 - **Maler:** entdeckt die Patrouille ein Graffiti in ihrer Nähe, ruft sie den
   Maler (`ich_ruf_den_maler`); er läuft hin und übermalt das Symbol in 20 s –
   das senkt den gemeinsamen Score.
-- **Bewegung:** Der Weg vor der Patrouille wird geprüft. Ein überspringbares
-  1-Node-Hindernis wird übersprungen, bei einer Wand weicht sie immer nach
-  rechts aus, Wasser (und andere Flüssigkeiten) meidet sie.
+- **Bewegung:** Der Weg vor der Patrouille wird geprüft. Eine 1-Node-Stufe
+  mit freiem Kopf überwindet sie per `stepheight`, ohne zu springen. Bei
+  einer Wand weicht sie seitlich aus (zunächst nach rechts), Wasser (und
+  andere Flüssigkeiten) meidet sie.
 - **Polizist:** animiertes B3D-Modell (`models/police.b3d`,
   Minecraft-Skin-Layout): Idle-Animation wenn er steht und sucht, Gehzyklus
   beim Patrouillieren (schneller bei Verfolgung). Polizistinnen tragen
@@ -79,6 +80,7 @@ Formspecs, i18n): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.m
 | `tag_agitator.police_reinforce_radius` | float | 30 | Radius, in dem Patrouillen auf den Verstärkungsruf aufbrechen (0 = aus) |
 | `tag_agitator.police_reinforce_spread` | float | 10 | Verteilung der Suchpunkte um die letzte bekannte Position (0 = alle zum selben Punkt) |
 | `tag_agitator.police_call_cooldown` | float | 15 | Wartezeit (s), bevor erneut Verstärkung gerufen werden kann |
+| `tag_agitator.police_call_sound` | string | "ich_rufe_meine_kollegen" | Sound beim Verstärkungsruf (Name ohne `.ogg`, leer = aus) |
 | `tag_agitator.patrol_rect_size` | int | 10 | Kantenlänge des Wegpunkte-Rechtecks bei `/tag_agitator spawn` |
 | `tag_agitator.sprint_speed` | float | 1.6 | Sprint-Faktor (Taste `E`) |
 | `tag_agitator.sprint_stamina` | float | 50 | Sprint-Ausdauer in Blöcken |

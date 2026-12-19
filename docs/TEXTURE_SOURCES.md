@@ -1,7 +1,8 @@
 # Stadt-Texturen: Herkunft und Generator
 
-Die 64x64-Node-Texturen in `mods/agitator_nodes/textures/` stammen aus dem
-Texturenpack **SharpNet Photo-Realism** (64px):
+Die 64x64-Stadt-Texturen in `mods/agitator_nodes/textures/` stammen
+überwiegend aus dem Texturenpack **SharpNet Photo-Realism** (64px). Eigens
+generierte Werbetafel-Poster (256x256) sind nicht Teil des Packs:
 
 https://github.com/Sharpik/Minetest-SharpNet-Photo-Realism-Texturespack
 
@@ -52,8 +53,10 @@ unverraenderter Namen nach `mods/agitator_nodes/textures/`.
 
 ## Nicht veraendert (keine Fremdquellen)
 
-- Skins (Passanten, Spieler, Maler, Polizei): eigene Generatoren, jetzt
-  256x256 mit gleichem UV-Layout (4x des klassischen 64x32-MC-Layouts):
+- Skins (Passanten, Spieler, Maler, Polizei): eigene Generatoren als
+  256x256-PNGs. `gen_textures.py` skaliert das 64x32-Logikraster mit
+  Faktor 4 in die obere 256x128-Hälfte; die untere Hälfte bleibt
+  transparent, weil `person.b3d` nur `v` in `[0, 0.5]` sampelt:
   - `tools/gen_textures.py` – Passanten (sad/happy, w/m), Spieler-Hoodie,
     Maler; mit Hi-Res-Details (Gesicht, Haar-Straehnen, Knopfleiste,
     Aermelbund, Haende, Schnuerschuhe, Stoff-Rauschen). Erzeugt seit dem

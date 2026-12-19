@@ -1,43 +1,50 @@
 # Agitator – Wissens-/Handoff-Dokument
 
 Zusammenfassung aller wichtigen Fakten für neue Arbeitssitzungen am Spiel.
-Details zur Technik: `docs/TECHNISCHES_SPEC.md` (Abschnitte 1–16 inkl.
-Fallstricke 12.x, Skins/Geschlecht 15, Maler 16).
+Details zur Technik: `docs/TECHNISCHES_SPEC.md` (Abschnitte 1–19 inkl.
+Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
 
 ## Setup
 
-- Repo: `github.com/UrsZeidler/KUEKeN-Games`, Arbeits-Branch
-  `vibe/spray-can-svg-0c6b6c`, offener Draft-PR #1 (nur Änderungen unter
-  `agitator/`).
-- Spiel: `agitator/`, Mods: agitator_core, agitator_mapgen, agitator_nodes,
-  agitator_npcs, tag_agitator. tag_agitator-Module unter `src/`: config,
-  detection, police, graffiti, **painter**, hud, sprint, captured, commands.
+- Repo: `github.com/UrsZeidler/KUEKeN-Games`; das Spiel liegt im
+  **Repo-Root**. Neue Task-Branches vom aktuellen `main` ableiten.
+- Mods unter `mods/`: agitator_core, agitator_mapgen, agitator_nodes,
+  agitator_npcs, tag_agitator. tag_agitator-Module unter
+  `mods/tag_agitator/src/`: config, detection, police, graffiti, **painter**,
+  hud, sprint, captured, commands.
 - Luanti 5.18.1 (Snap); die User-Kopie liegt unter
-  `/home/urs/snap/luanti/common/.minetest/games/agitator/` – der User zieht
+  `/home/urs/snap/luanti/common/.minetest/games/k_agitator/` – der User zieht
   selbst per pull und testet im Spiel.
 - Der User pusht gelegentlich selbst kleine Dinge (z. B. Sounds): vor dem
-  Push immer `git fetch origin vibe/spray-can-svg-0c6b6c`, prüfen
-  (`git log --oneline HEAD..FETCH_HEAD` muss leer sein), ggf. fast-forward
-  mergen, dann pushen. Single-Branch-Clone: `origin/<branch>` existiert
-  nicht, `FETCH_HEAD` nutzen.
+  Push immer `git fetch origin <branch>` auf dem aktuellen Task-Branch,
+  prüfen (`git log --oneline HEAD..FETCH_HEAD` muss leer sein), ggf.
+  fast-forward mergen, dann pushen. Single-Branch-Clone: `origin/<branch>`
+  existiert nicht, `FETCH_HEAD` nutzen.
 
 ## Verfahren
 
 - **Commit-Stil:** deutsch, Präfix `agitator:` bzw. `tag_agitator:`; niemals
   `tools/__pycache__/` committen, immer gezielt per Pfadd adden.
-- **Tests:** `pip install lupa && python3 tools/behavior_test.py (Repo-Root)`
-  (lupa nach Sandbox-Neustart neu installieren). Stand: 109/109 grün.
+- **Tests (jeweils aus dem Repo-Root):** Abhängigkeiten mit
+  `pip install lupa pillow` installieren, danach
+  `python3 tools/behavior_test.py` und
+  `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
+  Stand: 296/296 Behavior-Checks und 3/3 Generator-Tests grün.
+  Lupa/Pillow nach einem Sandbox-Neustart neu installieren.
   Stub-Besonderheiten: `urs`-Spieler lokal im Chunk (extern per
   `players_by_name["urs"]`), `minetest.after` → `pending`-Liste manuell
   ausführen, Globalsteps in `registered_globalsteps` selbst aufrufen,
   Node-Map via `node_at`/`vm_last`, Texturliste in `get_dir_list` hartkodiert
   (neue Skin-Varianten dort ergänzen!), abgespielte Sounds landen in
   `played_sounds`, Formspecs in `shown_formspecs`.
-- **Texturen:** alle Skins aus `python3 tools/gen_textures.py` (ohne PIL;
-  PNG-Reader `read_png` vorhanden, 8-bit RGBA, Filter 0–4). Generator ist
-  deterministisch (feste Seeds) – erneutes Laufen ändert bestehende PNGs
-  nicht. Weibliche Varianten tragen `_f` im Dateinamen; beim Einsammeln der
-  Dateien `^agitator_person_sad_f_` **vor** `^agitator_person_sad_` prüfen.
+- **Texturen:** Passanten-, Spieler- und Maler-Skins sowie `_f`-Ableitungen
+  kommen aus `python3 tools/gen_textures.py` (ohne PIL; PNG-Reader
+  `read_png` vorhanden, 8-bit RGBA, Filter 0–4). Polizei-Basis und
+  Front-Sprite vorher mit `python3 tools/render_police_hires.py` (mit
+  Pillow) rendern. `gen_textures.py` ist deterministisch (feste Seeds) –
+  erneutes Laufen ändert bestehende PNGs nicht. Weibliche Varianten tragen
+  `_f` im Dateinamen; beim Einsammeln der Dateien
+  `^agitator_person_sad_f_` **vor** `^agitator_person_sad_` prüfen.
 
 ## Spielmechanik-Kernfakten
 
@@ -65,19 +72,20 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16).
   **20 s** (`tag_agitator.painter_paint_time`), entfernt dann Decal +
   Storage + **Level-Score** (`agitator.remove_symbol`). TIMEOUT 60 s
   (malt notfalls aus der Entfernung). Nur der Maler dekrementiert den
-  Score – die Graffiti-Entfernung bei einer Verhaftung (Umkreis 30) tut
-  das bewusst nicht.
+  Score. Eine Verhaftung entfernt keine Graffiti und verändert weder
+  Score noch die Liste gezählter Symbole.
 
 ## Bewusste Design-Entscheidungen (nicht "versehentlich" ändern)
 
-- Verhaftung entfernt Graffiti im Umkreis 30, ändert den Score nicht.
+- Verhaftung entfernt keine Graffiti und ändert weder den Score noch die
+  Sperrliste gezählter Symbole.
 - Polizisten kollidieren mit Passanten, aber Passant-KI hat eigene
   Ausweichlogik; Polizei ruft Maler in jedem Zustand (auch Chase).
 - Diagnose-Logs (Spawn, blockiert, bewegt sich nicht, kein Wanderziel,
   Maler-Wegpunkte) sind noch drin – User hat Entfernen noch nicht
   angefordert.
-- Level-Größen vom User erhöht: L1 5 cops/15 Passanten, L2 6/16,
-  L3 10/28 (`agitator_mapgen/levels/level*.txt`).
+- Level-Größen vom User erhöht: L1 5 cops/15 Passanten, L2 6/20,
+  L3 10/28 (`mods/agitator_mapgen/levels/level*.txt`).
 - **Finaler Sieg räumt auf** (Spielrunde 2026-12-19): Nach dem letzten
   Level verschwinden Polizei, Passanten und laufende Maler (Summons
   werden freigegeben), gefangene Spieler kommen frei. Weitersprühen auf
@@ -96,10 +104,12 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16).
   Welten brauchen den Eintrag manuell in der Welt-Konfiguration.
 - **Levelzustand ist nicht persistent** (bewusst): `agitator.level` lebt
   nur im Speicher, Polizei/Passanten/Maler sind `static_save = false`.
-  Nach einem Server-Restart ist kein Level mehr aktiv, die Spieler
-  landen auf der Lobby, und es muss mit `/agitator start` neu gestartet
-  werden. Graffiti-Decals persistieren über den Mod-Storage und werden
-  beim Start von `tag_agitator` per `respawn_all()` neu aufgebaut.
+  Nach einem Server-Restart ist kein Level mehr aktiv. Neue Spieler sowie
+  Spieler unter der Lobbyhöhe werden auf die Lobby gesetzt; Spieler ab
+  dieser Höhe bleiben zunächst an ihrer gespeicherten Position. Neu
+  gestartet wird mit `/agitator start <n>`. Graffiti-Decals persistieren
+  über den Mod-Storage und werden beim Start von `tag_agitator` per
+  `respawn_all()` neu aufgebaut.
   Soll das Level je über Neustarts weiterlaufen, müssen Level-Index,
   Restzeit, Score, `counted_symbols`, Spawn-Marker für Cops/Passanten
   persistiert und die Entities beim Start neu gespawnt werden.
@@ -134,8 +144,6 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16).
 
 ### Sonstige offene Punkte (Bestand)
 
-- Harmlose Engine-Warnung „out-of-bounds (1869,69) for [combine" bei
-  Level 3 im User-Log (Minimap, noch nicht untersucht).
 - Optional von mir vorgeschlagen, vom User noch nicht entschieden:
   Augenlider/Brauen für traurige Passanten; Maler-Anfahrtsradius als
   Settings; Verhaftung doch Score-senkend (falls User es will).
@@ -220,13 +228,13 @@ sinnvoll. Minimap-Palette kennt C/N (Asphalt-Farbe).
 
 ## Symbol-Abstand (Level-Meta "! abstand")
 
-Ein Symbol zaehlt nur in den Score, wenn kein GEZAEHLTEN Symbol im
-Umkreis liegt (Level 2: `! abstand: 20`, Default 0). Nur die Zaehlung
-ist betroffen (Decal/Passanten/Maler/Befreiung unveraendert).
+Ein Symbol zaehlt nur in den Score, wenn kein GEZAEHLTES Symbol im
+Umkreis liegt (alle drei Level: `! abstand: 20`, Default 0). Nur die
+Zaehlung ist betroffen (Decal/Passanten/Maler/Befreiung unveraendert).
 Buchhaltung: `agitator.counted_symbols` in agitator_core, gefuellt im
 place_graffiti-Wrapper; `agitator.remove_symbol(pos)` senkt den Score
 nur fuer gezaehlte Positionen (der Maler meldet jetzt die Symbol-Pos,
-nicht den Front-Punkt). Verhaftungs-Raeumung laesst Score UND Sperre
+nicht den Front-Punkt). Eine Verhaftung laesst Score UND Sperre
 bestehen (kein Re-Farming der Stelle); clear_all (Levelstart) leert.
 Zu nah gesprühte Symbole: Log + Chat-Hinweis an den Spieler.
 
@@ -234,14 +242,18 @@ Zu nah gesprühte Symbole: Log + Chat-Hinweis an den Spieler.
 
 Sehen: 15 Nodes Sichtweite (tag_agitator.police_sight_range), 140 Grad
 FOV (police_fov_deg), Sichtlinie via core.line_of_sight auf Augenhoehe
-(+1,6); Sneak halbiert auf Faktor 0,4 (~6 Nodes). Gefangene
-(is_captured) werden ignoriert. Hoeren: police_hearing_radius = 12
-Nodes, Ausloeser ist NUR das Dosen-Schuetteln (graffiti.lua ruft
+(+1,6); Sneak reduziert die Sichtweite auf Faktor 0,4 (~6 Nodes).
+Gefangene (is_captured) werden ignoriert. Hoeren:
+police_hearing_radius = 12 Nodes, Ausloeser ist NUR das Dosen-Schuetteln
+(graffiti.lua ruft
 police.hear_sound); Reaktion = nur Umdrehen zur Quelle (3 s
 look_timer), kein Zustandswechsel; Wichtige Abgrenzung
 max_hear_distance = 25 der Polizeirufe gilt nur fuer Spieler-Ohren.
 Zustaende: PATROL(2,0) -> SUSPICIOUS(1,5 s Sicht -> CHASE; 2,0 s
-Sichtverlust -> PATROL) -> CHASE(3,5; Arrest < 1,5; Abbruch > 20
-oder 5,0 s blind) -> ARREST(5 HP, Spawn, captured, Symbole im
-Symbole bleiben (nur der Maler-Anruf entfernt sie + Score) -> RETURN -> PATROL. Zeitwerte
-sind lokale Konstanten in police.lua, Sicht-/Hoerwerte Settings.
+Sichtverlust -> PATROL) -> CHASE(3,5; Arrest < 1,5; > 20 -> PATROL;
+nach 5,0 s blind bei freiem Cooldown zunächst Verstärkungsruf und
+`lost_timer = -10`; danach erneute Abbruchprüfung) -> ARREST (5 HP, Spawn,
+Captured;
+Symbole bleiben erhalten; nur der Maler-Anruf entfernt sie und senkt den
+Score) -> RETURN -> PATROL. Zeitwerte sind lokale Konstanten in
+police.lua, Sicht-/Hoerwerte Settings.

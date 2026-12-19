@@ -10,9 +10,11 @@ Die Level liegen als Textkarten in `levels/level<N>.txt`:
 - **Meta-Zeilen** (beginnen mit `!`): `zeit`, `symbole`, `cops`, `passanten`,
   `abstand`, `spieler_min`, `spieler_max` — siehe `parse_level_file` in `init.lua`.
 - **Karte:** ein Zeichen pro Node (`#` Mauer, `-`/`,` Strassen/Pflaster, `H` Haus,
-  `G` Fenster, `L` Laterne, `C` Polizist-Spawn, `N` Passant-Spawn, …), 128×128.
-- **Anordnung:** Level i liegt bei Origin `x = (i-1) * 300`, `agitator.in_level_area(pos)`
-  prüft die Zugehörigkeit; `level_size(level)` liefert Kartenbreite/-höhe.
+  `G` Gras, `T` Baum, `L` Laterne, `C` Polizist-Spawn, `N` Passant-Spawn, …),
+  128×128.
+- **Anordnung:** Level i liegt bei Origin `x = (i-1) * 300`;
+  `agitator_mapgen.level_origin(i)` liefert den Origin und
+  `agitator_mapgen.level_size(level)` Kartenbreite/-höhe.
 
 ## Regeneration
 
@@ -22,8 +24,8 @@ python3 tools/gen_level2.py       # Level 2 "Marktviertel"
 ```
 
 Die Generatoren schreiben Meta + Karte deterministisch; Änderungen immer im
-Generator machen, nicht von Hand in `levels/*.txt` (Ausnahme: Spawn-Marker
-`C`/`N` verschieben ist bewusst handgemacht).
+Generator machen, nicht von Hand in `levels/*.txt`. So erzeugt der
+Reproduzierbarkeitstest die committeten Dateien weiterhin exakt.
 
 ## Sonstiges
 

@@ -25,7 +25,7 @@ das Amenaza-Beispiel aus dem Luanti Game Jam 2026. Es nutzt die Mod
    vorgegeben: `singlenode`, Schaden an, kein Kreativmodus).
 3. Losspielen – die Spraydose bekommt jeder Spieler automatisch. Vor dem
    ersten Level starten alle Spieler auf der **Lobby** (eine Plattform
-   abseits der Level); mit `/agitator start <1-3>` (Privileg `server`)
+   abseits der Level); mit `/agitator start <n>` (Privileg `server`)
    beginnt das Level und alle werden auf die Karte teleportiert. Im
    Server-Betrieb öffnet sich das Level-Menü für privilegierte Spieler
    beim Beitreten auch automatisch (kein Kommando nötig).
@@ -64,9 +64,12 @@ das Amenaza-Beispiel aus dem Luanti Game Jam 2026. Es nutzt die Mod
   **12 Nodes** – sie drehen sich dann kurz zur Schallquelle. Das reine
   Sprüh-Zischen hören sie nicht.
 - **Verdacht → Verfolgung:** hältst du **1,5 s** im Blickfeld, beginnt die
-  Verfolgung (Tempo 3,5 – mit Sprint (1,6×) kannst du sie auslaufen). Sie
-  gibt auf, wenn sie dich **20+ Nodes** entfernt hält oder dich **5 s**
-  nicht gesehen hat.
+  Verfolgung (Tempo 3,5 – mit Sprint (1,6×) kannst du sie auslaufen). Die
+  direkte Verfolgung bricht sie ab, wenn sie dich **mehr als 20 Nodes**
+  entfernt hält. Nach **5 s** ohne Sichtkontakt ruft sie bei freiem
+  Cooldown stattdessen zunächst Verstärkung und sucht weiter; gerufene
+  Polizisten suchen ab dem Ruf etwa 15 s, bevor die Abbruchbedingungen
+  erneut geprüft werden.
 - **Verstärkung:** verliert dich ein Verfolger aus den Augen, ruft er
   „Ich rufe meine Kollegen!" – Patrouillen im Umkreis von **30 Nodes**
   brechen auf, bekommen aber je einen eigenen Suchpunkt, verteilt im
@@ -96,7 +99,8 @@ umgeben von einer unüberwindbaren Perimeter-Mauer: Strassengitter mit breiten
 Boulevards, Häuserblocks mit Kopfsteinpflaster-Gassen, 2–4 Stockwerke hohe
 Häuser mit Sockel/Fenstern/Gesims/Dachrand, Parks, zentraler Platz) lassen sich
 mit `python3 tools/gen_level_maps.py` (Level 1 und 3) sowie
-`python3 tools/gen_level2.py` (Level 2) neu erzeugen oder direkt bearbeiten:
+`python3 tools/gen_level2.py` (Level 2) neu erzeugen; Änderungen gehören in
+die Generatoren.
 
 | Level | Zeitlimit | Symbole | Cops | Passanten | Spieler (Min–Max) |
 |-------|-----------|---------|------|-----------|-------------------|
@@ -145,7 +149,7 @@ Level-Menü) schließen nach der Auswahl von selbst.
   Level per Dropdown auswählen, dazu Meta-Infos (Zeitlimit, Symbole, Cops,
   Passanten, Spielerzahl) und die Minimap-Karte des Levels; Startknopf unten
   links startet das gewählte Level
-- `/agitator start <1-3>` – Level direkt starten
+- `/agitator start <n>` – Level direkt starten
 - `/agitator restart` – aktuelles Level neu bauen
 - `/agitator status` – Symbole und Restzeit anzeigen
 
@@ -228,9 +232,10 @@ Genutzte externe Grafikquellen (Pflichtangabe):
   `tools/upgrade_city_textures.py`.
 
 Alles andere ist selbst generiert und benötigt keine Fremdquellen: die
-Propaganda-Werbetafeln (`tools/gen_billboards.py`, drei staatliche Poster
-plus Holz-Rahmen, die der Generator zufällig an Hauswände hängt) und die
-Charakter-Skins (Passanten, Spieler, Maler, Polizei, jeweils 256×256) kommen
-aus `tools/gen_textures.py` und `tools/render_police_hires.py` (Polizei-SVGs
-liegen als Quellen in `mods/tag_agitator/textures/`), Minimap-Texturen aus
+Propaganda-Werbetafeln (Texturen aus `tools/gen_billboards.py`: drei
+staatliche Poster plus Holz-Rahmen; platziert werden sie zufällig vom
+Mapgen an Hauswänden) und die Charakter-Skins (Passanten, Spieler, Maler,
+Polizei, jeweils 256×256) kommen aus `tools/gen_textures.py` und
+`tools/render_police_hires.py` (Polizei-SVGs liegen als Quellen in
+`mods/tag_agitator/textures/`), Minimap-Texturen aus
 `tools/gen_minimap.py`, Graffiti-Decal/HUD/Spray-Dose im Repo.

@@ -7,7 +7,7 @@ Herzstück des Spiels K-Agitator: verwaltet den Level-Ablauf über allen anderen
 - **Level-Zustand:** `agitator.level` (running, current_level, Zeitlimit,
   Symbol-Ziel, gezählte Symbole), inklusive Schutz des gemeinsamen Fortschritts
   (Score nur gemeinsam, kein individueller Score).
-- **Level-Start:** Chatcommand `/agitator start <1-3>` (Privileg `server`) oder
+- **Level-Start:** Chatcommand `/agitator start <n>` (Privileg `server`) oder
   das **Level-Menü** (Formspec mit Dropdown, Meta-Infos und Minimap-Vorschau);
   alle Spieler werden in den Umkleide-/Lobby-Bereich bzw. auf die Karte teleportiert.
 - **Auto-Menü im Server-Betrieb:** Das Level-Menü öffnet sich beim Join
@@ -21,7 +21,9 @@ Herzstück des Spiels K-Agitator: verwaltet den Level-Ablauf über allen anderen
 - **HUD:** gemeinsamer Fortschritt (Symbole X/Y, Restzeit), serverseitig in der
   Client-Sprache übersetzt (`minetest.get_translated_string`).
 - **Sieg/Niederlage:** Zeit abgelaufen oder Ziel erreicht → gemeinsame Meldung,
-  Sieg-Jingle (`sounds/win_theme*.ogg`), Rückkehr in die Lobby.
+  Sieg-Jingle (`sounds/win_theme*.ogg`). Bei normalen Levelsiegen und
+  Niederlagen kehren alle Spieler in die Lobby zurück; nach dem finalen Sieg
+  bleiben sie zum risikofreien Weiterspielen in der Stadt.
 - **Spieler-Modell:** eigenes B3D-Modell (`models/agitator_player.b3d`, Hoodie).
 - **Minimap:** Level-Übersicht + Punkte für Spieler/Polizei/Symbole
   (`minimap.lua`, Texturen aus `agitator_mapgen`).
@@ -29,8 +31,8 @@ Herzstück des Spiels K-Agitator: verwaltet den Level-Ablauf über allen anderen
 ## Schnittstellen
 
 - `agitator.level`, `agitator.current_level`, `agitator.counted_symbols`
-- `agitator.in_level_area(pos)`, `agitator_mapgen.symbol_abstand(level)`
-- Chatcommand `/agitator start <1-3>` / `/agitator` (Menü), Privileg `server`
+- `agitator_mapgen.symbol_abstand(level)`
+- Chatcommand `/agitator start <n>` / `/agitator` (Menü), Privileg `server`
 
 ## Abhängigkeiten
 

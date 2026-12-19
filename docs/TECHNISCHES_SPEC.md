@@ -9,12 +9,16 @@ zweites Mal debuggen zu müssen.
 ## 1. Architektur im Überblick
 
 ```
-init.lua          – Ladeorder: config -> detection -> hud -> graffiti -> police -> commands
+init.lua          – Ladeorder: config -> detection -> police -> graffiti -> painter
+                    -> hud -> sprint -> captured -> commands
 src/config.lua    – Alle Settings (minetest.settings) in TagAgitator.config
 src/detection.lua – Sichtkegel: in_fov, distance, has_line_of_sight, can_see
-src/graffiti.lua  – Sprühdose (Schüttel-Phase + Sprüh-Phase), Decal-Entities, Persistenz
 src/police.lua    – Patrouillen-Entity: PATROL -> SUSPICIOUS -> CHASE -> ARREST -> RETURN
-src/hud.lua       – Alarm-Level + Sprüh-Fortschritt (Generations-Zähler gegen Doppelanzeigen)
+src/graffiti.lua  – Sprühdose (Schüttel-Phase + Sprüh-Phase), Decal-Entities, Persistenz
+src/painter.lua   – Maler-Entity: Anfahrt, Übertünchen und Rückweg
+src/hud.lua       – Alarm-, Sprüh-, Sprint- und Captured-HUD
+src/sprint.lua    – Sprint-Geschwindigkeit, Ausdauer und Erholung
+src/captured.lua  – Passanten-Tarnung, Wandern und Freilassung
 src/commands.lua  – Chatcommand /tag_agitator (spawn, cleargraffiti, ...)
 tools/generate_police_b3d.py – Erzeugt models/police.b3d aus models/police.obj
 tests/detection.lua – 12 Unit-Tests für die Detection (lauffähig über Lupa)
@@ -74,7 +78,8 @@ allgemeine Blitz3D-Dokumentation, die in Details abweicht.
 
 ### 2.3 Checks nach jeder Modelländerung
 
-1. `python3 tools/generate_police_b3d.py models/police.obj models/police.b3d`
+1. Aus dem Repo-Root:
+   `python3 mods/tag_agitator/tools/generate_police_b3d.py mods/tag_agitator/models/police.obj mods/tag_agitator/models/police.b3d`
 2. Struktur-Validierung (Chunk-Struktur, alle Frames ≥ 1, Knoten/Verts/Tris/
    Bindings zählen).
 3. Runtime-Stub (lupa): on_activate → Idle@15, PATROL → walk@20,
@@ -117,8 +122,7 @@ Graffiti-Decals sind `upright_sprite`-Entities. Fallstricke:
 
 - Luanti lädt **nur Ogg Vorbis** aus `sounds/`. MP3s werden stillschweigend
   ignoriert – im Zweifel konvertieren: mono, `q`-VBR ~4 (`ffmpeg -i in.mp3
-  -ac 1 -q:a 4 out.ogg`). Alte MP3-Quellen liegen bewusst noch im Ordner; sie
-  sind im Spiel wirkungslos.
+  -ac 1 -q:a 4 out.ogg`).
 - Positionale Sounds: `minetest.sound_play(name, { pos = ..., gain = ...,
   max_hear_distance = 25 }, false)`; beim Schütteln der Dose wird stattdessen
   `object = user` genutzt.
@@ -228,8 +232,11 @@ den State-Funktionen definiert → beim ersten Aufruf
 - Cooldown wird beim **Start** gesetzt: `now = minetest.get_us_time() / 1000000`
   und `now + shake_duration + duration + cooldown`, ohne Runden.
 - Schaden-Abbruch hängt an `register_on_player_hpchange(..., false)`; die Speed-
-  Sperre (`set_physics_override { speed = 0 }`) wird in jedem Abbruchweg
-  (cancel_spray, Timer-Ende, Logout) zurückgesetzt.
+  Sperre (`set_physics_override { speed = 0 }`) wird bei `cancel_spray` und
+  Timer-Ende auf `job.old_speed` zurückgesetzt. Ist der Spieler inzwischen
+  gefangen, unterbleibt das Restore bewusst, damit dessen `speed = 0`
+  erhalten bleibt. Der Logout bricht den Job anhand des Spielernamens ab;
+  ein Restore setzt ein vorhandenes Spielerobjekt voraus.
 
 ---
 
@@ -237,14 +244,13 @@ den State-Funktionen definiert → beim ersten Aufruf
 
 `move_towards` prüft vor jedem Bewegungsschritt den Weg (`check_path`):
 
-- `"free"`: normal laufen.
-- `"jump"`: 1 Node hohes Hindernis mit freiem Kopf → springen (proaktiv, mit
-  `JUMP_COOLDOWN` 0,3 s und Boden-Prüfung über `vel.y`, damit keine Hüpfer-Ketten
-  entstehen). Auch bei Sprung wird geprüft, dass über dem Hindernis keine
-  Flüssigkeit steht.
-- `"blocked"`: Wand, Überhang oder Flüssigkeit → **immer nach rechts**
-  ausweichen (Rechte-Hand-Regel): bis zu drei 90-Grad-Drehungen pro Tick, erste
-  freie Richtung wird genommen, sonst stehenbleiben.
+- `"free"`: normal laufen. Auch eine 1 Node hohe Stufe mit freiem Kopf gilt
+  als frei; die Patrouille steigt über `stepheight = 1.1` hinauf und springt
+  nicht.
+- `"blocked"`: Wand, Überhang oder Flüssigkeit → seitlich ausweichen,
+  zunächst nach rechts (Rechte-Hand-Regel): bis zu drei 90-Grad-Drehungen
+  pro Tick, erste freie Richtung wird genommen, sonst stehenbleiben. Bei
+  wiederholter Blockade kann die Ausweichseite wechseln.
 
 Fallstricke:
 
@@ -333,11 +339,11 @@ Fallstricke:
 
 ---
 
-## 12. Fallstricke aus dem Spielbau (agitator/)
+## 12. Fallstricke aus dem Spielbau (Repo-Root)
 
-Ergebnisse aus dem Bau des eigentlichen Spiels (`agitator/`: Level aus Textkarten,
-HUD-Übersichtskarte, Spieler-Figur, Hauptmenü-Assets). Alle Punkte sind im Spiel
-aufgetreten und repariert worden.
+Ergebnisse aus dem Bau des eigentlichen Spiels im Repo-Root (Level aus
+Textkarten, HUD-Übersichtskarte, Spieler-Figur, Hauptmenü-Assets). Alle
+Punkte sind im Spiel aufgetreten und repariert worden.
 
 ### 12.1 PNG-Generierung ohne PIL (tools/gen_textures.py, tools/gen_minimap.py)
 
@@ -366,13 +372,16 @@ Regeln daraus:
 
 ### 12.1a Stadt-Texturen 64x64 (SharpNet Photo-Realism)
 
-Die Node-Texturen in `mods/agitator_nodes/textures/` sind 64x64 und stammen aus
-dem Public-Domain-Pack **SharpNet Photo-Realism** – direkt kopiert oder als
-Tints/Rahmen/Gluhen daraus abgeleitet. Herkunftstabelle und Regeneration:
+Die 64x64-Stadt-Texturen in `mods/agitator_nodes/textures/` stammen
+überwiegend aus dem Public-Domain-Pack **SharpNet Photo-Realism** – direkt
+kopiert oder als Tints/Rahmen/Gluhen daraus abgeleitet. Eigens generierte
+Werbetafel-Poster sind 256x256 und nicht Teil des Packs. Herkunftstabelle
+und Regeneration:
 `docs/TEXTURE_SOURCES.md`, Generator `tools/upgrade_city_textures.py`.
-Skins bleiben beim 64x64-UV-Mapping von `person.b3d` und werden weiter von
-`tools/gen_textures.py` erzeugt – seit dem 64px-Update in 4x (256x256,
-Layout unveraendert) mit Hi-Res-Details; die Polizei-Skins rendert
+`tools/gen_textures.py` skaliert das 64x32-Logikraster für `person.b3d`
+mit Faktor 4 in die obere 256x128-Hälfte einer 256x256-PNG; die untere
+Hälfte bleibt transparent, weil das Modell nur `v` in `[0, 0.5]` sampelt.
+Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
 `tools/render_police_hires.py` aus den SVG-Quellen. Credits-Pflicht
 (externe Quellen wie SharpNet) steht im README unter "Grafiken & Credits".
 
@@ -437,8 +446,10 @@ Layout unveraendert) mit Hi-Res-Details; die Polizei-Skins rendert
 ### 12.5 HUD-Übersichtskarte
 
 - Fenster-Ausschnitt einer großen Karte: `[combine:WxH:dx,dy=bild.png` mit
-  **negativen** Offzenswerten croppt zuverlässig; die Karte folgt dem Spieler
-  (er bleibt mittig, weißer Eigen-Punkt als letzter Combine).
+  **negativen** Offzenswerten croppt zuverlässig; die Karte folgt dem Spieler.
+  An Kartenrändern wird die Fenstermitte geklemmt und der weiße Eigen-Punkt
+  (als letzter Combine) entsprechend zum Fensterrand verschoben. Das verhindert
+  Out-of-bounds-Warnungen bei `[combine`.
 - Eingebaute Minimap ausblenden: `player:hud_set_flags({ minimap = false })`.
 - Bild-HUDs: `size` (neuere Engine) plus `scale` (ältere) beide setzen ist
   harmlos und kompatibel.
@@ -455,7 +466,8 @@ Layout unveraendert) mit Hi-Res-Details; die Polizei-Skins rendert
   feuern, nicht vorher.
 - Lupa ist Lua **5.5**: For-Schleifenvariablen sind konstant (umbenennen statt
   zuweisen), `loadstring` heißt `load`.
-- Der Test muss aus `agitator/` laufen (`get_modpath` löst zu `mods/<mod>` auf).
+- Der Test muss aus dem Repo-Root laufen (`get_modpath` löst zu
+  `mods/<mod>` auf).
 - Datei-Existenz-Checks (`io.open`) in Stubs wie im echten Spiel: Der
   Hauptmenü-Musik-Check prüft z. B. `menu/theme.ogg` real, Mod-Texturen über
   `minetest.get_modpath(...)`.
@@ -463,7 +475,7 @@ Layout unveraendert) mit Hi-Res-Details; die Polizei-Skins rendert
 ### 12.7 Level aus Textkarten (agitator_mapgen)
 
 - 1 Zeichen = 1 Node, Draufsicht; Meta-Zeilen als `! schluessel: wert`
-  (zeit, symbole, cops, passanten, spieler_min, spieler_max).
+  (zeit, symbole, cops, passanten, abstand, spieler_min, spieler_max).
   Neue Level = neue Datei `levels/level<N>.txt`.
 - `spieler_min` (Default 1) / `spieler_max` (Default 0 = keine
   Obergrenze): Notiz, fuer wie viele Spieler die Karte ausgelegt ist.
@@ -471,8 +483,9 @@ Layout unveraendert) mit Hi-Res-Details; die Polizei-Skins rendert
   daneben, zusaetzlich eine Warnung (kein Abbruch).
 - `H`-Regionen werden zu Gebäuden (Sockel/Fenster/Gesims/Mansard-Dach/Hof),
   Bordsteine setzt der Generator automatisch an Straßenkanten.
-- Patrouillen-Routen: Breitensuche über `-`-Zellen, Ecken als Wegpunkte,
-  Hin- und Rückweg bilden eine geschlossene Route – kein Quadrat mehr.
+- Patrouillen-Routen: Breitensuche über `-`- sowie die als Straße
+  behandelten Spawnmarker `C`/`N`-Zellen, Ecken als Wegpunkte; Hin- und
+  Rückweg bilden eine geschlossene Route – kein Quadrat mehr.
 - Karten-Draufsicht fürs HUD kommt aus **derselben** Textkarte
   (`tools/gen_minimap.py`): Level und Karte können nicht auseinanderlaufen.
 - Level-Menue (`agitator_core`, Formspec `agitator:levels`): `/agitator`
@@ -490,7 +503,8 @@ Layout unveraendert) mit Hi-Res-Details; die Polizei-Skins rendert
   der Klick ein No-op. Nach erfolgreicher Auswahl schliessen beide
   Dialoge via `minetest.close_formspec`. Dropdown-Events re-showen das
   Formspec, die Auswahl liegt pro Spieler in `menu_sel` (nach Start
-  zurueckgesetzt). `start <1-3>` funktioniert weiter.
+  zurueckgesetzt). `start <n>` startet ein vorhandenes Level; der Loader
+  unterstützt zusammenhängende Level 1–64.
   Fallen (Engine-Verhalten 5.8): Dropdown-Items **ohne `S()`** bauen –
   der Client sendet den Item-Text nur escape-unescaped zurueck,
   Uebersetzungs-Markup wuerde die Auswahl unlesbar machen. Im
@@ -526,8 +540,9 @@ Layout unveraendert) mit Hi-Res-Details; die Polizei-Skins rendert
 
 Ergänzend zu Abschnitt 11:
 
-7. Neue Map-Textur? → `python3 tools/gen_minimap.py` ausführen (aus `agitator/`),
-   PNG mit PIL validieren, **Dateiname == Texturname im Code** (12.2).
+7. Neue Map-Textur? → `python3 tools/gen_minimap.py` aus dem Repo-Root
+   ausführen; PNG mit PIL validieren und **Dateiname == Texturname im Code**
+   prüfen (12.2).
 8. Neues Entity? → Schwerkraft in `on_activate` setzen (12.4), an
    `initial_properties` denken.
 9. Hauptmenü-Asset ergänzt? → Nur Datei ablegen und committen (12.3), kein Code.
@@ -578,8 +593,13 @@ wird er zum Passanten (`tag_agitator/src/captured.lua`):
 
 ## 15. Skins & Geschlecht (männlich/weiblich)
 
-Alle Skins werden von `tools/gen_textures.py` erzeugt (ohne PIL). Weibliche
-Varianten tragen `_f` im Dateinamen:
+Die Skins werden von zwei Generatoren erzeugt: `tools/gen_textures.py`
+(ohne PIL) für Passanten, Spieler, Maler und die `_f`-Ableitungen;
+`tools/render_police_hires.py` (mit Pillow) für `police_skin.png` und
+`police_front.png`. `render_police_hires.py` läuft vor `gen_textures.py`,
+damit die weibliche Polizei-Variante aus der aktuellen Basis abgeleitet
+werden kann.
+Weibliche Varianten tragen `_f` im Dateinamen:
 
 - Passanten: `agitator_person_{sad,happy}_f_<1-5>.png` (lange Haare am
   Hinterkopf, Bob an den Seiten, schmale Haarsträhnen am Gesicht, dünne
@@ -629,26 +649,30 @@ Kommt ein Polizist an einem gesprühten Symbol vorbei, ruft er den Maler
 - **Maler-Entity** `tag_agitator:painter`: person.b3d mit
   `agitator_painter.png` (weisse Malerkleidung, aus dem Skin-Generator),
   Symbol-Key als Staticdata. Spawnt 18–22 Blöcke entfernt auf freiem Boden
-  (Anfahrtsweg ~20 Blöcke; Fallback: direkt am Symbol), läuft per
-  `set_pos`-Schritten mit Fuss/Kopf-Sonden. **Route per Breitensuche:**
-  beim Ruf wird eine BFS-Route über begehbare Zellen (`free_spot`, eine
-  Ebene, Rechteck Start↔Ziel +2 Rand, max. 80×80 Zellen) berechnet
+  (Anfahrtsweg ~20 Blöcke) und läuft per `set_pos`-Schritten mit
+  Fuss/Kopf-Sonden. Findet er keinen freien Spawnpunkt, wird kein Maler
+  erzeugt; der Polizist kann beim nächsten Check erneut rufen. Es gibt
+  keinen Spawn direkt am Symbol. **Route per Breitensuche:** beim Ruf wird
+  eine BFS-Route über begehbare Zellen (`free_spot`, eine Ebene, Rechteck
+  Start↔Ziel +2 Rand, max. 80×80 Zellen) berechnet
   (`TagAgitator.painter.find_path`) und als Ecken-Wegpunkte im Entity
   hinterlegt; ohne Route läuft er direkt. Kein Fortschritt über 3 s →
   Route vom aktuellen Standpunkt neu berechnen. (Früher nur ein
   Seitwärtsschritt bei Blockade – Simulation auf den Levelkarten: nur
   ~47–60 % Ankunft vor dem 60-s-Timeout, der Maler blieb unsichtbar an
   der ersten Ecke stehen.)
-- **Übertünchen:** Bei Ankunft (< 1,2 Blöcke) steht er
+- **Übertünchen:** Bei Ankunft (horizontaler Abstand < 0,8 Blöcke) steht er
   `tag_agitator.painter_paint_time` (Default **20 s**), dann entfernt er Decal +
   Storage-Eintrag (`graffiti.remove_entry` + `persist`) **und** den
   Level-Score über `agitator.remove_symbol(pos)` (decrementiert
   `agitator.level.symbols`, wenn das Symbol im Level lag und das Level
-  läuft). Danach entfernt er sich selbst.
-- **Robustheit:** Symbol inzwischen woanders entfernt (Verhaftung,
-  `clear_all`) → Maler geht ohne Aktion. Festgelaufen → nach 60 s
-  (TIMEOUT) entfernt er das Symbol aus der Entfernung, damit nichts
-  hängen bleibt.
+  läuft). Danach geht er zum ursprünglichen Spawnpunkt zurück und entfernt
+  sich dort; nach 60 s (`LEAVE_TIMEOUT`) bricht er den Rückweg ab und
+  entfernt sich ebenfalls.
+- **Robustheit:** Wurde das Symbol inzwischen anderweitig entfernt
+  (z. B. durch `clear_all`), bricht der Maler ohne weitere Aktion ab.
+  Festgelaufen → nach 60 s (TIMEOUT) entfernt er das Symbol aus der
+  Entfernung und tritt danach den Rückweg an, damit nichts hängen bleibt.
 
 - **Angriff auf den Maler:** Schlaegt ein Spieler den Maler, ruft dieser
   die Polizei: `TagAgitator.police.alarm_at(pos)` setzt alle Patrouillen im
@@ -710,17 +734,21 @@ lief zuerst verdeckt schief und steht jetzt in `register_on_mods_loaded`
 ## 18. Polizei-Verhalten: Wahrnehmung (Sehen und Hoeren)
 
 Quellen: `mods/tag_agitator/src/detection.lua`, `police.lua`,
-Settings in `config.lua`. Alle Werte sind per Settings aenderbar.
+Settings in `config.lua`. Die dort geladenen Werte sind per Settings
+aenderbar; zusätzliche Schwellwerte sind lokale Konstanten in `police.lua`
+(siehe Abschnitt 18.3).
 
 ### 18.1 Sehen
 
-Ein Polizist prueft in jedem On-Step alle verbundenen Spieler
-(`find_visible_player`, police.lua). Ein Spieler gilt als GESEHEN, wenn
-alle drei Pruefungen in dieser Reihenfolge bestehen:
+Die Sichtprüfung aller verbundenen Spieler (`find_visible_player`,
+police.lua) läuft pro Patrouille höchstens alle **0,2 s**
+(`PERCEPTION_INTERVAL`); das Ergebnis wird bis zur nächsten Prüfung
+gecacht. Ein Spieler gilt als GESEHEN, wenn alle drei Pruefungen in
+dieser Reihenfolge bestehen:
 
-1. **Distanz:** horizontaler Abstand zur Position des Polizisten <=
-   Sichtweite. Setting `tag_agitator.police_sight_range` (Default
-   **15** Nodes).
+1. **Distanz:** voller 3D-Abstand (`vector.distance`) zur Position des
+   Polizisten <= Sichtweite. Setting `tag_agitator.police_sight_range`
+   (Default **15** Nodes).
 2. **Sichtkegel (FOV):** der Spieler liegt horizontal im Kegel um die
    Blickrichtung des Polizisten. Setting
    `tag_agitator.police_fov_deg` (Default **140 Grad**, also +/- 70 Grad
@@ -791,10 +819,13 @@ Alle Schwellwerte sind lokale Konstanten in `police.lua`:
   (`SUSPICION_LOST_TIME`) -> zurueck zu PATROL.
 - **CHASE** (Tempo `police_chase_speed`, Default 3,5): jagt die
   zuletzt gesehene Position. Verhaftung bei Abstand < 1,5
-  (`ARREST_DIST`). Aufgabe: Distanz > **20** (`CHASE_GIVE_UP_DIST`)
-  oder Spieler **5,0 s** nicht gesehen (`CHASE_LOST_TIME`) ->
-  PATROL. Zum Vergleich: sprintende Spieler sind mit 1,6x schneller –
-  man kann eine Verfolgung auslaufen.
+  (`ARREST_DIST`). Bei Distanz > **20** (`CHASE_GIVE_UP_DIST`) geht er
+  direkt zu PATROL über. Nach **5,0 s** ohne Sichtkontakt
+  (`CHASE_LOST_TIME`) wird zunächst Verstärkung gerufen und
+  `lost_timer = -ALARM_GRACE` gesetzt; die Suche geht weiter. Nur wenn
+  kein Ruf ausgelöst wird (z. B. wegen des Cooldowns), endet die Suche
+  an dieser Abbruchbedingung mit PATROL. Zum Vergleich: sprintende
+  Spieler sind mit 1,6x schneller – man kann eine Verfolgung auslaufen.
 - **Verstaekkungsruf** (bei Aufgabe nach Sicht-Verlust): verliert ein
   Verfolger den Spieler aus den Augen, ruft er
   `call_reinforcements(last_known)` – Patrouillen im
@@ -823,10 +854,13 @@ Alle Schwellwerte sind lokale Konstanten in `police.lua`:
   (`SEARCH_STAND_DIST`), schlaendert er aktiv in kleinen Schleifen um
   den Punkt: zufaellige Suchziele im Umkreis `SEARCH_WANDER_RADIUS`
   (4 Nodes), alle `SEARCH_REPICK_TIME` (3 s) oder bei Ziel erreicht /
-  Festhaengen neu gewaehlt, im Patrouillentempo. Erst nach
-  `CHASE_LOST_TIME` gibt er auf -> PATROL. Ohne dieses Verhalten stand
-  er am Suchpunkt mit Laufanimation, bis der Timer abliel; reines
-  Kopf-Drehen lasse er weiterhin wie ein Standbild wirken.
+  Festhaengen neu gewaehlt, im Patrouillentempo. Erreicht `lost_timer`
+  erneut `CHASE_LOST_TIME`, werden die Abbruchbedingungen erneut
+  geprueft: Bei abgelaufenem Cooldown kann ein weiterer Ruf mit Reset
+  auf `-ALARM_GRACE` erfolgen; andernfalls geht er zu PATROL über. Ohne
+  dieses Verhalten stand er am Suchpunkt mit Laufanimation, bis der
+  Timer abliel; reines Kopf-Drehen lasse er weiterhin wie ein Standbild
+  wirken.
 - **ARREST:** Spieler wird auf 5 HP gesetzt, zum Spawn teleportiert und
   in den Gefangenzustand ueberfuehrt (`captured.start`, Abschnitt 14).
   Symbole bleiben unberuehrt – entfernt werden sie nur durch den
@@ -857,7 +891,7 @@ Alle Schwellwerte sind lokale Konstanten in `police.lua`:
 | `police_chase_speed` | 3,5 | Verfolgungs-Tempo |
 | `SUSPICION_TIME` | 1,5 s | Sichtdauer bis zur Verfolgung |
 | `SUSPICION_LOST_TIME` | 2,0 s | Sicht-Verlust bis Patrouille weitergeht |
-| `CHASE_LOST_TIME` | 5,0 s | Sicht-Verlust bis die Jagd aufgegeben wird |
+| `CHASE_LOST_TIME` | 5,0 s | Sicht-Verlust bis zum ersten Ruf beziehungsweise zur erneuten Abbruchprüfung |
 | `CHASE_GIVE_UP_DIST` | 20 | Distanz, ab der die Jagd aufgegeben wird |
 | `tag_agitator.police_reinforce_radius` | 30 | Verstaekkungsruf: Radius, in dem Kollegen aufbrechen |
 | `tag_agitator.police_call_cooldown` | 15 s | Verstaekkungsruf: Cooldown pro Patrouille |
