@@ -77,7 +77,8 @@ allgemeine Blitz3D-Dokumentation, die in Details abweicht.
 
 ### 2.3 Checks nach jeder Modelländerung
 
-1. `python3 tools/generate_police_b3d.py models/police.obj models/police.b3d`
+1. Aus dem Repo-Root:
+   `python3 mods/tag_agitator/tools/generate_police_b3d.py mods/tag_agitator/models/police.obj mods/tag_agitator/models/police.b3d`
 2. Struktur-Validierung (Chunk-Struktur, alle Frames ≥ 1, Knoten/Verts/Tris/
    Bindings zählen).
 3. Runtime-Stub (lupa): on_activate → Idle@15, PATROL → walk@20,

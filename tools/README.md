@@ -12,6 +12,7 @@ Mechaniken getestet werden. Alle Pfade relativ zum Repo-Root.
 | `gen_minimap.py` | Minimap-Texturen pro Level (`mods/agitator_mapgen/textures/`) |
 | `gen_textures.py` | Charakter-Skins (Passanten, Spieler, Maler, Polizei, 256×256) und Ableitungen (`_f`-Varianten) |
 | `render_police_hires.py` | hochauflösende Polizei-Skins aus den SVG-Quellen |
+| `mods/tag_agitator/tools/generate_police_b3d.py` | erzeugt `mods/tag_agitator/models/police.b3d` aus `mods/tag_agitator/models/police.obj` |
 | `gen_billboards.py` | Propaganda-Werbetafeln (`mods/agitator_nodes/textures/agitator_billboard_*.png`) |
 | `upgrade_city_textures.py` | überträgt ein SharpNet-Texturenpack auf die Stadt-Nodes (Herkunft: `docs/TEXTURE_SOURCES.md`) |
 
