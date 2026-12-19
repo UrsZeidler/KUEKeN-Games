@@ -2809,6 +2809,31 @@ end
 
 do
   agitator_mapgen.LEVELS[99] = {
+    time_limit = 60, required_symbols = 1, cops = 0, civilians = 0,
+    symbol_abstand = 0, players_min = 1, players_max = 0,
+    map = {w=7, h=7, rows={
+      "#######", "#HHHHH#", "#HHHHH#", "#HHHHH#",
+      "#HHHHH#", "#HHHHH#", "#######"}, meta={}},
+  }
+  agitator.start_level(99)
+  local seed = (99 * 1000003 + 98 * 40503 + 7 * 65599 + 12345) % 2147483647
+  seed = (seed * 1103515245 + 12345) % 2147483647
+  local height = (2 + seed % 3) * 4
+  local origin = agitator_mapgen.level_origin(99)
+  local roof = minetest.get_content_id("agitator_nodes:roof")
+  local outer = node_at(origin.x + 1, height + 1, origin.z + 1) == roof
+  local inner = node_at(origin.x + 2, height + 2, origin.z + 2) == roof
+  local center = node_at(origin.x + 3, height + 2, origin.z + 3) == roof
+  check("Mapgen: zweiter Dachring liegt innen und nicht in der Mitte",
+    outer and inner and not center,
+    tostring(outer) .. "/" .. tostring(inner) .. "/" .. tostring(center))
+  agitator_mapgen.LEVELS[99] = nil
+  agitator.current_level = nil
+  agitator.level.running = false
+end
+
+do
+  agitator_mapgen.LEVELS[99] = {
     time_limit = 60, required_symbols = 1, cops = 1, civilians = 0,
     symbol_abstand = 0, players_min = 1, players_max = 0,
     map = {w=5, h=5, rows={".....", ".....", ".....", ".....", "....."}, meta={}},
