@@ -19,7 +19,7 @@ jobs:
           python-version: "3.12"
 
       - name: Abhaengigkeiten installieren
-        run: pip install lupa
+        run: pip install lupa pillow
 
       - name: Behavior-Tests ausfuehren
         run: |

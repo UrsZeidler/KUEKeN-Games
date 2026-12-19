@@ -2,6 +2,7 @@ import contextlib
 import io
 import os
 import struct
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -81,6 +82,23 @@ class PngDecoderTests(unittest.TestCase):
 
         self.assertEqual((width, height), (2, 2))
         self.assertEqual(pixels, rows)
+
+
+class BillboardGeneratorTests(unittest.TestCase):
+    def test_seed_is_independent_of_python_hash_seed(self):
+        tools = os.path.dirname(os.path.abspath(__file__))
+        headline = "DIE REGIERUNG HAT RECHT"
+        values = []
+        for seed in ("1", "2"):
+            env = os.environ.copy()
+            env["PYTHONHASHSEED"] = seed
+            code = f"import gen_billboards as g; print(g.poster_seed({headline!r}))"
+            result = subprocess.run([sys.executable, "-c", code], cwd=tools, env=env,
+                                    check=True, capture_output=True, text=True)
+            values.append(result.stdout.strip())
+
+        self.assertEqual(values[0], values[1])
+        self.assertEqual(int(values[0]), zlib.crc32(headline.encode("utf-8")))
 
 
 if __name__ == "__main__":

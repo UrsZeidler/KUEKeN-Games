@@ -13,6 +13,7 @@ Aufruf (aus agitator/):  python3 tools/gen_billboards.py
 """
 import os
 import random
+import zlib
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -87,8 +88,12 @@ def fit_font(text, start, max_width):
     return ImageFont.load_default(size=10)
 
 
+def poster_seed(headline):
+    return zlib.crc32(headline.encode("utf-8"))
+
+
 def poster(path, headline, lines, footer, accent):
-    rng = random.Random(hash(headline) % 2 ** 31)
+    rng = random.Random(poster_seed(headline))
     im = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
 
