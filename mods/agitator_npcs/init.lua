@@ -138,9 +138,10 @@ minetest.register_entity("agitator_npcs:passant", {
 		visual_size = { x = 0.9, y = 0.9 },
 		hp_max = 10,
 		gravity = 1,
+		-- static_save gehoert in initial_properties: ausserhalb ist
+		-- deprecated und warnt bei jedem Spawn (Spiel-Log 2026-12-19).
+		static_save = false,
 	},
-
-	static_save = false,
 
 	on_activate = function(self, staticdata)
 		if staticdata and staticdata ~= "" then
