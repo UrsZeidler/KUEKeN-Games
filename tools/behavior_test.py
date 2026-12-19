@@ -2751,6 +2751,53 @@ check("Dependencies: alle aufloesbar", true)
 end
 
 do
+  local old_get = minetest.settings.get
+  minetest.settings.get = function(_, key)
+    if key == "tag_agitator.police_painter_sound" then return "spray_hiss" end
+    return nil
+  end
+  TagAgitator.config.reload()
+  local custom_loaded = TagAgitator.config.police_painter_sound == "spray_hiss"
+  local custom_registered = TagAgitator.police.sound_available["spray_hiss"] == true
+  minetest.settings.get = old_get
+  TagAgitator.config.reload()
+  check("Sounds: Maler-Setting und Reload-Registrierung",
+    custom_loaded and custom_registered,
+    tostring(custom_loaded) .. "/" .. tostring(custom_registered))
+  check("Sounds: Reload stellt Default-Soundlisten wieder her",
+    TagAgitator.config.police_painter_sound == "ich_ruf_den_maler"
+      and TagAgitator.police.sound_available["spray_hiss"] == nil)
+end
+
+do
+  local name = "sound_settings"
+  local p = make_player(name, {x=0, y=1, z=0})
+  players_list[#players_list+1] = p
+  players_by_name[name] = p
+  local pt = {type="node", under=vector.new(16, 1, 12),
+    above=vector.new(16, 1, 13)}
+  local function start_spray()
+    TagAgitator.graffiti.cooldowns[name] = nil
+    TagAgitator.graffiti.on_use_spray(nil, p, pt, "LMB")
+  end
+  TagAgitator.config.spray_shake_sound = "spray_hiss"
+  local before = #played_sounds
+  start_spray()
+  local custom_played = #played_sounds > before
+    and played_sounds[#played_sounds].name == "spray_hiss"
+  TagAgitator.graffiti.cancel_spray(p)
+  TagAgitator.config.spray_shake_sound = "definitiv_nicht_vorhanden"
+  before = #played_sounds
+  start_spray()
+  local missing_silent = #played_sounds == before
+  TagAgitator.graffiti.cancel_spray(p)
+  TagAgitator.config.spray_shake_sound = "shake_can"
+  TagAgitator.graffiti.cooldowns[name] = nil
+  check("Sounds: vorhandenener Custom-Spray-Sound wird abgespielt", custom_played)
+  check("Sounds: fehlender Custom-Spray-Sound bleibt stumm", missing_silent)
+end
+
+do
   agitator.level.running = false
   TagAgitator.graffiti.clear_all()
   TagAgitator.graffiti.place_graffiti(vector.new(6200, 1, 0), vector.new(0,0,1), nil)

@@ -180,13 +180,17 @@ local function set_animation(self, name, speed)
 	self.object:set_animation(range, speed, 0.2, true)
 end
 
-register_sound_list("police_suspicion_sound", "was_ist_da,sie_da_stehen_bleiben")
-register_sound_list("police_chase_sound", "halt_stehen_bleiben,wir_kriegen_dich,ich_rufe_meine_kollegen")
-register_sound_list("police_punch_sound", "wiederstand_staatsgewalt")
--- Ruf des Malers, wenn ein Polizist an einem Symbol vorbeikommt.
-register_sound_list("police_painter_sound", "ich_ruf_den_maler")
--- Verstaerkungs-Ruf bei verlorenem Sichtkontakt (chase_step).
-register_sound_list("police_call_sound", "ich_rufe_meine_kollegen")
+function TagAgitator.police.reload_sounds()
+	TagAgitator.police.sound_available = {}
+	TagAgitator.police.sound_available_female = {}
+	register_sound_list("police_suspicion_sound", "was_ist_da,sie_da_stehen_bleiben")
+	register_sound_list("police_chase_sound", "halt_stehen_bleiben,wir_kriegen_dich,ich_rufe_meine_kollegen")
+	register_sound_list("police_punch_sound", "wiederstand_staatsgewalt")
+	register_sound_list("police_painter_sound", "ich_ruf_den_maler")
+	register_sound_list("police_call_sound", "ich_rufe_meine_kollegen")
+end
+
+TagAgitator.police.reload_sounds()
 
 local function set_state(self, new_state)
 	local old_state = self.state

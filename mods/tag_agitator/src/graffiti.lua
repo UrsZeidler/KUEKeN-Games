@@ -33,20 +33,17 @@ else
 		"verwende Fallback-Textur.")
 end
 
-local shake_sound_path = minetest.get_modpath("tag_agitator") .. "/sounds/" ..
-	"shake_can.ogg"
-local shake_sound_file = io.open(shake_sound_path, "rb")
-local has_shake_sound = shake_sound_file ~= nil
-if shake_sound_file then
-	shake_sound_file:close()
-end
-
-local spray_sound_path = minetest.get_modpath("tag_agitator") .. "/sounds/" ..
-	"spray_hiss.ogg"
-local spray_sound_file = io.open(spray_sound_path, "rb")
-local has_spray_sound = spray_sound_file ~= nil
-if spray_sound_file then
-	spray_sound_file:close()
+local function sound_file_exists(name)
+	if name == "" then
+		return false
+	end
+	local path = minetest.get_modpath("tag_agitator") .. "/sounds/" .. name .. ".ogg"
+	local file = io.open(path, "rb")
+	if file then
+		file:close()
+		return true
+	end
+	return false
 end
 
 -- Hand-Wackeln waehrend des Schuettelns: relative Rotations-Overrides auf dem
@@ -369,7 +366,7 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing,
 
 	-- Phase 1: Dose schuetteln – erst danach ist das Spruehen bereit.
 	wobble_start(job, name)
-	if shake_sound ~= "" and has_shake_sound then
+	if sound_file_exists(shake_sound) then
 		job.shake_handle = minetest.sound_play(shake_sound, {
 			object = user,
 			gain = 1.0,
@@ -395,7 +392,7 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing,
 			return
 		end
 		local spray_sound = TagAgitator.config.spray_sound
-		if spray_sound ~= "" and has_spray_sound then
+		if sound_file_exists(spray_sound) then
 			job.spray_handle = minetest.sound_play(spray_sound, {
 				object = p,
 				gain = 1.0,
