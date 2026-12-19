@@ -31,10 +31,19 @@ function agitator.minimap_texture(player)
 		return nil
 	end
 	local pos = player:get_pos()
-	local pos0 = vector.new(pos.x, pos.y, pos.z)
 	local origin = agitator_mapgen.level_origin(level)
-	local cx = (pos.x - origin.x) * PPN
-	local cz = (pos.z - origin.z) * PPN
+	local map = agitator_mapgen.LEVELS[level].map
+	-- Fenstermitte: Spielerposition, an die Karte begrenzt. Liegt der
+	-- Spieler ausserhalb der Karte (Lobby, Rand), greift der Cut-off
+	-- und der Basis-Ausschnitt bleibt in den Texturgrenzen – das
+	-- verhindert die Engine-Warnung "out-of-bounds for [combine".
+	local wx = math.max(origin.x + RANGE,
+		math.min(origin.x + map.w - RANGE, pos.x))
+	local wz = math.max(origin.z + RANGE,
+		math.min(origin.z + map.h - RANGE, pos.z))
+	local center = vector.new(wx, pos.y, wz)
+	local cx = (wx - origin.x) * PPN
+	local cz = (wz - origin.z) * PPN
 	local tex = ("[combine:%dx%d:%d,%d=%s"):format(WINDOW_PX, WINDOW_PX,
 		math.floor(HALF_PX - cx), math.floor(HALF_PX - cz), base)
 
@@ -43,8 +52,8 @@ function agitator.minimap_texture(player)
 		if not pos then
 			return
 		end
-		local dx = (pos.x - pos0.x) * PPN
-		local dz = (pos.z - pos0.z) * PPN
+		local dx = (pos.x - center.x) * PPN
+		local dz = (pos.z - center.z) * PPN
 		if square then
 			-- ganze Kartenfenster-Breite nutzen (eigene Tags kennt man)
 			if math.abs(dx) > HALF_PX - half
@@ -71,12 +80,27 @@ function agitator.minimap_texture(player)
 		end
 	end
 	if TagAgitator and TagAgitator.graffiti then
+		-- Nur Symbole des aktiven Levels: die Storage ist weltweit
+		-- (Persistence), die Karte zeigt das aktuelle Level.
+		local x0, z0 = origin.x, origin.z
+		local x1 = origin.x + map.w
+		local z1 = origin.z + map.h
 		for _, entry in pairs(TagAgitator.graffiti.storage) do
-			add("agitator_core_minimap_dot_tag.png", entry.pos, 4, true)
+			if entry.pos.x >= x0 and entry.pos.x < x1
+				and entry.pos.z >= z0 and entry.pos.z < z1 then
+				add("agitator_core_minimap_dot_tag.png", entry.pos, 4, true)
+			end
 		end
 	end
+	-- Eigener Punkt: relativ zur (moeglicherweise abgeschnittenen)
+	-- Fenstermitte, an den Fensterrand geklemmt.
+	local sdx = math.max(-(HALF_PX - 8),
+		math.min(HALF_PX - 8, (pos.x - center.x) * PPN))
+	local sdz = math.max(-(HALF_PX - 8),
+		math.min(HALF_PX - 8, (pos.z - center.z) * PPN))
 	tex = tex .. ("^[combine:%dx%d:%d,%d=agitator_core_minimap_dot_self.png"):format(
-		WINDOW_PX, WINDOW_PX, HALF_PX - 4, HALF_PX - 4)
+		WINDOW_PX, WINDOW_PX, math.floor(HALF_PX + sdx) - 4,
+		math.floor(HALF_PX + sdz) - 4)
 	return tex
 end
 
