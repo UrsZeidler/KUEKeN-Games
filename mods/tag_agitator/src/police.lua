@@ -379,8 +379,6 @@ local function move_towards(self, target_pos, speed, dtime)
 		if status == "blocked" then
 			-- allseitig versperrt: stehenbleiben
 			self.object:set_velocity(vector.new(0, math.max(vel.y, -1), 0))
-			self.last_move_pos = pos
-			self.last_move_dtime = dtime
 			return dist
 		end
 		-- Ecken-Erkennung wie bei den Passanten: Umgehungspunkt setzen,
@@ -407,8 +405,6 @@ local function move_towards(self, target_pos, speed, dtime)
 		self.stuck_timer = 0
 	end
 	self.move_anchor = pos
-	self.last_move_pos = pos
-	self.last_move_dtime = dtime
 	return dist
 end
 
