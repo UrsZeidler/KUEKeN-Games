@@ -24,7 +24,9 @@ das Amenaza-Beispiel aus dem Luanti Game Jam 2026. Es nutzt die Mod
 3. Losspielen – die Spraydose bekommt jeder Spieler automatisch. Vor dem
    ersten Level starten alle Spieler auf der **Lobby** (eine Plattform
    abseits der Level); mit `/agitator start <1-3>` (Privileg `server`)
-   beginnt das Level und alle werden auf die Karte teleportiert.
+   beginnt das Level und alle werden auf die Karte teleportiert. Im
+   Server-Betrieb öffnet sich das Level-Menü für privilegierte Spieler
+   beim Beitreten auch automatisch (kein Kommando nötig).
 4. **Koop:** das Spiel ist für mehrere Spieler gebaut – als Netzwerk-/Server-
    Spiel hosten und Freunde einladen. Alle kämpfen im selben Level um das
    gemeinsame Ziel; gegenseitiges Helfen (Zeiten und Orte absprechen,
@@ -126,6 +128,12 @@ freizupumpen. Sonst endet die Absitzzeit von selbst
 (`tag_agitator.captured_time`, Default 3 Minuten).
 
 ## Chatcommands
+
+**Server-Betrieb:** Das Level-Menü öffnet sich für Spieler mit Privileg
+`server` beim Beitreten automatisch (solange kein Level läuft) – das
+Kommando ist dann nicht nötig. Bei der ersten Anmeldung erscheint es
+direkt nach der Charakter-Wahl. Beide Dialoge (Charakter-Wahl und
+Level-Menü) schließen nach der Auswahl von selbst.
 
 - `/agitator` oder `/agitator menu` – **Level-Menü** öffnen (Privileg `server`):
   Level per Dropdown auswählen, dazu Meta-Infos (Zeitlimit, Symbole, Cops,
