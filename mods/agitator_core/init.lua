@@ -319,6 +319,26 @@ local function play_win_sound()
 	minetest.sound_play(name, { gain = 0.7 }, true)
 end
 
+local function cleanup_level(return_to_lobby)
+	cancel_all_sprays()
+	local origin = agitator.current_level
+		and agitator_mapgen.level_origin(agitator.current_level) or nil
+	remove_old_level_entities(origin)
+	if TagAgitator.police and TagAgitator.police.reset_chases then
+		TagAgitator.police.reset_chases()
+	end
+	if TagAgitator.captured then
+		TagAgitator.captured.release_all()
+	end
+	for _, player in ipairs(minetest.get_connected_players()) do
+		TagAgitator.hud.reset_alarm(player)
+		if return_to_lobby then
+			player:set_pos(agitator_mapgen.lobby_spawn())
+			player:set_hp(20)
+		end
+	end
+end
+
 function agitator.win_level()
 	agitator.level.running = false
 	local level_index = agitator.current_level
@@ -331,16 +351,13 @@ function agitator.win_level()
 		-- Passanten verschwinden, gefangene Spieler werden frei -
 		-- nach dem Sieg gibt es keine Verhaftungen und keine Maler
 		-- mehr, weiteres Spruehen ist risikofrei.
-		remove_old_level_entities(
-			agitator_mapgen.level_origin(level_index))
-		if TagAgitator.captured then
-			TagAgitator.captured.release_all()
-		end
+		cleanup_level(false)
 		minetest.chat_send_all(minetest.colorize("#55ff55",
 			S("Alle Level geschafft! Die Stadt ist voller Symbole. Sieg!")))
 		log("Sieg: alle Level geschafft")
 		return
 	end
+	cleanup_level(true)
 	minetest.chat_send_all(minetest.colorize("#55ff55",
 		S("Level @1 geschafft! Weiter geht's ...", level_index)))
 	local seq = agitator.level.start_seq
@@ -356,6 +373,7 @@ end
 
 function agitator.lose_level(reason)
 	agitator.level.running = false
+	cleanup_level(true)
 	for _, player in ipairs(minetest.get_connected_players()) do
 		clear_hud(player)
 		minetest.chat_send_player(player:get_player_name(),

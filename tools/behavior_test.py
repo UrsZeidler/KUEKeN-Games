@@ -2750,6 +2750,50 @@ end
 check("Dependencies: alle aufloesbar", true)
 end
 
+do
+  local p = make_player("level_cleanup", {x=0, y=1, z=0})
+  players_list[#players_list+1] = p
+  players_by_name["level_cleanup"] = p
+  local function level_entity_count()
+    local count = 0
+    for _, obj in ipairs(objects_list) do
+      local ent = obj:get_luaentity()
+      local pos = obj:get_pos()
+      if not obj.removed and ent and pos
+          and (ent.name == "tag_agitator:police"
+            or ent.name == "agitator_npcs:passant"
+            or ent.name == "tag_agitator:painter")
+          and pos.x >= 0 and pos.x < 128 and pos.z >= 0 and pos.z < 128 then
+        count = count + 1
+      end
+    end
+    return count
+  end
+  local function in_lobby()
+    return vector.distance(p:get_pos(), agitator_mapgen.lobby_spawn()) < 0.01
+  end
+
+  agitator.start_level(1)
+  local before = level_entity_count()
+  TagAgitator.police.arrest_player(p)
+  agitator.lose_level("Test")
+  check("Levelende: Niederlage räumt auf und kehrt in Lobby zurück",
+    before > 0 and level_entity_count() == 0 and in_lobby()
+      and not TagAgitator.captured.is_captured("level_cleanup")
+      and p:get_hp() == 20,
+    tostring(before) .. "/" .. tostring(level_entity_count()))
+
+  agitator.start_level(1)
+  before = level_entity_count()
+  agitator.win_level()
+  check("Levelende: normaler Sieg räumt auf und kehrt in Lobby zurück",
+    before > 0 and level_entity_count() == 0 and in_lobby()
+      and not agitator.level.running,
+    tostring(before) .. "/" .. tostring(level_entity_count()))
+  agitator.level.start_seq = agitator.level.start_seq + 1
+  agitator.level.running = false
+end
+
 local function review_alarm_text(p)
   for k, v in pairs(p) do
     if type(k) == "string" and k:sub(1, 3) == "hud"
