@@ -597,9 +597,12 @@ function agitator_mapgen.build_level(level_index, on_done)
 
 		vm:set_data(data)
 		-- Licht neu berechnen: Laternen und erleuchtete Fenster leuchten,
-		-- Haeuser werfen Schatten (Stub im Test hat kein calc_lighting).
+		-- Haeuser werfen Schatten. Non-Mapgen-VoxelManip braucht die
+		-- Bereichsargumente, sonst warnt die Engine ("calc_lighting called
+		-- for a non-mapgen VoxelManip object"); der Stub im Test hat kein
+		-- calc_lighting.
 		if vm.calc_lighting then
-			vm:calc_lighting()
+			vm:calc_lighting(min, max)
 		end
 		vm:write_to_map()
 		vm:update_map()
@@ -668,7 +671,7 @@ function agitator_mapgen.build_lobby(on_done)
 
 		vm:set_data(data)
 		if vm.calc_lighting then
-			vm:calc_lighting()
+			vm:calc_lighting(min, max)
 		end
 		vm:write_to_map()
 		vm:update_map()
