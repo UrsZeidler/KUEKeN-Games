@@ -127,6 +127,17 @@ end
 
 agitator_mapgen.LEVELS = load_levels()
 
+-- Mapgen-Aliase: singlenode setzt sie nicht selbst, die Engine prueft
+-- sie aber beim Weltstart und loggt sonst "Mapgen alias ... is invalid".
+-- singlenode generiert ohnehin nur Luft - alle Aliase auf air.
+minetest.register_alias("mapgen_stone", "air")
+minetest.register_alias("mapgen_water_source", "air")
+minetest.register_alias("mapgen_river_water_source", "air")
+minetest.register_alias("mapgen_desert_stone", "air")
+minetest.register_alias("mapgen_desert_sand", "air")
+minetest.register_alias("mapgen_sand", "air")
+minetest.register_alias("mapgen_gravel", "air")
+
 function agitator_mapgen.level_origin(level_index)
 	local i = level_index - 1
 	return vector.new(i * agitator_mapgen.LEVEL_SPACING, 0, 0)
