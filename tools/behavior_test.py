@@ -30,7 +30,7 @@ registered_on_join = {}
 registered_on_leave = {}
 registered_on_receive = {}
 shown_formspecs = {}
-server_privs = {}
+server_privs = { urs = true }
 played_sounds = {}
 clock = 0
 storage_data = {}
@@ -2616,6 +2616,28 @@ check("Menue: Charakter-Wahl setzt Gender",
   newbie:get_meta():get_string("agitator_gender") == "m")
 check("Menue: nach Charakter-Wahl oeffnet das Level-Menue",
   count_menu_formspecs("newbie", fs_before + 1) == 1)
+
+server_privs["host"] = nil
+server_privs["newbie"] = nil
+pending = {}
+agitator.level.running = was_running
+
+-- Privileg-Schutz des Start-Klicks: ohne server-Priv startet der
+-- Klick auf "Starten" kein Level (das Menue kann automatisch erscheinen).
+do
+agitator.level.running = false
+local level_before = agitator.current_level
+fs_before = #shown_formspecs
+for _, f in ipairs(registered_on_receive) do
+  f(guest, "agitator:levels", { start = true })
+end
+check("Menue: ohne Priv kein Levelstart",
+  agitator.level.running == false
+  and agitator.current_level == level_before,
+  tostring(agitator.current_level))
+check("Menue: ohne Priv kein Neustart-Formspec",
+  count_menu_formspecs("guest", fs_before + 1) == 0)
+end
 
 server_privs["host"] = nil
 server_privs["newbie"] = nil

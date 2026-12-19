@@ -643,6 +643,12 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 	-- Dropdown-Wert mit; deshalb zunaechst den Button pruefen. Beim
 	-- Schliessen (Esc) nur aufräumen, nicht neu anzeigen.
 	if fields.start then
+		-- Das Menue kann ohne den Chatcommand erscheinen (Auto-Anzeige
+		-- beim Join): Das Privileg muss der Klick selbst pruefen, das
+		-- Kommando /agitator ist ebenfalls server-geschuetzt.
+		if not minetest.check_player_privs(name, { server = true }) then
+			return true
+		end
 		local n = menu_sel[name] or agitator.current_level or 1
 		if agitator.start_level(n) then
 			menu_sel[name] = nil
