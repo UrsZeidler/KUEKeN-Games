@@ -2751,6 +2751,30 @@ check("Dependencies: alle aufloesbar", true)
 end
 
 do
+  agitator_mapgen.LEVELS[99] = {
+    time_limit = 60, required_symbols = 1, cops = 1, civilians = 0,
+    symbol_abstand = 0, players_min = 1, players_max = 0,
+    map = {w=5, h=5, rows={".....", ".....", ".....", ".....", "....."}, meta={}},
+  }
+  local ok, started = pcall(agitator.start_level, 99)
+  local cops = 0
+  for _, obj in ipairs(objects_list) do
+    local ent = obj:get_luaentity()
+    local pos = obj:get_pos()
+    if not obj.removed and ent and ent.name == "tag_agitator:police"
+        and pos and pos.x >= 29400 and pos.x < 29405 then
+      cops = cops + 1
+    end
+  end
+  check("Levelstart: fehlende Polizei-Spawns sind crash-frei",
+    ok and started == true and agitator.level.running and cops == 0,
+    tostring(started) .. "/cops=" .. tostring(cops))
+  agitator_mapgen.LEVELS[99] = nil
+  agitator.current_level = nil
+  agitator.level.running = false
+end
+
+do
   local p = make_player("level_cleanup", {x=0, y=1, z=0})
   players_list[#players_list+1] = p
   players_by_name["level_cleanup"] = p

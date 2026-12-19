@@ -196,6 +196,11 @@ end
 
 local function spawn_cops(level_index, cfg)
 	local points = agitator_mapgen.cop_spawns(level_index)
+	if #points == 0 then
+		minetest.log("warning", ("[agitator] Level %d: keine Polizei-Spawnpunkte")
+			:format(level_index))
+		return 0
+	end
 	for i = 1, cfg.cops do
 		local pos = points[(i - 1) % #points + 1]
 		-- Route entlang der Strassen (Breitensuche ueber die Karte);
