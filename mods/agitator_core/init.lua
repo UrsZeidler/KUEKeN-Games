@@ -58,9 +58,18 @@ local function update_hud(player)
 	local cfg = agitator_mapgen.LEVELS[agitator.current_level]
 	local minutes = math.floor(agitator.level.time_left / 60)
 	local seconds = math.floor(agitator.level.time_left % 60)
-	player:hud_change(hud_for(player), "text", ("Level %d | Symbole %d/%d | Zeit %d:%02d")
-		:format(agitator.current_level, agitator.level.symbols,
-			cfg.required_symbols, minutes, seconds))
+	-- HUD-Texte uebersetzt der Client nicht (siehe tag_agitator/hud.lua):
+	-- serverseitig in der Client-Sprache aufloesen.
+	local name = player:get_player_name()
+	local info = minetest.get_player_information(name)
+	local lang = info and info.lang_code or ""
+	local text = S("Level @1 | Symbole @2/@3 | Zeit @4:@5",
+		agitator.current_level, agitator.level.symbols,
+		cfg.required_symbols, minutes, string.format("%02d", seconds))
+	if minetest.get_translated_string then
+		text = minetest.get_translated_string(lang, text)
+	end
+	player:hud_change(hud_for(player), "text", text)
 end
 
 local function clear_hud(player)
