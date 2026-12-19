@@ -621,6 +621,12 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 		local n = menu_sel[name] or agitator.current_level or 1
 		if agitator.start_level(n) then
 			menu_sel[name] = nil
+			-- Menue nach dem Start schliessen: die Engine schliesst
+			-- Formspecs bei Button-Klicks nicht von selbst (der Spieler
+			-- musste sonst neben das Fenster klicken).
+			if minetest.close_formspec then
+				minetest.close_formspec(name, "agitator:levels")
+			end
 		end
 		return true
 	end
