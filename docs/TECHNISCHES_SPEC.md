@@ -796,10 +796,13 @@ Alle Schwellwerte sind lokale Konstanten in `police.lua`:
   (`SUSPICION_LOST_TIME`) -> zurueck zu PATROL.
 - **CHASE** (Tempo `police_chase_speed`, Default 3,5): jagt die
   zuletzt gesehene Position. Verhaftung bei Abstand < 1,5
-  (`ARREST_DIST`). Aufgabe: Distanz > **20** (`CHASE_GIVE_UP_DIST`)
-  oder Spieler **5,0 s** nicht gesehen (`CHASE_LOST_TIME`) ->
-  PATROL. Zum Vergleich: sprintende Spieler sind mit 1,6x schneller –
-  man kann eine Verfolgung auslaufen.
+  (`ARREST_DIST`). Bei Distanz > **20** (`CHASE_GIVE_UP_DIST`) geht er
+  direkt zu PATROL über. Nach **5,0 s** ohne Sichtkontakt
+  (`CHASE_LOST_TIME`) wird zunächst Verstärkung gerufen und
+  `lost_timer = -ALARM_GRACE` gesetzt; die Suche geht weiter. Nur wenn
+  kein Ruf ausgelöst wird (z. B. wegen des Cooldowns), endet die Suche
+  an dieser Abbruchbedingung mit PATROL. Zum Vergleich: sprintende
+  Spieler sind mit 1,6x schneller – man kann eine Verfolgung auslaufen.
 - **Verstaekkungsruf** (bei Aufgabe nach Sicht-Verlust): verliert ein
   Verfolger den Spieler aus den Augen, ruft er
   `call_reinforcements(last_known)` – Patrouillen im
@@ -828,10 +831,13 @@ Alle Schwellwerte sind lokale Konstanten in `police.lua`:
   (`SEARCH_STAND_DIST`), schlaendert er aktiv in kleinen Schleifen um
   den Punkt: zufaellige Suchziele im Umkreis `SEARCH_WANDER_RADIUS`
   (4 Nodes), alle `SEARCH_REPICK_TIME` (3 s) oder bei Ziel erreicht /
-  Festhaengen neu gewaehlt, im Patrouillentempo. Erst nach
-  `CHASE_LOST_TIME` gibt er auf -> PATROL. Ohne dieses Verhalten stand
-  er am Suchpunkt mit Laufanimation, bis der Timer abliel; reines
-  Kopf-Drehen lasse er weiterhin wie ein Standbild wirken.
+  Festhaengen neu gewaehlt, im Patrouillentempo. Erreicht `lost_timer`
+  erneut `CHASE_LOST_TIME`, werden die Abbruchbedingungen erneut
+  geprueft: Bei abgelaufenem Cooldown kann ein weiterer Ruf mit Reset
+  auf `-ALARM_GRACE` erfolgen; andernfalls geht er zu PATROL über. Ohne
+  dieses Verhalten stand er am Suchpunkt mit Laufanimation, bis der
+  Timer abliel; reines Kopf-Drehen lasse er weiterhin wie ein Standbild
+  wirken.
 - **ARREST:** Spieler wird auf 5 HP gesetzt, zum Spawn teleportiert und
   in den Gefangenzustand ueberfuehrt (`captured.start`, Abschnitt 14).
   Symbole bleiben unberuehrt – entfernt werden sie nur durch den
@@ -862,7 +868,7 @@ Alle Schwellwerte sind lokale Konstanten in `police.lua`:
 | `police_chase_speed` | 3,5 | Verfolgungs-Tempo |
 | `SUSPICION_TIME` | 1,5 s | Sichtdauer bis zur Verfolgung |
 | `SUSPICION_LOST_TIME` | 2,0 s | Sicht-Verlust bis Patrouille weitergeht |
-| `CHASE_LOST_TIME` | 5,0 s | Sicht-Verlust bis die Jagd aufgegeben wird |
+| `CHASE_LOST_TIME` | 5,0 s | Sicht-Verlust bis zum ersten Ruf beziehungsweise zur erneuten Abbruchprüfung |
 | `CHASE_GIVE_UP_DIST` | 20 | Distanz, ab der die Jagd aufgegeben wird |
 | `tag_agitator.police_reinforce_radius` | 30 | Verstaekkungsruf: Radius, in dem Kollegen aufbrechen |
 | `tag_agitator.police_call_cooldown` | 15 s | Verstaekkungsruf: Cooldown pro Patrouille |

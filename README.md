@@ -64,9 +64,11 @@ das Amenaza-Beispiel aus dem Luanti Game Jam 2026. Es nutzt die Mod
   **12 Nodes** – sie drehen sich dann kurz zur Schallquelle. Das reine
   Sprüh-Zischen hören sie nicht.
 - **Verdacht → Verfolgung:** hältst du **1,5 s** im Blickfeld, beginnt die
-  Verfolgung (Tempo 3,5 – mit Sprint (1,6×) kannst du sie auslaufen). Sie
-  gibt auf, wenn sie dich **20+ Nodes** entfernt hält oder dich **5 s**
-  nicht gesehen hat.
+  Verfolgung (Tempo 3,5 – mit Sprint (1,6×) kannst du sie auslaufen). Die
+  direkte Verfolgung bricht sie ab, wenn sie dich **mehr als 20 Nodes**
+  entfernt hält. Nach **5 s** ohne Sichtkontakt ruft sie stattdessen
+  zunächst Verstärkung und sucht weiter; gerufene Polizisten suchen ab dem
+  Ruf etwa 15 s, bevor die Abbruchbedingungen erneut geprüft werden.
 - **Verstärkung:** verliert dich ein Verfolger aus den Augen, ruft er
   „Ich rufe meine Kollegen!" – Patrouillen im Umkreis von **30 Nodes**
   brechen auf, bekommen aber je einen eigenen Suchpunkt, verteilt im
