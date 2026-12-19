@@ -141,8 +141,6 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
 
 ### Sonstige offene Punkte (Bestand)
 
-- Harmlose Engine-Warnung „out-of-bounds (1869,69) for [combine" bei
-  Level 3 im User-Log (Minimap, noch nicht untersucht).
 - Optional von mir vorgeschlagen, vom User noch nicht entschieden:
   Augenlider/Brauen für traurige Passanten; Maler-Anfahrtsradius als
   Settings; Verhaftung doch Score-senkend (falls User es will).
