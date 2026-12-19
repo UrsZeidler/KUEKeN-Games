@@ -727,7 +727,9 @@ lief zuerst verdeckt schief und steht jetzt in `register_on_mods_loaded`
 ## 18. Polizei-Verhalten: Wahrnehmung (Sehen und Hoeren)
 
 Quellen: `mods/tag_agitator/src/detection.lua`, `police.lua`,
-Settings in `config.lua`. Alle Werte sind per Settings aenderbar.
+Settings in `config.lua`. Die dort geladenen Werte sind per Settings
+aenderbar; zusätzliche Schwellwerte sind lokale Konstanten in `police.lua`
+(siehe Abschnitt 18.3).
 
 ### 18.1 Sehen
 
