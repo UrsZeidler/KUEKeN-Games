@@ -225,8 +225,9 @@ sinnvoll. Minimap-Palette kennt C/N (Asphalt-Farbe).
 
 ## Symbol-Abstand (Level-Meta "! abstand")
 
-Ein Symbol zaehlt nur in den Score, wenn kein GEZAEHLTEN Symbol im
-Umkreis liegt (Level 2: `! abstand: 20`, Default 0). Nur die Zaehlung
+Ein Symbol zaehlt nur in den Score, wenn kein GEZAEHLTES Symbol im
+Umkreis liegt (alle drei Level: `! abstand: 20`, Default 0). Nur die
+Zaehlung
 ist betroffen (Decal/Passanten/Maler/Befreiung unveraendert).
 Buchhaltung: `agitator.counted_symbols` in agitator_core, gefuellt im
 place_graffiti-Wrapper; `agitator.remove_symbol(pos)` senkt den Score
