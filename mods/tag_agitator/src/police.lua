@@ -745,7 +745,9 @@ minetest.register_entity("tag_agitator:police", {
 	-- Schlag eines Spielers: Widerstands-Sound (zufaellig aus der Liste),
 	-- danach sofortige Festnahme mit verlaengerter Absitzzeit (+60 s).
 	on_punch = function(self, puncher)
-		if puncher and puncher:is_player() then
+		if puncher and puncher:is_player()
+			and not (TagAgitator.captured
+				and TagAgitator.captured.is_captured(puncher:get_player_name())) then
 			play_state_sound("police_punch_sound", "wiederstand_staatsgewalt",
 				self.object:get_pos(), self.female)
 			TagAgitator.police.arrest_player(puncher, PUNCH_EXTRA_TIME)
