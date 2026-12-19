@@ -435,7 +435,9 @@ minetest.register_craftitem("tag_agitator:spray_can", {
 })
 
 minetest.register_on_player_hpchange(function(player, hp_change)
-	if player and player:is_player() then
+	-- Nur Schaden bricht den Spruehvorgang ab – Heilung
+	-- (z. B. Regeneration anderer Mods) ist kein Abbruchgrund.
+	if hp_change < 0 and player and player:is_player() then
 		local name = player:get_player_name()
 		local job = TagAgitator.graffiti.active[name]
 		if job and not job.finished then
