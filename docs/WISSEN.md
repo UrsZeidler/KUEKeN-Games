@@ -25,8 +25,12 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
 
 - **Commit-Stil:** deutsch, Präfix `agitator:` bzw. `tag_agitator:`; niemals
   `tools/__pycache__/` committen, immer gezielt per Pfadd adden.
-- **Tests:** `pip install lupa && python3 tools/behavior_test.py (Repo-Root)`
-  (lupa nach Sandbox-Neustart neu installieren). Stand: 109/109 grün.
+- **Tests (jeweils aus dem Repo-Root):** Abhängigkeiten mit
+  `pip install lupa pillow` installieren, danach
+  `python3 tools/behavior_test.py` und
+  `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
+  Stand: 296/296 Behavior-Checks und 3/3 Generator-Tests grün.
+  Lupa/Pillow nach einem Sandbox-Neustart neu installieren.
   Stub-Besonderheiten: `urs`-Spieler lokal im Chunk (extern per
   `players_by_name["urs"]`), `minetest.after` → `pending`-Liste manuell
   ausführen, Globalsteps in `registered_globalsteps` selbst aufrufen,
