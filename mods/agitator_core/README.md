@@ -31,7 +31,7 @@ Herzstück des Spiels K-Agitator: verwaltet den Level-Ablauf über allen anderen
 ## Schnittstellen
 
 - `agitator.level`, `agitator.current_level`, `agitator.counted_symbols`
-- `agitator.in_level_area(pos)`, `agitator_mapgen.symbol_abstand(level)`
+- `agitator_mapgen.symbol_abstand(level)`
 - Chatcommand `/agitator start <1-3>` / `/agitator` (Menü), Privileg `server`
 
 ## Abhängigkeiten

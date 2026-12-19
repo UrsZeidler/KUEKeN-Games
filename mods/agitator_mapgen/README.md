@@ -11,8 +11,9 @@ Die Level liegen als Textkarten in `levels/level<N>.txt`:
   `abstand`, `spieler_min`, `spieler_max` — siehe `parse_level_file` in `init.lua`.
 - **Karte:** ein Zeichen pro Node (`#` Mauer, `-`/`,` Strassen/Pflaster, `H` Haus,
   `G` Fenster, `L` Laterne, `C` Polizist-Spawn, `N` Passant-Spawn, …), 128×128.
-- **Anordnung:** Level i liegt bei Origin `x = (i-1) * 300`, `agitator.in_level_area(pos)`
-  prüft die Zugehörigkeit; `level_size(level)` liefert Kartenbreite/-höhe.
+- **Anordnung:** Level i liegt bei Origin `x = (i-1) * 300`;
+  `agitator_mapgen.level_origin(i)` liefert den Origin und
+  `agitator_mapgen.level_size(level)` Kartenbreite/-höhe.
 
 ## Regeneration
 
