@@ -78,6 +78,15 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16).
   angefordert.
 - Level-Größen vom User erhöht: L1 5 cops/15 Passanten, L2 6/16,
   L3 10/28 (`agitator_mapgen/levels/level*.txt`).
+- **Levelzustand ist nicht persistent** (bewusst): `agitator.level` lebt
+  nur im Speicher, Polizei/Passanten/Maler sind `static_save = false`.
+  Nach einem Server-Restart ist kein Level mehr aktiv, die Spieler
+  landen auf der Lobby, und es muss mit `/agitator start` neu gestartet
+  werden. Graffiti-Decals persistieren über den Mod-Storage und werden
+  beim Start von `tag_agitator` per `respawn_all()` neu aufgebaut.
+  Soll das Level je über Neustarts weiterlaufen, müssen Level-Index,
+  Restzeit, Score, `counted_symbols`, Spawn-Marker für Cops/Passanten
+  persistiert und die Entities beim Start neu gespawnt werden.
 
 ## Offene Punkte
 
