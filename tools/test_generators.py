@@ -1,14 +1,17 @@
 import contextlib
 import io
 import os
+import struct
 import sys
 import tempfile
 import unittest
+import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import gen_level2
 import gen_level_maps
+import gen_textures
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LEVELS = os.path.join(ROOT, "mods", "agitator_mapgen", "levels")
@@ -40,6 +43,44 @@ class LevelGeneratorTests(unittest.TestCase):
                 expected = fh.read()
             with open(os.path.join(tmp, "level2.txt")) as fh:
                 self.assertEqual(fh.read(), expected)
+
+
+class PngDecoderTests(unittest.TestCase):
+    def test_paeth_filter(self):
+        rows = [
+            [(10, 20, 30, 255), (40, 50, 60, 255)],
+            [(100, 110, 120, 255), (150, 160, 170, 255)],
+        ]
+        raw = bytearray([0])
+        for pixel in rows[0]:
+            raw.extend(pixel)
+        raw.append(4)
+        for x in range(2):
+            for channel in range(4):
+                a = rows[1][x - 1][channel] if x else 0
+                b = rows[0][x][channel]
+                c = rows[0][x - 1][channel] if x else 0
+                p = a + b - c
+                pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+                predictor = a if pa <= pb and pa <= pc else b if pb <= pc else c
+                raw.append((rows[1][x][channel] - predictor) & 0xFF)
+
+        def chunk(kind, data):
+            return (struct.pack(">I", len(data)) + kind + data
+                    + struct.pack(">I", zlib.crc32(kind + data)))
+
+        png = (b"\x89PNG\r\n\x1a\n"
+               + chunk(b"IHDR", struct.pack(">IIBBBBB", 2, 2, 8, 6, 0, 0, 0))
+               + chunk(b"IDAT", zlib.compress(bytes(raw)))
+               + chunk(b"IEND", b""))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "paeth.png")
+            with open(path, "wb") as fh:
+                fh.write(png)
+            width, height, pixels = gen_textures.read_png(path)
+
+        self.assertEqual((width, height), (2, 2))
+        self.assertEqual(pixels, rows)
 
 
 if __name__ == "__main__":
