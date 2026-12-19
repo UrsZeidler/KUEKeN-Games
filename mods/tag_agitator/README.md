@@ -36,9 +36,10 @@ Formspecs, i18n): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.m
 - **Maler:** entdeckt die Patrouille ein Graffiti in ihrer Nähe, ruft sie den
   Maler (`ich_ruf_den_maler`); er läuft hin und übermalt das Symbol in 20 s –
   das senkt den gemeinsamen Score.
-- **Bewegung:** Der Weg vor der Patrouille wird geprüft. Ein überspringbares
-  1-Node-Hindernis wird übersprungen, bei einer Wand weicht sie immer nach
-  rechts aus, Wasser (und andere Flüssigkeiten) meidet sie.
+- **Bewegung:** Der Weg vor der Patrouille wird geprüft. Eine 1-Node-Stufe
+  mit freiem Kopf überwindet sie per `stepheight`, ohne zu springen. Bei
+  einer Wand weicht sie seitlich aus (zunächst nach rechts), Wasser (und
+  andere Flüssigkeiten) meidet sie.
 - **Polizist:** animiertes B3D-Modell (`models/police.b3d`,
   Minecraft-Skin-Layout): Idle-Animation wenn er steht und sucht, Gehzyklus
   beim Patrouillieren (schneller bei Verfolgung). Polizistinnen tragen

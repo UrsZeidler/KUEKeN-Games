@@ -237,14 +237,13 @@ den State-Funktionen definiert → beim ersten Aufruf
 
 `move_towards` prüft vor jedem Bewegungsschritt den Weg (`check_path`):
 
-- `"free"`: normal laufen.
-- `"jump"`: 1 Node hohes Hindernis mit freiem Kopf → springen (proaktiv, mit
-  `JUMP_COOLDOWN` 0,3 s und Boden-Prüfung über `vel.y`, damit keine Hüpfer-Ketten
-  entstehen). Auch bei Sprung wird geprüft, dass über dem Hindernis keine
-  Flüssigkeit steht.
-- `"blocked"`: Wand, Überhang oder Flüssigkeit → **immer nach rechts**
-  ausweichen (Rechte-Hand-Regel): bis zu drei 90-Grad-Drehungen pro Tick, erste
-  freie Richtung wird genommen, sonst stehenbleiben.
+- `"free"`: normal laufen. Auch eine 1 Node hohe Stufe mit freiem Kopf gilt
+  als frei; die Patrouille steigt über `stepheight = 1.1` hinauf und springt
+  nicht.
+- `"blocked"`: Wand, Überhang oder Flüssigkeit → seitlich ausweichen,
+  zunächst nach rechts (Rechte-Hand-Regel): bis zu drei 90-Grad-Drehungen
+  pro Tick, erste freie Richtung wird genommen, sonst stehenbleiben. Bei
+  wiederholter Blockade kann die Ausweichseite wechseln.
 
 Fallstricke:
 
