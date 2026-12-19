@@ -186,8 +186,9 @@ def person_detail(px, k, shirt, pants, hair, mood, rng, female=False):
             px[y][x] = shade(skin, rng.uniform(0.95, 1.03))
     hrect(px, 40 * k, 31 * k, 55 * k + 3, 31 * k + 1, shade(skin, 0.9))
     # Hosen: Naht + Falte auf der Bein-Vorderseite (logisch 4..7)
-    hrect(px, 4 * k, 20 * k, 4 * k + 1, 28 * k, shade(pants, 0.85))
-    hrect(px, 6 * k, 20 * k, 6 * k + 1, 28 * k, shade(pants, 1.12))
+    pants_seam_end = 26 * k - 1 if female else 28 * k
+    hrect(px, 4 * k, 20 * k, 4 * k + 1, pants_seam_end, shade(pants, 0.85))
+    hrect(px, 6 * k, 20 * k, 6 * k + 1, pants_seam_end, shade(pants, 1.12))
     # Schuhe: Sohle + Schnuerung auf der Bein-Vorderseite (logisch 4..7,
     # phys 16..31; logische Reihen 29..31)
     hrect(px, 4 * k, 31 * k + 2, 7 * k + 3, 31 * k + 3, shade(shoes, 0.55))
@@ -196,7 +197,9 @@ def person_detail(px, k, shirt, pants, hair, mood, rng, female=False):
         hrect(px, 4 * k + 1 + i, y0, 5 * k + 2 - i, y0 + 1, shade(shoes, 1.6))
         hrect(px, 6 * k + 1 + i, y0, 7 * k + 2 - i, y0 + 1, shade(shoes, 1.6))
     cloth_detail(px, k, 16 * k, 40 * k, 20 * k, 32 * k, shirt, rng)
-    cloth_detail(px, k, 0, 16 * k, 20 * k, 29 * k, pants, rng, density=120)
+    pants_noise_end = 26 * k if female else 29 * k
+    cloth_detail(px, k, 0, 16 * k, 20 * k, pants_noise_end, pants, rng,
+                 density=120)
 
 
 def character_skin(path, shirt, pants, hair, mood, seed, female=False):

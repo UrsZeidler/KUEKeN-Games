@@ -29,7 +29,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 296/296 Behavior-Checks und 3/3 Generator-Tests grün.
+  Stand: 296/296 Behavior-Checks und 5/5 Generator-Tests grün.
   Lupa/Pillow nach einem Sandbox-Neustart neu installieren.
   Stub-Besonderheiten: `urs`-Spieler lokal im Chunk (extern per
   `players_by_name["urs"]`), `minetest.after` → `pending`-Liste manuell
@@ -42,8 +42,10 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `read_png` vorhanden, 8-bit RGBA, Filter 0–4). Polizei-Basis und
   Front-Sprite vorher mit `python3 tools/render_police_hires.py` (mit
   Pillow) rendern. `gen_textures.py` ist deterministisch (feste Seeds) –
-  erneutes Laufen ändert bestehende PNGs nicht. Weibliche Varianten tragen
-  `_f` im Dateinamen; beim Einsammeln der Dateien
+  erneutes Laufen ändert bestehende PNGs nicht. Bei weiblichen Passantinnen
+  enden Hosen-Nähte und Stoff-Rauschen am Rock; die nackten Beine bleiben
+  davon frei. Weibliche Varianten tragen `_f` im Dateinamen; beim Einsammeln
+  der Dateien
   `^agitator_person_sad_f_` **vor** `^agitator_person_sad_` prüfen.
 
 ## Spielmechanik-Kernfakten
