@@ -2747,4 +2747,5 @@ for _, r in ipairs(results) do
   if not r.ok then fails = fails + 1 end
 end
 print(("\n%d/%d bestanden"):format(#results - fails, #results))
+if fails > 0 then os.exit(1) end
 ''')
