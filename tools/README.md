@@ -5,7 +5,8 @@ Mechaniken getestet werden. Alle Pfade relativ zum Repo-Root.
 
 | Skript | Aufgabe |
 |---|---|
-| `behavior_test.py` | Lupa-Smoke- und Verhaltenstests (250 Checks in zwei Lua-Chunks: Mechaniken + statische Asset-/Meta-Checks): lädt alle Mods in einer gestubbten Minetest-Umgebung. `pip install lupa && python3 tools/behavior_test.py` — auch als CI-Workflow (`.github/workflows/tests.yml`) |
+| `behavior_test.py` | Lupa-Smoke- und Verhaltenstests (296 Checks in zwei Lua-Chunks: Mechaniken + statische Asset-/Meta-Checks): lädt alle Mods in einer gestubbten Minetest-Umgebung. `pip install lupa pillow && python3 tools/behavior_test.py` — auch als CI-Workflow (`.github/workflows/tests.yml`) |
+| `test_generators.py` | Generator-, PNG-Decoder- und Determinismus-Tests (3 Tests): `python3 -m unittest discover -s tools -p "test_*.py"` — ebenfalls als CI-Workflow |
 | `gen_level_maps.py` | erzeugt `mods/agitator_mapgen/levels/level1.txt` und `level3.txt` |
 | `gen_level2.py` | erzeugt `level2.txt` („Marktviertel": Platz, Ring, Radialgassen, Laternen) |
 | `gen_minimap.py` | Minimap-Texturen pro Level (`mods/agitator_mapgen/textures/`) |
@@ -19,5 +20,6 @@ Mechaniken getestet werden. Alle Pfade relativ zum Repo-Root.
 - Deterministisch halten: Karten/Texturen werden committet, aber jede Änderung
   läuft über den Generator (nie von Hand in generierte Dateien).
 - `__pycache__/` bleibt untracked.
-- Tests erweitern heißt: neuen Check in `behavior_test.py` ergänzen; Lua-Block
-  mit vielen Locals in `do ... end` kapseln (Chunk-Limit).
+- Tests erweitern heißt: Spielmechanik in `behavior_test.py`, Generator- und
+  Decoder-Logik in `test_generators.py` ergänzen; Lua-Blöcke mit vielen Locals
+  in `do ... end` kapseln (Chunk-Limit).

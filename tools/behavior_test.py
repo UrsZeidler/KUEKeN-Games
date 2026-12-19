@@ -1257,12 +1257,16 @@ if painter then
   local painter_def = registered_entities["tag_agitator:painter"]
   local never_in_wall = true
   local painter_leaves = false
+  local leave_steps = 0
   local alive_after_paint = nil
   -- Anfahrt + Uebermalen + Rueckweg; bei verblocktem Rueckweg greift
   -- spaetestens das LEAVE_TIMEOUT (~93 s) -> Entity entfernt.
   for i = 1, 500 do
     painter_def.on_step(painter, 0.2)
-    if painter.leaving then painter_leaves = true end
+    if painter.leaving then
+      painter_leaves = true
+      if not painter.object.removed then leave_steps = leave_steps + 1 end
+    end
     if alive_after_paint == nil
         and TagAgitator.graffiti.storage[sym_key] == nil
         and painter.painting <= 0 then
@@ -1287,10 +1291,16 @@ if painter then
     tostring(agitator.level.symbols))
   check("Maler: verschwindet nach Arbeit nicht sofort",
     alive_after_paint == true, tostring(alive_after_paint))
-  check("Maler: geht den Rueckweg", painter_leaves == true,
-    tostring(painter_leaves))
-  check("Maler: verschwindet erst am Spawnpunkt",
-    painter.object.removed == true)
+  check("Maler: geht den Rueckweg", painter_leaves and leave_steps > 1,
+    tostring(leave_steps))
+  local final_pos = painter.object:get_pos()
+  local home = painter.spawn_pos
+  local at_home = final_pos and home and vector.distance(
+    vector.new(final_pos.x, 0, final_pos.z),
+    vector.new(home.x, 0, home.z)) < 1.0
+  check("Maler: verschwindet am Spawnpunkt oder nach Timeout",
+    painter.object.removed == true and (at_home or painter.leave_age > 60),
+    tostring(at_home) .. "/" .. tostring(painter.leave_age))
 end
 TagAgitator.graffiti.clear_all()
 agitator.level.running = false
@@ -2740,6 +2750,254 @@ end
 check("Dependencies: alle aufloesbar", true)
 end
 
+do
+  local old_get = minetest.settings.get
+  minetest.settings.get = function(_, key)
+    if key == "tag_agitator.police_painter_sound" then return "spray_hiss" end
+    return nil
+  end
+  TagAgitator.config.reload()
+  local custom_loaded = TagAgitator.config.police_painter_sound == "spray_hiss"
+  local custom_registered = TagAgitator.police.sound_available["spray_hiss"] == true
+  minetest.settings.get = old_get
+  TagAgitator.config.reload()
+  check("Sounds: Maler-Setting und Reload-Registrierung",
+    custom_loaded and custom_registered,
+    tostring(custom_loaded) .. "/" .. tostring(custom_registered))
+  check("Sounds: Reload stellt Default-Soundlisten wieder her",
+    TagAgitator.config.police_painter_sound == "ich_ruf_den_maler"
+      and TagAgitator.police.sound_available["spray_hiss"] == nil)
+end
+
+do
+  local name = "sound_settings"
+  local p = make_player(name, {x=0, y=1, z=0})
+  players_list[#players_list+1] = p
+  players_by_name[name] = p
+  local pt = {type="node", under=vector.new(16, 1, 12),
+    above=vector.new(16, 1, 13)}
+  local function start_spray()
+    TagAgitator.graffiti.cooldowns[name] = nil
+    TagAgitator.graffiti.on_use_spray(nil, p, pt, "LMB")
+  end
+  TagAgitator.config.spray_shake_sound = "spray_hiss"
+  local before = #played_sounds
+  start_spray()
+  local custom_played = #played_sounds > before
+    and played_sounds[#played_sounds].name == "spray_hiss"
+  TagAgitator.graffiti.cancel_spray(p)
+  TagAgitator.config.spray_shake_sound = "definitiv_nicht_vorhanden"
+  before = #played_sounds
+  start_spray()
+  local missing_silent = #played_sounds == before
+  TagAgitator.graffiti.cancel_spray(p)
+  TagAgitator.config.spray_shake_sound = "shake_can"
+  TagAgitator.graffiti.cooldowns[name] = nil
+  check("Sounds: vorhandenener Custom-Spray-Sound wird abgespielt", custom_played)
+  check("Sounds: fehlender Custom-Spray-Sound bleibt stumm", missing_silent)
+end
+
+do
+  agitator.level.running = false
+  TagAgitator.graffiti.clear_all()
+  TagAgitator.graffiti.place_graffiti(vector.new(6200, 1, 0), vector.new(0,0,1), nil)
+  TagAgitator.graffiti.place_graffiti(vector.new(6201, 1, 0), vector.new(0,0,1), nil)
+  local removed = TagAgitator.graffiti.clear_all()
+  check("Graffiti: clear_all liefert die Anzahl entfernter Symbole", removed == 2,
+    tostring(removed))
+end
+
+do
+  agitator_mapgen.LEVELS[99] = {
+    time_limit = 60, required_symbols = 1, cops = 0, civilians = 0,
+    symbol_abstand = 0, players_min = 1, players_max = 0,
+    map = {w=7, h=7, rows={
+      "#######", "#HHHHH#", "#HHHHH#", "#HHHHH#",
+      "#HHHHH#", "#HHHHH#", "#######"}, meta={}},
+  }
+  agitator.start_level(99)
+  local seed = (99 * 1000003 + 98 * 40503 + 7 * 65599 + 12345) % 2147483647
+  seed = (seed * 1103515245 + 12345) % 2147483647
+  local height = (2 + seed % 3) * 4
+  local origin = agitator_mapgen.level_origin(99)
+  local roof = minetest.get_content_id("agitator_nodes:roof")
+  local outer = node_at(origin.x + 1, height + 1, origin.z + 1) == roof
+  local inner = node_at(origin.x + 2, height + 2, origin.z + 2) == roof
+  local center = node_at(origin.x + 3, height + 2, origin.z + 3) == roof
+  check("Mapgen: zweiter Dachring liegt innen und nicht in der Mitte",
+    outer and inner and not center,
+    tostring(outer) .. "/" .. tostring(inner) .. "/" .. tostring(center))
+  agitator_mapgen.LEVELS[99] = nil
+  agitator.current_level = nil
+  agitator.level.running = false
+end
+
+do
+  agitator_mapgen.LEVELS[99] = {
+    time_limit = 60, required_symbols = 1, cops = 1, civilians = 0,
+    symbol_abstand = 0, players_min = 1, players_max = 0,
+    map = {w=5, h=5, rows={".....", ".....", ".....", ".....", "....."}, meta={}},
+  }
+  local ok, started = pcall(agitator.start_level, 99)
+  local cops = 0
+  for _, obj in ipairs(objects_list) do
+    local ent = obj:get_luaentity()
+    local pos = obj:get_pos()
+    if not obj.removed and ent and ent.name == "tag_agitator:police"
+        and pos and pos.x >= 29400 and pos.x < 29405 then
+      cops = cops + 1
+    end
+  end
+  check("Levelstart: fehlende Polizei-Spawns sind crash-frei",
+    ok and started == true and agitator.level.running and cops == 0,
+    tostring(started) .. "/cops=" .. tostring(cops))
+  agitator_mapgen.LEVELS[99] = nil
+  agitator.current_level = nil
+  agitator.level.running = false
+end
+
+do
+  local p = make_player("level_cleanup", {x=0, y=1, z=0})
+  players_list[#players_list+1] = p
+  players_by_name["level_cleanup"] = p
+  local function level_entity_count()
+    local count = 0
+    for _, obj in ipairs(objects_list) do
+      local ent = obj:get_luaentity()
+      local pos = obj:get_pos()
+      if not obj.removed and ent and pos
+          and (ent.name == "tag_agitator:police"
+            or ent.name == "agitator_npcs:passant"
+            or ent.name == "tag_agitator:painter")
+          and pos.x >= 0 and pos.x < 128 and pos.z >= 0 and pos.z < 128 then
+        count = count + 1
+      end
+    end
+    return count
+  end
+  local function in_lobby()
+    return vector.distance(p:get_pos(), agitator_mapgen.lobby_spawn()) < 0.01
+  end
+
+  agitator.start_level(1)
+  local before = level_entity_count()
+  TagAgitator.police.arrest_player(p)
+  agitator.lose_level("Test")
+  check("Levelende: Niederlage räumt auf und kehrt in Lobby zurück",
+    before > 0 and level_entity_count() == 0 and in_lobby()
+      and not TagAgitator.captured.is_captured("level_cleanup")
+      and p:get_hp() == 20,
+    tostring(before) .. "/" .. tostring(level_entity_count()))
+
+  agitator.start_level(1)
+  before = level_entity_count()
+  agitator.win_level()
+  check("Levelende: normaler Sieg räumt auf und kehrt in Lobby zurück",
+    before > 0 and level_entity_count() == 0 and in_lobby()
+      and not agitator.level.running,
+    tostring(before) .. "/" .. tostring(level_entity_count()))
+  agitator.level.start_seq = agitator.level.start_seq + 1
+  agitator.level.running = false
+end
+
+local function review_alarm_text(p)
+  for k, v in pairs(p) do
+    if type(k) == "string" and k:sub(1, 3) == "hud"
+        and type(v) == "table" and v.name == "tag_agitator_alarm" then
+      return v.text
+    end
+  end
+  return nil
+end
+
+do
+  local p = make_player("alarm_suspicious", {x=6600, y=1, z=8})
+  players_list[#players_list+1] = p
+  players_by_name["alarm_suspicious"] = p
+  local c1o = minetest.add_entity(vector.new(6600, 1, 0), "tag_agitator:police")
+  local c2o = minetest.add_entity(vector.new(6600, 1, 4), "tag_agitator:police")
+  local c1, c2 = c1o:get_luaentity(), c2o:get_luaentity()
+  c1.waypoints, c2.waypoints = nil, nil
+  c1.state, c2.state = "PATROL", "PATROL"
+  c1.object:set_yaw(0)
+  c2.object:set_yaw(0)
+  police_def.on_step(c1, 0.2)
+  police_def.on_step(c2, 0.2)
+  police_def.on_step(c1, 1.0)
+  police_def.on_step(c1, 1.0)
+  p:set_pos(vector.new(6600, 1, 120))
+  police_def.on_step(c2, 1.0)
+  police_def.on_step(c2, 1.0)
+  local alarm = review_alarm_text(p)
+  check("Alarm: SUSPICIOUS-Ende ueberschreibt fremdes ROT nicht",
+    c1.state == "CHASE" and c2.state == "PATROL"
+      and alarm ~= nil and alarm:find("ROT", 1, true) ~= nil,
+    tostring(c1.state) .. "/" .. tostring(c2.state) .. "/" .. tostring(alarm))
+  c1o:remove()
+  c2o:remove()
+end
+
+do
+  local p = make_player("alarm_acquired", {x=6700, y=1, z=8})
+  players_list[#players_list+1] = p
+  players_by_name["alarm_acquired"] = p
+  local obj = minetest.add_entity(vector.new(6700, 1, 0), "tag_agitator:police")
+  local cop = obj:get_luaentity()
+  cop.waypoints = nil
+  cop.state = "CHASE"
+  cop.target = nil
+  cop.last_known = p:get_pos()
+  cop.lost_timer = -10
+  cop.call_cd = 15
+  cop.object:set_yaw(0)
+  police_def.on_step(cop, 0.2)
+  local alarm = review_alarm_text(p)
+  check("Alarm: im CHASE erworbenes Ziel wird registriert",
+    cop.chase_name == "alarm_acquired" and alarm ~= nil
+      and alarm:find("ROT", 1, true) ~= nil,
+    tostring(cop.chase_name) .. "/" .. tostring(alarm))
+  p:set_pos(vector.new(6700, 1, 120))
+  cop.lost_timer = 6
+  police_def.on_step(cop, 0.2)
+  alarm = review_alarm_text(p)
+  check("Alarm: registrierter Verfolger wird beim Aufgeben abgezogen",
+    cop.state == "PATROL" and cop.chase_name == nil and alarm ~= nil
+      and alarm:find("GRUEN", 1, true) ~= nil,
+    tostring(cop.state) .. "/" .. tostring(cop.chase_name) .. "/" .. tostring(alarm))
+  obj:remove()
+end
+
+do
+  local name = "spray_lifecycle"
+  local p = make_player(name, {x=0, y=1, z=0})
+  players_list[#players_list+1] = p
+  players_by_name[name] = p
+  local pt = {type="node", under=vector.new(16, 1, 12),
+    above=vector.new(16, 1, 13)}
+  local key = minetest.pos_to_string(pt.under)
+  agitator.start_level(1)
+  TagAgitator.graffiti.cooldowns[name] = nil
+  p:set_controls({LMB=true})
+  TagAgitator.graffiti.on_use_spray(nil, p, pt, "LMB")
+  local job = TagAgitator.graffiti.active[name]
+  TagAgitator.police.arrest_player(p)
+  check("Spruehen: Verhaftung bricht laufenden Job ab",
+    job ~= nil and job.finished and TagAgitator.graffiti.active[name] == nil
+      and TagAgitator.graffiti.storage[key] == nil)
+  TagAgitator.captured.release_all()
+  agitator.start_level(1)
+  TagAgitator.graffiti.cooldowns[name] = nil
+  TagAgitator.graffiti.on_use_spray(nil, p, pt, "LMB")
+  job = TagAgitator.graffiti.active[name]
+  agitator.start_level(1)
+  check("Spruehen: Levelrestart bricht laufenden Job ab",
+    job ~= nil and job.finished and TagAgitator.graffiti.active[name] == nil
+      and TagAgitator.graffiti.storage[key] == nil)
+  p:set_controls({})
+  agitator.level.running = false
+  TagAgitator.graffiti.clear_all()
+end
+
 
 local fails = 0
 for _, r in ipairs(results) do
@@ -2747,4 +3005,5 @@ for _, r in ipairs(results) do
   if not r.ok then fails = fails + 1 end
 end
 print(("\n%d/%d bestanden"):format(#results - fails, #results))
+if fails > 0 then os.exit(1) end
 ''')

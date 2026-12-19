@@ -503,7 +503,7 @@ def read_png(path):
             elif ftype == 3:
                 line[x] = (line[x] + (a + b) // 2) & 0xFF
             elif ftype == 4:
-                pa, pb, pc = abs(a - c), abs(b - c), abs(a + b - 2 * c)
+                pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
                 pred = a if (pa <= pb and pa <= pc) else \
                     (b if pb <= pc else c)
                 line[x] = (line[x] + pred) & 0xFF

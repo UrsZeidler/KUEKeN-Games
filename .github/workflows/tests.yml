@@ -19,12 +19,15 @@ jobs:
           python-version: "3.12"
 
       - name: Abhaengigkeiten installieren
-        run: pip install lupa
+        run: pip install lupa pillow
 
       - name: Behavior-Tests ausfuehren
         run: |
           set -o pipefail
           python3 tools/behavior_test.py 2>&1 | tee "$GITHUB_WORKSPACE/test_output.txt"
+
+      - name: Generator-Tests ausfuehren
+        run: python3 -m unittest discover -s tools -p "test_*.py"
 
       - name: Test-Report ins Job-Summary schreiben
         if: always()

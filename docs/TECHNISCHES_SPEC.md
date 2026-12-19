@@ -205,8 +205,9 @@ den State-Funktionen definiert → beim ersten Aufruf
   sperrt die Dose). Wiederholt feuernnde `on_use`/`on_place` bei gehaltener
   Taste überschreiben einen laufenden Job nicht.
 - Ein gemeinsames `job`-Objekt mit `finished`-Flag; **jeder** Timer-Callback
-  prüft `job.finished`, bevor er weiterläuft (Abbruch durch Schaden oder
-  Ausloggen während einer Phase darf die Folgephase nicht mehr starten).
+  prüft `job.finished`, bevor er weiterläuft (Abbruch durch Schaden, Ausloggen,
+  Verhaftung oder Levelstart, -neustart bzw. -ende während einer Phase darf die
+  Folgephase nicht mehr starten).
 - `hud.show_progress` arbeitet mit einem Generations-Zähler: Ein zweiter Aufruf
   (Beginn der Sprüh-Phase) invalidiert die Rest-Schritte des ersten Laufs. Bei
   Erweiterungen daran denken – doppelte HUD-Elemente entstehen genau dann, wenn
@@ -224,7 +225,8 @@ den State-Funktionen definiert → beim ersten Aufruf
   Phase über `[colorize` auf der Balken-Textur. Ein `statbar`-Ansatz
   (Segmentleiste, number zählt Halb-Texturen) zeigte in der Praxis nicht
   zuverlässig etwas an – bei Problemen zuerst das Bild-Muster verwenden.
-- Cooldown wird beim **Start** gesetzt: `now + ceil(shake + spray + cooldown)`.
+- Cooldown wird beim **Start** gesetzt: `now = minetest.get_us_time() / 1000000`
+  und `now + shake_duration + duration + cooldown`, ohne Runden.
 - Schaden-Abbruch hängt an `register_on_player_hpchange(..., false)`; die Speed-
   Sperre (`set_physics_override { speed = 0 }`) wird in jedem Abbruchweg
   (cancel_spray, Timer-Ende, Logout) zurückgesetzt.

@@ -458,10 +458,10 @@ function agitator_mapgen.build_level(level_index, on_done)
 						set(wx, y, wz, node)
 					end
 					set(wx, ground_y + height + 1, wz, cid.roof)
-				elseif not inregion[key(x - 1, z)]
-					or not inregion[key(x + 1, z)]
-					or not inregion[key(x, z - 1)]
-					or not inregion[key(x, z + 1)] then
+				elseif is_wall[key(x - 1, z)]
+					or is_wall[key(x + 1, z)]
+					or is_wall[key(x, z - 1)]
+					or is_wall[key(x, z + 1)] then
 					-- zweite Stufe des Mansard-Dachrands
 					set(wx, ground_y + height + 2, wz, cid.roof)
 				end

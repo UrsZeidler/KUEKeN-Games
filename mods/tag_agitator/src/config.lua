@@ -74,6 +74,8 @@ local function load_config()
 		"halt_stehen_bleiben,wir_kriegen_dich,ich_rufe_meine_kollegen")
 	c.police_punch_sound = get_string("tag_agitator.police_punch_sound",
 		"wiederstand_staatsgewalt")
+	c.police_painter_sound = get_string("tag_agitator.police_painter_sound",
+		"ich_ruf_den_maler")
 	c.police_hearing_radius = get_int("tag_agitator.police_hearing_radius", 12)
 	-- Verstaerkungs-Ruf: verliert ein Verfolger den Spieler aus den Augen,
 	-- ruft er (Ruf-Sound) Kollegen im Radius zur letzten bekannten Position;
@@ -106,6 +108,9 @@ end
 
 function TagAgitator.config.reload()
 	load_config()
+	if TagAgitator.police and TagAgitator.police.reload_sounds then
+		TagAgitator.police.reload_sounds()
+	end
 end
 
 load_config()

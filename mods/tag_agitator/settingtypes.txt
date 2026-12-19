@@ -48,6 +48,7 @@ tag_agitator.police_chase_sound (Verfolgungs-Sounds) string halt_stehen_bleiben,
 
 # Sounds wenn ein Spieler eine Patrouille schlaegt, kommagetrennt (einer wird zufaellig gespielt, leer = aus)
 tag_agitator.police_punch_sound (Schlag-Sounds) string wiederstand_staatsgewalt
+tag_agitator.police_painter_sound (Maler-Ruf-Sound) string ich_ruf_den_maler
 
 # Radius (Nodes), in dem Patrouillen das Dosenschuetteln hoeren und sich dorthin drehen (0 = aus)
 tag_agitator.police_hearing_radius (Hoer-Radius (Nodes)) int 12 0 50
