@@ -24,8 +24,8 @@ python3 tools/gen_level2.py       # Level 2 "Marktviertel"
 ```
 
 Die Generatoren schreiben Meta + Karte deterministisch; Änderungen immer im
-Generator machen, nicht von Hand in `levels/*.txt` (Ausnahme: Spawn-Marker
-`C`/`N` verschieben ist bewusst handgemacht).
+Generator machen, nicht von Hand in `levels/*.txt`. So erzeugt der
+Reproduzierbarkeitstest die committeten Dateien weiterhin exakt.
 
 ## Sonstiges
 

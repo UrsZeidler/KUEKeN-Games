@@ -98,7 +98,8 @@ umgeben von einer unüberwindbaren Perimeter-Mauer: Strassengitter mit breiten
 Boulevards, Häuserblocks mit Kopfsteinpflaster-Gassen, 2–4 Stockwerke hohe
 Häuser mit Sockel/Fenstern/Gesims/Dachrand, Parks, zentraler Platz) lassen sich
 mit `python3 tools/gen_level_maps.py` (Level 1 und 3) sowie
-`python3 tools/gen_level2.py` (Level 2) neu erzeugen oder direkt bearbeiten:
+`python3 tools/gen_level2.py` (Level 2) neu erzeugen; Änderungen gehören in
+die Generatoren.
 
 | Level | Zeitlimit | Symbole | Cops | Passanten | Spieler (Min–Max) |
 |-------|-----------|---------|------|-----------|-------------------|
