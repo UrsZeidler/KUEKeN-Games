@@ -12,7 +12,7 @@ cairosvg ist hier nicht verfuegbar.
 Danach kommen die Hi-Res-Details: Stoff-Rauschen, Augen mit Iris und
 Glanz, Augenbrauen, Nasenschatten, Wangen, Haar-Strähnen.
 
-Aufruf (aus agitator/):  python3 tools/render_police_hires.py
+Aufruf (Repo-Root):  python3 tools/render_police_hires.py
 Danach tools/gen_textures.py laufen lassen (leitet police_skin_f.png ab).
 """
 import os

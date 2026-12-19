@@ -10,7 +10,7 @@
 Alle PNGs werden im selben RGBA-Format geschrieben wie die uebrigen
 Spiel-Texturen (write_png aus gen_textures.py, im Spiel geladen).
 
-Aufruf: python3 tools/gen_minimap.py  (aus agitator/ oder agitator/tools/)
+Aufruf (Repo-Root): python3 tools/gen_minimap.py
 """
 import os
 import sys

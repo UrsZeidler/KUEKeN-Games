@@ -6,7 +6,7 @@ Passanten/Spieler/Maler als Skins im klassischen Minecraft-Layout, in
 tools/upgrade_city_textures.py (SharpNet-Basen) und werden hier nicht
 mehr angeruehrt. Die Polizei-Skins rendert tools/render_police_hires.py;
 dieses Skript leitet daraus die Polizistin ab.
-Aufruf: python3 tools/gen_textures.py  (aus agitator/ oder agitator/tools/)
+Aufruf (Repo-Root): python3 tools/gen_textures.py
 """
 import os
 import struct

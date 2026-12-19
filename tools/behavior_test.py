@@ -4,7 +4,7 @@
 Lädt alle Mods des Games in einen Minetest-Stub und prüft den Level-Ablauf
 (Levelbau, Spawns, Symbol-Zählung, Timer/Sieg/Niederlage, Sneak-Sichtweite).
 
-Ausführen:  python3 agitator/tools/behavior_test.py
+Ausführen (Repo-Root):  python3 tools/behavior_test.py
 Benötigt:   pip install lupa
 """
 import sys, os

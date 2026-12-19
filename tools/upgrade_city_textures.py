@@ -28,7 +28,7 @@ Abgeleitet (Tints/Rahmen/Gluhen aus den Basis-Texturen):
     lantern_post/on <- wood dunkel / glass mit warmem Kern
     street_line     <- asphalt mit weisser gestrichelter Mittellinie
 
-Aufruf (aus agitator/):
+Aufruf (Repo-Root):
     python3 tools/upgrade_city_textures.py /pfad/zu/sharpnet
 """
 import sys

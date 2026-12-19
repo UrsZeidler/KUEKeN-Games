@@ -9,7 +9,7 @@ Drei staatliche Poster im düsteren Amtsstil:
   agitator_billboard_melden.png    - MELDE UNRUHIGE BUERGER!
   agitator_billboard_spray.png     - WER SPRUEHT, WIRD GEFANGEN
 
-Aufruf (aus agitator/):  python3 tools/gen_billboards.py
+Aufruf (Repo-Root):  python3 tools/gen_billboards.py
 """
 import os
 import random

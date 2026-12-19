@@ -338,11 +338,11 @@ Fallstricke:
 
 ---
 
-## 12. Fallstricke aus dem Spielbau (agitator/)
+## 12. Fallstricke aus dem Spielbau (Repo-Root)
 
-Ergebnisse aus dem Bau des eigentlichen Spiels (`agitator/`: Level aus Textkarten,
-HUD-Übersichtskarte, Spieler-Figur, Hauptmenü-Assets). Alle Punkte sind im Spiel
-aufgetreten und repariert worden.
+Ergebnisse aus dem Bau des eigentlichen Spiels im Repo-Root (Level aus
+Textkarten, HUD-Übersichtskarte, Spieler-Figur, Hauptmenü-Assets). Alle
+Punkte sind im Spiel aufgetreten und repariert worden.
 
 ### 12.1 PNG-Generierung ohne PIL (tools/gen_textures.py, tools/gen_minimap.py)
 
@@ -462,7 +462,8 @@ Layout unveraendert) mit Hi-Res-Details; die Polizei-Skins rendert
   feuern, nicht vorher.
 - Lupa ist Lua **5.5**: For-Schleifenvariablen sind konstant (umbenennen statt
   zuweisen), `loadstring` heißt `load`.
-- Der Test muss aus `agitator/` laufen (`get_modpath` löst zu `mods/<mod>` auf).
+- Der Test muss aus dem Repo-Root laufen (`get_modpath` löst zu
+  `mods/<mod>` auf).
 - Datei-Existenz-Checks (`io.open`) in Stubs wie im echten Spiel: Der
   Hauptmenü-Musik-Check prüft z. B. `menu/theme.ogg` real, Mod-Texturen über
   `minetest.get_modpath(...)`.
@@ -535,7 +536,8 @@ Layout unveraendert) mit Hi-Res-Details; die Polizei-Skins rendert
 
 Ergänzend zu Abschnitt 11:
 
-7. Neue Map-Textur? → `python3 tools/gen_minimap.py` ausführen (aus `agitator/`),
+7. Neue Map-Textur? → `python3 tools/gen_minimap.py` aus dem Repo-Root
+   ausführen,
    PNG mit PIL validieren, **Dateiname == Texturname im Code** (12.2).
 8. Neues Entity? → Schwerkraft in `on_activate` setzen (12.4), an
    `initial_properties` denken.
