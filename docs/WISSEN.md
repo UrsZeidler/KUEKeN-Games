@@ -37,11 +37,14 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Node-Map via `node_at`/`vm_last`, Texturliste in `get_dir_list` hartkodiert
   (neue Skin-Varianten dort ergänzen!), abgespielte Sounds landen in
   `played_sounds`, Formspecs in `shown_formspecs`.
-- **Texturen:** alle Skins aus `python3 tools/gen_textures.py` (ohne PIL;
-  PNG-Reader `read_png` vorhanden, 8-bit RGBA, Filter 0–4). Generator ist
-  deterministisch (feste Seeds) – erneutes Laufen ändert bestehende PNGs
-  nicht. Weibliche Varianten tragen `_f` im Dateinamen; beim Einsammeln der
-  Dateien `^agitator_person_sad_f_` **vor** `^agitator_person_sad_` prüfen.
+- **Texturen:** Passanten-, Spieler- und Maler-Skins sowie `_f`-Ableitungen
+  kommen aus `python3 tools/gen_textures.py` (ohne PIL; PNG-Reader
+  `read_png` vorhanden, 8-bit RGBA, Filter 0–4). Polizei-Basis und
+  Front-Sprite vorher mit `python3 tools/render_police_hires.py` (mit
+  Pillow) rendern. `gen_textures.py` ist deterministisch (feste Seeds) –
+  erneutes Laufen ändert bestehende PNGs nicht. Weibliche Varianten tragen
+  `_f` im Dateinamen; beim Einsammeln der Dateien
+  `^agitator_person_sad_f_` **vor** `^agitator_person_sad_` prüfen.
 
 ## Spielmechanik-Kernfakten
 

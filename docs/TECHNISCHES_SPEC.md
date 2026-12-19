@@ -586,8 +586,13 @@ wird er zum Passanten (`tag_agitator/src/captured.lua`):
 
 ## 15. Skins & Geschlecht (männlich/weiblich)
 
-Alle Skins werden von `tools/gen_textures.py` erzeugt (ohne PIL). Weibliche
-Varianten tragen `_f` im Dateinamen:
+Die Skins werden von zwei Generatoren erzeugt: `tools/gen_textures.py`
+(ohne PIL) für Passanten, Spieler, Maler und die `_f`-Ableitungen;
+`tools/render_police_hires.py` (mit Pillow) für `police_skin.png` und
+`police_front.png`. `render_police_hires.py` läuft vor `gen_textures.py`,
+damit die weibliche Polizei-Variante aus der aktuellen Basis abgeleitet
+werden kann.
+Weibliche Varianten tragen `_f` im Dateinamen:
 
 - Passanten: `agitator_person_{sad,happy}_f_<1-5>.png` (lange Haare am
   Hinterkopf, Bob an den Seiten, schmale Haarsträhnen am Gesicht, dünne
