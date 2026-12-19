@@ -148,9 +148,9 @@ TagAgitator.graffiti.place_graffiti = function(pos, dir, player_name)
 end
 
 -- Levelstart/-reset raeumt auch die gezaehlten Positionen (Score wird
--- danach eh auf 0 gesetzt). Die Entfernung bei einer Verhaftung
--- (remove_nearby -> remove_entry) fasst die Liste bewusst NICHT an:
--- der Score bleibt, und die Zone um die alte Stelle bleibt gesperrt.
+-- danach eh auf 0 gesetzt). Eine Verhaftung fasst die Liste bewusst
+-- NICHT an: der Score bleibt, und die Zone um die alte Stelle bleibt
+-- gesperrt.
 local orig_clear_all = TagAgitator.graffiti.clear_all
 TagAgitator.graffiti.clear_all = function()
 	reset_counted_symbols()

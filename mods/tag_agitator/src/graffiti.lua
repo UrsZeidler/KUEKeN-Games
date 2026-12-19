@@ -210,22 +210,6 @@ function TagAgitator.graffiti.remove_entry(key)
 	TagAgitator.graffiti.storage[key] = nil
 end
 
-function TagAgitator.graffiti.remove_nearby(pos, radius)
-	radius = radius or 30
-	local removed = 0
-	for key, entry in pairs(TagAgitator.graffiti.storage) do
-		local entry_pos = vector.new(entry.pos.x, entry.pos.y, entry.pos.z)
-		if vector.distance(entry_pos, pos) <= radius then
-			TagAgitator.graffiti.remove_entry(key)
-			removed = removed + 1
-		end
-	end
-	if removed > 0 then
-		TagAgitator.graffiti.persist()
-	end
-	return removed
-end
-
 function TagAgitator.graffiti.clear_all()
 	local removed = 0
 	for key in pairs(TagAgitator.graffiti.storage) do
