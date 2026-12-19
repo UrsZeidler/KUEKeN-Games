@@ -9,12 +9,15 @@ zweites Mal debuggen zu müssen.
 ## 1. Architektur im Überblick
 
 ```
-init.lua          – Ladeorder: config -> detection -> hud -> graffiti -> police -> commands
+init.lua          – Ladeorder: config -> detection -> police -> graffiti -> painter -> hud -> sprint -> captured -> commands
 src/config.lua    – Alle Settings (minetest.settings) in TagAgitator.config
 src/detection.lua – Sichtkegel: in_fov, distance, has_line_of_sight, can_see
-src/graffiti.lua  – Sprühdose (Schüttel-Phase + Sprüh-Phase), Decal-Entities, Persistenz
 src/police.lua    – Patrouillen-Entity: PATROL -> SUSPICIOUS -> CHASE -> ARREST -> RETURN
-src/hud.lua       – Alarm-Level + Sprüh-Fortschritt (Generations-Zähler gegen Doppelanzeigen)
+src/graffiti.lua  – Sprühdose (Schüttel-Phase + Sprüh-Phase), Decal-Entities, Persistenz
+src/painter.lua   – Maler-Entity: Anfahrt, Übertünchen und Rückweg
+src/hud.lua       – Alarm-, Sprüh-, Sprint- und Captured-HUD
+src/sprint.lua    – Sprint-Geschwindigkeit, Ausdauer und Erholung
+src/captured.lua  – Passanten-Tarnung, Wandern und Freilassung
 src/commands.lua  – Chatcommand /tag_agitator (spawn, cleargraffiti, ...)
 tools/generate_police_b3d.py – Erzeugt models/police.b3d aus models/police.obj
 tests/detection.lua – 12 Unit-Tests für die Detection (lauffähig über Lupa)
