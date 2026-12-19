@@ -1,25 +1,25 @@
 # Agitator – Wissens-/Handoff-Dokument
 
 Zusammenfassung aller wichtigen Fakten für neue Arbeitssitzungen am Spiel.
-Details zur Technik: `docs/TECHNISCHES_SPEC.md` (Abschnitte 1–16 inkl.
-Fallstricke 12.x, Skins/Geschlecht 15, Maler 16).
+Details zur Technik: `docs/TECHNISCHES_SPEC.md` (Abschnitte 1–19 inkl.
+Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
 
 ## Setup
 
-- Repo: `github.com/UrsZeidler/KUEKeN-Games`, Arbeits-Branch
-  `vibe/spray-can-svg-0c6b6c`, offener Draft-PR #1 (nur Änderungen unter
-  `agitator/`).
-- Spiel: `agitator/`, Mods: agitator_core, agitator_mapgen, agitator_nodes,
-  agitator_npcs, tag_agitator. tag_agitator-Module unter `src/`: config,
-  detection, police, graffiti, **painter**, hud, sprint, captured, commands.
+- Repo: `github.com/UrsZeidler/KUEKeN-Games`; das Spiel liegt im
+  **Repo-Root**. Neue Task-Branches vom aktuellen `main` ableiten.
+- Mods unter `mods/`: agitator_core, agitator_mapgen, agitator_nodes,
+  agitator_npcs, tag_agitator. tag_agitator-Module unter
+  `mods/tag_agitator/src/`: config, detection, police, graffiti, **painter**,
+  hud, sprint, captured, commands.
 - Luanti 5.18.1 (Snap); die User-Kopie liegt unter
-  `/home/urs/snap/luanti/common/.minetest/games/agitator/` – der User zieht
+  `/home/urs/snap/luanti/common/.minetest/games/k_agitator/` – der User zieht
   selbst per pull und testet im Spiel.
 - Der User pusht gelegentlich selbst kleine Dinge (z. B. Sounds): vor dem
-  Push immer `git fetch origin vibe/spray-can-svg-0c6b6c`, prüfen
-  (`git log --oneline HEAD..FETCH_HEAD` muss leer sein), ggf. fast-forward
-  mergen, dann pushen. Single-Branch-Clone: `origin/<branch>` existiert
-  nicht, `FETCH_HEAD` nutzen.
+  Push immer `git fetch origin <branch>` auf dem aktuellen Task-Branch,
+  prüfen (`git log --oneline HEAD..FETCH_HEAD` muss leer sein), ggf.
+  fast-forward mergen, dann pushen. Single-Branch-Clone: `origin/<branch>`
+  existiert nicht, `FETCH_HEAD` nutzen.
 
 ## Verfahren
 
