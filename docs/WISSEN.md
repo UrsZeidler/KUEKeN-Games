@@ -146,7 +146,8 @@ Stand 19.12.2026, User-Entscheidung: **Wir veröffentlichen erst später.**
 Die komplette Vorbereitung liegt in PR #17 (`vibe/cdb-prep-0c6b6c`):
 Spiel im Repo-Root, Umbenennung K-Agitator (game id `k_agitator`),
 Lizenzen (MIT + CC BY-SA 4.0, SharpNet = Unlicense) in game.conf/LICENSE.md,
-screenshot.png 3:2 (1639x1093), `.cdb.json` (englische short_description,
+screenshot.jpg 3:2-nah (1718x1100; PNG wurde wegen der Größe entfernt,
+Luanti und ContentDB lesen png/jpg/jpeg gleichermaßen), `.cdb.json` (englische short_description,
 Tags multiplayer/singleplayer/category_action/pve, `licenses`-Array —
 gegen cdb_schema geprüft), READMEs für alle Unterverzeichnisse.
 

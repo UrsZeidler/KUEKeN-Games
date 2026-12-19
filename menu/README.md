@@ -25,12 +25,18 @@ mehrere Varianten als `$identifier.1.png`, `$identifier.2.png`, …
 | `footer.png`     | unterer Streifen                                 |
 | `icon.png`       | Spielsymbol (bereits vorhanden)                  |
 
-Außerdem: `screenshot.png` im Spiel-Hauptordner (eine Ebene höher) ist die
-Vorschau-Kachel in der Spieleliste des Hauptmenüs.
+Außerdem: `screenshot.jpg` im Spiel-Hauptordner (eine Ebene höher) ist die
+Vorschau-Kachel in der Spieleliste des Hauptmenüs — Luanti liest dort
+`screenshot.png`/`.jpg`/`.jpeg` gleichermaßen, für die Engine entscheidet
+nur der Dateiname, nicht die Endung.
 
 ## Aktueller Stand
 
 - `theme.ogg` — vorhanden (Intro-Musik).
-- `icon.png` — vorhanden.
-- `background.png` & `screenshot.png` — noch zu ergänzen (nur Datei hier
-  ablegen und committen, weiter nichts).
+- `icon.png`, `header.png` — vorhanden.
+- Hintergründe — vorhanden, als **JPG** (je ~700 KB statt 2–3 MB als PNG):
+  `background.jpg`, `background.1.jpg`, `background.2.jpg`,
+  `background.3.jpg`. Die Engine sucht pro Endung lückenlos nummerierte
+  Varianten und wählt zufällig; reine JPG-Varianten sind ausreichend,
+  ein PNG wird nicht gebraucht.
+- `screenshot.jpg` — vorhanden (Vorschau-Kachel, siehe oben).
