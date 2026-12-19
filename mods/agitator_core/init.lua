@@ -163,7 +163,7 @@ end
 local orig_clear_all = TagAgitator.graffiti.clear_all
 TagAgitator.graffiti.clear_all = function()
 	reset_counted_symbols()
-	orig_clear_all()
+	return orig_clear_all()
 end
 
 -- ---------------------------------------------------------------------------

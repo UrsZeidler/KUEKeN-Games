@@ -2751,6 +2751,16 @@ check("Dependencies: alle aufloesbar", true)
 end
 
 do
+  agitator.level.running = false
+  TagAgitator.graffiti.clear_all()
+  TagAgitator.graffiti.place_graffiti(vector.new(6200, 1, 0), vector.new(0,0,1), nil)
+  TagAgitator.graffiti.place_graffiti(vector.new(6201, 1, 0), vector.new(0,0,1), nil)
+  local removed = TagAgitator.graffiti.clear_all()
+  check("Graffiti: clear_all liefert die Anzahl entfernter Symbole", removed == 2,
+    tostring(removed))
+end
+
+do
   agitator_mapgen.LEVELS[99] = {
     time_limit = 60, required_symbols = 1, cops = 1, civilians = 0,
     symbol_abstand = 0, players_min = 1, players_max = 0,
