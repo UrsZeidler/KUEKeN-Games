@@ -650,7 +650,8 @@ den Maler ruft (Abschnitt 16).
 
 Level-Meta `! abstand: <nodes>` (Default 0 = keine Sperre): Ein neu
 gesprühtes Symbol zählt **nur** in den Level-Score, wenn kein bereits
-GEZAEHLTEN Symbol im Umkreis liegt. Level 2 (Marktviertel): 20 Nodes.
+GEZAEHLTEN Symbol im Umkreis liegt. Alle drei Level: 20 Nodes
+(`! abstand: 20` in `levels/level*.txt`).
 
 - **Nur die Zählung** ist betroffen: Decal, Storage, Passanten-Glück,
   Maler-Anruf, Gefangenen-Befreiung funktionieren unverändert auch für
