@@ -2,7 +2,9 @@
 -- Laedt die Module in fester Reihenfolge, stellt die globale API-Tabelle
 -- TagAgitator bereit und kuemmert sich um Persistenz der Graffiti.
 
-TagAgitator = TagAgitator or {}
+-- rawget statt direktem Lesezugriff: Letzteres loest die
+-- Engine-Warnung "Undeclared global variable" beim Start aus.
+TagAgitator = rawget(_G, "TagAgitator") or {}
 
 local modpath = minetest.get_modpath("tag_agitator")
 
