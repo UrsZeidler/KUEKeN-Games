@@ -101,9 +101,11 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Welten brauchen den Eintrag manuell in der Welt-Konfiguration.
 - **Levelzustand ist nicht persistent** (bewusst): `agitator.level` lebt
   nur im Speicher, Polizei/Passanten/Maler sind `static_save = false`.
-  Nach einem Server-Restart ist kein Level mehr aktiv, die Spieler
-  landen auf der Lobby, und es muss mit `/agitator start` neu gestartet
-  werden. Graffiti-Decals persistieren über den Mod-Storage und werden
+  Nach einem Server-Restart ist kein Level mehr aktiv. Neue Spieler sowie
+  Spieler unter der Lobbyhöhe werden auf die Lobby gesetzt; Spieler ab
+  dieser Höhe bleiben zunächst an ihrer gespeicherten Position. Neu
+  gestartet wird mit `/agitator start <n>`. Graffiti-Decals persistieren
+  über den Mod-Storage und werden
   beim Start von `tag_agitator` per `respawn_all()` neu aufgebaut.
   Soll das Level je über Neustarts weiterlaufen, müssen Level-Index,
   Restzeit, Score, `counted_symbols`, Spawn-Marker für Cops/Passanten
