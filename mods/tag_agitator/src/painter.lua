@@ -1,7 +1,8 @@
 -- TagAgitator – Maler
 -- Kommt ein Polizist an einem gespruehten Symbol vorbei, ruft er den Maler.
 -- Der spawnt in der Naehe, geht zum Symbol, uebertuencht es (Decal und
--- Storage-Eintrag weg, Level-Score runter) und verschwindet.
+-- Storage-Eintrag weg, Level-Score runter) und geht danach zum Spawnpunkt
+-- zurueck.
 
 TagAgitator.painter = {}
 
@@ -281,7 +282,7 @@ minetest.register_entity("tag_agitator:painter", {
 		end
 		local entry = TagAgitator.graffiti.storage[self.key]
 		if not entry then
-			-- Symbol inzwischen woanders entfernt (Verhaftung/Clear):
+			-- Symbol inzwischen anderweitig entfernt (z. B. clear_all):
 			-- nichts mehr zu tun, abhauen.
 			summoned[self.key] = nil
 			self.object:remove()

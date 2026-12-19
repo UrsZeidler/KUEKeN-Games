@@ -629,26 +629,30 @@ Kommt ein Polizist an einem gesprühten Symbol vorbei, ruft er den Maler
 - **Maler-Entity** `tag_agitator:painter`: person.b3d mit
   `agitator_painter.png` (weisse Malerkleidung, aus dem Skin-Generator),
   Symbol-Key als Staticdata. Spawnt 18–22 Blöcke entfernt auf freiem Boden
-  (Anfahrtsweg ~20 Blöcke; Fallback: direkt am Symbol), läuft per
-  `set_pos`-Schritten mit Fuss/Kopf-Sonden. **Route per Breitensuche:**
-  beim Ruf wird eine BFS-Route über begehbare Zellen (`free_spot`, eine
-  Ebene, Rechteck Start↔Ziel +2 Rand, max. 80×80 Zellen) berechnet
+  (Anfahrtsweg ~20 Blöcke) und läuft per `set_pos`-Schritten mit
+  Fuss/Kopf-Sonden. Findet er keinen freien Spawnpunkt, wird kein Maler
+  erzeugt; der Polizist kann beim nächsten Check erneut rufen. Es gibt
+  keinen Spawn direkt am Symbol. **Route per Breitensuche:** beim Ruf wird
+  eine BFS-Route über begehbare Zellen (`free_spot`, eine Ebene, Rechteck
+  Start↔Ziel +2 Rand, max. 80×80 Zellen) berechnet
   (`TagAgitator.painter.find_path`) und als Ecken-Wegpunkte im Entity
   hinterlegt; ohne Route läuft er direkt. Kein Fortschritt über 3 s →
   Route vom aktuellen Standpunkt neu berechnen. (Früher nur ein
   Seitwärtsschritt bei Blockade – Simulation auf den Levelkarten: nur
   ~47–60 % Ankunft vor dem 60-s-Timeout, der Maler blieb unsichtbar an
   der ersten Ecke stehen.)
-- **Übertünchen:** Bei Ankunft (< 1,2 Blöcke) steht er
+- **Übertünchen:** Bei Ankunft (< 0,8 Blöcke horizontaler Abstand) steht er
   `tag_agitator.painter_paint_time` (Default **20 s**), dann entfernt er Decal +
   Storage-Eintrag (`graffiti.remove_entry` + `persist`) **und** den
   Level-Score über `agitator.remove_symbol(pos)` (decrementiert
   `agitator.level.symbols`, wenn das Symbol im Level lag und das Level
-  läuft). Danach entfernt er sich selbst.
-- **Robustheit:** Symbol inzwischen woanders entfernt (Verhaftung,
-  `clear_all`) → Maler geht ohne Aktion. Festgelaufen → nach 60 s
-  (TIMEOUT) entfernt er das Symbol aus der Entfernung, damit nichts
-  hängen bleibt.
+  läuft). Danach geht er zum ursprünglichen Spawnpunkt zurück und entfernt
+  sich dort; nach 60 s (`LEAVE_TIMEOUT`) bricht er den Rückweg ab und
+  entfernt sich ebenfalls.
+- **Robustheit:** Wurde das Symbol inzwischen anderweitig entfernt
+  (z. B. durch `clear_all`), bricht der Maler ohne weitere Aktion ab.
+  Festgelaufen → nach 60 s (TIMEOUT) entfernt er das Symbol aus der
+  Entfernung und tritt danach den Rückweg an, damit nichts hängen bleibt.
 
 - **Angriff auf den Maler:** Schlaegt ein Spieler den Maler, ruft dieser
   die Polizei: `TagAgitator.police.alarm_at(pos)` setzt alle Patrouillen im
