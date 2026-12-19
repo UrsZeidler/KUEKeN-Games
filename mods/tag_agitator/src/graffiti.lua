@@ -233,6 +233,17 @@ function TagAgitator.graffiti.respawn_all()
 	end
 end
 
+-- Speed-Restore nach dem Spruehen nur, wenn der Spieler nicht inzwischen
+-- gefangen wurde: captured.start setzt speed=0, ein Restore auf old_speed
+-- wuerde die Immobilitaet des Gefangenen aufheben.
+local function restore_speed(name, player, old_speed)
+	if TagAgitator.captured
+		and TagAgitator.captured.is_captured(name) then
+		return
+	end
+	player:set_physics_override({ speed = old_speed })
+end
+
 -- Abbruch anhand des Spielernamens: der Globalstep und die after-Callbacks
 -- laufen auch, wenn das Spieler-Objekt schon weg ist (Ausloggen, Rejoin) –
 -- cancel_spray(nil) bzw. ein veraltetes ObjectRef wuerde abstuerzen.
@@ -255,7 +266,7 @@ local function cancel_spray_name(name)
 	end
 	local p = minetest.get_player_by_name(name)
 	if p then
-		p:set_physics_override({ speed = job.old_speed })
+		restore_speed(name, p, job.old_speed)
 	end
 	TagAgitator.hud.hide_progress(p)
 	minetest.chat_send_player(name,
@@ -398,7 +409,7 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing,
 			TagAgitator.graffiti.active[name] = nil
 			local p2 = minetest.get_player_by_name(name)
 			if p2 then
-				p2:set_physics_override({ speed = old_speed })
+				restore_speed(name, p2, old_speed)
 			end
 			TagAgitator.hud.hide_progress(p2)
 			if TagAgitator.graffiti.place_graffiti(node_pos, face_dir, name) then
