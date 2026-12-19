@@ -189,6 +189,10 @@ function TagAgitator.police.hear_sound(pos)
 end
 
 local STATUS_INTERVAL = 5.0
+-- Sichtpruefung (Raycasts gegen alle Spieler) nur in diesem Intervall
+-- pro Patrouille statt in jedem Serverstep; das Ergebnis wird bis zur
+-- naechsten Pruefung gecacht (0,2 s Verzoegerung beim Sichtkontakt).
+local PERCEPTION_INTERVAL = 0.2
 
 local function find_visible_player(self)
 	local pos = self.object:get_pos()
@@ -210,6 +214,23 @@ local function find_visible_player(self)
 		end
 	end
 	return best, best_dist
+end
+
+local function visible_player(self, dtime)
+	self.perceive_acc = (self.perceive_acc or 0) + dtime
+	local cached = self.perceived_player
+	if cached and not cached:get_pos() then
+		cached = nil
+		self.perceived_player = nil
+	end
+	if not self.perceive_checked
+		or self.perceive_acc >= PERCEPTION_INTERVAL then
+		self.perceive_acc = 0
+		self.perceive_checked = true
+		cached, self.perceived_dist = find_visible_player(self)
+		self.perceived_player = cached
+	end
+	return cached, self.perceived_dist
 end
 
 local function normalize_angle_diff(diff)
@@ -424,7 +445,7 @@ local function enter_return(self)
 end
 
 local function patrol_step(self, dtime)
-	local player = find_visible_player(self)
+	local player = visible_player(self, dtime)
 	if player then
 		set_state(self, STATE.SUSPICIOUS)
 		self.suspicion_timer = 0
@@ -452,7 +473,7 @@ end
 
 local function suspicious_step(self, dtime)
 	set_animation(self, "stand", STAND_SPEED)
-	local player = find_visible_player(self)
+	local player = visible_player(self, dtime)
 	if player then
 		self.suspicion_timer = self.suspicion_timer + dtime
 		self.lost_timer = 0
@@ -518,7 +539,7 @@ local function search_step(self, dtime)
 end
 
 local function chase_step(self, dtime)
-	local player = find_visible_player(self)
+	local player = visible_player(self, dtime)
 	if player then
 		self.lost_timer = 0
 		self.target = player
