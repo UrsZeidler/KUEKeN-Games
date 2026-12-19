@@ -10,6 +10,8 @@ Mitspieler können ihn befreien, indem sie ein Symbol neben ihn sprühen.
 Passanten laufen traurig durch die Straßen –
 kommen sie an einem Symbol vorbei, werden sie aufgehellt und glücklich.
 
+![K-Agitator – Screenshot](screenshot.png)
+
 Das Spiel ist als eigenständiges Luanti-**Game** (5.17+) gebaut, angelehnt an
 das Amenaza-Beispiel aus dem Luanti Game Jam 2026. Es nutzt die Mod
 `tag_agitator` (Dose, Graffiti, Polizei), die als Kopie unter
@@ -153,6 +155,27 @@ Einstellungen → Sprache`): auf Deutsch erscheinen die Originaltexte
 `tag_agitator`). Mit `/agitator status` lässt sich die vom Client
 gemeldete Sprache prüfen (`Client-Sprache: ...`). Details: Abschnitt 19
 im `docs/TECHNISCHES_SPEC.md`.
+
+## Dokumentation im Repo
+
+Jeder Baustein hat ein eigenes README:
+
+- [docs/README.md](docs/README.md) – Übersicht der Dokumentation
+  ([TECHNISCHES_SPEC](docs/TECHNISCHES_SPEC.md),
+  [WISSEN](docs/WISSEN.md), [TEXTURE_SOURCES](docs/TEXTURE_SOURCES.md),
+  [CODEREVIEW](docs/CODEREVIEW.md))
+- [mods/README.md](mods/README.md) – die fünf Mods im Überblick
+  (Lade-Reihenfolge, Dependencies)
+  - [mods/agitator_nodes/README.md](mods/agitator_nodes/README.md) – Stadt-Bausteine
+  - [mods/agitator_mapgen/README.md](mods/agitator_mapgen/README.md) – Level-Generator, Kartenformat
+  - [mods/tag_agitator/README.md](mods/tag_agitator/README.md) – Kern-Gameplay: Dose, Graffiti, Polizei, Settings
+  - [mods/agitator_npcs/README.md](mods/agitator_npcs/README.md) – Passanten
+  - [mods/agitator_core/README.md](mods/agitator_core/README.md) – Level-Zustandsmaschine, Menü, HUD
+- [tools/README.md](tools/README.md) – Generatoren und Tests
+- [menu/README.md](menu/README.md) – Hauptmenü-Assets (Musik, Hintergrund)
+
+`screenshot.png` im Root ist die Vorschau-Kachel in der Spieleliste des
+Luanti-Hauptmenüs (und oben der Screenshot im Spiel).
 
 ## Aufbau
 
