@@ -18,7 +18,7 @@ Formspecs, i18n): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.m
 ## Spielweise
 
 - **Sprühdose** auf Wand, Boden oder Decke anwenden: Zuerst wird die Dose
-  geschüttelt (`shake_can.ogg`, Standard 5 s – sprühen ist vorher nicht bereit,
+  geschüttelt (`shake_can.ogg`, Standard 3 s – sprühen ist vorher nicht bereit,
   die Hand wackelt mit), dann steht der Spieler 3 Sekunden (Standard) still und
   sprüht (`spray_hiss.ogg`) – Aufenthaltsdauer ist Risiko. Schaden, Waffenwechsel
   oder Drehen um mehr als 30° brechen den Sprühvorgang ab.
@@ -62,7 +62,7 @@ Formspecs, i18n): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.m
 | `tag_agitator.police_patrol_speed` | float | 2.0 | Nodes/s beim Patrouillieren |
 | `tag_agitator.police_chase_speed` | float | 3.5 | Nodes/s beim Verfolgen |
 | `tag_agitator.spray_duration` | float | 3.0 | Sekunden Sprühzeit (Risiko) |
-| `tag_agitator.spray_shake_duration` | float | 5.0 | Sekunden Schütteln vor dem Sprühen |
+| `tag_agitator.spray_shake_duration` | float | 3.0 | Sekunden Schütteln vor dem Sprühen |
 | `tag_agitator.spray_shake_sound` | string | "shake_can" | Sound beim Schütteln (Name ohne `.ogg`, leer = aus) |
 | `tag_agitator.spray_sound` | string | "spray_hiss" | Sound beim Sprühen (Name ohne `.ogg`, leer = aus) |
 | `tag_agitator.spray_cooldown` | float | 1.0 | Abklingzeit zwischen Sprühvorgängen |
