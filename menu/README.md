@@ -2,7 +2,7 @@
 
 Dieser Ordner gehört zum Spiel (neben `game.conf`) und wird von Luanti
 direkt gelesen — kein Mod-Code nötig. Luanti 5.5+ (dieses Spiel verlangt
-5.8), Doku: https://api.luanti.org/games/
+5.17), Doku: https://api.luanti.org/games/
 
 ## Musik
 
