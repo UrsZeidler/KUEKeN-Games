@@ -2740,6 +2740,73 @@ end
 check("Dependencies: alle aufloesbar", true)
 end
 
+local function review_alarm_text(p)
+  for k, v in pairs(p) do
+    if type(k) == "string" and k:sub(1, 3) == "hud"
+        and type(v) == "table" and v.name == "tag_agitator_alarm" then
+      return v.text
+    end
+  end
+  return nil
+end
+
+do
+  local p = make_player("alarm_suspicious", {x=6600, y=1, z=8})
+  players_list[#players_list+1] = p
+  players_by_name["alarm_suspicious"] = p
+  local c1o = minetest.add_entity(vector.new(6600, 1, 0), "tag_agitator:police")
+  local c2o = minetest.add_entity(vector.new(6600, 1, 4), "tag_agitator:police")
+  local c1, c2 = c1o:get_luaentity(), c2o:get_luaentity()
+  c1.waypoints, c2.waypoints = nil, nil
+  c1.state, c2.state = "PATROL", "PATROL"
+  c1.object:set_yaw(0)
+  c2.object:set_yaw(0)
+  police_def.on_step(c1, 0.2)
+  police_def.on_step(c2, 0.2)
+  police_def.on_step(c1, 1.0)
+  police_def.on_step(c1, 1.0)
+  p:set_pos(vector.new(6600, 1, 120))
+  police_def.on_step(c2, 1.0)
+  police_def.on_step(c2, 1.0)
+  local alarm = review_alarm_text(p)
+  check("Alarm: SUSPICIOUS-Ende ueberschreibt fremdes ROT nicht",
+    c1.state == "CHASE" and c2.state == "PATROL"
+      and alarm ~= nil and alarm:find("ROT", 1, true) ~= nil,
+    tostring(c1.state) .. "/" .. tostring(c2.state) .. "/" .. tostring(alarm))
+  c1o:remove()
+  c2o:remove()
+end
+
+do
+  local p = make_player("alarm_acquired", {x=6700, y=1, z=8})
+  players_list[#players_list+1] = p
+  players_by_name["alarm_acquired"] = p
+  local obj = minetest.add_entity(vector.new(6700, 1, 0), "tag_agitator:police")
+  local cop = obj:get_luaentity()
+  cop.waypoints = nil
+  cop.state = "CHASE"
+  cop.target = nil
+  cop.last_known = p:get_pos()
+  cop.lost_timer = -10
+  cop.call_cd = 15
+  cop.object:set_yaw(0)
+  police_def.on_step(cop, 0.2)
+  local alarm = review_alarm_text(p)
+  check("Alarm: im CHASE erworbenes Ziel wird registriert",
+    cop.chase_name == "alarm_acquired" and alarm ~= nil
+      and alarm:find("ROT", 1, true) ~= nil,
+    tostring(cop.chase_name) .. "/" .. tostring(alarm))
+  p:set_pos(vector.new(6700, 1, 120))
+  cop.lost_timer = 6
+  police_def.on_step(cop, 0.2)
+  alarm = review_alarm_text(p)
+  check("Alarm: registrierter Verfolger wird beim Aufgeben abgezogen",
+    cop.state == "PATROL" and cop.chase_name == nil and alarm ~= nil
+      and alarm:find("GRUEN", 1, true) ~= nil,
+    tostring(cop.state) .. "/" .. tostring(cop.chase_name) .. "/" .. tostring(alarm))
+  obj:remove()
+end
+
 do
   local name = "spray_lifecycle"
   local p = make_player(name, {x=0, y=1, z=0})

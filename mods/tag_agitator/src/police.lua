@@ -449,7 +449,12 @@ local function enter_patrol(self)
 	end_chase(self)
 	local player = self.target
 	if player and player:is_player() then
-		TagAgitator.hud.set_alarm(player, S("GRUEN – Sicher"), 0x55ff55)
+		local name = player:get_player_name()
+		local captured = TagAgitator.captured
+			and TagAgitator.captured.is_captured(name)
+		if (chasers[name] or 0) == 0 and not captured then
+			TagAgitator.hud.reset_alarm(player)
+		end
 	end
 	self.target = nil
 	self.last_known = nil
@@ -576,6 +581,12 @@ end
 local function chase_step(self, dtime)
 	local player = visible_player(self, dtime)
 	if player then
+		local name = player:get_player_name()
+		if self.chase_name ~= name then
+			end_chase(self)
+			add_chase(self, player)
+			TagAgitator.hud.set_alarm(player, S("ROT – Verfolgung!"), 0xff5555)
+		end
 		self.lost_timer = 0
 		self.target = player
 		self.last_known = player:get_pos()
