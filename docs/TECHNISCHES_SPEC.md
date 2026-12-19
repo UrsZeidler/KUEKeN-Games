@@ -489,7 +489,8 @@ Layout unveraendert) mit Hi-Res-Details; die Polizei-Skins rendert
   der Klick ein No-op. Nach erfolgreicher Auswahl schliessen beide
   Dialoge via `minetest.close_formspec`. Dropdown-Events re-showen das
   Formspec, die Auswahl liegt pro Spieler in `menu_sel` (nach Start
-  zurueckgesetzt). `start <1-3>` funktioniert weiter.
+  zurueckgesetzt). `start <n>` startet ein vorhandenes Level; der Loader unterstützt
+  zusammenhängende Level 1–64.
   Fallen (Engine-Verhalten 5.8): Dropdown-Items **ohne `S()`** bauen –
   der Client sendet den Item-Text nur escape-unescaped zurueck,
   Uebersetzungs-Markup wuerde die Auswahl unlesbar machen. Im

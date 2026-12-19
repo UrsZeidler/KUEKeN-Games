@@ -25,7 +25,7 @@ das Amenaza-Beispiel aus dem Luanti Game Jam 2026. Es nutzt die Mod
    vorgegeben: `singlenode`, Schaden an, kein Kreativmodus).
 3. Losspielen – die Spraydose bekommt jeder Spieler automatisch. Vor dem
    ersten Level starten alle Spieler auf der **Lobby** (eine Plattform
-   abseits der Level); mit `/agitator start <1-3>` (Privileg `server`)
+   abseits der Level); mit `/agitator start <n>` (Privileg `server`)
    beginnt das Level und alle werden auf die Karte teleportiert. Im
    Server-Betrieb öffnet sich das Level-Menü für privilegierte Spieler
    beim Beitreten auch automatisch (kein Kommando nötig).
@@ -147,7 +147,7 @@ Level-Menü) schließen nach der Auswahl von selbst.
   Level per Dropdown auswählen, dazu Meta-Infos (Zeitlimit, Symbole, Cops,
   Passanten, Spielerzahl) und die Minimap-Karte des Levels; Startknopf unten
   links startet das gewählte Level
-- `/agitator start <1-3>` – Level direkt starten
+- `/agitator start <n>` – Level direkt starten
 - `/agitator restart` – aktuelles Level neu bauen
 - `/agitator status` – Symbole und Restzeit anzeigen
 

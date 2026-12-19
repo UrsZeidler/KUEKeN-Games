@@ -7,7 +7,7 @@ Herzstück des Spiels K-Agitator: verwaltet den Level-Ablauf über allen anderen
 - **Level-Zustand:** `agitator.level` (running, current_level, Zeitlimit,
   Symbol-Ziel, gezählte Symbole), inklusive Schutz des gemeinsamen Fortschritts
   (Score nur gemeinsam, kein individueller Score).
-- **Level-Start:** Chatcommand `/agitator start <1-3>` (Privileg `server`) oder
+- **Level-Start:** Chatcommand `/agitator start <n>` (Privileg `server`) oder
   das **Level-Menü** (Formspec mit Dropdown, Meta-Infos und Minimap-Vorschau);
   alle Spieler werden in den Umkleide-/Lobby-Bereich bzw. auf die Karte teleportiert.
 - **Auto-Menü im Server-Betrieb:** Das Level-Menü öffnet sich beim Join
@@ -32,7 +32,7 @@ Herzstück des Spiels K-Agitator: verwaltet den Level-Ablauf über allen anderen
 
 - `agitator.level`, `agitator.current_level`, `agitator.counted_symbols`
 - `agitator_mapgen.symbol_abstand(level)`
-- Chatcommand `/agitator start <1-3>` / `/agitator` (Menü), Privileg `server`
+- Chatcommand `/agitator start <n>` / `/agitator` (Menü), Privileg `server`
 
 ## Abhängigkeiten
 
