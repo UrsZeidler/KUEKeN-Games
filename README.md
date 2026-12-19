@@ -10,7 +10,7 @@ Mitspieler können ihn befreien, indem sie ein Symbol neben ihn sprühen.
 Passanten laufen traurig durch die Straßen –
 kommen sie an einem Symbol vorbei, werden sie aufgehellt und glücklich.
 
-![K-Agitator – Screenshot](screenshot.png)
+![K-Agitator – Screenshot](screenshot.jpg)
 
 Das Spiel ist als eigenständiges Luanti-**Game** (5.17+) gebaut, angelehnt an
 das Amenaza-Beispiel aus dem Luanti Game Jam 2026. Es nutzt die Mod
@@ -174,8 +174,10 @@ Jeder Baustein hat ein eigenes README:
 - [tools/README.md](tools/README.md) – Generatoren und Tests
 - [menu/README.md](menu/README.md) – Hauptmenü-Assets (Musik, Hintergrund)
 
-`screenshot.png` im Root ist die Vorschau-Kachel in der Spieleliste des
-Luanti-Hauptmenüs (und oben der Screenshot im Spiel).
+`screenshot.jpg` im Root ist die Vorschau-Kachel in der Spieleliste des
+Luanti-Hauptmenüs (und oben der Screenshot im Spiel) — die Engine liest
+dafür `screenshot.png`/`.jpg`/`.jpeg` gleichermaßen; die JPG-Variante
+gewann die Wahl wegen der kleineren Dateigröße.
 
 ## Aufbau
 

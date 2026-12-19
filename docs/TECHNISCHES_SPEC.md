@@ -400,9 +400,13 @@ Layout unveraendert) mit Hi-Res-Details; die Polizei-Skins rendert
 - Musik: `menu/theme.ogg` (Ogg Vorbis; Luanti spielt kein MP3/WAV) im
   **Spielordner** (neben `game.conf`), wird abgespielt, sobald das Spiel
   im Hauptmenü ausgewählt ist. Varianten: `theme.1.ogg`, `theme.2.ogg` (Zufall).
-- Bilder: `menu/background.png`, `menu/overlay.png`, `menu/header.png`,
-  `menu/footer.png`, `menu/icon.png`; mehrere Varianten als `$name.1.png` usw.
-  Vorschau-Kachel: `screenshot.png` im Spielordner.
+- Bilder: `menu/background.*`, `menu/overlay.*`, `menu/header.*`,
+  `menu/footer.*`, `menu/icon.*`; Endungen `.png`/`.jpg`/`.jpeg`, mehrere
+  Varianten als `$name.1.<ext>` usw. (die Engine zählt pro Endung lückenlos
+  und wählt zufällig). Vorschau-Kachel: `screenshot.png`/`.jpg`/`.jpeg`
+  im Spielordner. Aktuell: Hintergründe und Screenshot als JPG
+  (`background.jpg`, `.1`–`.3.jpg`, `screenshot.jpg` — kleinere Dateien,
+  das PNG- Pendant wurde entfernt).
 - Doku: https://api.luanti.org/games/ (Abschnitte „Menu images"/„Menu music").
 
 ### 12.4 Entity-Physik (Passanten, Patrouille)
