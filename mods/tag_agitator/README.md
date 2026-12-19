@@ -20,8 +20,9 @@ Formspecs, i18n): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.m
 - **Sprühdose** auf Wand, Boden oder Decke anwenden: Zuerst wird die Dose
   geschüttelt (`shake_can.ogg`, Standard 3 s – sprühen ist vorher nicht bereit,
   die Hand wackelt mit), dann steht der Spieler 3 Sekunden (Standard) still und
-  sprüht (`spray_hiss.ogg`) – Aufenthaltsdauer ist Risiko. Schaden, Waffenwechsel
-  oder Drehen um mehr als 30° brechen den Sprühvorgang ab.
+  sprüht (`spray_hiss.ogg`) – Aufenthaltsdauer ist Risiko. Schaden, Waffenwechsel,
+  Drehen um mehr als 30°, losgelassene Maustaste, Ausloggen, Verhaftung sowie
+  Levelstart, -neustart und -ende brechen den Sprühvorgang ab.
 - **Sicht:** Patrouillen sehen im 140°-Sichtkegel bis 15 Nodes weit (Sichtlinie
   auf Augenhöhe). Erst Verdacht (GELB), nach 1,5 s Verfolgung (ROT). Geduckte
   (Sneak) Spieler werden nur mit 40 % der Sichtweite erkannt. Das Dosenschütteln
