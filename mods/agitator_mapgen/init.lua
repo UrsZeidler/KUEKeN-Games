@@ -23,6 +23,9 @@
 --   ! symbole: 4       noetige Graffiti-Symbole
 --   ! cops: 2          Anzahl Polizisten
 --   ! passanten: 5     Anzahl Passanten
+--   ! abstand: 20      Mindestabstand gezaehlter Symbole in Nodes (0 = aus)
+--   ! spieler_min: 1   Karte fuer mindestens so viele Spieler ausgelegt
+--   ! spieler_max: 4   Obergrenze (0 = keine)
 
 agitator_mapgen = {}
 
