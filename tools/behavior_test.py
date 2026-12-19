@@ -55,6 +55,7 @@ function string.split(s, sep)
 end
 
 minetest = {
+  get_us_time = function() return math.floor(os.clock() * 1000000) end,
   settings = {get = function() return nil end,
     get_bool = function(_, key, default) return default end},
   log = function(level, msg) log_lines[#log_lines+1] = msg end,

@@ -332,7 +332,9 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing,
 	if running and not running.finished then
 		return itemstack
 	end
-	local now = os.time()
+	-- Cooldown-Zeitpunkt in Sekunden mit Sub-Sekunden-Aufloesung
+	-- (get_us_time), damit Float-Settings nicht auf 1 s gerundet werden.
+	local now = minetest.get_us_time() / 1000000
 	if (TagAgitator.graffiti.cooldowns[name] or 0) > now then
 		minetest.chat_send_player(name, S("Noch nicht bereit."))
 		return itemstack
@@ -354,7 +356,7 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing,
 	local shake_duration = TagAgitator.config.spray_shake_duration
 	local shake_sound = TagAgitator.config.spray_shake_sound
 	TagAgitator.graffiti.cooldowns[name] =
-		now + math.ceil(shake_duration + duration + cooldown)
+		now + shake_duration + duration + cooldown
 
 	local old_speed = user:get_physics_override().speed or 1
 	local job = { finished = false, old_speed = old_speed,
