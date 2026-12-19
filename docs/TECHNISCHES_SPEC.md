@@ -718,13 +718,15 @@ Settings in `config.lua`. Alle Werte sind per Settings aenderbar.
 
 ### 18.1 Sehen
 
-Ein Polizist prueft in jedem On-Step alle verbundenen Spieler
-(`find_visible_player`, police.lua). Ein Spieler gilt als GESEHEN, wenn
-alle drei Pruefungen in dieser Reihenfolge bestehen:
+Die Sichtprüfung aller verbundenen Spieler (`find_visible_player`,
+police.lua) läuft pro Patrouille höchstens alle **0,2 s**
+(`PERCEPTION_INTERVAL`); das Ergebnis wird bis zur nächsten Prüfung
+gecacht. Ein Spieler gilt als GESEHEN, wenn alle drei Pruefungen in
+dieser Reihenfolge bestehen:
 
-1. **Distanz:** horizontaler Abstand zur Position des Polizisten <=
-   Sichtweite. Setting `tag_agitator.police_sight_range` (Default
-   **15** Nodes).
+1. **Distanz:** voller 3D-Abstand (`vector.distance`) zur Position des
+   Polizisten <= Sichtweite. Setting `tag_agitator.police_sight_range`
+   (Default **15** Nodes).
 2. **Sichtkegel (FOV):** der Spieler liegt horizontal im Kegel um die
    Blickrichtung des Polizisten. Setting
    `tag_agitator.police_fov_deg` (Default **140 Grad**, also +/- 70 Grad
