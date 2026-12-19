@@ -8,7 +8,7 @@ tag_agitator.police_sight_range (Patrouillen-Sichtweite (Nodes)) int 15 1 50
 tag_agitator.police_sneak_range_factor (Sichtweite geduckt (Faktor)) float 0.4 0.05 1.0
 
 # Voller Sichtkegel-Winkel der Patrouillen in Grad
-tag_agitator.police_fov_deg (Patrouillen-Sichtkegel (Grad)) int 90 10 360
+tag_agitator.police_fov_deg (Patrouillen-Sichtkegel (Grad)) int 140 10 360
 
 # Geschwindigkeit der Patrouille beim Patrouillieren (Nodes/Sekunde)
 tag_agitator.police_patrol_speed (Patrouillen-Tempo (Nodes/s)) float 2.0 0.1 10.0
