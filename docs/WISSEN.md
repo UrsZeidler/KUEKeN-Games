@@ -240,7 +240,7 @@ Zu nah gesprühte Symbole: Log + Chat-Hinweis an den Spieler.
 
 Sehen: 15 Nodes Sichtweite (tag_agitator.police_sight_range), 140 Grad
 FOV (police_fov_deg), Sichtlinie via core.line_of_sight auf Augenhoehe
-(+1,6); Sneak halbiert auf Faktor 0,4 (~6 Nodes). Gefangene
+(+1,6); Sneak reduziert die Sichtweite auf Faktor 0,4 (~6 Nodes). Gefangene
 (is_captured) werden ignoriert. Hoeren: police_hearing_radius = 12
 Nodes, Ausloeser ist NUR das Dosen-Schuetteln (graffiti.lua ruft
 police.hear_sound); Reaktion = nur Umdrehen zur Quelle (3 s
@@ -249,6 +249,7 @@ max_hear_distance = 25 der Polizeirufe gilt nur fuer Spieler-Ohren.
 Zustaende: PATROL(2,0) -> SUSPICIOUS(1,5 s Sicht -> CHASE; 2,0 s
 Sichtverlust -> PATROL) -> CHASE(3,5; Arrest < 1,5; > 20 -> PATROL;
 nach 5,0 s blind zunächst Verstärkungsruf und `lost_timer = -10`,
-danach erneute Abbruchprüfung) -> ARREST(5 HP, Spawn, captured, Symbole im
-Symbole bleiben (nur der Maler-Anruf entfernt sie + Score) -> RETURN -> PATROL. Zeitwerte
-sind lokale Konstanten in police.lua, Sicht-/Hoerwerte Settings.
+danach erneute Abbruchprüfung) -> ARREST (5 HP, Spawn, Captured;
+Symbole bleiben erhalten; nur der Maler-Anruf entfernt sie und senkt den
+Score) -> RETURN -> PATROL. Zeitwerte sind lokale Konstanten in
+police.lua, Sicht-/Hoerwerte Settings.
