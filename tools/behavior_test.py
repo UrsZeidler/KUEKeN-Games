@@ -2740,6 +2740,37 @@ end
 check("Dependencies: alle aufloesbar", true)
 end
 
+do
+  local name = "spray_lifecycle"
+  local p = make_player(name, {x=0, y=1, z=0})
+  players_list[#players_list+1] = p
+  players_by_name[name] = p
+  local pt = {type="node", under=vector.new(16, 1, 12),
+    above=vector.new(16, 1, 13)}
+  local key = minetest.pos_to_string(pt.under)
+  agitator.start_level(1)
+  TagAgitator.graffiti.cooldowns[name] = nil
+  p:set_controls({LMB=true})
+  TagAgitator.graffiti.on_use_spray(nil, p, pt, "LMB")
+  local job = TagAgitator.graffiti.active[name]
+  TagAgitator.police.arrest_player(p)
+  check("Spruehen: Verhaftung bricht laufenden Job ab",
+    job ~= nil and job.finished and TagAgitator.graffiti.active[name] == nil
+      and TagAgitator.graffiti.storage[key] == nil)
+  TagAgitator.captured.release_all()
+  agitator.start_level(1)
+  TagAgitator.graffiti.cooldowns[name] = nil
+  TagAgitator.graffiti.on_use_spray(nil, p, pt, "LMB")
+  job = TagAgitator.graffiti.active[name]
+  agitator.start_level(1)
+  check("Spruehen: Levelrestart bricht laufenden Job ab",
+    job ~= nil and job.finished and TagAgitator.graffiti.active[name] == nil
+      and TagAgitator.graffiti.storage[key] == nil)
+  p:set_controls({})
+  agitator.level.running = false
+  TagAgitator.graffiti.clear_all()
+end
+
 
 local fails = 0
 for _, r in ipairs(results) do

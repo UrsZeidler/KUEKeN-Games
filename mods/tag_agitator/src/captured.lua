@@ -188,6 +188,9 @@ function TagAgitator.captured.start(player, extra_seconds)
 	if captured[name] then
 		return false
 	end
+	if TagAgitator.graffiti and TagAgitator.graffiti.cancel_spray then
+		TagAgitator.graffiti.cancel_spray(player)
+	end
 	force_release[name] = nil
 	local duration = captured_time() + (extra_seconds or 0)
 	local until_ts = os.time() + duration

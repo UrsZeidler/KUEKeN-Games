@@ -215,10 +215,17 @@ local function spawn_cops(level_index, cfg)
 	end
 end
 
+local function cancel_all_sprays()
+	for _, player in ipairs(minetest.get_connected_players()) do
+		TagAgitator.graffiti.cancel_spray(player)
+	end
+end
+
 function agitator.start_level(level_index)
 	if not agitator_mapgen.LEVELS[level_index] then
 		return false, "Unbekanntes Level: " .. tostring(level_index)
 	end
+	cancel_all_sprays()
 	agitator.level.start_seq = agitator.level.start_seq + 1
 
 	local old_origin = agitator.current_level
