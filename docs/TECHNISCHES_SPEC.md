@@ -371,9 +371,11 @@ Regeln daraus:
 
 ### 12.1a Stadt-Texturen 64x64 (SharpNet Photo-Realism)
 
-Die Node-Texturen in `mods/agitator_nodes/textures/` sind 64x64 und stammen aus
-dem Public-Domain-Pack **SharpNet Photo-Realism** – direkt kopiert oder als
-Tints/Rahmen/Gluhen daraus abgeleitet. Herkunftstabelle und Regeneration:
+Die 64x64-Stadt-Texturen in `mods/agitator_nodes/textures/` stammen
+überwiegend aus dem Public-Domain-Pack **SharpNet Photo-Realism** – direkt
+kopiert oder als Tints/Rahmen/Gluhen daraus abgeleitet. Eigens generierte
+Werbetafel-Poster sind 256x256 und nicht Teil des Packs. Herkunftstabelle
+und Regeneration:
 `docs/TEXTURE_SOURCES.md`, Generator `tools/upgrade_city_textures.py`.
 `tools/gen_textures.py` skaliert das 64x32-Logikraster für `person.b3d`
 mit Faktor 4 in die obere 256x128-Hälfte einer 256x256-PNG; die untere

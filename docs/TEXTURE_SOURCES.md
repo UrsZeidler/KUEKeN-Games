@@ -1,7 +1,8 @@
 # Stadt-Texturen: Herkunft und Generator
 
-Die 64x64-Node-Texturen in `mods/agitator_nodes/textures/` stammen aus dem
-Texturenpack **SharpNet Photo-Realism** (64px):
+Die 64x64-Stadt-Texturen in `mods/agitator_nodes/textures/` stammen
+überwiegend aus dem Texturenpack **SharpNet Photo-Realism** (64px). Eigens
+generierte Werbetafel-Poster (256x256) sind nicht Teil des Packs:
 
 https://github.com/Sharpik/Minetest-SharpNet-Photo-Realism-Texturespack
 
