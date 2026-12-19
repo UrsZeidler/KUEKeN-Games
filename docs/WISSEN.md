@@ -119,6 +119,29 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16).
   Augenlider/Brauen für traurige Passanten; Maler-Anfahrtsradius als
   Settings; Verhaftung doch Score-senkend (falls User es will).
 
+## ContentDB-Veröffentlichung (VORBEREITET, bewusst ZURÜCKGESTELLT)
+
+Stand 19.12.2026, User-Entscheidung: **Wir veröffentlichen erst später.**
+Die komplette Vorbereitung liegt in PR #17 (`vibe/cdb-prep-0c6b6c`):
+Spiel im Repo-Root, Umbenennung K-Agitator (game id `k_agitator`),
+Lizenzen (MIT + CC BY-SA 4.0, SharpNet = Unlicense) in game.conf/LICENSE.md,
+screenshot.png 3:2 (1639x1093), `.cdb.json` (englische short_description,
+Tags multiplayer/singleplayer/category_action/pve, `licenses`-Array —
+gegen cdb_schema geprüft), READMEs für alle Unterverzeichnisse.
+
+Wenn veröffentlicht werden soll, in dieser Reihenfolge:
+1. Tag `v1.0.0` auf main setzen und pushen (CDB-Update-Detection auf TAG).
+2. CDB-Konto: Package anlegen (Typ GAME, technischer Name `k_agitator`,
+   passend zur game.conf), GitHub-Repo verknüpfen, Submit for Approval,
+   Review-Thread abonnieren.
+3. Lange CDB-Beschreibung auf der Package-Seite: Englisch zuerst, Deutsch
+   darunter (Kurzbeschreibung im Client bleibt englisch).
+4. Webhook für Auto-Releases optional: API-Token (Profile > API Tokens),
+   Payload-URL mit Secret, Event „Branch or tag creation".
+5. Optional Forum-Topic „WIP Games" (`[Game] K-Agitator [k_agitator]`).
+Wichtig: Game-ID hat sich geändert — alte Welten („Agitator") inkompatibel,
+Spiel neu nach `games/k_agitator` kopieren, Welten neu anlegen.
+
 ## Meilensteine (Commit-Reihenfolge, alle gepusht)
 
 1. `7e5b738`/`c6b1e60` Diagnose-Logging + Ruhehöhen-Fix (Sonden
