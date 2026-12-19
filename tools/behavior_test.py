@@ -1257,12 +1257,16 @@ if painter then
   local painter_def = registered_entities["tag_agitator:painter"]
   local never_in_wall = true
   local painter_leaves = false
+  local leave_steps = 0
   local alive_after_paint = nil
   -- Anfahrt + Uebermalen + Rueckweg; bei verblocktem Rueckweg greift
   -- spaetestens das LEAVE_TIMEOUT (~93 s) -> Entity entfernt.
   for i = 1, 500 do
     painter_def.on_step(painter, 0.2)
-    if painter.leaving then painter_leaves = true end
+    if painter.leaving then
+      painter_leaves = true
+      if not painter.object.removed then leave_steps = leave_steps + 1 end
+    end
     if alive_after_paint == nil
         and TagAgitator.graffiti.storage[sym_key] == nil
         and painter.painting <= 0 then
@@ -1287,10 +1291,16 @@ if painter then
     tostring(agitator.level.symbols))
   check("Maler: verschwindet nach Arbeit nicht sofort",
     alive_after_paint == true, tostring(alive_after_paint))
-  check("Maler: geht den Rueckweg", painter_leaves == true,
-    tostring(painter_leaves))
-  check("Maler: verschwindet erst am Spawnpunkt",
-    painter.object.removed == true)
+  check("Maler: geht den Rueckweg", painter_leaves and leave_steps > 1,
+    tostring(leave_steps))
+  local final_pos = painter.object:get_pos()
+  local home = painter.spawn_pos
+  local at_home = final_pos and home and vector.distance(
+    vector.new(final_pos.x, 0, final_pos.z),
+    vector.new(home.x, 0, home.z)) < 1.0
+  check("Maler: verschwindet am Spawnpunkt oder nach Timeout",
+    painter.object.removed == true and (at_home or painter.leave_age > 60),
+    tostring(at_home) .. "/" .. tostring(painter.leave_age))
 end
 TagAgitator.graffiti.clear_all()
 agitator.level.running = false

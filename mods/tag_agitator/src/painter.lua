@@ -260,14 +260,6 @@ minetest.register_entity("tag_agitator:painter", {
 			return
 		end
 		self.age = (self.age or 0) + dtime
-		local entry = TagAgitator.graffiti.storage[self.key]
-		if not entry then
-			-- Symbol inzwischen woanders entfernt (Verhaftung/Clear):
-			-- nichts mehr zu tun, abhauen.
-			summoned[self.key] = nil
-			self.object:remove()
-			return
-		end
 		-- Rueckweg: nach getaner Arbeit geht der Maler zurueck zum
 		-- Spawnpunkt (wie er gekommen ist) und loescht sich erst dort.
 		if self.leaving then
@@ -285,6 +277,14 @@ minetest.register_entity("tag_agitator:painter", {
 				return
 			end
 			walk_step(self, home, dtime)
+			return
+		end
+		local entry = TagAgitator.graffiti.storage[self.key]
+		if not entry then
+			-- Symbol inzwischen woanders entfernt (Verhaftung/Clear):
+			-- nichts mehr zu tun, abhauen.
+			summoned[self.key] = nil
+			self.object:remove()
 			return
 		end
 
