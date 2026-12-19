@@ -120,8 +120,7 @@ Graffiti-Decals sind `upright_sprite`-Entities. Fallstricke:
 
 - Luanti lädt **nur Ogg Vorbis** aus `sounds/`. MP3s werden stillschweigend
   ignoriert – im Zweifel konvertieren: mono, `q`-VBR ~4 (`ffmpeg -i in.mp3
-  -ac 1 -q:a 4 out.ogg`). Alte MP3-Quellen liegen bewusst noch im Ordner; sie
-  sind im Spiel wirkungslos.
+  -ac 1 -q:a 4 out.ogg`).
 - Positionale Sounds: `minetest.sound_play(name, { pos = ..., gain = ...,
   max_hear_distance = 25 }, false)`; beim Schütteln der Dose wird stattdessen
   `object = user` genutzt.
