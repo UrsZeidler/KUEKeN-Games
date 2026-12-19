@@ -282,8 +282,6 @@ Fallstricke:
 - Persistenz über `minetest.serialize`/`deserialize` (Mod-Storage), **nicht** JSON:
   Tabellen mit String-Keys und Zahlen überleben nur so einen Neustart.
   Deserialize immer in `pcall` fassen (korrupte Daten → leer starten, Warnung).
-- `remove_nearby` nutzt den **Tatort** als Bezugspunkt (Radius 30) – nicht den
-  Polizisten-Standort.
 - Entity-Positionen beim Respawn (`respawn_all`) neu aus dem Storage ableiten;
   Decal-Entities sind `static_save = false` und überleben Neustarts nur über
   den eigenen Storage.
@@ -652,7 +650,8 @@ den Maler ruft (Abschnitt 16).
 
 Level-Meta `! abstand: <nodes>` (Default 0 = keine Sperre): Ein neu
 gesprühtes Symbol zählt **nur** in den Level-Score, wenn kein bereits
-GEZAEHLTEN Symbol im Umkreis liegt. Level 2 (Marktviertel): 20 Nodes.
+GEZAEHLTEN Symbol im Umkreis liegt. Alle drei Level: 20 Nodes
+(`! abstand: 20` in `levels/level*.txt`).
 
 - **Nur die Zählung** ist betroffen: Decal, Storage, Passanten-Glück,
   Maler-Anruf, Gefangenen-Befreiung funktionieren unverändert auch für
@@ -664,10 +663,9 @@ GEZAEHLTEN Symbol im Umkreis liegt. Level 2 (Marktviertel): 20 Nodes.
 - `agitator.remove_symbol(pos)`: senkt den Score **nur**, wenn die
   Position gezählt war (setzt `counted_symbols` zurück). Der Maler
   meldet deshalb die Symbol-Position selbst (nicht den Front-Punkt).
-- Verhaftungs-Räumung (`remove_nearby` → `remove_entry`) löscht die
-  gezählte Position bewusst NICHT: Score bleibt, und die Zone um die
-  alte Stelle bleibt gesperrt – Neu-Farming derselben Stelle nach einem
-  Bust ist damit ausgeschlossen.
+- Eine Verhaftung fasst die Liste bewusst NICHT an: Score bleibt, und
+  die Zone um die alte Stelle bleibt gesperrt – Neu-Farming derselben
+  Stelle nach einem Bust ist damit ausgeschlossen.
 - `clear_all` (Levelstart/-reset) leert die Liste.
 
 ## 17a. Lobby (Plattform vor dem Levelstart)

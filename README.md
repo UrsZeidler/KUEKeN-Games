@@ -106,13 +106,16 @@ eine Warnung – gespielt werden kann trotzdem.
 
 Ziel: gemeinsam die geforderte Anzahl Symbole sprühen, bevor die Zeit abläuft –
 der Zähler ist ein Team-Fortschritt, jeder gesprühte Symbolpunkt zählt für
-alle. In Level 2 zählt ein Symbol nur, wenn kein anderes gezähltes Symbol in
-20 Nodes Umkreis liegt (`! abstand` in der Karten-Datei, pro Level einstellbar)
+alle. In **allen drei Leveln** zählt ein Symbol nur, wenn kein anderes
+gezähltes Symbol in 20 Nodes Umkreis liegt (`! abstand` in der Karten-Datei,
+pro Level einstellbar)
 – Symbole müssen über die Karte verteilt werden. Zu nah gesprühte Symbole
 bleiben sichtbar (Passanten, Maler, Befreiung), zählen aber nicht.
 Geschafft → nächstes Level (automatisch nach 4 s), alle drei geschafft →
-gemeinsamer Sieg. Erwischt → Rückteleport zum Spawnpunkt, Graffiti in der Nähe
-wird entfernt – die anderen können weiterkämpfen.
+gemeinsamer Sieg. Erwischt → Rückteleport zum Spawnpunkt, Absitzenzeit als
+Passant – die gesprühten Symbole bleiben erhalten, die anderen können
+weiterkämpfen (Symbole verschwinden nur, wenn ein Polizist sie sieht und
+den Maler ruft).
 
 **Gefangen = Passant:** Ein geschnappter Spieler verliert die Steuerung und
 wird als Passanten-NPC (in Passanten-Optik, mit gefangen-Balken im HUD) durch

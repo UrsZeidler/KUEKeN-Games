@@ -9,6 +9,9 @@ local function city_node(name, desc, texture, opts)
 		description = desc,
 		tiles = { texture },
 		groups = { cracky = 1, level = 2, oddly_breakable_by_hand = 0 },
+		-- dug mit leerem Sound: Stadt-Nodes sollen beim Abbau stumm
+		-- bleiben (kein Engine-Standard-Dig-Sound), sichtbar bleibt
+		-- der Abbau selbst.
 		sounds = {
 			dug = { name = "", gain = 0 },
 		},

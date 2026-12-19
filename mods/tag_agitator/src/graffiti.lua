@@ -155,8 +155,8 @@ function TagAgitator.graffiti.spawn_decal(pos, dir, texture)
 	return obj
 end
 
--- TODO(spec): Abschnitt 6.3 nennt JSON-Serialisierung, Abschnitt 6.5
--- minetest.serialize – implementiert ist 6.5 (minetest.serialize).
+-- Serialisierung per minetest.serialize (Spec-Abschnitt 6.5; JSON aus
+-- Abschnitt 6.3 ist bewusst nicht genutzt).
 function TagAgitator.graffiti.persist()
 	mod_storage:set_string(STORAGE_KEY, minetest.serialize(TagAgitator.graffiti.storage))
 end
@@ -210,22 +210,6 @@ function TagAgitator.graffiti.remove_entry(key)
 	TagAgitator.graffiti.storage[key] = nil
 end
 
-function TagAgitator.graffiti.remove_nearby(pos, radius)
-	radius = radius or 30
-	local removed = 0
-	for key, entry in pairs(TagAgitator.graffiti.storage) do
-		local entry_pos = vector.new(entry.pos.x, entry.pos.y, entry.pos.z)
-		if vector.distance(entry_pos, pos) <= radius then
-			TagAgitator.graffiti.remove_entry(key)
-			removed = removed + 1
-		end
-	end
-	if removed > 0 then
-		TagAgitator.graffiti.persist()
-	end
-	return removed
-end
-
 function TagAgitator.graffiti.clear_all()
 	local removed = 0
 	for key in pairs(TagAgitator.graffiti.storage) do
@@ -247,6 +231,17 @@ function TagAgitator.graffiti.respawn_all()
 				TagAgitator.graffiti.spawn_decal(decal_pos, dir)
 		end
 	end
+end
+
+-- Speed-Restore nach dem Spruehen nur, wenn der Spieler nicht inzwischen
+-- gefangen wurde: captured.start setzt speed=0, ein Restore auf old_speed
+-- wuerde die Immobilitaet des Gefangenen aufheben.
+local function restore_speed(name, player, old_speed)
+	if TagAgitator.captured
+		and TagAgitator.captured.is_captured(name) then
+		return
+	end
+	player:set_physics_override({ speed = old_speed })
 end
 
 -- Abbruch anhand des Spielernamens: der Globalstep und die after-Callbacks
@@ -271,7 +266,7 @@ local function cancel_spray_name(name)
 	end
 	local p = minetest.get_player_by_name(name)
 	if p then
-		p:set_physics_override({ speed = job.old_speed })
+		restore_speed(name, p, job.old_speed)
 	end
 	TagAgitator.hud.hide_progress(p)
 	minetest.chat_send_player(name,
@@ -337,7 +332,9 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing,
 	if running and not running.finished then
 		return itemstack
 	end
-	local now = os.time()
+	-- Cooldown-Zeitpunkt in Sekunden mit Sub-Sekunden-Aufloesung
+	-- (get_us_time), damit Float-Settings nicht auf 1 s gerundet werden.
+	local now = minetest.get_us_time() / 1000000
 	if (TagAgitator.graffiti.cooldowns[name] or 0) > now then
 		minetest.chat_send_player(name, S("Noch nicht bereit."))
 		return itemstack
@@ -359,7 +356,7 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing,
 	local shake_duration = TagAgitator.config.spray_shake_duration
 	local shake_sound = TagAgitator.config.spray_shake_sound
 	TagAgitator.graffiti.cooldowns[name] =
-		now + math.ceil(shake_duration + duration + cooldown)
+		now + shake_duration + duration + cooldown
 
 	local old_speed = user:get_physics_override().speed or 1
 	local job = { finished = false, old_speed = old_speed,
@@ -414,7 +411,7 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing,
 			TagAgitator.graffiti.active[name] = nil
 			local p2 = minetest.get_player_by_name(name)
 			if p2 then
-				p2:set_physics_override({ speed = old_speed })
+				restore_speed(name, p2, old_speed)
 			end
 			TagAgitator.hud.hide_progress(p2)
 			if TagAgitator.graffiti.place_graffiti(node_pos, face_dir, name) then
@@ -440,7 +437,9 @@ minetest.register_craftitem("tag_agitator:spray_can", {
 })
 
 minetest.register_on_player_hpchange(function(player, hp_change)
-	if player and player:is_player() then
+	-- Nur Schaden bricht den Spruehvorgang ab – Heilung
+	-- (z. B. Regeneration anderer Mods) ist kein Abbruchgrund.
+	if hp_change < 0 and player and player:is_player() then
 		local name = player:get_player_name()
 		local job = TagAgitator.graffiti.active[name]
 		if job and not job.finished then

@@ -78,27 +78,41 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16).
   angefordert.
 - Level-Größen vom User erhöht: L1 5 cops/15 Passanten, L2 6/16,
   L3 10/28 (`agitator_mapgen/levels/level*.txt`).
+- **Finaler Sieg räumt auf** (Spielrunde 2026-12-19): Nach dem letzten
+  Level verschwinden Polizei, Passanten und laufende Maler (Summons
+  werden freigegeben), gefangene Spieler kommen frei. Weitersprühen auf
+  der Karte ist risikofrei; Verstärkungs-/Maler-Rufe enden.
+- **Movement-Anticheat ist aus** (`movement_anticheat = false` als
+  Game-Default): Sprühen/Gefangenschaft setzen physiks speed=0, die
+  Engine-Anticheat hat dabei null Toleranz und loeste im Spiel 2026-12-19
+  endlose 'moved too fast; resetting position'-Loops aus. Bestehende
+  Welten brauchen den Eintrag manuell in der Welt-Konfiguration.
+- **Levelzustand ist nicht persistent** (bewusst): `agitator.level` lebt
+  nur im Speicher, Polizei/Passanten/Maler sind `static_save = false`.
+  Nach einem Server-Restart ist kein Level mehr aktiv, die Spieler
+  landen auf der Lobby, und es muss mit `/agitator start` neu gestartet
+  werden. Graffiti-Decals persistieren über den Mod-Storage und werden
+  beim Start von `tag_agitator` per `respawn_all()` neu aufgebaut.
+  Soll das Level je über Neustarts weiterlaufen, müssen Level-Index,
+  Restzeit, Score, `counted_symbols`, Spawn-Marker für Cops/Passanten
+  persistiert und die Entities beim Start neu gespawnt werden.
 
 ## Offene Punkte
 
-### Bugs aus dem Test 2026-12-18 (Tonspuren, werden gefixt)
+### Bugs aus dem Test 2026-12-18 (Tonspuren) – ALLE GEFIXT
 
-1. **Spruehen bricht nicht ab** (`20261218152456.WAV`): legt man die
-   Spraydose weg (anpumpen, weiter ins naechste Fenster), laeuft der
-   Sprueh-Vorgang weiter; dreht man sich beim Spruehen, bleibt das Ziel
-   am Block, wo man angefangen hat. Fix: Spruehen abbrechen bei
-   Waffenwechsel und deutlicher Drehung.
-2. **Level 2 zu dunkel** (`20261218152638.WAV`): "Marktviertel" ist
-   ziemlich dunkel – Beleuchtung pruefen (Laternen/Tagzeit).
-3. **Rennanzeige defekt** (`20261218152749.WAV`): beim Rennen ist die
-   Anzeige weg, es wird eine Prozentanzeige gebraucht.
-4. **Verstaerkungsruf kommt nicht an** (`20261218170000.WAV`): Sound und
-   Chat ("Der Polizist ruft nach Verstaerkung!") erscheinen, aber es
-   kommen keine Kollegen – Ursache suchen (vermutlich: keine Patrouille
-   im Ruf-Radius 30, dann muss der Ruf weiter greifen).
-5. **HUD-Alarm aktualisiert nicht** (`20261218170105.WAV`): die Anzeige
-   oben bleibt stehen, wenn die Verfolgung beginnt/endet; nur
-   "NPC - Sicher" funktioniert.
+1. **Spruehen bricht nicht ab** (`20261218152456.WAV`): gefixt –
+   Spruehen bricht jetzt bei Waffenwechsel und Drehung > 30 Grad ab
+   (`graffiti.lua`, Globalstep).
+2. **Level 2 zu dunkel** (`20261218152638.WAV`): gefixt – Beleuchtung
+   (Laternen, erleuchtete Fenster, Lichtberechnung im Mapgen).
+3. **Rennanzeige defekt** (`20261218152749.WAV`): gefixt –
+   Rennbalken mit Prozentanzeige (`hud.show_stamina`).
+4. **Verstaerkungsruf kommt nicht an** (`20261218170000.WAV`): gefixt –
+   ohne Patrouille im Ruf-Radius eskaliert der Ruf auf den
+   Alarm-Radius 60 (`call_reinforcements`).
+5. **HUD-Alarm aktualisiert nicht** (`20261218170105.WAV`): gefixt –
+   Alarm-Element wird bei Aenderung neu angelegt statt per hud_change.
 
 ### Wuensche aus dem Test 2026-12-18 (merken, nicht gefixt)
 

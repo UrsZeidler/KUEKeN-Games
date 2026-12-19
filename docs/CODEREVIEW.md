@@ -128,3 +128,63 @@ das Problem und den Fix. Nach jedem Fix liefen die Verhaltenstests
   irrelevant, da spraybare Flächen nur innerhalb der Karte liegen.
 - **`minetest.object_refs` in minimap.lua:** inoffizielle Engine-Tabelle;
   funktioniert, ist aber nicht Teil der dokumentierten API.
+
+---
+
+# Code-Review Agitator (Runde 2)
+
+Vollständiges Review aller Mods auf `main` (Klon-Stand). Jeder Fund
+wurde als eigener Commit auf dem Review-Branch umgesetzt (23 Commits),
+nach jedem Schritt liefen die Verhaltenstests
+(`python3 tools/behavior_test.py`), am Ende 250/250 grün.
+
+## Doku/Config-Widersprüche (A)
+
+1. `police_fov_deg`: Code 140, settingtypes/README 90 → auf 140
+   geeicht (Settings-UI hätte das Sichtfeld still verkleinert).
+2. `spray_shake_duration`: Code 3.0 s (Sound-Länge), Doku 5.0 s →
+   Doku auf 3.0 s geeicht.
+3. settingtypes.txt um Sprint-/Gefangen-/Maler-/Ruf-Settings ergänzt;
+   `agitator_core/settingtypes.txt` (Minimap) neu.
+4. Root-README: Verhaftung entfernt keine Graffiti mehr (Spec 16).
+5. Toter Code `TagAgitator.graffiti.remove_nearby` entfernt, Spec 9/17
+   bereinigt.
+6. Symbol-Abstand gilt in allen Leveln (je `! abstand: 20`).
+7. README-Setting-Typen korrigiert (float statt int), `painter_speed`
+   ergänzt.
+8. Mapgen-Kopf: Meta-Keys `abstand`/`spieler_min`/`spieler_max`.
+
+## Bugs (B)
+
+1. Speed-Restore nach Sprühen hebt die Immobilität Gefangener nicht
+   mehr auf (`restore_speed` prüft `is_captured`).
+2. `release_all`: Offline-Spieler werden über `force_release`-Vermerk
+   beim Rejoin wirklich freigegeben (Meta wird geleert).
+3. Nicht persistenter Levelzustand als bewusste Entscheidung in
+   WISSEN dokumentiert.
+4. HUD-Levelzeile zweisprachig (serverseitige Übersetzung, .tr-Keys).
+5. Sprüh-Abbruch nur bei Schaden (`hp_change < 0`), nicht bei Heilung.
+6. Cooldown mit Sub-Sekunden-Auflösung (`get_us_time` statt `os.time`).
+7. Schläge gefangener Spieler auf Polizisten werden ignoriert
+   (kein Widerstands-Sound mehr).
+
+## Performance/Robustheit (C)
+
+1. Polizei-Sichtprüfung gedrosselt: Raycasts nur alle 0,2 s pro
+   Patrouille, Ergebnis gecacht, Disconnect fällt sofort auf.
+2. Minimap: Fenstermitte auf Kartengrenzen geklemmt – behebt die
+   bekannte „out-of-bounds for [combine“-Warnung; Symbole anderer
+   Level werden gefiltert (Test entsprechend angepasst).
+3. Ungenutzte Diagnose-Felder `last_move_pos`/`last_move_dtime` raus.
+4. `string.split` (Luanti-only) in den Passanten durch Pattern-Matching
+   ersetzt.
+5. Leerer `dug`-Sound der Stadt-Nodes dokumentiert (Verhalten
+   unverändert).
+
+## Kleinkram (D)
+
+1. Aufgelöster `TODO(spec)`-Kommentar (Serialisierung) ersetzt.
+2. `game.conf` auf `min_minetest_version = 5.17` angehoben (Doku und
+   Entwicklung zielen auf 5.17+; Mod-Kopie bleibt 5.8+ mit Fallbacks).
+3. WISSEN: Test-Bugs 2026-12-18 als gefixt kennzeichnet;
+   out-of-bounds-Punkt als behoben gestrichen.

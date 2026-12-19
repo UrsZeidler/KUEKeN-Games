@@ -14,6 +14,42 @@ TagAgitator.police.STATE = {
 
 local STATE = TagAgitator.police.STATE
 
+-- Verfolgungs-Buchhaltung: Spielername -> Anzahl Patrouillen, die ihn
+-- gerade jagen. Der ROT-Alarm im Spieler-HUD darf erst dann auf GRUEN
+-- zurueckgehen, wenn die LETZTE jagende Patrouille aufgegeben hat -
+-- sonst bliebe er haengen (enter_patrol fand das Ziel der Verfolgung
+-- nach dem Verstaerkungsruf nicht mehr vor) oder eine zweite Patrouille
+-- wuerde den Alarm einer anderen ueberschreiben.
+local chasers = {}
+
+local function add_chase(self, player)
+	local name = player and player:get_player_name()
+	if not name then
+		return
+	end
+	self.chase_name = name
+	chasers[name] = (chasers[name] or 0) + 1
+end
+
+-- Patrouille gibt die Verfolgung auf: Buchhaltung runterzaehlen und bei
+-- null verbleibenden Verfolgern den Alarm des Spielers zuruecksetzen.
+local function end_chase(self)
+	local name = self.chase_name
+	if not name then
+		return
+	end
+	self.chase_name = nil
+	chasers[name] = math.max(0, (chasers[name] or 1) - 1)
+	if chasers[name] > 0 then
+		return
+	end
+	local player = minetest.get_player_by_name(name)
+	if player and not (TagAgitator.captured
+			and TagAgitator.captured.is_captured(name)) then
+		TagAgitator.hud.reset_alarm(player)
+	end
+end
+
 local SUSPICION_TIME = 1.5
 local SUSPICION_LOST_TIME = 2.0
 local CHASE_GIVE_UP_DIST = 20
@@ -189,6 +225,10 @@ function TagAgitator.police.hear_sound(pos)
 end
 
 local STATUS_INTERVAL = 5.0
+-- Sichtpruefung (Raycasts gegen alle Spieler) nur in diesem Intervall
+-- pro Patrouille statt in jedem Serverstep; das Ergebnis wird bis zur
+-- naechsten Pruefung gecacht (0,2 s Verzoegerung beim Sichtkontakt).
+local PERCEPTION_INTERVAL = 0.2
 
 local function find_visible_player(self)
 	local pos = self.object:get_pos()
@@ -210,6 +250,23 @@ local function find_visible_player(self)
 		end
 	end
 	return best, best_dist
+end
+
+local function visible_player(self, dtime)
+	self.perceive_acc = (self.perceive_acc or 0) + dtime
+	local cached = self.perceived_player
+	if cached and not cached:get_pos() then
+		cached = nil
+		self.perceived_player = nil
+	end
+	if not self.perceive_checked
+		or self.perceive_acc >= PERCEPTION_INTERVAL then
+		self.perceive_acc = 0
+		self.perceive_checked = true
+		cached, self.perceived_dist = find_visible_player(self)
+		self.perceived_player = cached
+	end
+	return cached, self.perceived_dist
 end
 
 local function normalize_angle_diff(diff)
@@ -358,8 +415,6 @@ local function move_towards(self, target_pos, speed, dtime)
 		if status == "blocked" then
 			-- allseitig versperrt: stehenbleiben
 			self.object:set_velocity(vector.new(0, math.max(vel.y, -1), 0))
-			self.last_move_pos = pos
-			self.last_move_dtime = dtime
 			return dist
 		end
 		-- Ecken-Erkennung wie bei den Passanten: Umgehungspunkt setzen,
@@ -386,13 +441,12 @@ local function move_towards(self, target_pos, speed, dtime)
 		self.stuck_timer = 0
 	end
 	self.move_anchor = pos
-	self.last_move_pos = pos
-	self.last_move_dtime = dtime
 	return dist
 end
 
 local function enter_patrol(self)
 	set_state(self, STATE.PATROL)
+	end_chase(self)
 	local player = self.target
 	if player and player:is_player() then
 		TagAgitator.hud.set_alarm(player, S("GRUEN – Sicher"), 0x55ff55)
@@ -406,6 +460,7 @@ end
 
 local function enter_return(self)
 	set_state(self, STATE.RETURN)
+	end_chase(self)
 	self.target = nil
 	self.last_known = nil
 	self.lost_timer = 0
@@ -424,7 +479,7 @@ local function enter_return(self)
 end
 
 local function patrol_step(self, dtime)
-	local player = find_visible_player(self)
+	local player = visible_player(self, dtime)
 	if player then
 		set_state(self, STATE.SUSPICIOUS)
 		self.suspicion_timer = 0
@@ -452,7 +507,7 @@ end
 
 local function suspicious_step(self, dtime)
 	set_animation(self, "stand", STAND_SPEED)
-	local player = find_visible_player(self)
+	local player = visible_player(self, dtime)
 	if player then
 		self.suspicion_timer = self.suspicion_timer + dtime
 		self.lost_timer = 0
@@ -462,6 +517,7 @@ local function suspicious_step(self, dtime)
 		if self.suspicion_timer >= SUSPICION_TIME then
 			set_state(self, STATE.CHASE)
 			self.lost_timer = 0
+			add_chase(self, player)
 			TagAgitator.hud.set_alarm(player, S("ROT – Verfolgung!"), 0xff5555)
 			play_state_sound("police_chase_sound", "halt_stehen_bleiben",
 				self.object:get_pos(), self.female)
@@ -518,7 +574,7 @@ local function search_step(self, dtime)
 end
 
 local function chase_step(self, dtime)
-	local player = find_visible_player(self)
+	local player = visible_player(self, dtime)
 	if player then
 		self.lost_timer = 0
 		self.target = player
@@ -745,7 +801,9 @@ minetest.register_entity("tag_agitator:police", {
 	-- Schlag eines Spielers: Widerstands-Sound (zufaellig aus der Liste),
 	-- danach sofortige Festnahme mit verlaengerter Absitzzeit (+60 s).
 	on_punch = function(self, puncher)
-		if puncher and puncher:is_player() then
+		if puncher and puncher:is_player()
+			and not (TagAgitator.captured
+				and TagAgitator.captured.is_captured(puncher:get_player_name())) then
 			play_state_sound("police_punch_sound", "wiederstand_staatsgewalt",
 				self.object:get_pos(), self.female)
 			TagAgitator.police.arrest_player(puncher, PUNCH_EXTRA_TIME)
@@ -856,6 +914,20 @@ function TagAgitator.police.arrest_player(player, extra_time)
 		TagAgitator.captured.start(player, extra_time)
 	end
 	return true
+end
+
+-- Levelwechsel/-reset: alle Patrouillen verschwinden, die Buchhaltung
+-- und die HUD-Alarme der Spieler muessen zurueck auf GRUEN (der Aufruf
+-- erfolgt, nachdem agitator_core die Entities entfernt hat).
+function TagAgitator.police.reset_chases()
+	for name in pairs(chasers) do
+		chasers[name] = nil
+		local player = minetest.get_player_by_name(name)
+		if player and not (TagAgitator.captured
+				and TagAgitator.captured.is_captured(name)) then
+			TagAgitator.hud.reset_alarm(player)
+		end
+	end
 end
 
 function TagAgitator.police.spawn(pos, waypoints)

@@ -138,17 +138,20 @@ minetest.register_entity("agitator_npcs:passant", {
 		visual_size = { x = 0.9, y = 0.9 },
 		hp_max = 10,
 		gravity = 1,
+		-- static_save gehoert in initial_properties: ausserhalb ist
+		-- deprecated und warnt bei jedem Spawn (Spiel-Log 2026-12-19).
+		static_save = false,
 	},
-
-	static_save = false,
 
 	on_activate = function(self, staticdata)
 		if staticdata and staticdata ~= "" then
-			local parts = string.split(staticdata, ",")
-			if parts[1] then
+			-- Staticdata "x,y,z" ohne string.split (Luanti-Erweiterung)
+			-- parsen - reines Pattern-Matching haelt den Code auch
+			-- ausserhalb der Engine lauffaehig.
+			local x, y, z = staticdata:match("^(%-?%d+),(%-?%d+),(%-?%d+)$")
+			if x then
 				self.home_origin = vector.new(
-					tonumber(parts[1]) or 0, tonumber(parts[2]) or 0,
-					tonumber(parts[3]) or 0)
+					tonumber(x) or 0, tonumber(y) or 0, tonumber(z) or 0)
 			end
 		end
 		if not self.home_origin then

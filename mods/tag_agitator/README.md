@@ -18,7 +18,7 @@ Formspecs, i18n): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.m
 ## Spielweise
 
 - **Sprühdose** auf Wand, Boden oder Decke anwenden: Zuerst wird die Dose
-  geschüttelt (`shake_can.ogg`, Standard 5 s – sprühen ist vorher nicht bereit,
+  geschüttelt (`shake_can.ogg`, Standard 3 s – sprühen ist vorher nicht bereit,
   die Hand wackelt mit), dann steht der Spieler 3 Sekunden (Standard) still und
   sprüht (`spray_hiss.ogg`) – Aufenthaltsdauer ist Risiko. Schaden, Waffenwechsel
   oder Drehen um mehr als 30° brechen den Sprühvorgang ab.
@@ -58,11 +58,11 @@ Formspecs, i18n): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.m
 |---|---|---|---|
 | `tag_agitator.police_sight_range` | int | 15 | Max. Sichtweite in Nodes |
 | `tag_agitator.police_sneak_range_factor` | float | 0.4 | Sichtweite gegen geduckte Spieler (Faktor) |
-| `tag_agitator.police_fov_deg` | int | 90 | Voller Sichtkegel-Winkel in Grad |
+| `tag_agitator.police_fov_deg` | int | 140 | Voller Sichtkegel-Winkel in Grad |
 | `tag_agitator.police_patrol_speed` | float | 2.0 | Nodes/s beim Patrouillieren |
 | `tag_agitator.police_chase_speed` | float | 3.5 | Nodes/s beim Verfolgen |
 | `tag_agitator.spray_duration` | float | 3.0 | Sekunden Sprühzeit (Risiko) |
-| `tag_agitator.spray_shake_duration` | float | 5.0 | Sekunden Schütteln vor dem Sprühen |
+| `tag_agitator.spray_shake_duration` | float | 3.0 | Sekunden Schütteln vor dem Sprühen |
 | `tag_agitator.spray_shake_sound` | string | "shake_can" | Sound beim Schütteln (Name ohne `.ogg`, leer = aus) |
 | `tag_agitator.spray_sound` | string | "spray_hiss" | Sound beim Sprühen (Name ohne `.ogg`, leer = aus) |
 | `tag_agitator.spray_cooldown` | float | 1.0 | Abklingzeit zwischen Sprühvorgängen |
@@ -75,9 +75,9 @@ Formspecs, i18n): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.m
 | `tag_agitator.police_painter_sound` | string | "ich_ruf_den_maler" | Sound beim Maler-Ruf |
 | `tag_agitator.police_hearing_radius` | int | 12 | Radius, in dem Patrouillen das Dosenschütteln hören (0 = aus) |
 | `tag_agitator.police_sound_gain` | float | 1.0 | Lautstärke der Patrouillen-Sounds |
-| `tag_agitator.police_reinforce_radius` | int | 30 | Radius, in dem Patrouillen auf den Verstärkungsruf aufbrechen (0 = aus) |
-| `tag_agitator.police_reinforce_spread` | int | 10 | Verteilung der Suchpunkte um die letzte bekannte Position (0 = alle zum selben Punkt) |
-| `tag_agitator.police_call_cooldown` | int | 15 | Wartezeit (s), bevor erneut Verstärkung gerufen werden kann |
+| `tag_agitator.police_reinforce_radius` | float | 30 | Radius, in dem Patrouillen auf den Verstärkungsruf aufbrechen (0 = aus) |
+| `tag_agitator.police_reinforce_spread` | float | 10 | Verteilung der Suchpunkte um die letzte bekannte Position (0 = alle zum selben Punkt) |
+| `tag_agitator.police_call_cooldown` | float | 15 | Wartezeit (s), bevor erneut Verstärkung gerufen werden kann |
 | `tag_agitator.patrol_rect_size` | int | 10 | Kantenlänge des Wegpunkte-Rechtecks bei `/tag_agitator spawn` |
 | `tag_agitator.sprint_speed` | float | 1.6 | Sprint-Faktor (Taste `E`) |
 | `tag_agitator.sprint_stamina` | float | 50 | Sprint-Ausdauer in Blöcken |
@@ -87,6 +87,7 @@ Formspecs, i18n): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.m
 | `tag_agitator.captured_speed` | float | 1.2 | Tempo im Passanten-Modus |
 | `tag_agitator.painter_call_radius` | float | 3.0 | Abstand, aus dem die Patrouille den Maler für ein Graffiti ruft |
 | `tag_agitator.painter_paint_time` | float | 20.0 | Sekunden, bis der Maler ein Symbol übermalt hat |
+| `tag_agitator.painter_speed` | float | 1.6 | Tempo des Malers auf dem Weg zum Symbol |
 
 ## Sounds
 

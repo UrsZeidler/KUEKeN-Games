@@ -1,0 +1,10 @@
+# Agitator-Core-Einstellungen (HUD-Uebersichtskarte)
+
+# Wahrnehmungsradius der HUD-Uebersichtskarte in Nodes
+agitator_minimap_range (Minimap-Wahrnehmungsradius (Nodes)) int 24 8 64
+
+# Pixel je Node in der HUD-Uebersichtskarte
+agitator_minimap_ppn (Minimap-Pixel je Node) int 3 1 8
+
+# Update-Intervall der HUD-Uebersichtskarte in Sekunden
+agitator_minimap_update (Minimap-Update-Intervall (Sekunden)) float 0.4 0.1 2.0
