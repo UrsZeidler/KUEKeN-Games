@@ -14,6 +14,42 @@ TagAgitator.police.STATE = {
 
 local STATE = TagAgitator.police.STATE
 
+-- Verfolgungs-Buchhaltung: Spielername -> Anzahl Patrouillen, die ihn
+-- gerade jagen. Der ROT-Alarm im Spieler-HUD darf erst dann auf GRUEN
+-- zurueckgehen, wenn die LETZTE jagende Patrouille aufgegeben hat -
+-- sonst bliebe er haengen (enter_patrol fand das Ziel der Verfolgung
+-- nach dem Verstaerkungsruf nicht mehr vor) oder eine zweite Patrouille
+-- wuerde den Alarm einer anderen ueberschreiben.
+local chasers = {}
+
+local function add_chase(self, player)
+	local name = player and player:get_player_name()
+	if not name then
+		return
+	end
+	self.chase_name = name
+	chasers[name] = (chasers[name] or 0) + 1
+end
+
+-- Patrouille gibt die Verfolgung auf: Buchhaltung runterzaehlen und bei
+-- null verbleibenden Verfolgern den Alarm des Spielers zuruecksetzen.
+local function end_chase(self)
+	local name = self.chase_name
+	if not name then
+		return
+	end
+	self.chase_name = nil
+	chasers[name] = math.max(0, (chasers[name] or 1) - 1)
+	if chasers[name] > 0 then
+		return
+	end
+	local player = minetest.get_player_by_name(name)
+	if player and not (TagAgitator.captured
+			and TagAgitator.captured.is_captured(name)) then
+		TagAgitator.hud.reset_alarm(player)
+	end
+end
+
 local SUSPICION_TIME = 1.5
 local SUSPICION_LOST_TIME = 2.0
 local CHASE_GIVE_UP_DIST = 20
@@ -410,6 +446,7 @@ end
 
 local function enter_patrol(self)
 	set_state(self, STATE.PATROL)
+	end_chase(self)
 	local player = self.target
 	if player and player:is_player() then
 		TagAgitator.hud.set_alarm(player, S("GRUEN – Sicher"), 0x55ff55)
@@ -423,6 +460,7 @@ end
 
 local function enter_return(self)
 	set_state(self, STATE.RETURN)
+	end_chase(self)
 	self.target = nil
 	self.last_known = nil
 	self.lost_timer = 0
@@ -479,6 +517,7 @@ local function suspicious_step(self, dtime)
 		if self.suspicion_timer >= SUSPICION_TIME then
 			set_state(self, STATE.CHASE)
 			self.lost_timer = 0
+			add_chase(self, player)
 			TagAgitator.hud.set_alarm(player, S("ROT – Verfolgung!"), 0xff5555)
 			play_state_sound("police_chase_sound", "halt_stehen_bleiben",
 				self.object:get_pos(), self.female)
@@ -875,6 +914,20 @@ function TagAgitator.police.arrest_player(player, extra_time)
 		TagAgitator.captured.start(player, extra_time)
 	end
 	return true
+end
+
+-- Levelwechsel/-reset: alle Patrouillen verschwinden, die Buchhaltung
+-- und die HUD-Alarme der Spieler muessen zurueck auf GRUEN (der Aufruf
+-- erfolgt, nachdem agitator_core die Entities entfernt hat).
+function TagAgitator.police.reset_chases()
+	for name in pairs(chasers) do
+		chasers[name] = nil
+		local player = minetest.get_player_by_name(name)
+		if player and not (TagAgitator.captured
+				and TagAgitator.captured.is_captured(name)) then
+			TagAgitator.hud.reset_alarm(player)
+		end
+	end
 end
 
 function TagAgitator.police.spawn(pos, waypoints)

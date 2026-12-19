@@ -224,6 +224,11 @@ function agitator.start_level(level_index)
 	local old_origin = agitator.current_level
 		and agitator_mapgen.level_origin(agitator.current_level) or nil
 	remove_old_level_entities(old_origin)
+	-- Jagende Patrouillen sind mit den Entities weg: Verfolgungs-
+	-- Buchhaltung und HUD-Alarme zuruecksetzen (haengende ROT-Anzeige).
+	if TagAgitator.police and TagAgitator.police.reset_chases then
+		TagAgitator.police.reset_chases()
+	end
 	TagAgitator.graffiti.clear_all()
 
 	agitator.current_level = level_index
