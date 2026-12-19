@@ -1,0 +1,23 @@
+# tools — Generatoren und Tests
+
+Python-Werkzeuge, mit denen die binären Assets des Spiels erzeugt und die
+Mechaniken getestet werden. Alle Pfade relativ zum Repo-Root.
+
+| Skript | Aufgabe |
+|---|---|
+| `behavior_test.py` | Lupa-Smoke- und Verhaltenstests (228 Checks): lädt alle Mods in einer gestubbten Minetest-Umgebung. `pip install lupa && python3 tools/behavior_test.py` — auch als CI-Workflow (`.github/workflows/tests.yml`) |
+| `gen_level_maps.py` | erzeugt `mods/agitator_mapgen/levels/level1.txt` und `level3.txt` |
+| `gen_level2.py` | erzeugt `level2.txt` („Marktviertel": Platz, Ring, Radialgassen, Laternen) |
+| `gen_minimap.py` | Minimap-Texturen pro Level (`mods/agitator_mapgen/textures/`) |
+| `gen_textures.py` | Charakter-Skins (Passanten, Spieler, Maler, Polizei, 256×256) und Ableitungen (`_f`-Varianten) |
+| `render_police_hires.py` | hochauflösende Polizei-Skins aus den SVG-Quellen |
+| `gen_billboards.py` | Propaganda-Werbetafeln (`mods/agitator_nodes/textures/agitator_billboard_*.png`) |
+| `upgrade_city_textures.py` | überträgt ein SharpNet-Texturenpack auf die Stadt-Nodes (Herkunft: `docs/TEXTURE_SOURCES.md`) |
+
+## Konventionen
+
+- Deterministisch halten: Karten/Texturen werden committet, aber jede Änderung
+  läuft über den Generator (nie von Hand in generierte Dateien).
+- `__pycache__/` bleibt untracked.
+- Tests erweitern heißt: neuen Check in `behavior_test.py` ergänzen; Lua-Block
+  mit vielen Locals in `do ... end` kapseln (Chunk-Limit).

@@ -1,0 +1,34 @@
+# textdomain: agitator_core
+# Agitator core – English translations (source language: German)
+# Player-visible texts; %d/%s/@1 are placeholders and must be kept.
+
+Level @1: Spruehe @2 Symbole in @3:@4 Minuten!=Level @1: Spray @2 symbols in @3:@4 minutes!
+Karte fuer @1 bis @2 Spieler ausgelegt.=Map designed for @1 to @2 players.
+Karte fuer mindestens @1 Spieler ausgelegt.=Map designed for at least @1 players.
+Nur @1 Spieler anwesend - Karte ist fuer mindestens @2 ausgelegt.=Only @1 players present - map expects at least @2.
+@1 Spieler anwesend - Karte ist fuer hoechstens @2 ausgelegt.=@1 players present - map expects at most @2.
+Alle Level geschafft! Die Stadt ist voller Symbole. Sieg!=All levels cleared! The city is covered in symbols. Victory!
+Level @1 geschafft! Weiter geht's ...=Level @1 cleared! On to the next ...
+Level verloren: @1 – Nochmal mit /agitator restart=Level lost: @1 – Try again with /agitator restart
+Zeit abgelaufen=Time is up
+Symbol zu nah an einem gezaehlten Symbol (mindestens @1 Nodes Abstand) - es zaehlt nicht!=Symbol too close to a counted symbol (at least @1 nodes apart) - it does not count!
+Willkommen in der Stadt!=Welcome to the city!
+Waehle deinen Charakter:=Choose your character:
+Maennlich=Male
+Weiblich=Female
+Charakter: weiblich.=Character: female.
+Charakter: maennlich.=Character: male.
+K-Agitator-Level steuern=Control K-Agitator levels
+Benutzung: /agitator start <1-3>=Usage: /agitator start <1-3>
+Client-Sprache: @1=Client language: @1
+Level @1 wird gebaut ...=Building level @1 ...
+Level @1 wird neu gebaut ...=Rebuilding level @1 ...
+Kein Level aktiv. (/agitator start 1)=No level running. (/agitator start 1)
+Level @1, Symbole @2, Zeit @3s=Level @1, symbols @2, time @3s
+Benutzung: /agitator menu | start <1-3> | restart | status=Usage: /agitator menu | start <1-3> | restart | status
+Level auswaehlen:=Choose level:
+Zeit: @1=Time: @1
+Symbole: @1=Symbols: @1
+Cops: @1=Cops: @1
+Passanten: @1=Pedestrians: @1
+Starten=Start

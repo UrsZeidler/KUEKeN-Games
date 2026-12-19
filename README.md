@@ -1,0 +1,196 @@
+# K-Agitator (KUEKeN Agitator) – Ein Luanti-Spiel
+
+**Kooperatives Mehrspieler-Spiel:** Untergrund-Agitatoren in einer überwachten
+Stadt. Sprüht gemeinsam mit den Spraydosen die Symbole an Wände, ohne euch von
+den Polizisten erwischen zu lassen. Spieler können einander helfen – absprechen,
+Zeiten und Orte teilen, sich Deckung geben oder ablenken. Gewonnen (oder
+verloren) wird **gemeinsam**: Es gibt keinen individuellen Score, nur den
+gemeinsamen Level-Fortschritt. Wer geschnappt wird, wird selbst zum Passanten –
+Mitspieler können ihn befreien, indem sie ein Symbol neben ihn sprühen.
+Passanten laufen traurig durch die Straßen –
+kommen sie an einem Symbol vorbei, werden sie aufgehellt und glücklich.
+
+Das Spiel ist als eigenständiges Luanti-**Game** (5.17+) gebaut, angelehnt an
+das Amenaza-Beispiel aus dem Luanti Game Jam 2026. Es nutzt die Mod
+`tag_agitator` (Dose, Graffiti, Polizei), die als Kopie unter
+`mods/tag_agitator/` mitgeliefert wird.
+
+## Installation
+
+1. Dieses Verzeichnis (Repo-Root, mit `game.conf`) als Ganzes ins `games/`-Verzeichnis der
+   Luanti-Installation kopieren (z. B. `~/.minetest/games/k_agitator`).
+2. Luanti neu starten, neues Spiel „K-Agitator" anlegen (Mapgen wird vom Spiel
+   vorgegeben: `singlenode`, Schaden an, kein Kreativmodus).
+3. Losspielen – die Spraydose bekommt jeder Spieler automatisch. Vor dem
+   ersten Level starten alle Spieler auf der **Lobby** (eine Plattform
+   abseits der Level); mit `/agitator start <1-3>` (Privileg `server`)
+   beginnt das Level und alle werden auf die Karte teleportiert.
+4. **Koop:** das Spiel ist für mehrere Spieler gebaut – als Netzwerk-/Server-
+   Spiel hosten und Freunde einladen. Alle kämpfen im selben Level um das
+   gemeinsame Ziel; gegenseitiges Helfen (Zeiten und Orte absprechen,
+   ablenken, Deckung geben) ist der Kern.
+
+## Steuern
+
+- **Sprühdose benutzen** (Linksklick): erst schütteln (Hand wackelt,
+  `shake_can.ogg`), dann sprühen (`spray_hiss.ogg`).
+- **Ducken (Sneak, Shift):** hinter soliden Blöcken verstecken; die Polizei
+  sieht geduckte Spieler nur noch mit reduzierter Sichtweite.
+- **Sprint (E):** gedrückt halten, um schneller zu laufen und wegzukommen
+  (Geschwindigkeit: `tag_agitator.sprint_speed`, Default 1.6×).
+- **Übersichtskarte (oben rechts):** Grundriss des Levels aus derselben
+  Textkarte wie das Level (von `tools/gen_minimap.py` erzeugt), die Karte
+  folgt dem Spieler. Polizisten (rote Punkte) und andere Spieler (blaue
+  Punkte) erscheinen nur im Wahrnehmungsradius, die eigene Position ist
+  der weiße Punkt. Gesprühte Symbole erscheinen als magentafarbene Punkte
+  im ganzen Kartenfenster — so sieht man, wo man schon war. Radius: `agitator_minimap_range` (Default 24 Nodes),
+  Auflösung: `agitator_minimap_ppn` (Default 3 px/Node), Update-Intervall:
+  `agitator_minimap_update` (Default 0.4 s). Die eingebaute
+  Luanti-Minimap ist ausgeblendet.
+- **Laufen/Springen:** wie üblich; Wände blockieren die Sichtlinie.
+
+### Wie die Polizei dich bemerkt
+
+- **Sehen:** Polizisten sehen **15 Nodes** weit in einem **140°-Sichtkegel**
+  vor sich. Solide Wände blockieren die Sichtlinie – hinter einer Ecke bist
+  du sicher, egal wie nah du bist.
+- **Geduckt (Sneak):** geduckte Spieler werden erst ab ca. **6 Nodes**
+  Entfernung entdeckt (Sichtweite × 0,4).
+- **Hören:** das Schütteln der Dose hören Polizisten im Umkreis von
+  **12 Nodes** – sie drehen sich dann kurz zur Schallquelle. Das reine
+  Sprüh-Zischen hören sie nicht.
+- **Verdacht → Verfolgung:** hältst du **1,5 s** im Blickfeld, beginnt die
+  Verfolgung (Tempo 3,5 – mit Sprint (1,6×) kannst du sie auslaufen). Sie
+  gibt auf, wenn sie dich **20+ Nodes** entfernt hält oder dich **5 s**
+  nicht gesehen hat.
+- **Verstärkung:** verliert dich ein Verfolger aus den Augen, ruft er
+  „Ich rufe meine Kollegen!" – Patrouillen im Umkreis von **30 Nodes**
+  brechen auf, bekommen aber je einen eigenen Suchpunkt, verteilt im
+  Umkreis von **10 Nodes** um deine letzte bekannte Position, und
+  suchen von dort aus weiter (der Rufer inklusive; Cooldown 15 s pro
+  Polizist). Am Suchpunkt angekommen, schlendern die Polizisten eine
+  Weile in kleinen Schleifen um die Stelle herum, bevor sie zur
+  Patrouille zurückkehren.
+- **Verhaftung:** bei Kontakt wirst du zum Start teleportiert (siehe
+  Spielbeschreibung). Deine gesprühten Symbole bleiben bestehen – sie
+  verschwinden nur, wenn ein Polizist sie sieht und den Maler ruft.
+- Details und alle einstellbaren Werte: `docs/TECHNISCHES_SPEC.md`,
+  Abschnitt 18 (Polizei-Verhalten: Wahrnehmung).
+
+- **Hauptmenü-Musik:** Luanti spielt `menu/theme.ogg` ab, sobald das Spiel
+  im Hauptmenü ausgewählt ist (Details siehe `menu/README.md`).
+
+## Level
+
+Die Level werden aus Textkarten gelesen: `mods/agitator_mapgen/levels/level<N>.txt`
+beschreibt die Sicht von oben (1 Zeichen = 1 Node, Legende siehe Kopf von
+`mods/agitator_mapgen/init.lua`). Zeitlimit, Symbole, Cops, Passanten und die
+Spielzahl, für die die Karte ausgelegt ist (`! spieler_min` / `! spieler_max`),
+stehen als `!-Zeilen` im Kopf der Datei. **Neues Level anfügen = neue Datei
+`level<N>.txt`**, mehr ist nicht nötig. Die drei Startlevel (je 128×128 Nodes,
+umgeben von einer unüberwindbaren Perimeter-Mauer: Strassengitter mit breiten
+Boulevards, Häuserblocks mit Kopfsteinpflaster-Gassen, 2–4 Stockwerke hohe
+Häuser mit Sockel/Fenstern/Gesims/Dachrand, Parks, zentraler Platz) lassen sich
+mit `python3 tools/gen_level_maps.py` neu erzeugen oder direkt
+bearbeiten:
+
+| Level | Zeitlimit | Symbole | Cops | Passanten | Spieler (Min–Max) |
+|-------|-----------|---------|------|-----------|-------------------|
+| 1     | 5:00      | 4       | 5    | 15        | 1–4               |
+| 2 (Marktviertel) | 6:00 | 5  | 6    | 20        | 2–6               |
+| 3     | 7:00      | 6       | 10   | 28        | 3–8               |
+
+Beim Levelstart wird angezeigt, für wie viele Spieler die Karte ausgelegt ist;
+weicht die anwesende Spielerzahl ab (zu wenige oder zu viele), gibt es zusätzlich
+eine Warnung – gespielt werden kann trotzdem.
+
+Ziel: gemeinsam die geforderte Anzahl Symbole sprühen, bevor die Zeit abläuft –
+der Zähler ist ein Team-Fortschritt, jeder gesprühte Symbolpunkt zählt für
+alle. In Level 2 zählt ein Symbol nur, wenn kein anderes gezähltes Symbol in
+20 Nodes Umkreis liegt (`! abstand` in der Karten-Datei, pro Level einstellbar)
+– Symbole müssen über die Karte verteilt werden. Zu nah gesprühte Symbole
+bleiben sichtbar (Passanten, Maler, Befreiung), zählen aber nicht.
+Geschafft → nächstes Level (automatisch nach 4 s), alle drei geschafft →
+gemeinsamer Sieg. Erwischt → Rückteleport zum Spawnpunkt, Graffiti in der Nähe
+wird entfernt – die anderen können weiterkämpfen.
+
+**Gefangen = Passant:** Ein geschnappter Spieler verliert die Steuerung und
+wird als Passanten-NPC (in Passanten-Optik, mit gefangen-Balken im HUD) durch
+die Straßen geführt. Befreit wird er, sobald er **an einem gesprühten Symbol
+vorbeikommt** (Radius 3 Blöcke, `tag_agitator.captured_symbol_radius`) –
+Mitspieler sprühen also gezielt ein Symbol in seine Nähe, um ihn sofort
+freizupumpen. Sonst endet die Absitzzeit von selbst
+(`tag_agitator.captured_time`, Default 3 Minuten).
+
+## Chatcommands
+
+- `/agitator` oder `/agitator menu` – **Level-Menü** öffnen (Privileg `server`):
+  Level per Dropdown auswählen, dazu Meta-Infos (Zeitlimit, Symbole, Cops,
+  Passanten, Spielerzahl) und die Minimap-Karte des Levels; Startknopf unten
+  links startet das gewählte Level
+- `/agitator start <1-3>` – Level direkt starten
+- `/agitator restart` – aktuelles Level neu bauen
+- `/agitator status` – Symbole und Restzeit anzeigen
+
+## Sprachen
+
+Das Spiel ist zweisprachig: Deutsch und Englisch. Die Sprache folgt der
+in Luanti eingestellten Sprache (`Einstellungen → Allgemeine
+Einstellungen → Sprache`): auf Deutsch erscheinen die Originaltexte
+(`locale/*.de.tr`), auf Englisch die Übersetzungen aus den
+`locale/*.en.tr`-Dateien der Mods (`agitator_core`, `agitator_nodes`,
+`tag_agitator`). Mit `/agitator status` lässt sich die vom Client
+gemeldete Sprache prüfen (`Client-Sprache: ...`). Details: Abschnitt 19
+im `docs/TECHNISCHES_SPEC.md`.
+
+## Aufbau
+
+```
+game.conf                     – Spielname, Mindestversion
+minetest.conf                 – singlenode, enable_damage, kein Kreativmodus
+menu/icon.png                 – Menü-Icon
+mods/agitator_nodes/          – Stadt-Nodes (asphalt, facade, perimeter, ...)
+mods/agitator_mapgen/         – Level-Bau (VoxelManip), LEVELS-Tabelle, Seeds
+mods/agitator_npcs/           – Passanten (person.b3d, sad -> happy nahe Graffiti)
+mods/agitator_core/           – Level-Zustandsmaschine, Timer, HUD, Commands
+mods/tag_agitator/            – Kopie des Mods (Dose, Graffiti, Polizei)
+tools/upgrade_city_textures.py – erzeugt die Stadt-Node-Texturen (64px)
+tools/gen_textures.py         – erzeugt Passanten-/Spieler-/Maler-Skins (256px)
+tools/render_police_hires.py  – rendert Polizei-Skin und -Sprite (256px)
+tools/gen_billboards.py       – erzeugt die Propaganda-Werbetafeln (256px)
+```
+
+## Hinweis zur Mod-Kopie
+
+Die eigenstaendige Mod-Kopie im Repo-Wurzel (`tag_agitator/`, fuer
+Mineclonia-Tests) ist mit dem ContentDB-Umzug entfernt worden – sie lebt im
+Git-Verlauf weiter. `mods/tag_agitator/` im Spiel ist jetzt die einzige
+gepflegte Fassung; Aenderungen nur noch dort – siehe
+`docs/TECHNISCHES_SPEC.md`.
+
+## Lizenz
+
+Code: **MIT**, Medien (Texturen, Skins, Sounds, Musik): **CC BY-SA 4.0**,
+die SharpNet-uebernommenen Node-Texturen: **Unlicense**.
+Details und Volltexte: `LICENSE.md` im Repo-Root.
+
+## Grafiken & Credits
+
+Genutzte externe Grafikquellen (Pflichtangabe):
+
+- **[SharpNet Photo-Realism-Texturenpack](https://github.com/Sharpik/Minetest-SharpNet-Photo-Realism-Texturespack)**
+  (64px) von Sharpik – Lizenz: **Public Domain (Unlicense)**. Daraus stammen
+  (teils direkt kopiert, teils als getönte/abgeleitete Varianten) die
+  Stadt-Node-Texturen in `mods/agitator_nodes/textures/`: Asphalt,
+  Kopfsteinpflaster, Bürgersteig, Beton, Gras, Baumstamm, Laub, Kies sowie die
+  Ziegel-Wand-Paletten, Fassaden, Dach, Fenster, Laternen und Straßenmarkierung.
+  Details und Regeneration: `docs/TEXTURE_SOURCES.md`,
+  `tools/upgrade_city_textures.py`.
+
+Alles andere ist selbst generiert und benötigt keine Fremdquellen: die
+Propaganda-Werbetafeln (`tools/gen_billboards.py`, drei staatliche Poster
+plus Holz-Rahmen, die der Generator zufällig an Hauswände hängt) und die
+Charakter-Skins (Passanten, Spieler, Maler, Polizei, jeweils 256×256) kommen
+aus `tools/gen_textures.py` und `tools/render_police_hires.py` (Polizei-SVGs
+liegen als Quellen in `mods/tag_agitator/textures/`), Minimap-Texturen aus
+`tools/gen_minimap.py`, Graffiti-Decal/HUD/Spray-Dose im Repo.
