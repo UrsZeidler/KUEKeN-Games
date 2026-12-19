@@ -180,7 +180,15 @@ local function remove_old_level_entities(old_origin)
 			agitator_mapgen.LEVEL_SIZE)) do
 		local ent = obj and obj:get_luaentity()
 		if ent and (ent.name == "tag_agitator:police"
-				or ent.name == "agitator_npcs:passant") then
+				or ent.name == "agitator_npcs:passant"
+				or ent.name == "tag_agitator:painter") then
+			-- Maler-Buchhaltung: ohne clear_summon bliebe der Key
+			-- fuer immer als "unterwegs" markiert.
+			if ent.name == "tag_agitator:painter" and ent.key
+				and TagAgitator.painter
+				and TagAgitator.painter.clear_summon then
+				TagAgitator.painter.clear_summon(ent.key)
+			end
 			obj:remove()
 		end
 	end
@@ -307,6 +315,15 @@ function agitator.win_level()
 	end
 	play_win_sound()
 	if level_index >= #agitator_mapgen.LEVELS then
+		-- Finaler Sieg: die Stadt gehoert den Spielern. Polizei und
+		-- Passanten verschwinden, gefangene Spieler werden frei -
+		-- nach dem Sieg gibt es keine Verhaftungen und keine Maler
+		-- mehr, weiteres Spruehen ist risikofrei.
+		remove_old_level_entities(
+			agitator_mapgen.level_origin(level_index))
+		if TagAgitator.captured then
+			TagAgitator.captured.release_all()
+		end
 		minetest.chat_send_all(minetest.colorize("#55ff55",
 			S("Alle Level geschafft! Die Stadt ist voller Symbole. Sieg!")))
 		log("Sieg: alle Level geschafft")

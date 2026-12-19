@@ -78,6 +78,15 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16).
   angefordert.
 - Level-Größen vom User erhöht: L1 5 cops/15 Passanten, L2 6/16,
   L3 10/28 (`agitator_mapgen/levels/level*.txt`).
+- **Finaler Sieg räumt auf** (Spielrunde 2026-12-19): Nach dem letzten
+  Level verschwinden Polizei, Passanten und laufende Maler (Summons
+  werden freigegeben), gefangene Spieler kommen frei. Weitersprühen auf
+  der Karte ist risikofrei; Verstärkungs-/Maler-Rufe enden.
+- **Movement-Anticheat ist aus** (`movement_anticheat = false` als
+  Game-Default): Sprühen/Gefangenschaft setzen physiks speed=0, die
+  Engine-Anticheat hat dabei null Toleranz und loeste im Spiel 2026-12-19
+  endlose 'moved too fast; resetting position'-Loops aus. Bestehende
+  Welten brauchen den Eintrag manuell in der Welt-Konfiguration.
 - **Levelzustand ist nicht persistent** (bewusst): `agitator.level` lebt
   nur im Speicher, Polizei/Passanten/Maler sind `static_save = false`.
   Nach einem Server-Restart ist kein Level mehr aktiv, die Spieler

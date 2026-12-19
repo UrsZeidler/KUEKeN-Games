@@ -2373,6 +2373,38 @@ local function want_sound(mod, name)
   if not f then missing[#missing + 1] = mod .. ":" .. name end
   if f then f:close() end
 end
+
+-- Finaler Sieg (letztes Level): Polizei/Passanten/Maler werden entfernt,
+-- gefangene Spieler freigegeben - keine Verhaftungen/Maler-Rufe mehr.
+do
+local last = #agitator_mapgen.LEVELS
+local origin = agitator_mapgen.level_origin(last)
+local center = vector.offset(origin, 64, 1, 64)
+local cop_win = minetest.add_entity(center, "tag_agitator:police")
+local passant_win = minetest.add_entity(center, "agitator_npcs:passant")
+local painter_win = minetest.add_entity(center, "tag_agitator:painter", "(64,1,64)")
+local key_win = "(64,1,64)"
+TagAgitator.painter.is_summoned(key_win)
+TagAgitator.captured.start(urs, 60)
+agitator.current_level = last
+agitator.level.running = true
+agitator.level.symbols = agitator_mapgen.LEVELS[last].required_symbols
+for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+check("Finaler Sieg: running aus", agitator.level.running == false)
+check("Finaler Sieg: Patrouille entfernt",
+  cop_win.removed == true, tostring(cop_win.removed))
+check("Finaler Sieg: Passant entfernt",
+  passant_win.removed == true, tostring(passant_win.removed))
+check("Finaler Sieg: Maler entfernt",
+  painter_win.removed == true, tostring(painter_win.removed))
+check("Finaler Sieg: Maler-Summon frei",
+  TagAgitator.painter.is_summoned(key_win) == false)
+check("Finaler Sieg: Gefangene frei",
+  TagAgitator.captured.is_captured("urs") == false)
+-- Folgetests wieder mit Level 2
+agitator.start_level(2)
+for _, p in ipairs(pending) do p.f() end
+end
 local cf = io.open("mods/tag_agitator/src/config.lua", "r")
 if cf then
   local src = cf:read("*a")
