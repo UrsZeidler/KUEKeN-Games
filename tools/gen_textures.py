@@ -264,10 +264,10 @@ def character_skin(path, shirt, pants, hair, mood, seed, female=False):
     # Gesicht), duenne Lippen statt Mundlinie
     if female:
         lips = (172, 92, 92, 255)
-        for y in range(9, 16):
-            for x in range(24, 32):                 # Hinterkopf
+        for y in range(9, 16):                     # Hinterkopf
+            for x in range(24, 32):
                 px[y][x] = shade(hair, rng.uniform(0.85, 1.05))
-        for y in range(13, 16):                     # Seiten (Bob-Look)
+        for y in range(9, 16):                      # Seiten komplett (Issue #26)
             for x in range(0, 8):
                 px[y][x] = shade(hair, rng.uniform(0.8, 1.0))
             for x in range(16, 24):
