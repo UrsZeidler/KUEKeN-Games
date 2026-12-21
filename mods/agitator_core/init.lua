@@ -18,6 +18,13 @@ agitator.level.start_seq = 0
 local modpath = minetest.get_modpath("agitator_core")
 local S = minetest.get_translator("agitator_core")
 
+-- Tageszeit: 0.5 = Mittag (Engine-Skala 0..1). Die Zeit steht still
+-- (time_speed = 0, siehe minetest.conf), damit das Blocklicht
+-- konstant bleibt - sonst "zieht" das Licht unter dem konstanten
+-- plain-Himmel scheinbar grundlos um (Issue #29). Level koennen ihre
+-- eigene Tageszeit im Meta "! tageszeit" mitgeben.
+agitator.DAY_TIME = 0.5
+
 local function log(msg)
 	minetest.log("action", "[agitator] " .. msg)
 end
@@ -342,6 +349,11 @@ local function cleanup_level(return_to_lobby)
 			player:set_hp(20)
 		end
 	end
+	if return_to_lobby then
+		-- Lobby ist neutral-hell; ein evtl. dunkles Level hat damit
+		-- ausgedient.
+		minetest.set_timeofday(agitator.DAY_TIME)
+	end
 end
 
 function agitator.win_level()
@@ -590,6 +602,13 @@ minetest.register_on_joinplayer(function(player)
 			end
 		end)
 	end
+	-- Ohne laufendes Level die Tageszeit-Grundstellung sicherstellen
+	-- (Bestehende Welten, in denen die Zeit schon abgewichen ist).
+	-- Waehrend eines laufenden Levels NICHT anfassen: Nachzuegler
+	-- duerfen einem Nachtlevel nicht den Tag ueberschreiben.
+	if not agitator.level.running then
+		minetest.set_timeofday(agitator.DAY_TIME)
+	end
 	hud_for(player)
 	if agitator.level.running then
 		update_hud(player)
@@ -710,6 +729,11 @@ end)
 -- ---------------------------------------------------------------------------
 -- Chatcommands: /agitator menu | start <1-3> | restart | status
 -- ---------------------------------------------------------------------------
+
+-- Grundstellung erst, wenn alle Mods geladen sind.
+minetest.register_on_mods_loaded(function()
+	minetest.set_timeofday(agitator.DAY_TIME)
+end)
 
 minetest.register_chatcommand("agitator", {
 	params = "menu | start <1-3> | restart | status",
