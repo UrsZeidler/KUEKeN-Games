@@ -756,7 +756,7 @@ minetest.register_on_mods_loaded(function()
 end)
 
 minetest.register_chatcommand("agitator", {
-	params = "menu | start <1-3> | restart | status",
+	params = "menu | start <1-3> | restart | status | lightdebug",
 	description = S("K-Agitator-Level steuern"),
 	privs = { server = true },
 
@@ -781,6 +781,29 @@ minetest.register_chatcommand("agitator", {
 			local ok, err = agitator.start_level(n)
 			return ok, ok and S("Level @1 wird neu gebaut ...", n) or err
 
+		elseif sub == "lightdebug" then
+			-- Licht-Diagnose (Issue #29): Werte an der Blickposition
+			-- des Spielers ausgeben, um Beleuchtungs-Anomalien
+			-- einzuordnen (kuenstliches Licht, Sonnenlicht,
+			-- eingestellte Tageszeit).
+			local player = minetest.get_player_by_name(name)
+			if not player then
+				return false, S("Spieler nicht gefunden.")
+			end
+			local look = vector.add(player:get_pos(),
+				vector.multiply(player:get_look_dir(), 4))
+			local level = agitator.current_level
+			local cfg = agitator_mapgen.LEVELS[level]
+			local target = cfg and cfg.tageszeit or agitator.DAY_TIME
+			return true, S("Licht @1: kunstlich @2, natuerlich @3 | Zeit @4 (Level @5: @6)",
+				minetest.pos_to_string(look),
+				string.format("%.1f", minetest.get_artificial_light(look) or -1),
+				string.format("%.1f", minetest.get_natural_light(look) or -1),
+				string.format("%.2f", minetest.get_timeofday() or -1),
+				tostring(level), string.format("%.2f", target))
+				.. "\n" .. S("Client-Sprache: @1",
+					(minetest.get_player_information(name) or {}).lang_code or "?")
+
 		elseif sub == "status" then
 			local info = minetest.get_player_information(name)
 			local lang = info and info.lang_code or "?"
@@ -793,7 +816,7 @@ minetest.register_chatcommand("agitator", {
 				string.format("%.0f", agitator.level.time_left))
 				.. "\n" .. S("Client-Sprache: @1", lang)
 		end
-		return false, S("Benutzung: /agitator menu | start <1-3> | restart | status")
+		return false, S("Benutzung: /agitator menu | start <1-3> | restart | status | lightdebug")
 	end,
 })
 

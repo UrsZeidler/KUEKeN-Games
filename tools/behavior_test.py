@@ -118,6 +118,9 @@ minetest = {
   end, sound_stop = function() end,
   sound_fade = function() end,
   set_timeofday = function(t) timeofday_log[#timeofday_log+1] = t end,
+  get_timeofday = function() return 0.5 end,
+  get_artificial_light = function() return 14 end,
+  get_natural_light = function() return 15 end,
   after = function(t, f) pending[#pending+1] = {at = clock + t, f = f} end,
   chat_send_player = function(name, msg) chat_lines[#chat_lines+1] = msg end,
   chat_send_all = function(msg) chat_lines[#chat_lines+1] = msg end,
@@ -1870,6 +1873,17 @@ check("Menue zeigt Level-2-Zeit", last2 ~= nil
 check("Menue zeigt Level-2-Tageszeit (Tag)", last2 ~= nil
   and last2.spec:find("Tageszeit: Tag", 1, true) ~= nil,
   tostring(last2 and last2.spec:sub(1, 200)))
+
+-- lightdebug: Licht-Diagnose an der Blickposition (Issue #29)
+do
+  local ld_ok, ld_msg = cmd.func("urs", "lightdebug")
+  check("lightdebug antwortet", ld_ok == true and ld_msg ~= nil
+    and ld_msg:find("kunstlich 14%.0", 1) ~= nil
+    and ld_msg:find("natuerlich 15%.0", 1) ~= nil
+    and ld_msg:find("Zeit 0%.50", 1) ~= nil, tostring(ld_msg))
+  local ld_bad_ok = select(1, cmd.func("niemand_gibts_nicht", "lightdebug"))
+  check("lightdebug ohne Spieler: Fehler", ld_bad_ok == false)
+end
 
 -- Start-Button: der echte Client sendet den Dropdown-Wert und quit mit
 chat_lines = {}
