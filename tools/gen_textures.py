@@ -202,6 +202,20 @@ def person_detail(px, k, shirt, pants, hair, mood, rng, female=False):
                  density=120)
 
 
+def female_head_side_hair(px, hair, seed):
+    """Haarfarbe auf den Kopf-Seitenzeilen 9..12 (Issue #26).
+
+    Eigener, aus dem Seed abgeleiteter RNG: die gemeinsame Sequenz in
+    character_skin darf nicht gestoert werden, sonst aendern sich per
+    Zufalls-Rauschen auch Gesichts- und Kleidungspixel."""
+    side_rng = random.Random(seed * 7919 + 13)
+    for y in range(9, 13):
+        for x in range(0, 8):
+            px[y][x] = shade(hair, side_rng.uniform(0.8, 1.0))
+        for x in range(16, 24):
+            px[y][x] = shade(hair, side_rng.uniform(0.9, 1.1))
+
+
 def character_skin(path, shirt, pants, hair, mood, seed, female=False):
     """64x32 Skin im klassischen MC-Layout, passend zum Standard-character.b3d:
     Kopf 8x8 (Front 8,8-15,15), Koerper 8x12 (Front 20,20-27,31),
@@ -267,11 +281,12 @@ def character_skin(path, shirt, pants, hair, mood, seed, female=False):
         for y in range(9, 16):                     # Hinterkopf
             for x in range(24, 32):
                 px[y][x] = shade(hair, rng.uniform(0.85, 1.05))
-        for y in range(9, 16):                      # Seiten komplett (Issue #26)
+        for y in range(13, 16):                     # Seiten (Bob-Look)
             for x in range(0, 8):
                 px[y][x] = shade(hair, rng.uniform(0.8, 1.0))
             for x in range(16, 24):
                 px[y][x] = shade(hair, rng.uniform(0.9, 1.1))
+        female_head_side_hair(px, hair, seed)
         for y in range(10, 16):                     # schmale Straehnen vorn
             px[y][8] = shade(hair, rng.uniform(0.9, 1.05))
             px[y][15] = shade(hair, rng.uniform(0.8, 0.95))
