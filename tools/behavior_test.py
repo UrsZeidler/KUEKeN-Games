@@ -3063,6 +3063,9 @@ agitator.level.running = false
 check("Tageszeit: Level-Meta geparst",
   agitator_mapgen.LEVELS[1].tageszeit == 0.5,
   tostring(agitator_mapgen.LEVELS[1].tageszeit))
+check("Tageszeit: Level 3 ist Nacht (0.95)",
+  agitator_mapgen.LEVELS[3].tageszeit == 0.95,
+  tostring(agitator_mapgen.LEVELS[3].tageszeit))
 local log_len2 = #timeofday_log
 agitator.level.running = false
 agitator.start_level(1)
