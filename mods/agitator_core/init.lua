@@ -255,6 +255,13 @@ function agitator.start_level(level_index)
 	agitator.level.running = false
 
 	local cfg = agitator_mapgen.LEVELS[level_index]
+	-- Tageszeit des Levels setzen (Issue #29): Das Blocklicht wird
+	-- damit Level-abhaengig - ein Nachtlevel bekommt sein Licht aus
+	-- Laternen und erleuchteten Fenstern. Zeit steht still
+	-- (time_speed = 0), sie bleibt bis zur Lobby-Rueckkehr.
+	if cfg.tageszeit then
+		minetest.set_timeofday(cfg.tageszeit)
+	end
 	agitator_mapgen.build_level(level_index, function(spawn)
 		agitator.level.spawn_pos = spawn
 		TagAgitator.config.spawn_pos = spawn

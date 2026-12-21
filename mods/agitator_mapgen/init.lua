@@ -119,6 +119,10 @@ local function load_levels()
 			-- (! spieler_min / ! spieler_max, 0 = keine Obergrenze).
 			players_min = num("spieler_min", 1),
 			players_max = num("spieler_max", 0),
+			-- Tageszeit des Levels (Engine-Skala 0..1, 0.5 = Mittag;
+			-- 0/1 = Mitternacht). agitator_core setzt sie beim
+			-- Levelstart per set_timeofday; Default Mittag.
+			tageszeit = math.max(0, math.min(1, num("tageszeit", 0.5))),
 			map = parsed,
 		}
 	end

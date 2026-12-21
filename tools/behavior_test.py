@@ -3040,6 +3040,30 @@ agitator.lose_level("test")
 check("Tageszeit: Niederlage (Lobby) stellt Mittag",
   last_timeofday() == 0.5, tostring(last_timeofday()))
 agitator.level.running = false
+
+-- ! tageszeit: Meta wird geparst (Default 0.5, geclamped 0..1),
+-- Levelstart setzt die Level-Zeit, finaler Sieg laesst sie stehen.
+check("Tageszeit: Level-Meta geparst",
+  agitator_mapgen.LEVELS[1].tageszeit == 0.5,
+  tostring(agitator_mapgen.LEVELS[1].tageszeit))
+local log_len2 = #timeofday_log
+agitator.level.running = false
+agitator.start_level(1)
+check("Tageszeit: Levelstart setzt Level-Zeit",
+  #timeofday_log > log_len2 and timeofday_log[#timeofday_log]
+    == agitator_mapgen.LEVELS[1].tageszeit,
+  tostring(timeofday_log[#timeofday_log]))
+-- finaler Sieg: Zeit des Levels bleibt (kein Lobby-Reset)
+timeofday_log = {}
+agitator.current_level = #agitator_mapgen.LEVELS
+agitator.level.running = true
+agitator.level.symbols = agitator_mapgen.LEVELS[#agitator_mapgen.LEVELS].required_symbols
+for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+check("Tageszeit: finaler Sieg laesst Level-Zeit stehen",
+  agitator.level.running == false and #timeofday_log == 0,
+  tostring(#timeofday_log))
+agitator.start_level(2)
+for _, f in ipairs(pending) do f.f() end
 end
 
 local fails = 0
