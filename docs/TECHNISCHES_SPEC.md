@@ -579,6 +579,14 @@ wird er zum Passanten (`tag_agitator/src/captured.lua`):
   Umkreis von 8 Blöcken. Freie Stellen wie bei den Passanten prüfen
   (Fuss/Kopf in Luft, Boden begehbar); blockiert → neues Ziel.
   Spieler stehen auf der Node-Oberkante, daher `floor(pos.y + 0.5)`.
+- **Bodensuche statt y-Pinning (#27):** `wander_step` zieht die Hoehe auf
+  die begehbare Flaeche (`ground_y_at`, Suchfenster -2 Nodes), statt
+  `pos.y` zu pinnen. Hintergrund: Pinnte das Wandern die einmal nach
+  oben abgewichene Server-Position (Client-Differenz beim
+  Verhaftungs-Teleport, Lag), korrigierte sie nichts mehr - der Client
+  faellt nur fuer sich selbst, andere Spieler sahen die getarnte Figur
+  sichtbar schweben. Mesh-Seite ist nicht die Ursache: person.b3d und
+  agitator_player.b3d sind geometrisch identisch (Y 0..20).
 - **Freilassung:** nach `tag_agitator.captured_time` (Default 180 s) oder,
   wenn er innerhalb `tag_agitator.captured_symbol_radius` (Default 3 Blöcke)
   an einem gesprühten Symbol vorbeikommt (Abgleich mit

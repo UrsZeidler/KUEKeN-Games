@@ -29,7 +29,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 311/311 Behavior-Checks und 5/5 Generator-Tests grün.
+  Stand: 312/312 Behavior-Checks und 5/5 Generator-Tests grün.
   Lupa/Pillow nach einem Sandbox-Neustart neu installieren.
   Stub-Besonderheiten: `urs`-Spieler lokal im Chunk (extern per
   `players_by_name["urs"]`), `minetest.after` → `pending`-Liste manuell
@@ -113,6 +113,13 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   der Verhaltenstests pruefen nur set_timeofday-Aufrufe, keine echte
   Lichtberechnung - die Hypothese ist erst mit Vorher/Nachher-Werten
   (lightdebug) aus einer Spielrunde bestaetigt, dann Issue #29 schliessen.
+- **Gefangenen-Wandern zieht die Hoehe auf den Boden** (#27): Das
+  serverseitige Wandern pinnte frueher `new.y = pos.y` - wich die
+  Server-Position einmal nach oben ab (Client-Differenz beim
+  Verhaftungs-Teleport/Lag), blieb die getarnte Figur fuer andere
+  Spieler sichtbar schweben, waehrend der eigene Client korrekt fiel.
+  `ground_y_at()` zieht jetzt jeden Wanderschritt auf die begehnbare
+  Flaeche. Testzahl: 312/312.
 - **Movement-Anticheat ist aus** (`movement_anticheat = false` als
   Game-Default): Sprühen/Gefangenschaft setzen physiks speed=0, die
   Engine-Anticheat hat dabei null Toleranz und loeste im Spiel 2026-12-19
