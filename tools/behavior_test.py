@@ -1026,6 +1026,24 @@ local cap_moved = vector.distance(
 check("Gefangen: Passant wandert", cap_moved,
   string.format("%.2f", vector.distance(
     vector.new(cap0.x, 0, cap0.z), vector.new(urs.pos.x, 0, urs.pos.z))))
+
+-- Issue #27: Server-Position der getarnten Figur haengt ueber dem Boden
+-- (Client-Abweichung beim Verhaftungs-Teleport) - das Wandern muss sie
+-- auf die begehbare Flaeche zurueckziehen, nicht bei der alten Hoehe
+-- pinnen (fuer andere Spieler war die Figur sonst sichtbar am Schweben).
+do
+local ground_y = cap0.y
+urs:set_pos({x = urs.pos.x, y = urs.pos.y + 1.2, z = urs.pos.z})
+local hover_y = urs.pos.y
+for i = 1, 40 do
+  for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+end
+check("Gefangen: schwebende Tarn-Figur wird auf den Boden gezogen",
+  urs.pos.y < hover_y
+    and math.abs(urs.pos.y - ground_y) < 0.051,
+  string.format("ground=%.2f hover=%.2f jetzt=%.2f",
+    ground_y, hover_y, urs.pos.y))
+end
 local captured_hud = false
 for k = 1, (urs.hud_n or 0) do
   local def = urs["hud"..k]

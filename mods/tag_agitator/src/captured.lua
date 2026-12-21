@@ -71,6 +71,25 @@ local function node_walkable(pos)
 	return (def and def.walkable) or false
 end
 
+-- Fuss-Hoehe der begehbaren Flaeche an (x, z), gesucht ab einer
+-- Anker-Hoehe nach unten (max. 2 Nodes). Issue #27: Server-Position
+-- der getarnten Figur kann ueber dem Boden haengen (Client-Abweichung
+-- beim Verhaftungs-Teleport, die das y-pinnende Wandern nie mehr
+-- korrigiert - sichtbar fuer andere Spieler). Rueckgabe nil = kein
+-- Boden im Suchfenster.
+local function ground_y_at(anchor_y, x, z)
+	local base = math.floor(anchor_y + 0.5)
+	for dy = 0, -2, -1 do
+		local fy = base + dy
+		if not node_walkable({ x = x, y = fy, z = z })
+			and not node_walkable({ x = x, y = fy + 1, z = z })
+			and node_walkable({ x = x, y = fy - 1, z = z }) then
+			return fy
+		end
+	end
+	return nil
+end
+
 -- Freie Stelle: Fuss und Kopf in Luft, Boden begehbar. Spieler stehen
 -- auf der Node-Oberkante (pos.y = ganze Zahl), daher +0.5 runden.
 local function free_spot(pos)
@@ -87,10 +106,14 @@ local function pick_target(pos)
 	for _ = 1, 8 do
 		local angle = math.random() * math.pi * 2
 		local dist = 3 + math.random() * (WANDER_RADIUS - 3)
-		local candidate = vector.new(
-			pos.x + math.cos(angle) * dist, pos.y, pos.z + math.sin(angle) * dist)
-		if free_spot(candidate) then
-			return candidate
+		local cx = pos.x + math.cos(angle) * dist
+		local cz = pos.z + math.sin(angle) * dist
+		-- Kandidaten auf die begehbare Flaeche ziehen: ein haengender
+		-- Server-Standort (Issue #27) darf keine haengenden Ziele
+		-- erzeugen.
+		local gy = ground_y_at(pos.y, cx, cz)
+		if gy and free_spot({ x = cx, y = gy, z = cz }) then
+			return vector.new(cx, gy, cz)
 		end
 	end
 	return nil
@@ -160,11 +183,17 @@ local function wander_step(player, st, dtime)
 	dir = vector.normalize(dir)
 	local step = wander_speed() * dtime
 	local new = vector.add(flat_pos, vector.multiply(dir, step))
-	new.y = pos.y
-	if not free_spot(new) then
+	-- Y auf die begehbare Flaeche ziehen statt pos.y zu pinnen
+	-- (Issue #27): Eine einmal ueber den Boden abgewichene Server-
+	-- Position blieb sonst bei jedem set_pos haengen - der Client
+	-- korrigiert nur fuer sich selbst, andere Spieler sahen die
+	-- getarnte Figur schweben.
+	local gy = ground_y_at(pos.y, new.x, new.z)
+	if not gy or not free_spot({ x = new.x, y = gy, z = new.z }) then
 		st.target = nil
 		return
 	end
+	new.y = gy
 	player:set_pos(new)
 	player:set_yaw(math.atan2(-dir.x, dir.z))
 end
