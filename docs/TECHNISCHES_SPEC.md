@@ -580,7 +580,7 @@ wird er zum Passanten (`tag_agitator/src/captured.lua`):
   (Fuss/Kopf in Luft, Boden begehbar); blockiert → neues Ziel.
   Spieler stehen auf der Node-Oberkante, daher `floor(pos.y + 0.5)`.
 - **Bodensuche statt y-Pinning (#27):** `wander_step` zieht die Hoehe auf
-  die begehbare Flaeche (`ground_y_at`, Suchfenster -2 Nodes), statt
+  die begehbare Flaeche (`ground_y_at`, Suchfenster 32 Nodes nach unten), statt
   `pos.y` zu pinnen. Hintergrund: Pinnte das Wandern die einmal nach
   oben abgewichene Server-Position (Client-Differenz beim
   Verhaftungs-Teleport, Lag), korrigierte sie nichts mehr - der Client

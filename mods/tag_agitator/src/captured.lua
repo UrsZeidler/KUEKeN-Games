@@ -72,15 +72,19 @@ local function node_walkable(pos)
 end
 
 -- Fuss-Hoehe der begehbaren Flaeche an (x, z), gesucht ab einer
--- Anker-Hoehe nach unten (max. 2 Nodes). Issue #27: Server-Position
--- der getarnten Figur kann ueber dem Boden haengen (Client-Abweichung
--- beim Verhaftungs-Teleport, die das y-pinnende Wandern nie mehr
--- korrigiert - sichtbar fuer andere Spieler). Rueckgabe nil = kein
--- Boden im Suchfenster.
+-- Anker-Hoehe nach unten (max. GROUND_SEARCH_DEPTH Nodes). Issue #27:
+-- Server-Position der getarnten Figur kann ueber dem Boden haengen
+-- (Client-Abweichung beim Verhaftungs-Teleport, die das y-pinnende
+-- Wandern nie mehr korrigiert - sichtbar fuer andere Spieler).
+-- Grosse Abweichungen duerfen nicht dauerhaft haengen bleiben
+-- (Review PR #31, P2: 3,2 Nodes Repro), deshalb das weite Fenster:
+-- die erste Flaeche unterhalb gewinnt (Strasse, Bordstein, Dach).
+-- Rueckgabe nil = kein Boden im Suchfenster.
+local GROUND_SEARCH_DEPTH = 32
+
 local function ground_y_at(anchor_y, x, z)
 	local base = math.floor(anchor_y + 0.5)
-	for dy = 0, -2, -1 do
-		local fy = base + dy
+	for fy = base, base - GROUND_SEARCH_DEPTH, -1 do
 		if not node_walkable({ x = x, y = fy, z = z })
 			and not node_walkable({ x = x, y = fy + 1, z = z })
 			and node_walkable({ x = x, y = fy - 1, z = z }) then

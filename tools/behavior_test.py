@@ -1043,6 +1043,19 @@ check("Gefangen: schwebende Tarn-Figur wird auf den Boden gezogen",
     and math.abs(urs.pos.y - ground_y) < 0.051,
   string.format("ground=%.2f hover=%.2f jetzt=%.2f",
     ground_y, hover_y, urs.pos.y))
+-- Grosse Abweichung (Repro aus dem Review PR #31, P2: 3,2 Nodes) -
+-- auch sie muss auf die Strasse zurueckgezogen werden, nicht nur
+-- Abweichungen bis 2 Nodes.
+urs:set_pos({x = urs.pos.x, y = urs.pos.y + 3.2, z = urs.pos.z})
+local hover2_y = urs.pos.y
+for i = 1, 40 do
+  for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+end
+check("Gefangen: 3,2-Nodes-Schweben wird ebenfalls korrigiert",
+  urs.pos.y < hover2_y
+    and math.abs(urs.pos.y - ground_y) < 0.051,
+  string.format("ground=%.2f hover=%.2f jetzt=%.2f",
+    ground_y, hover2_y, urs.pos.y))
 end
 local captured_hud = false
 for k = 1, (urs.hud_n or 0) do
