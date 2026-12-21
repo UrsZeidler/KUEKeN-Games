@@ -216,6 +216,88 @@ def female_head_side_hair(px, hair, seed):
             px[y][x] = shade(hair, side_rng.uniform(0.9, 1.1))
 
 
+def hand_texture(path, hoodie=(168, 54, 48, 255)):
+    """Leere Hand fuer die First-Person-Ansicht (Issue #13): Arm im
+    Hoodie-Aermel vom unteren rechten Bildrand, Hand mit vier Fingern
+    und Daumen. 64x64, transparenter Hintergrund, deterministisch."""
+    skin = (222, 184, 140, 255)
+    hoodie_dark = shade(hoodie, 0.7)
+    px = [[(0, 0, 0, 0)] * 64 for _ in range(64)]
+
+    def r(x0, y0, x1, y1, c):
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                px[y][x] = c
+
+    # Daumen (links an der Hand)
+    r(10, 30, 17, 37, shade(skin, 0.9))
+    # Handflaeche
+    r(20, 26, 43, 47, skin)
+    r(21, 48, 42, 52, shade(skin, 0.85))
+    # Vier Finger nach oben, mit Luecken dazwischen
+    for fx in (20, 27, 34, 41):
+        r(fx, 10, fx + 3, 27, skin)
+        px[10][fx] = shade(skin, 0.9)
+        px[10][fx + 3] = shade(skin, 0.9)
+    # Aermel diagonal aus der unteren rechten Ecke, mit Bund
+    for y in range(64):
+        for x in range(64):
+            if x + y >= 92:
+                px[y][x] = hoodie
+            elif x + y >= 84:
+                px[y][x] = hoodie_dark
+    write_png(path, 64, 64, px)
+
+
+def spray_can_hand_texture(path, can_png):
+    """Wield-Optik der Spruehdose (Issue #13): die vorhandene Dose
+    aus spray_can.png, davor eine Hand, die umgreift, und ein
+    Aermel in der unteren rechten Ecke - die Dose schwebt nicht
+    mehr. 128x128, transparenter Hintergrund, deterministisch."""
+    _, _, can = read_png(can_png)
+    skin = (222, 184, 140, 255)
+    hoodie = (168, 54, 48, 255)
+    hoodie_dark = shade(hoodie, 0.7)
+    px = [[(0, 0, 0, 0)] * 128 for _ in range(128)]
+
+    def r(x0, y0, x1, y1, c):
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                px[y][x] = c
+
+    # Dose uebernehmen
+    for y in range(128):
+        for x in range(128):
+            c = can[y][x]
+            if c[3] > 0:
+                px[y][x] = c
+    # Aermel: Keil in der unteren rechten Ecke, ueberdeckt die Dose
+    # nicht, nur der Handansatz verbindet beide
+    for y in range(88, 128):
+        for x in range(88, 128):
+            if x + y >= 204:
+                px[y][x] = hoodie
+            elif x + y >= 192:
+                px[y][x] = hoodie_dark
+    # Daumen hinter dem Dosenkoerper links sichtbar
+    r(24, 72, 34, 92, shade(skin, 0.85))
+    r(25, 68, 33, 71, shade(skin, 0.9))
+    # Handflaeche rechts neben der Dose, geht in den Aermel ueber
+    r(92, 84, 112, 112, skin)
+    r(94, 113, 110, 118, shade(skin, 0.85))
+    # Vier Finger vor dem Dosenkoerper: gestaffelt, mit dunklen
+    # Luecken dazwischen und abgerundeten Kuppen
+    for fx, fy in ((56, 58), (67, 64), (78, 70), (89, 76)):
+        r(fx, fy, fx + 9, 108, skin)
+        px[fy][fx] = shade(skin, 0.9)
+        px[fy][fx + 9] = shade(skin, 0.9)
+        px[fy + 1][fx] = shade(skin, 0.9)
+        px[fy + 1][fx + 9] = shade(skin, 0.9)
+    for gap in (66, 77, 88):
+        r(gap, 62, gap + 1, 108, shade(skin, 0.72))
+    write_png(path, 128, 128, px)
+
+
 def character_skin(path, shirt, pants, hair, mood, seed, female=False):
     """64x32 Skin im klassischen MC-Layout, passend zum Standard-character.b3d:
     Kopf 8x8 (Front 8,8-15,15), Koerper 8x12 (Front 20,20-27,31),
@@ -646,6 +728,12 @@ def main():
     # Polizistin aus der bestehenden police_skin.png ableiten
     police_female_skin(os.path.join(TAG, "police_skin.png"),
                        os.path.join(TAG, "police_skin_f.png"))
+
+    # First-Person-Hand und Dose-mit-Hand (Issue #13)
+    hand_texture(os.path.join(CORE, "agitator_hand.png"))
+    spray_can_hand_texture(
+        os.path.join(TAG, "spray_can_hand.png"),
+        os.path.join(TAG, "spray_can.png"))
 
     # Maler: weisse Malerkleidung, Blau-Kombi, Muetze (Character-Skin)
     character_skin(os.path.join(TAG, "agitator_painter.png"),
