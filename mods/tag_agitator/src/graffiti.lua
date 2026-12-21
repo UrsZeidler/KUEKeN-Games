@@ -422,6 +422,11 @@ end
 minetest.register_craftitem("tag_agitator:spray_can", {
 	description = S("Spruehdose (Symbol)"),
 	inventory_image = "spray_can.png",
+	-- Wield-Optik mit Hand (Issue #13): sonst schwebt das Inventar-
+	-- Sprite extrudiert in der First-Person-Ansicht. Textur aus
+	-- tools/gen_textures.py (spray_can_hand_texture).
+	wield_image = "spray_can_hand.png",
+	wield_scale = { x = 1, y = 1, z = 1 },
 	stack_max = 1,
 	on_use = function(itemstack, user, pointed_thing)
 		return TagAgitator.graffiti.on_use_spray(itemstack, user,

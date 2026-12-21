@@ -578,6 +578,15 @@ minetest.register_on_leaveplayer(function(player)
 	player_anim_pos[name] = nil
 end)
 
+-- Leere Hand in der First-Person-Ansicht (Issue #13): ohne Override
+-- zeigt die Engine das Default-Wielditem. Die Textur kommt aus
+-- tools/gen_textures.py (hand_texture), Aermel im Spieler-Hoodie-
+-- Rotton; das Item "" ist die eingebaute leere Hand.
+minetest.override_item("", {
+	wield_image = "agitator_hand.png",
+	wield_scale = { x = 1, y = 1, z = 2.5 },
+})
+
 local function show_gender_formspec(name)
 	local t = function(s) return fs_text(name, s) end
 	minetest.show_formspec(name, "agitator:gender",
