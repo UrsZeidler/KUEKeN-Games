@@ -809,10 +809,18 @@ minetest.register_chatcommand("agitator", {
 			local level = agitator.current_level
 			local cfg = agitator_mapgen.LEVELS[level]
 			local target = cfg and cfg.tageszeit or agitator.DAY_TIME
-			return true, S("Licht @1: kunstlich @2, natuerlich @3 | Zeit @4 (Level @5: @6)",
+			-- Kuenstliches Licht = Lichtwert an der Stelle mit
+			-- Tageslicht 0 (Nacht-Simulation), aktuell = mit
+			-- laufendem Tageslicht. get_artificial_light nimmt in der
+			-- Engine KEINEN Positions-Vektor als erstes Argument
+			-- (ServerError 'number expected', Spiel-Test 2026-12-20) -
+			-- get_node_light ist die stabile dokumentierte API.
+			local full = minetest.get_node_light(look) or -1
+			local artificial = minetest.get_node_light(look, 0) or -1
+			return true, S("Licht @1: aktuell @2, kuenstlich @3 | Zeit @4 (Level @5: @6)",
 				minetest.pos_to_string(look),
-				string.format("%.1f", minetest.get_artificial_light(look) or -1),
-				string.format("%.1f", minetest.get_natural_light(look) or -1),
+				string.format("%.1f", full),
+				string.format("%.1f", artificial),
 				string.format("%.2f", minetest.get_timeofday() or -1),
 				tostring(level), string.format("%.2f", target))
 				.. "\n" .. S("Client-Sprache: @1",
