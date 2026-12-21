@@ -71,16 +71,18 @@ local function node_walkable(pos)
 	return (def and def.walkable) or false
 end
 
--- Fuss-Hoehe der begehbaren Flaeche an (x, z), gesucht ab einer
--- Anker-Hoehe nach unten (max. GROUND_SEARCH_DEPTH Nodes). Issue #27:
--- Server-Position der getarnten Figur kann ueber dem Boden haengen
--- (Client-Abweichung beim Verhaftungs-Teleport, die das y-pinnende
--- Wandern nie mehr korrigiert - sichtbar fuer andere Spieler).
--- Grosse Abweichungen duerfen nicht dauerhaft haengen bleiben
--- (Review PR #31, P2: 3,2 Nodes Repro), deshalb das weite Fenster:
--- die erste Flaeche unterhalb gewinnt (Strasse, Bordstein, Dach).
--- Rueckgabe nil = kein Boden im Suchfenster.
+-- Spieler-Anker-Hoehe auf der begehbaren Flaeche an (x, z), gesucht
+-- ab einer Anker-Hoehe nach unten (max. GROUND_SEARCH_DEPTH Nodes).
+-- Issue #27: Die Engine verankert die SPIELER-Position einen halben
+-- Node unter den visuellen Fuessen (lightdebug 2026-12-21: stehender
+-- Spieler auf vollem Bordstein-Node meldet Fuesse 0.50, Oberflaeche
+-- ist 1.00 - visuelle Fuesse = Position + 0.5). Die alte Suche
+-- lieferte die Oberflaechen-Hoehe als set_pos-Ziel - fuer Spieler
+-- 0.5 Nodes zu hoch, die getarnte Figur schwebte sichtbar fuer
+-- andere (Beobachter sehen +0.5 versetzt, der eigene Client faellt
+-- nur fuer sich selbst). Rueckgabe nil = kein Boden im Fenster.
 local GROUND_SEARCH_DEPTH = 32
+local PLAYER_ANCHOR_OFFSET = 0.5
 
 local function ground_y_at(anchor_y, x, z)
 	local base = math.floor(anchor_y + 0.5)
@@ -88,7 +90,9 @@ local function ground_y_at(anchor_y, x, z)
 		if not node_walkable({ x = x, y = fy, z = z })
 			and not node_walkable({ x = x, y = fy + 1, z = z })
 			and node_walkable({ x = x, y = fy - 1, z = z }) then
-			return fy
+			-- Oberflaeche = fy (Node-Decke); Spieler-Anker liegt
+			-- einen halben Node darunter.
+			return fy - PLAYER_ANCHOR_OFFSET
 		end
 	end
 	return nil
@@ -233,6 +237,15 @@ function TagAgitator.captured.start(player, extra_seconds)
 		check_acc = 0, hud_acc = 0 }
 	player:get_meta():set_string("tag_agitator_captured", tostring(until_ts))
 	apply_passant_look(player)
+	-- Fuesse sofort auf die Spieler-Anker-Hoehe ziehen: Der Verhaftungs-
+	-- Teleport (Level-Spawn, Node-Decke) steht fuer die Spieler-Kon-
+	-- vention 0.5 Nodes ueber dem Boden - ohne Snap schwebte die Figur
+	-- bis zum ersten Wanderschritt (Issue #27).
+	local pos = player:get_pos()
+	local gy = ground_y_at(pos.y, pos.x, pos.z)
+	if gy and math.abs(gy - pos.y) > 0.01 then
+		player:set_pos(vector.new(pos.x, gy, pos.z))
+	end
 	player:set_physics_override({ speed = 0 })
 	minetest.chat_send_player(name, minetest.colorize("#ff5555",
 		S("Gefangen! Als Passant getarnt – frei in @1:@2 Minuten oder an einem Symbol vorbei.",

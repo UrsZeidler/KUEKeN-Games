@@ -1005,6 +1005,15 @@ check("Gefangen: Meta gesetzt",
   urs:get_meta():get_string("tag_agitator_captured") ~= "")
 check("Gefangen: keine erneute Verhaftung",
   TagAgitator.police.arrest_player(urs) == false)
+-- Verhaftung snappt sofort auf die Spieler-Anker-Hoehe (Oberflaeche
+-- - 0.5, Engine-Anker liegt einen halben Node unter den visuellen
+-- Fuessen): Der Spawn-Teleport (Node-Decke) wuerde sonst bis zum
+-- ersten Wanderschritt schweben lassen (Issue #27).
+check("Gefangen: Verhaftung sofort am Spieler-Anker",
+  math.abs(urs.pos.y - (agitator.level.spawn_pos.y - 0.5)) < 0.051,
+  string.format("spawn=%.2f anker=%.2f jetzt=%.2f",
+    agitator.level.spawn_pos.y, agitator.level.spawn_pos.y - 0.5,
+    urs.pos.y))
 
 -- Sprint-Globalstep fasst die Physik nicht an, Spruehen ist blockiert.
 urs:set_controls({ aux1 = true })
