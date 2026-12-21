@@ -516,6 +516,68 @@ local function apply_player_visual(player, gender)
 	})
 end
 
+-- Serverseitige Spieler-Animation (Issue #32): set_local_animation
+-- wirkt nur auf den Client des Spielers selbst, Beobachter brauchen
+-- player:set_animation (wie bei den NPCs). Frame-Layout wie person.b3d:
+-- stehen 0..24, laufen 24..72.
+local PLAYER_ANIM_STAND = { x = 0, y = 24 }
+local PLAYER_ANIM_WALK = { x = 24, y = 72 }
+local PLAYER_ANIM_SPEED = 30
+local player_anim_state = {}
+local player_anim_pos = {}
+
+-- Animationszustand neu setzen: nach jedem set_properties-Wechsel
+-- (Tarnung, Rueckverwandlung, Geschlechtswahl), da der Beobachter-
+-- Client den Szenenknoten dabei neu aufbaut.
+function agitator.reset_player_anim(player)
+	if not player or not player:is_player() then
+		return
+	end
+	local name = player:get_player_name()
+	player_anim_state[name] = "stand"
+	player_anim_pos[name] = player:get_pos()
+	player:set_animation(PLAYER_ANIM_STAND, PLAYER_ANIM_SPEED, 0.2, true)
+end
+
+local anim_timer = 0
+minetest.register_globalstep(function(dtime)
+	anim_timer = anim_timer + dtime
+	if anim_timer < 0.2 then
+		return
+	end
+	anim_timer = 0
+	for _, player in ipairs(minetest.get_connected_players()) do
+		local name = player:get_player_name()
+		local v = player:get_velocity()
+		local moving = v and (v.x * v.x + v.z * v.z) > 0.25
+		-- set_pos-Bewegung (Captured-KI wandert Gefangene per set_pos)
+		-- meldet keine Geschwindigkeit: das Positionsdelta seit dem
+		-- letzten Tick erkennt sie. Grosse Spruenge (Teleport, Spawn)
+		-- zaehlen nicht als Laufen (Issue #32).
+		local pos = player:get_pos()
+		local last = player_anim_pos[name]
+		player_anim_pos[name] = pos
+		if not moving and pos and last then
+			local dx, dz = pos.x - last.x, pos.z - last.z
+			local d2 = dx * dx + dz * dz
+			moving = d2 > 0.01 and d2 < 16
+		end
+		local state = moving and "walk" or "stand"
+		if player_anim_state[name] ~= state then
+			player_anim_state[name] = state
+			player:set_animation(
+				state == "walk" and PLAYER_ANIM_WALK or PLAYER_ANIM_STAND,
+				PLAYER_ANIM_SPEED, 0.2, true)
+		end
+	end
+end)
+
+minetest.register_on_leaveplayer(function(player)
+	local name = player:get_player_name()
+	player_anim_state[name] = nil
+	player_anim_pos[name] = nil
+end)
+
 local function show_gender_formspec(name)
 	local t = function(s) return fs_text(name, s) end
 	minetest.show_formspec(name, "agitator:gender",
@@ -546,6 +608,7 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 	if not (TagAgitator.captured
 			and TagAgitator.captured.is_captured(name)) then
 		apply_player_visual(player, gender)
+		agitator.reset_player_anim(player)
 	end
 	minetest.chat_send_player(name, gender == "f"
 		and S("Charakter: weiblich.") or S("Charakter: maennlich."))
@@ -580,8 +643,10 @@ minetest.register_on_joinplayer(function(player)
 	-- 1.0): ein hier gesetzter Basis-Speed wuerde im naechsten Globalstep
 	-- vom Sprint-Modul ueberschrieben (toter Code).
 	-- Spieler-Figur: Mesh-Charakter im gewaehlten Geschlecht
-	-- (singlenode hat kein player_api; Mesh + lokale Animation reichen,
-	-- person.b3d-Layout: stehen 0..24, laufen 24..72).
+	-- (singlenode hat kein player_api; person.b3d-Layout: stehen
+	-- 0..24, laufen 24..72). set_local_animation animiert nur den
+	-- eigenen Client, Beobachter bekommen die serverseitige Animation
+	-- aus dem Globalstep oben (Issue #32).
 	apply_player_visual(player, agitator.player_gender(player))
 	player:set_local_animation(
 		{ x = 0, y = 24 },
@@ -589,6 +654,7 @@ minetest.register_on_joinplayer(function(player)
 		{ x = 24, y = 72 },
 		{ x = 24, y = 72 },
 		30)
+	agitator.reset_player_anim(player)
 	-- Gefangenenzustand nach Rejoin wiederherstellen (nach unserer Optik,
 	-- sonst wuerde diese die Passanten-Tarnung ueberschreiben).
 	if TagAgitator.captured then

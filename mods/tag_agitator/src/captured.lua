@@ -154,6 +154,11 @@ local function apply_passant_look(player)
 		textures = { list[math.random(#list)] },
 		visual_size = { x = 0.9, y = 0.9 },
 	})
+	-- Properties-Wechsel baut den Beobachter-Client neu auf und
+	-- verwirft den Animationszustand: serverseitig neu setzen (Issue #32).
+	if agitator and agitator.reset_player_anim then
+		agitator.reset_player_anim(player)
+	end
 end
 
 local function apply_player_look(player)
@@ -165,6 +170,9 @@ local function apply_player_look(player)
 		textures = { female and PLAYER_TEXTURE_F or PLAYER_TEXTURE_M },
 		visual_size = { x = 0.9, y = 0.9 },
 	})
+	if agitator and agitator.reset_player_anim then
+		agitator.reset_player_anim(player)
+	end
 end
 
 local function wander_step(player, st, dtime)

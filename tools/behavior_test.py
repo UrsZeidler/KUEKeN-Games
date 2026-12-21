@@ -294,6 +294,10 @@ function make_player(name, pos)
   function p:set_local_animation(idle, walk, dig, walk_dig, fs)
     self.local_anim = { idle = idle, walk = walk, dig = dig, fs = fs }
   end
+  function p:get_velocity() return self.vel or vnew() end
+  function p:set_animation(frames, speed, blend, loop)
+    self.anim = { frames = frames, speed = speed }
+  end
   function p:get_player_control() return self.controls or {} end
   function p:set_controls(t) self.controls = t end
   function p:get_meta() return meta end
@@ -1026,15 +1030,23 @@ check("Gefangen: Spruehen blockiert",
   TagAgitator.graffiti.active["urs"] == nil)
 
 -- Die KI bewegt den Gefangenen wie einen Passanten (set_pos-Wandern).
+-- Dabei bleibt die gemeldete Geschwindigkeit null: die Beobachter-
+-- Animation muss das Positionsdelta erkennen (Issue #32, P1 Review #33).
 local cap0 = {x = urs.pos.x, y = urs.pos.y, z = urs.pos.z}
+cap_walk_seen = false
 for i = 1, 40 do
   for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+  if urs.anim and urs.anim.frames and urs.anim.frames.x == 24 then
+    cap_walk_seen = true
+  end
 end
 local cap_moved = vector.distance(
   vector.new(cap0.x, 0, cap0.z), vector.new(urs.pos.x, 0, urs.pos.z)) > 0.5
 check("Gefangen: Passant wandert", cap_moved,
   string.format("%.2f", vector.distance(
     vector.new(cap0.x, 0, cap0.z), vector.new(urs.pos.x, 0, urs.pos.z))))
+check("Gefangen: set_pos-Wandern als Laufen animiert (Issue #32)",
+  cap_walk_seen, tostring(cap_walk_seen))
 
 -- Issue #27: Server-Position der getarnten Figur haengt ueber dem Boden
 -- (Client-Abweichung beim Verhaftungs-Teleport) - das Wandern muss sie
@@ -3165,6 +3177,42 @@ agitator.level.running = false
 
 agitator.start_level(2)
 for _, f in ipairs(pending) do f.f() end
+end
+
+-- Spieler-Animation fuer Beobachter (Issue #32): der Globalstep in
+-- agitator_core schaltet anhand der Geschwindigkeit zwischen stehen
+-- (0..24) und laufen (24..72) um; reset_player_anim setzt nach
+-- Properties-Wechsel (Tarnung, Geschlecht) wieder Stand.
+do
+  local ap = make_player("anim_watch", {x=675, y=1, z=76})
+  local saved_players = players_list
+  players_list = {ap}
+  agitator.level.running = false
+  for _, gs in ipairs(registered_globalsteps) do gs(0.5) end
+  check("Spieler-Anim: Stand ohne Bewegung",
+    ap.anim and ap.anim.frames
+      and ap.anim.frames.x == 0 and ap.anim.frames.y == 24,
+    tostring(ap.anim and ap.anim.frames
+      and (ap.anim.frames.x .. "," .. ap.anim.frames.y)))
+  ap.vel = {x=2, y=0, z=0}
+  for _, gs in ipairs(registered_globalsteps) do gs(0.5) end
+  check("Spieler-Anim: Laufen bei Bewegung",
+    ap.anim and ap.anim.frames
+      and ap.anim.frames.x == 24 and ap.anim.frames.y == 72,
+    tostring(ap.anim and ap.anim.frames
+      and (ap.anim.frames.x .. "," .. ap.anim.frames.y)))
+  agitator.reset_player_anim(ap)
+  check("Spieler-Anim: reset setzt Stand",
+    ap.anim and ap.anim.frames and ap.anim.frames.x == 0,
+    tostring(ap.anim and ap.anim.frames and ap.anim.frames.x))
+  ap.vel = {x=0, y=0, z=0}
+  for _, gs in ipairs(registered_globalsteps) do gs(0.5) end
+  check("Spieler-Anim: Stoppen kehrt zu Stand zurueck",
+    ap.anim and ap.anim.frames
+      and ap.anim.frames.x == 0 and ap.anim.frames.y == 24,
+    tostring(ap.anim and ap.anim.frames
+      and (ap.anim.frames.x .. "," .. ap.anim.frames.y)))
+  players_list = saved_players
 end
 
 local fails = 0
