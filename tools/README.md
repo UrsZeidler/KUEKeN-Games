@@ -5,7 +5,7 @@ Mechaniken getestet werden. Alle Pfade relativ zum Repo-Root.
 
 | Skript | Aufgabe |
 |---|---|
-| `behavior_test.py` | Lupa-Smoke- und Verhaltenstests (313 Checks in zwei Lua-Chunks: Mechaniken + statische Asset-/Meta-Checks): lädt alle Mods in einer gestubbten Minetest-Umgebung. `pip install lupa && python3 tools/behavior_test.py` — auch als CI-Workflow (`.github/workflows/tests.yml`) |
+| `behavior_test.py` | Lupa-Smoke- und Verhaltenstests (314 Checks in zwei Lua-Chunks: Mechaniken + statische Asset-/Meta-Checks): lädt alle Mods in einer gestubbten Minetest-Umgebung. `pip install lupa && python3 tools/behavior_test.py` — auch als CI-Workflow (`.github/workflows/tests.yml`) |
 | `test_generators.py` | Generator-, PNG-Decoder- und Determinismus-Tests (5 Tests): `pip install pillow && python3 -m unittest discover -s tools -p "test_*.py"` — ebenfalls als CI-Workflow |
 | `gen_level_maps.py` | erzeugt `mods/agitator_mapgen/levels/level1.txt` und `level3.txt` |
 | `gen_level2.py` | erzeugt `level2.txt` („Marktviertel": Platz, Ring, Radialgassen, Laternen) |

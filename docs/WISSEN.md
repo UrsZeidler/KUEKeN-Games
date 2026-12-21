@@ -29,7 +29,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 313/313 Behavior-Checks und 5/5 Generator-Tests grün.
+  Stand: 314/314 Behavior-Checks und 5/5 Generator-Tests grün.
   Lupa/Pillow nach einem Sandbox-Neustart neu installieren.
   Stub-Besonderheiten: `urs`-Spieler lokal im Chunk (extern per
   `players_by_name["urs"]`), `minetest.after` → `pending`-Liste manuell
@@ -113,13 +113,19 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   der Verhaltenstests pruefen nur set_timeofday-Aufrufe, keine echte
   Lichtberechnung - die Hypothese ist erst mit Vorher/Nachher-Werten
   (lightdebug) aus einer Spielrunde bestaetigt, dann Issue #29 schliessen.
-- **Gefangenen-Wandern zieht die Hoehe auf den Boden** (#27): Das
-  serverseitige Wandern pinnte frueher `new.y = pos.y` - wich die
-  Server-Position einmal nach oben ab (Client-Differenz beim
-  Verhaftungs-Teleport/Lag), blieb die getarnte Figur fuer andere
-  Spieler sichtbar schweben, waehrend der eigene Client korrekt fiel.
-  `ground_y_at()` zieht jetzt jeden Wanderschritt auf die begehnbare
-  Flaeche. Testzahl: 312/312.
+- **Gefangenen-Wandern nutzt die Spieler-Anker-Hoehe** (#27): Die Engine
+  verankert SPIELER-Positionen einen halben Node unter den visuellen
+  Fuessen (lightdebug 2026-12-21: stehender Spieler auf vollem
+  Bordstein-Node meldet Fuesse 0.50, Oberflaeche 1.00) - Beobachter
+  sehen den Anker + 0.5. Das Wandern pinnte zunaechst die Oberflaechen-
+  Hoehe (fuer Spieler 0.5 Nodes zu hoch) und davor sogar `pos.y`: Die
+  getarnte Figur schwebte sichtbar fuer andere, waehrend der eigene
+  Client korrekt fiel. `ground_y_at()` liefert jetzt Oberflaeche - 0.5
+  (Suchfenster 32 Nodes nach unten - auch grosse Abweichungen wie die
+  3,2-Nodes-Repro aus Review PR #31 werden korrigiert), und die
+  Verhaftung snappt sofort nach dem Spawn-Teleport. Engine-Semantik
+  sorgfaeltig pruefen, bevor Entity-Positionierung (Anker = Fuesse) auf
+  Spieler uebertragen wird. Testzahl: 314/314.
 - **Movement-Anticheat ist aus** (`movement_anticheat = false` als
   Game-Default): Sprühen/Gefangenschaft setzen physiks speed=0, die
   Engine-Anticheat hat dabei null Toleranz und loeste im Spiel 2026-12-19
