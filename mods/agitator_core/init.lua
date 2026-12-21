@@ -796,33 +796,42 @@ minetest.register_chatcommand("agitator", {
 			return ok, ok and S("Level @1 wird neu gebaut ...", n) or err
 
 		elseif sub == "lightdebug" then
-			-- Licht-Diagnose (Issue #29): Werte an der Blickposition
-			-- des Spielers ausgeben, um Beleuchtungs-Anomalien
-			-- einzuordnen (kuenstliches Licht, Sonnenlicht,
-			-- eingestellte Tageszeit).
-			local player = minetest.get_player_by_name(name)
+			-- Licht-/Positions-Diagnose: ohne Argument die eigene
+			-- Position (Issue #29), mit Spielername die exakte
+			-- Server-Position des Ziels samt Boden-Node (Issue #27:
+			-- schwebt eine getarnte Figur fuer Beobachter, entscheidet
+			-- der Vergleich, ob der Server sie am Boden sieht -
+			-- falsche Position vs. Engine-Darstellung). Kuenstliches
+			-- Licht = Lichtwert mit Tageslicht 0 (Nacht-Simulation);
+			-- get_artificial_light nimmt in der Engine KEINEN
+			-- Positions-Vektor als erstes Argument (ServerError
+			-- 'number expected', Spiel-Test 2026-12-20) -
+			-- get_node_light ist die stabile dokumentierte API.
+			local target_name = args ~= "" and args or name
+			local player = minetest.get_player_by_name(target_name)
 			if not player then
 				return false, S("Spieler nicht gefunden.")
 			end
-			local look = vector.add(player:get_pos(),
-				vector.multiply(player:get_look_dir(), 4))
 			local level = agitator.current_level
 			local cfg = agitator_mapgen.LEVELS[level]
-			local target = cfg and cfg.tageszeit or agitator.DAY_TIME
-			-- Kuenstliches Licht = Lichtwert an der Stelle mit
-			-- Tageslicht 0 (Nacht-Simulation), aktuell = mit
-			-- laufendem Tageslicht. get_artificial_light nimmt in der
-			-- Engine KEINEN Positions-Vektor als erstes Argument
-			-- (ServerError 'number expected', Spiel-Test 2026-12-20) -
-			-- get_node_light ist die stabile dokumentierte API.
-			local full = minetest.get_node_light(look) or -1
-			local artificial = minetest.get_node_light(look, 0) or -1
+			local day_time = cfg and cfg.tageszeit or agitator.DAY_TIME
+			local pos = player:get_pos()
+			local feet = math.floor(pos.y + 0.5)
+			local ground = minetest.get_node(vector.new(
+				math.floor(pos.x + 0.5), feet - 1, math.floor(pos.z + 0.5)))
+			local full = minetest.get_node_light(pos) or -1
+			local artificial = minetest.get_node_light(pos, 0) or -1
 			return true, S("Licht @1: aktuell @2, kuenstlich @3 | Zeit @4 (Level @5: @6)",
-				minetest.pos_to_string(look),
+				minetest.pos_to_string(pos),
 				string.format("%.1f", full),
 				string.format("%.1f", artificial),
 				string.format("%.2f", minetest.get_timeofday() or -1),
-				tostring(level), string.format("%.2f", target))
+				tostring(level), string.format("%.2f", day_time))
+				.. "\n" .. S("Server-Position @1 (Fuesse @2), Boden-Node @3, gefangen @4",
+					string.format("(%.2f, %.2f, %.2f)", pos.x, pos.y, pos.z),
+					string.format("%.2f", pos.y), ground.name,
+					tostring(TagAgitator.captured
+						and TagAgitator.captured.is_captured(target_name) or false))
 				.. "\n" .. S("Client-Sprache: @1",
 					(minetest.get_player_information(name) or {}).lang_code or "?")
 

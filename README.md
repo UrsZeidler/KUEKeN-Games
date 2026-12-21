@@ -153,8 +153,10 @@ Level-Menü) schließen nach der Auswahl von selbst.
 - `/agitator start <n>` – Level direkt starten
 - `/agitator restart` – aktuelles Level neu bauen
 - `/agitator status` – Symbole und Restzeit anzeigen
-- `/agitator lightdebug` – Licht-Diagnose an der Blickposition (aktuelles
-  Licht, künstlicher Anteil per Nacht-Simulation, eingestellte Tageszeit)
+- `/agitator lightdebug [Spielername]` – Licht- und Positions-Diagnose: ohne
+  Name die eigene Position, mit Name exakte Server-Position + Boden-Node
+  des Ziels (aktuelles Licht, künstlicher Anteil per Nacht-Simulation,
+  Tageszeit)
 
 ## Sprachen
 
