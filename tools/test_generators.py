@@ -109,6 +109,25 @@ class SkinGeneratorTests(unittest.TestCase):
         self.assertTrue(any(r < 100 and g < 100 and b < 100
                             for r, g, b, a in clothed))
 
+    def test_female_head_sides_have_hair(self):
+        # Issue #26: die Kopf-Seitenflaechen (logisch x 0..7 und 16..23,
+        # Zeilen 9..15) muessen Haarfarbe tragen, nicht Kopfhaut.
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "female.png")
+            with contextlib.redirect_stdout(io.StringIO()):
+                gen_textures.character_skin(
+                    path, shirt=(80, 90, 100, 255), pants=(10, 20, 30, 255),
+                    hair=(50, 40, 30, 255), mood="happy", seed=301,
+                    female=True)
+            width, height, pixels = gen_textures.read_png(path)
+
+        k = gen_textures.SCALE
+        for y in range(9 * k, 16 * k):
+            for x in list(range(0, 8 * k)) + list(range(16 * k, 24 * k)):
+                r, g, b, a = pixels[y][x]
+                self.assertEqual(a, 255, (x, y, pixels[y][x]))
+                self.assertLess(r, 150, (x, y, pixels[y][x]))
+
     def test_police_female_fallback_reproduces_committed_skin(self):
         base = os.path.join(ROOT, "mods", "tag_agitator", "textures",
                             "police_skin.png")
