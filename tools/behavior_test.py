@@ -3035,15 +3035,8 @@ players_list[#players_list+1] = tp
 players_by_name["time_joiner"] = tp
 server_privs["time_joiner"] = false
 tp:get_meta():set_string("agitator_gender", "m")
-agitator.level.running = false
-pending = {}
-for _, cb in ipairs(registered_on_join) do cb(tp) end
-for _, f in ipairs(pending) do f.f() end
-check("Tageszeit: Join ohne Level stellt Mittag",
-  #timeofday_log > log_len and last_timeofday() == 0.5,
-  tostring(#timeofday_log))
--- waehrend eines laufenden Levels darf die Zeit nicht angefasst werden
-log_len = #timeofday_log
+-- laeuft ein Level, darf die Zeit nicht angefasst werden
+-- (Zeit ist an das Level gebunden)
 agitator.level.running = true
 pending = {}
 for _, cb in ipairs(registered_on_join) do cb(tp) end
@@ -3057,6 +3050,14 @@ agitator.lose_level("test")
 check("Tageszeit: Niederlage (Lobby) stellt Mittag",
   last_timeofday() == 0.5, tostring(last_timeofday()))
 agitator.level.running = false
+-- Join in der Lobby (Bindung geloest): Grundstellung wird gesichert
+log_len = #timeofday_log
+pending = {}
+for _, cb in ipairs(registered_on_join) do cb(tp) end
+for _, f in ipairs(pending) do f.f() end
+check("Tageszeit: Join in der Lobby stellt Mittag",
+  #timeofday_log > log_len and last_timeofday() == 0.5,
+  tostring(#timeofday_log) .. "/" .. tostring(last_timeofday()))
 
 -- ! tageszeit: Meta wird geparst (Default 0.5, geclamped 0..1),
 -- Levelstart setzt die Level-Zeit, finaler Sieg laesst sie stehen.
@@ -3082,6 +3083,42 @@ for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
 check("Tageszeit: finaler Sieg laesst Level-Zeit stehen",
   agitator.level.running == false and #timeofday_log == 0,
   tostring(#timeofday_log))
+
+-- Rejoin nach dem finalen Sieg (P1, Review PR #30): Zeit bleibt an das
+-- Level gebunden, der Join-Handler darf sie nicht auf Mittag ziehen.
+local rejoin_len = #timeofday_log
+pending = {}
+for _, cb in ipairs(registered_on_join) do cb(tp) end
+for _, f in ipairs(pending) do f.f() end
+check("Tageszeit: Rejoin nach finalem Sieg laesst Zeit stehen",
+  #timeofday_log == rejoin_len,
+  tostring(#timeofday_log) .. "/" .. tostring(rejoin_len))
+
+-- Join waehrend des asynchronen Levelbaus (P1, Review PR #30):
+-- emerge_area haelt den Callback zurueck (running=false, Zeit aber
+-- an das Level gebunden) - ein Join darf die Nachtzeit nicht ziehen.
+local orig_emerge = minetest.emerge_area
+local held_cb
+minetest.emerge_area = function(p1, p2, cb) held_cb = cb end
+agitator.level.running = false
+agitator.start_level(3)
+check("Bau-Fenster: running false, Zeit gebunden",
+  agitator.level.running == false and agitator.level.time_locked == true,
+  tostring(agitator.level.time_locked))
+local build_len = #timeofday_log
+pending = {}
+for _, cb in ipairs(registered_on_join) do cb(tp) end
+for _, f in ipairs(pending) do f.f() end
+check("Tageszeit: Join im Levelbau ueberschreibt Zeit nicht",
+  #timeofday_log == build_len,
+  tostring(#timeofday_log) .. "/" .. tostring(build_len))
+-- Bau abschliessen (ein Callback mit calls_remaining == 0)
+minetest.emerge_area = orig_emerge
+held_cb(nil, nil, 0)
+check("Bau-Fenster: Level laeuft nach Bauabschluss",
+  agitator.level.running == true, tostring(agitator.level.running))
+agitator.level.running = false
+
 agitator.start_level(2)
 for _, f in ipairs(pending) do f.f() end
 end

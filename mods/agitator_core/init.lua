@@ -10,6 +10,13 @@ agitator.current_level = nil
 agitator.level.time_left = 0
 agitator.level.symbols = 0
 agitator.level.running = false
+-- Ist die Tageszeit an ein Level gebunden? true ab dem Levelstart
+-- (auch waehrend des asynchronen Baus) bis zur Lobby-Rueckkehr; nach
+-- dem finalen Sieg bleibt sie bewusst gebunden (freies Weiterspruehen
+-- im Levellicht). Ein Join darf die Zeit nur im ungebundenen Zustand
+-- auf die Grundstellung stellen - 'not running' reicht dafuer NICHT
+-- aus (Review PR #30, P1).
+agitator.level.time_locked = false
 -- Zaehler der Levelstarts: der Auto-Advance nach dem Sieg darf einen
 -- zwischenzeitlich manuell gestarteten Level (/agitator start/restart)
 -- nicht ueberschreiben.
@@ -258,7 +265,10 @@ function agitator.start_level(level_index)
 	-- Tageszeit des Levels setzen (Issue #29): Das Blocklicht wird
 	-- damit Level-abhaengig - ein Nachtlevel bekommt sein Licht aus
 	-- Laternen und erleuchteten Fenstern. Zeit steht still
-	-- (time_speed = 0), sie bleibt bis zur Lobby-Rueckkehr.
+	-- (time_speed = 0), sie bleibt bis zur Lobby-Rueckkehr. Ab hier
+	-- ist die Zeit an das Level gebunden - auch waehrend des
+	-- asynchronen Baus darf kein Join sie zuruecksetzen.
+	agitator.level.time_locked = true
 	if cfg.tageszeit then
 		minetest.set_timeofday(cfg.tageszeit)
 	end
@@ -358,7 +368,9 @@ local function cleanup_level(return_to_lobby)
 	end
 	if return_to_lobby then
 		-- Lobby ist neutral-hell; ein evtl. dunkles Level hat damit
-		-- ausgedient.
+		-- ausgedient. Bindung loesen, damit Joins danach wieder die
+		-- Grundstellung sichern duerfen.
+		agitator.level.time_locked = false
 		minetest.set_timeofday(agitator.DAY_TIME)
 	end
 end
@@ -609,11 +621,13 @@ minetest.register_on_joinplayer(function(player)
 			end
 		end)
 	end
-	-- Ohne laufendes Level die Tageszeit-Grundstellung sicherstellen
-	-- (Bestehende Welten, in denen die Zeit schon abgewichen ist).
-	-- Waehrend eines laufenden Levels NICHT anfassen: Nachzuegler
-	-- duerfen einem Nachtlevel nicht den Tag ueberschreiben.
-	if not agitator.level.running then
+	-- Tageszeit-Grundstellung nur im UNGEBUNDENEN Zustand sichern
+	-- (kein Level gebaut/gestartet, Lobby nach Win/Lose). 'not
+	-- running' allein reicht nicht: waehrend des asynchronen
+	-- Levelbaus und nach dem finalen Sieg ist running ebenfalls
+	-- false, die Level-Zeit darf dann aber nicht ueberschrieben
+	-- werden (Review PR #30, P1).
+	if not agitator.level.time_locked then
 		minetest.set_timeofday(agitator.DAY_TIME)
 	end
 	hud_for(player)
