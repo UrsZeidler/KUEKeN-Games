@@ -1030,15 +1030,23 @@ check("Gefangen: Spruehen blockiert",
   TagAgitator.graffiti.active["urs"] == nil)
 
 -- Die KI bewegt den Gefangenen wie einen Passanten (set_pos-Wandern).
+-- Dabei bleibt die gemeldete Geschwindigkeit null: die Beobachter-
+-- Animation muss das Positionsdelta erkennen (Issue #32, P1 Review #33).
 local cap0 = {x = urs.pos.x, y = urs.pos.y, z = urs.pos.z}
+cap_walk_seen = false
 for i = 1, 40 do
   for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+  if urs.anim and urs.anim.frames and urs.anim.frames.x == 24 then
+    cap_walk_seen = true
+  end
 end
 local cap_moved = vector.distance(
   vector.new(cap0.x, 0, cap0.z), vector.new(urs.pos.x, 0, urs.pos.z)) > 0.5
 check("Gefangen: Passant wandert", cap_moved,
   string.format("%.2f", vector.distance(
     vector.new(cap0.x, 0, cap0.z), vector.new(urs.pos.x, 0, urs.pos.z))))
+check("Gefangen: set_pos-Wandern als Laufen animiert (Issue #32)",
+  cap_walk_seen, tostring(cap_walk_seen))
 
 -- Issue #27: Server-Position der getarnten Figur haengt ueber dem Boden
 -- (Client-Abweichung beim Verhaftungs-Teleport) - das Wandern muss sie

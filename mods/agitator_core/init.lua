@@ -524,6 +524,7 @@ local PLAYER_ANIM_STAND = { x = 0, y = 24 }
 local PLAYER_ANIM_WALK = { x = 24, y = 72 }
 local PLAYER_ANIM_SPEED = 30
 local player_anim_state = {}
+local player_anim_pos = {}
 
 -- Animationszustand neu setzen: nach jedem set_properties-Wechsel
 -- (Tarnung, Rueckverwandlung, Geschlechtswahl), da der Beobachter-
@@ -532,7 +533,9 @@ function agitator.reset_player_anim(player)
 	if not player or not player:is_player() then
 		return
 	end
-	player_anim_state[player:get_player_name()] = "stand"
+	local name = player:get_player_name()
+	player_anim_state[name] = "stand"
+	player_anim_pos[name] = player:get_pos()
 	player:set_animation(PLAYER_ANIM_STAND, PLAYER_ANIM_SPEED, 0.2, true)
 end
 
@@ -544,10 +547,22 @@ minetest.register_globalstep(function(dtime)
 	end
 	anim_timer = 0
 	for _, player in ipairs(minetest.get_connected_players()) do
-		local v = player:get_velocity()
-		local state = v and (v.x * v.x + v.z * v.z) > 0.25
-			and "walk" or "stand"
 		local name = player:get_player_name()
+		local v = player:get_velocity()
+		local moving = v and (v.x * v.x + v.z * v.z) > 0.25
+		-- set_pos-Bewegung (Captured-KI wandert Gefangene per set_pos)
+		-- meldet keine Geschwindigkeit: das Positionsdelta seit dem
+		-- letzten Tick erkennt sie. Grosse Spruenge (Teleport, Spawn)
+		-- zaehlen nicht als Laufen (Issue #32).
+		local pos = player:get_pos()
+		local last = player_anim_pos[name]
+		player_anim_pos[name] = pos
+		if not moving and pos and last then
+			local dx, dz = pos.x - last.x, pos.z - last.z
+			local d2 = dx * dx + dz * dz
+			moving = d2 > 0.01 and d2 < 16
+		end
+		local state = moving and "walk" or "stand"
 		if player_anim_state[name] ~= state then
 			player_anim_state[name] = state
 			player:set_animation(
@@ -558,7 +573,9 @@ minetest.register_globalstep(function(dtime)
 end)
 
 minetest.register_on_leaveplayer(function(player)
-	player_anim_state[player:get_player_name()] = nil
+	local name = player:get_player_name()
+	player_anim_state[name] = nil
+	player_anim_pos[name] = nil
 end)
 
 local function show_gender_formspec(name)
