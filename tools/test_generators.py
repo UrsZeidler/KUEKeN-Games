@@ -128,6 +128,41 @@ class SkinGeneratorTests(unittest.TestCase):
                 self.assertEqual(a, 255, (x, y, pixels[y][x]))
                 self.assertLess(r, 150, (x, y, pixels[y][x]))
 
+    def test_female_head_side_hair_confines_pixel_changes(self):
+        # Issue #26, Review P2: die neuen Kopf-Seitenzeilen duerfen die
+        # gemeinsame RNG-Sequenz nicht stoeren - Pixel auserhalb der
+        # Zeilen 9..12 der Side-Streifen muessen unveraendert bleiben.
+        calls = {"n": 0}
+        real = gen_textures.female_head_side_hair
+
+        def generate(female_hair=True):
+            if not female_hair:
+                gen_textures.female_head_side_hair = lambda *a, **k: None
+            with tempfile.TemporaryDirectory() as tmp:
+                path = os.path.join(tmp, "female.png")
+                with contextlib.redirect_stdout(io.StringIO()):
+                    gen_textures.character_skin(
+                        path, shirt=(80, 90, 100, 255),
+                        pants=(10, 20, 30, 255), hair=(50, 40, 30, 255),
+                        mood="happy", seed=301, female=True)
+                return gen_textures.read_png(path)
+
+        try:
+            _, _, baseline = generate(female_hair=False)
+        finally:
+            gen_textures.female_head_side_hair = real
+        _, _, current = generate(female_hair=True)
+
+        k = gen_textures.SCALE
+        for y in range(len(current)):
+            for x in range(len(current[y])):
+                if baseline[y][x] != current[y][x]:
+                    self.assertTrue(
+                        9 * k <= y < 13 * k
+                        and (x < 8 * k or 16 * k <= x < 24 * k),
+                        ("Pixel ausserhalb der Kopf-Seitenzeilen 9..12 "
+                         "veraendert: %s" % ((x, y, current[y][x]),)))
+
     def test_police_female_fallback_reproduces_committed_skin(self):
         base = os.path.join(ROOT, "mods", "tag_agitator", "textures",
                             "police_skin.png")
