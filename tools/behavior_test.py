@@ -26,6 +26,7 @@ registered_chatcommands = {}
 registered_globalsteps = {}
 registered_on_new = {}
 mods_loaded_hooks = {}
+timeofday_log = {}
 registered_on_join = {}
 registered_on_leave = {}
 registered_on_receive = {}
@@ -116,6 +117,14 @@ minetest = {
     return -1
   end, sound_stop = function() end,
   sound_fade = function() end,
+  set_timeofday = function(t) timeofday_log[#timeofday_log+1] = t end,
+  get_timeofday = function() return 0.5 end,
+  -- echte Signatur: get_node_light(pos [, daylight_factor]) -
+  -- kuenstliches Licht = mit Tageslicht 0 (Nacht-Simulation)
+  get_node_light = function(_, daylight)
+    if daylight == 0 then return 11 end
+    return 15
+  end,
   after = function(t, f) pending[#pending+1] = {at = clock + t, f = f} end,
   chat_send_player = function(name, msg) chat_lines[#chat_lines+1] = msg end,
   chat_send_all = function(msg) chat_lines[#chat_lines+1] = msg end,
@@ -1529,7 +1538,8 @@ TagAgitator.hud.hide_captured(urs)
 
 -- Lobby: Plattform vor dem Levelstart, Neueinsteiger landen dort.
 check("Lobby: Bau beim Mods-geladen-Hook eingereiht",
-  #mods_loaded_hooks == 1, tostring(#mods_loaded_hooks))
+  #mods_loaded_hooks == 2, tostring(#mods_loaded_hooks)
+    .. " (Lobby-Bau + Tageszeit-Grundstellung)")
 for _, f in ipairs(mods_loaded_hooks) do f() end
 check("Lobby: after(0) haelt den Bau bereit", #pending >= 1,
   tostring(#pending))
@@ -1864,6 +1874,20 @@ check("Dropdown-Auswahl uebernommen", menu_handled and last2 ~= nil
   tostring(last2 and last2.spec:sub(1, 120)))
 check("Menue zeigt Level-2-Zeit", last2 ~= nil
   and last2.spec:find("Zeit: 6:00", 1, true) ~= nil)
+check("Menue zeigt Level-2-Tageszeit (Tag)", last2 ~= nil
+  and last2.spec:find("Tageszeit: Tag", 1, true) ~= nil,
+  tostring(last2 and last2.spec:sub(1, 200)))
+
+-- lightdebug: Licht-Diagnose an der Blickposition (Issue #29)
+do
+  local ld_ok, ld_msg = cmd.func("urs", "lightdebug")
+  check("lightdebug antwortet", ld_ok == true and ld_msg ~= nil
+    and ld_msg:find("aktuell 15%.0", 1) ~= nil
+    and ld_msg:find("kuenstlich 11%.0", 1) ~= nil
+    and ld_msg:find("Zeit 0%.50", 1) ~= nil, tostring(ld_msg))
+  local ld_bad_ok = select(1, cmd.func("niemand_gibts_nicht", "lightdebug"))
+  check("lightdebug ohne Spieler: Fehler", ld_bad_ok == false)
+end
 
 -- Start-Button: der echte Client sendet den Dropdown-Wert und quit mit
 chat_lines = {}
@@ -2998,6 +3022,110 @@ do
   TagAgitator.graffiti.clear_all()
 end
 
+
+
+-- Tageszeit (Issue #29): Zeit steht still, Grundstellung 0.5 (Mittag),
+-- Lobby-Rueckkehr stellt 0.5 wieder her, laufendes Level bleibt unberuehrt.
+do
+local function last_timeofday()
+  return timeofday_log[#timeofday_log]
+end
+check("Tageszeit: Mod-Start stellt Mittag",
+  #timeofday_log >= 1 and last_timeofday() == 0.5,
+  tostring(#timeofday_log) .. "/" .. tostring(last_timeofday()))
+local log_len = #timeofday_log
+local tp = make_player("time_joiner", {x=2800, y=1, z=8})
+players_list[#players_list+1] = tp
+players_by_name["time_joiner"] = tp
+server_privs["time_joiner"] = false
+tp:get_meta():set_string("agitator_gender", "m")
+-- laeuft ein Level, darf die Zeit nicht angefasst werden
+-- (Zeit ist an das Level gebunden)
+agitator.level.running = true
+pending = {}
+for _, cb in ipairs(registered_on_join) do cb(tp) end
+for _, f in ipairs(pending) do f.f() end
+check("Tageszeit: Join im laufenden Level laesst Zeit unberuehrt",
+  #timeofday_log == log_len, tostring(#timeofday_log) .. "/" .. tostring(log_len))
+-- Niederlage -> Lobby-Rueckkehr stellt Mittag
+agitator.level.running = true
+timeofday_log = {}
+agitator.lose_level("test")
+check("Tageszeit: Niederlage (Lobby) stellt Mittag",
+  last_timeofday() == 0.5, tostring(last_timeofday()))
+agitator.level.running = false
+-- Join in der Lobby (Bindung geloest): Grundstellung wird gesichert
+log_len = #timeofday_log
+pending = {}
+for _, cb in ipairs(registered_on_join) do cb(tp) end
+for _, f in ipairs(pending) do f.f() end
+check("Tageszeit: Join in der Lobby stellt Mittag",
+  #timeofday_log > log_len and last_timeofday() == 0.5,
+  tostring(#timeofday_log) .. "/" .. tostring(last_timeofday()))
+
+-- ! tageszeit: Meta wird geparst (Default 0.5, geclamped 0..1),
+-- Levelstart setzt die Level-Zeit, finaler Sieg laesst sie stehen.
+check("Tageszeit: Level-Meta geparst",
+  agitator_mapgen.LEVELS[1].tageszeit == 0.5,
+  tostring(agitator_mapgen.LEVELS[1].tageszeit))
+check("Tageszeit: Level 3 ist Nacht (0.95)",
+  agitator_mapgen.LEVELS[3].tageszeit == 0.95,
+  tostring(agitator_mapgen.LEVELS[3].tageszeit))
+local log_len2 = #timeofday_log
+agitator.level.running = false
+agitator.start_level(1)
+check("Tageszeit: Levelstart setzt Level-Zeit",
+  #timeofday_log > log_len2 and timeofday_log[#timeofday_log]
+    == agitator_mapgen.LEVELS[1].tageszeit,
+  tostring(timeofday_log[#timeofday_log]))
+-- finaler Sieg: Zeit des Levels bleibt (kein Lobby-Reset)
+timeofday_log = {}
+agitator.current_level = #agitator_mapgen.LEVELS
+agitator.level.running = true
+agitator.level.symbols = agitator_mapgen.LEVELS[#agitator_mapgen.LEVELS].required_symbols
+for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+check("Tageszeit: finaler Sieg laesst Level-Zeit stehen",
+  agitator.level.running == false and #timeofday_log == 0,
+  tostring(#timeofday_log))
+
+-- Rejoin nach dem finalen Sieg (P1, Review PR #30): Zeit bleibt an das
+-- Level gebunden, der Join-Handler darf sie nicht auf Mittag ziehen.
+local rejoin_len = #timeofday_log
+pending = {}
+for _, cb in ipairs(registered_on_join) do cb(tp) end
+for _, f in ipairs(pending) do f.f() end
+check("Tageszeit: Rejoin nach finalem Sieg laesst Zeit stehen",
+  #timeofday_log == rejoin_len,
+  tostring(#timeofday_log) .. "/" .. tostring(rejoin_len))
+
+-- Join waehrend des asynchronen Levelbaus (P1, Review PR #30):
+-- emerge_area haelt den Callback zurueck (running=false, Zeit aber
+-- an das Level gebunden) - ein Join darf die Nachtzeit nicht ziehen.
+local orig_emerge = minetest.emerge_area
+local held_cb
+minetest.emerge_area = function(p1, p2, cb) held_cb = cb end
+agitator.level.running = false
+agitator.start_level(3)
+check("Bau-Fenster: running false, Zeit gebunden",
+  agitator.level.running == false and agitator.level.time_locked == true,
+  tostring(agitator.level.time_locked))
+local build_len = #timeofday_log
+pending = {}
+for _, cb in ipairs(registered_on_join) do cb(tp) end
+for _, f in ipairs(pending) do f.f() end
+check("Tageszeit: Join im Levelbau ueberschreibt Zeit nicht",
+  #timeofday_log == build_len,
+  tostring(#timeofday_log) .. "/" .. tostring(build_len))
+-- Bau abschliessen (ein Callback mit calls_remaining == 0)
+minetest.emerge_area = orig_emerge
+held_cb(nil, nil, 0)
+check("Bau-Fenster: Level laeuft nach Bauabschluss",
+  agitator.level.running == true, tostring(agitator.level.running))
+agitator.level.running = false
+
+agitator.start_level(2)
+for _, f in ipairs(pending) do f.f() end
+end
 
 local fails = 0
 for _, r in ipairs(results) do

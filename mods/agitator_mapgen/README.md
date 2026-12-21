@@ -8,7 +8,9 @@ Spawn-Marker für Polizei und Passanten.
 Die Level liegen als Textkarten in `levels/level<N>.txt`:
 
 - **Meta-Zeilen** (beginnen mit `!`): `zeit`, `symbole`, `cops`, `passanten`,
-  `abstand`, `spieler_min`, `spieler_max` — siehe `parse_level_file` in `init.lua`.
+  `abstand`, `spieler_min`, `spieler_max`, `tageszeit` (0–1, 0.5 = Mittag;
+  `agitator_core` setzt sie beim Levelstart per `set_timeofday`) — siehe
+  `parse_level_file` in `init.lua`.
 - **Karte:** ein Zeichen pro Node (`#` Mauer, `-`/`,` Strassen/Pflaster, `H` Haus,
   `G` Gras, `T` Baum, `L` Laterne, `C` Polizist-Spawn, `N` Passant-Spawn, …),
   128×128.

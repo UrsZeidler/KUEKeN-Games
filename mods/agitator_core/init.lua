@@ -10,6 +10,13 @@ agitator.current_level = nil
 agitator.level.time_left = 0
 agitator.level.symbols = 0
 agitator.level.running = false
+-- Ist die Tageszeit an ein Level gebunden? true ab dem Levelstart
+-- (auch waehrend des asynchronen Baus) bis zur Lobby-Rueckkehr; nach
+-- dem finalen Sieg bleibt sie bewusst gebunden (freies Weiterspruehen
+-- im Levellicht). Ein Join darf die Zeit nur im ungebundenen Zustand
+-- auf die Grundstellung stellen - 'not running' reicht dafuer NICHT
+-- aus (Review PR #30, P1).
+agitator.level.time_locked = false
 -- Zaehler der Levelstarts: der Auto-Advance nach dem Sieg darf einen
 -- zwischenzeitlich manuell gestarteten Level (/agitator start/restart)
 -- nicht ueberschreiben.
@@ -17,6 +24,13 @@ agitator.level.start_seq = 0
 
 local modpath = minetest.get_modpath("agitator_core")
 local S = minetest.get_translator("agitator_core")
+
+-- Tageszeit: 0.5 = Mittag (Engine-Skala 0..1). Die Zeit steht still
+-- (time_speed = 0, siehe minetest.conf), damit das Blocklicht
+-- konstant bleibt - sonst "zieht" das Licht unter dem konstanten
+-- plain-Himmel scheinbar grundlos um (Issue #29). Level koennen ihre
+-- eigene Tageszeit im Meta "! tageszeit" mitgeben.
+agitator.DAY_TIME = 0.5
 
 local function log(msg)
 	minetest.log("action", "[agitator] " .. msg)
@@ -248,6 +262,16 @@ function agitator.start_level(level_index)
 	agitator.level.running = false
 
 	local cfg = agitator_mapgen.LEVELS[level_index]
+	-- Tageszeit des Levels setzen (Issue #29): Das Blocklicht wird
+	-- damit Level-abhaengig - ein Nachtlevel bekommt sein Licht aus
+	-- Laternen und erleuchteten Fenstern. Zeit steht still
+	-- (time_speed = 0), sie bleibt bis zur Lobby-Rueckkehr. Ab hier
+	-- ist die Zeit an das Level gebunden - auch waehrend des
+	-- asynchronen Baus darf kein Join sie zuruecksetzen.
+	agitator.level.time_locked = true
+	if cfg.tageszeit then
+		minetest.set_timeofday(cfg.tageszeit)
+	end
 	agitator_mapgen.build_level(level_index, function(spawn)
 		agitator.level.spawn_pos = spawn
 		TagAgitator.config.spawn_pos = spawn
@@ -341,6 +365,13 @@ local function cleanup_level(return_to_lobby)
 			player:set_pos(agitator_mapgen.lobby_spawn())
 			player:set_hp(20)
 		end
+	end
+	if return_to_lobby then
+		-- Lobby ist neutral-hell; ein evtl. dunkles Level hat damit
+		-- ausgedient. Bindung loesen, damit Joins danach wieder die
+		-- Grundstellung sichern duerfen.
+		agitator.level.time_locked = false
+		minetest.set_timeofday(agitator.DAY_TIME)
 	end
 end
 
@@ -590,6 +621,15 @@ minetest.register_on_joinplayer(function(player)
 			end
 		end)
 	end
+	-- Tageszeit-Grundstellung nur im UNGEBUNDENEN Zustand sichern
+	-- (kein Level gebaut/gestartet, Lobby nach Win/Lose). 'not
+	-- running' allein reicht nicht: waehrend des asynchronen
+	-- Levelbaus und nach dem finalen Sieg ist running ebenfalls
+	-- false, die Level-Zeit darf dann aber nicht ueberschrieben
+	-- werden (Review PR #30, P1).
+	if not agitator.level.time_locked then
+		minetest.set_timeofday(agitator.DAY_TIME)
+	end
 	hud_for(player)
 	if agitator.level.running then
 		update_hud(player)
@@ -612,6 +652,18 @@ end)
 -- ---------------------------------------------------------------------------
 
 local menu_sel = {}
+
+-- Klartext-Label zur Level-Tageszeit (Engine-Skala 0..1,
+-- Sonnenauf-/untergang um 0.25/0.75).
+local function level_tageszeit_label(cfg)
+	local t = cfg.tageszeit or 0.5
+	if t < 0.2 or t >= 0.8 then
+		return S("Nacht")
+	elseif t < 0.3 or t >= 0.7 then
+		return S("Daemmerung")
+	end
+	return S("Tag")
+end
 
 local function level_players_label(cfg)
 	if cfg.players_max > 0 then
@@ -654,6 +706,7 @@ function agitator.show_level_menu(name)
 		"label[0.5,3.5;" .. t(S("Cops: @1", cfg.cops)) .. "]",
 		"label[0.5,4.1;" .. t(S("Passanten: @1", cfg.civilians)) .. "]",
 		"label[0.5,4.7;" .. t(level_players_label(cfg)) .. "]",
+		"label[0.5,5.3;" .. t(S("Tageszeit: @1", level_tageszeit_label(cfg))) .. "]",
 		"button[0.5,6.2;3,1;start;" .. t(S("Starten")) .. "]",
 	}
 	local mm = agitator_mapgen.minimap_texture(sel)
@@ -711,8 +764,13 @@ end)
 -- Chatcommands: /agitator menu | start <1-3> | restart | status
 -- ---------------------------------------------------------------------------
 
+-- Grundstellung erst, wenn alle Mods geladen sind.
+minetest.register_on_mods_loaded(function()
+	minetest.set_timeofday(agitator.DAY_TIME)
+end)
+
 minetest.register_chatcommand("agitator", {
-	params = "menu | start <1-3> | restart | status",
+	params = "menu | start <1-3> | restart | status | lightdebug",
 	description = S("K-Agitator-Level steuern"),
 	privs = { server = true },
 
@@ -737,6 +795,37 @@ minetest.register_chatcommand("agitator", {
 			local ok, err = agitator.start_level(n)
 			return ok, ok and S("Level @1 wird neu gebaut ...", n) or err
 
+		elseif sub == "lightdebug" then
+			-- Licht-Diagnose (Issue #29): Werte an der Blickposition
+			-- des Spielers ausgeben, um Beleuchtungs-Anomalien
+			-- einzuordnen (kuenstliches Licht, Sonnenlicht,
+			-- eingestellte Tageszeit).
+			local player = minetest.get_player_by_name(name)
+			if not player then
+				return false, S("Spieler nicht gefunden.")
+			end
+			local look = vector.add(player:get_pos(),
+				vector.multiply(player:get_look_dir(), 4))
+			local level = agitator.current_level
+			local cfg = agitator_mapgen.LEVELS[level]
+			local target = cfg and cfg.tageszeit or agitator.DAY_TIME
+			-- Kuenstliches Licht = Lichtwert an der Stelle mit
+			-- Tageslicht 0 (Nacht-Simulation), aktuell = mit
+			-- laufendem Tageslicht. get_artificial_light nimmt in der
+			-- Engine KEINEN Positions-Vektor als erstes Argument
+			-- (ServerError 'number expected', Spiel-Test 2026-12-20) -
+			-- get_node_light ist die stabile dokumentierte API.
+			local full = minetest.get_node_light(look) or -1
+			local artificial = minetest.get_node_light(look, 0) or -1
+			return true, S("Licht @1: aktuell @2, kuenstlich @3 | Zeit @4 (Level @5: @6)",
+				minetest.pos_to_string(look),
+				string.format("%.1f", full),
+				string.format("%.1f", artificial),
+				string.format("%.2f", minetest.get_timeofday() or -1),
+				tostring(level), string.format("%.2f", target))
+				.. "\n" .. S("Client-Sprache: @1",
+					(minetest.get_player_information(name) or {}).lang_code or "?")
+
 		elseif sub == "status" then
 			local info = minetest.get_player_information(name)
 			local lang = info and info.lang_code or "?"
@@ -749,7 +838,7 @@ minetest.register_chatcommand("agitator", {
 				string.format("%.0f", agitator.level.time_left))
 				.. "\n" .. S("Client-Sprache: @1", lang)
 		end
-		return false, S("Benutzung: /agitator menu | start <1-3> | restart | status")
+		return false, S("Benutzung: /agitator menu | start <1-3> | restart | status | lightdebug")
 	end,
 })
 

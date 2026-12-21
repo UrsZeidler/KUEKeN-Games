@@ -475,7 +475,8 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
 ### 12.7 Level aus Textkarten (agitator_mapgen)
 
 - 1 Zeichen = 1 Node, Draufsicht; Meta-Zeilen als `! schluessel: wert`
-  (zeit, symbole, cops, passanten, abstand, spieler_min, spieler_max).
+  (zeit, symbole, cops, passanten, abstand, spieler_min, spieler_max,
+  tageszeit).
   Neue Level = neue Datei `levels/level<N>.txt`.
 - `spieler_min` (Default 1) / `spieler_max` (Default 0 = keine
   Obergrenze): Notiz, fuer wie viele Spieler die Karte ausgelegt ist.
