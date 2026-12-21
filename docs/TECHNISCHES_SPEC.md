@@ -995,3 +995,30 @@ Regeln (Checkliste):
     ok (Konkatenation), aber keine Saetze in Teile zerschneiden.
 14. `.tr`-Datei beginnt mit `# textdomain: <modname>`; keine
     `%-Platzhalter` in S-Strings (der Behavior-Test prueft beides).
+
+## 20. First-Person-Ansicht: Hand und Sprühdose (Issue #13)
+
+Ohne Definition zeigt die Engine das Default-Wielditem („grünes
+Default“) und die Sprühdose schwebt als extrudiertes Inventar-Sprite
+in der Hand. Zwei Bausteine:
+
+- **Leere Hand:** `minetest.override_item("", {...})` in
+  `agitator_core/init.lua` überschreibt das eingebaute Hand-Item
+  (Itemstring `""`): `wield_image = "agitator_hand.png"`,
+  `wield_scale = {x=1, y=1, z=2.5}`. Ohne Dose sieht der Spieler eine
+  Hand im Hoodie-Ärmel.
+- **Sprühdose mit Hand:** `tag_agitator:spray_can` bekommt
+  `wield_image = "spray_can_hand.png"` (Hand umgreift die Dose,
+  Ärmel aus der unteren rechten Ecke) und
+  `wield_scale = {x=1, y=1, z=1}`; `inventory_image` bleibt
+  `spray_can.png` (Inventar und gedroppte Dose unverändert).
+
+Beide Texturen erzeugt `tools/gen_textures.py` deterministisch
+(kein RNG): `hand_texture()` (64×64, Aermel im männlichen
+Hoodie-Rotton (168,54,48) – eine neutrale Hand, nicht pro
+Geschlecht) und `spray_can_hand_texture()` (128×128, blittet die
+committete `spray_can.png` und zeichnet Hand/Ärmel darüber).
+Generator-Test vergleicht die committeten PNGs mit frischer
+Generierung; Behavior-Checks prüfen Override, `wield_image` und
+Datei-Existenz. Größe/Position im View ist über `wield_scale`
+stimmbar, Feintuning nur im Spiel sichtbar.

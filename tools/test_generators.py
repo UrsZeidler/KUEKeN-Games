@@ -163,6 +163,27 @@ class SkinGeneratorTests(unittest.TestCase):
                         ("Pixel ausserhalb der Kopf-Seitenzeilen 9..12 "
                          "veraendert: %s" % ((x, y, current[y][x]),)))
 
+    def test_hand_textures_reproduce_committed_pngs(self):
+        # Issue #13: Hand- und Dose-mit-Hand-Textur muessen sich aus
+        # dem Generator reproduzieren lassen (keine Hand-Edits).
+        committed_hand = os.path.join(ROOT, "mods", "agitator_core",
+                                      "textures", "agitator_hand.png")
+        committed_can = os.path.join(ROOT, "mods", "tag_agitator",
+                                     "textures", "spray_can_hand.png")
+        can_src = os.path.join(ROOT, "mods", "tag_agitator", "textures",
+                               "spray_can.png")
+        with tempfile.TemporaryDirectory() as tmp:
+            hand = os.path.join(tmp, "hand.png")
+            can = os.path.join(tmp, "can.png")
+            with contextlib.redirect_stdout(io.StringIO()):
+                gen_textures.hand_texture(hand)
+                gen_textures.spray_can_hand_texture(can, can_src)
+            actual_hand = gen_textures.read_png(hand)
+            actual_can = gen_textures.read_png(can)
+
+        self.assertEqual(actual_hand, gen_textures.read_png(committed_hand))
+        self.assertEqual(actual_can, gen_textures.read_png(committed_can))
+
     def test_police_female_fallback_reproduces_committed_skin(self):
         base = os.path.join(ROOT, "mods", "tag_agitator", "textures",
                             "police_skin.png")

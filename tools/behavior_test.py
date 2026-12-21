@@ -25,6 +25,8 @@ registered_entities = {}
 registered_chatcommands = {}
 registered_globalsteps = {}
 registered_on_new = {}
+registered_items = {}
+registered_craftitems = {}
 mods_loaded_hooks = {}
 timeofday_log = {}
 registered_on_join = {}
@@ -79,7 +81,8 @@ minetest = {
     if def.walkable == nil then def.walkable = true end
     registered_nodes[name] = def
   end,
-  register_craftitem = function(name, def) end,
+  register_craftitem = function(name, def) registered_craftitems[name] = def end,
+  override_item = function(name, def) registered_items[name] = def end,
   register_tool = function(name, def) end,
   register_chatcommand = function(name, def) registered_chatcommands[name] = def end,
   register_globalstep = function(f) registered_globalsteps[#registered_globalsteps+1] = f end,
@@ -2800,6 +2803,30 @@ for _, file in ipairs(files) do
 end
 check("Assets: alle referenzierten agitator_*-Texturen/Modelle vorhanden",
   #missing == 0, table.concat(missing, ", "))
+end
+
+-- First-Person-Ansicht (Issue #13): leere Hand per override_item(""),
+-- Spruehdose mit Hand-Wield-Optik, beide Texturen vorhanden.
+do
+local function tex_exists(rel)
+  local f = io.open(rel, "rb")
+  if f then f:close() return true end
+  return false
+end
+check("Hand: Override der leeren Hand mit wield_image",
+  registered_items[""] and registered_items[""].wield_image == "agitator_hand.png",
+  tostring(registered_items[""] and registered_items[""].wield_image))
+check("Hand: agitator_hand.png vorhanden",
+  tex_exists("mods/agitator_core/textures/agitator_hand.png"), "fehlt")
+local can_def = registered_craftitems["tag_agitator:spray_can"]
+check("Spruehdose: Wield-Optik mit Hand",
+  can_def and can_def.wield_image == "spray_can_hand.png",
+  tostring(can_def and can_def.wield_image))
+check("Spruehdose: wield_scale gesetzt",
+  can_def and can_def.wield_scale and can_def.wield_scale.x ~= nil,
+  tostring(can_def and can_def.wield_scale))
+check("Spruehdose: spray_can_hand.png vorhanden",
+  tex_exists("mods/tag_agitator/textures/spray_can_hand.png"), "fehlt")
 end
 
 -- Statische Checks: mod.conf-Dependencies muessen auf Mods des Spiels
