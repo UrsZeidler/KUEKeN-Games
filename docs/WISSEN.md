@@ -29,7 +29,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 296/296 Behavior-Checks und 5/5 Generator-Tests grün.
+  Stand: 307/307 Behavior-Checks und 5/5 Generator-Tests grün.
   Lupa/Pillow nach einem Sandbox-Neustart neu installieren.
   Stub-Besonderheiten: `urs`-Spieler lokal im Chunk (extern per
   `players_by_name["urs"]`), `minetest.after` → `pending`-Liste manuell
@@ -99,6 +99,16 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   priv-geschützte Kommando erscheinen). Beide Dialoge schließen nach der
   Auswahl (`minetest.close_formspec` – die Engine schließt Formspecs bei
   Button-Klicks nicht von selbst).
+- **Tageszeit ist ein Level-Parameter** (Issue #29): Die Zeit steht still
+  (`time_speed = 0` als Game-Default; bestehende Welten brauchen den Eintrag
+  einmal manuell in der Welt-Konfiguration), Grundstellung 0.5 = Mittag.
+  Jedes Level bringt seine Zeit im Meta `! tageszeit` mit (geclamped 0..1),
+  gesetzt wird sie beim Levelstart, die Lobby-Rueckkehr stellt Mittag wieder
+  her; Nachzuegler im laufenden Level aendern die Zeit nicht. Level 3 spielt
+  bei Nacht (0.95) - Laternen (light 14) und erleuchtete Fenster (6)
+  tragen die Beleuchtung. `/agitator lightdebug` liefert Licht-Werte an der
+  Blickposition. Ursache des alten 'Beleuchtung spinnt': Tag/Nacht-Zyklus
+  unter konstantem plain-Himmel.
 - **Movement-Anticheat ist aus** (`movement_anticheat = false` als
   Game-Default): Sprühen/Gefangenschaft setzen physiks speed=0, die
   Engine-Anticheat hat dabei null Toleranz und loeste im Spiel 2026-12-19
