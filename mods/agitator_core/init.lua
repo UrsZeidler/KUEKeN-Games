@@ -639,6 +639,18 @@ end)
 
 local menu_sel = {}
 
+-- Klartext-Label zur Level-Tageszeit (Engine-Skala 0..1,
+-- Sonnenauf-/untergang um 0.25/0.75).
+local function level_tageszeit_label(cfg)
+	local t = cfg.tageszeit or 0.5
+	if t < 0.2 or t >= 0.8 then
+		return S("Nacht")
+	elseif t < 0.3 or t >= 0.7 then
+		return S("Daemmerung")
+	end
+	return S("Tag")
+end
+
 local function level_players_label(cfg)
 	if cfg.players_max > 0 then
 		return S("Karte fuer @1 bis @2 Spieler ausgelegt.",
@@ -680,6 +692,7 @@ function agitator.show_level_menu(name)
 		"label[0.5,3.5;" .. t(S("Cops: @1", cfg.cops)) .. "]",
 		"label[0.5,4.1;" .. t(S("Passanten: @1", cfg.civilians)) .. "]",
 		"label[0.5,4.7;" .. t(level_players_label(cfg)) .. "]",
+		"label[0.5,5.3;" .. t(S("Tageszeit: @1", level_tageszeit_label(cfg))) .. "]",
 		"button[0.5,6.2;3,1;start;" .. t(S("Starten")) .. "]",
 	}
 	local mm = agitator_mapgen.minimap_texture(sel)

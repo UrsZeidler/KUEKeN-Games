@@ -1867,6 +1867,9 @@ check("Dropdown-Auswahl uebernommen", menu_handled and last2 ~= nil
   tostring(last2 and last2.spec:sub(1, 120)))
 check("Menue zeigt Level-2-Zeit", last2 ~= nil
   and last2.spec:find("Zeit: 6:00", 1, true) ~= nil)
+check("Menue zeigt Level-2-Tageszeit (Tag)", last2 ~= nil
+  and last2.spec:find("Tageszeit: Tag", 1, true) ~= nil,
+  tostring(last2 and last2.spec:sub(1, 200)))
 
 -- Start-Button: der echte Client sendet den Dropdown-Wert und quit mit
 chat_lines = {}
