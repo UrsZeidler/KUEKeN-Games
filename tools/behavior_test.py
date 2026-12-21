@@ -294,6 +294,10 @@ function make_player(name, pos)
   function p:set_local_animation(idle, walk, dig, walk_dig, fs)
     self.local_anim = { idle = idle, walk = walk, dig = dig, fs = fs }
   end
+  function p:get_velocity() return self.vel or vnew() end
+  function p:set_animation(frames, speed, blend, loop)
+    self.anim = { frames = frames, speed = speed }
+  end
   function p:get_player_control() return self.controls or {} end
   function p:set_controls(t) self.controls = t end
   function p:get_meta() return meta end
@@ -3165,6 +3169,42 @@ agitator.level.running = false
 
 agitator.start_level(2)
 for _, f in ipairs(pending) do f.f() end
+end
+
+-- Spieler-Animation fuer Beobachter (Issue #32): der Globalstep in
+-- agitator_core schaltet anhand der Geschwindigkeit zwischen stehen
+-- (0..24) und laufen (24..72) um; reset_player_anim setzt nach
+-- Properties-Wechsel (Tarnung, Geschlecht) wieder Stand.
+do
+  local ap = make_player("anim_watch", {x=675, y=1, z=76})
+  local saved_players = players_list
+  players_list = {ap}
+  agitator.level.running = false
+  for _, gs in ipairs(registered_globalsteps) do gs(0.5) end
+  check("Spieler-Anim: Stand ohne Bewegung",
+    ap.anim and ap.anim.frames
+      and ap.anim.frames.x == 0 and ap.anim.frames.y == 24,
+    tostring(ap.anim and ap.anim.frames
+      and (ap.anim.frames.x .. "," .. ap.anim.frames.y)))
+  ap.vel = {x=2, y=0, z=0}
+  for _, gs in ipairs(registered_globalsteps) do gs(0.5) end
+  check("Spieler-Anim: Laufen bei Bewegung",
+    ap.anim and ap.anim.frames
+      and ap.anim.frames.x == 24 and ap.anim.frames.y == 72,
+    tostring(ap.anim and ap.anim.frames
+      and (ap.anim.frames.x .. "," .. ap.anim.frames.y)))
+  agitator.reset_player_anim(ap)
+  check("Spieler-Anim: reset setzt Stand",
+    ap.anim and ap.anim.frames and ap.anim.frames.x == 0,
+    tostring(ap.anim and ap.anim.frames and ap.anim.frames.x))
+  ap.vel = {x=0, y=0, z=0}
+  for _, gs in ipairs(registered_globalsteps) do gs(0.5) end
+  check("Spieler-Anim: Stoppen kehrt zu Stand zurueck",
+    ap.anim and ap.anim.frames
+      and ap.anim.frames.x == 0 and ap.anim.frames.y == 24,
+    tostring(ap.anim and ap.anim.frames
+      and (ap.anim.frames.x .. "," .. ap.anim.frames.y)))
+  players_list = saved_players
 end
 
 local fails = 0

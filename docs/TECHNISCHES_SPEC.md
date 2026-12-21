@@ -642,6 +642,19 @@ Weibliche Varianten tragen `_f` im Dateinamen:
 - Tarnung (`captured.lua`): weibliche Spieler bekommen weibliche
   Passanten-Skins.
 
+**Spieler-Animation für Beobachter (Issue #32):** `set_local_animation`
+(Join-Handler, stehen 0..24, laufen 24..72, Speed 30) animiert nur den
+Client des Spielers selbst. Für Beobachter braucht es serverseitiges
+`player:set_animation` (wie bei allen NPCs): ein Globalstep in
+`agitator_core` (Takt 0,2 s) schaltet anhand der horizontalen
+Geschwindigkeit (`get_velocity`, Schwellwert 0,5 Nodes/s) zwischen
+stehen und laufen um und merkt sich den Zustand pro Spieler.
+`agitator.reset_player_anim(player)` setzt nach jedem
+`set_properties`-Wechsel – Passanten-Tarnung, Rückverwandlung
+(`captured.lua`), Geschlechtswahl – den Zustand auf stehen zurück, weil
+der Beobachter-Client den Szenenknoten dabei neu aufbaut und die
+Animation verwirft.
+
 **Fallstricke:** Stub `behavior_test.py` hält die Texturliste in
 `get_dir_list` hartkodiert – neue Varianten dort ergänzen. `on_activate`
 würfelt das Geschlecht jedes Mal neu, Tests setzen `female` erst danach.
