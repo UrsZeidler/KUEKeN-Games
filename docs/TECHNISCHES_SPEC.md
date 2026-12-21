@@ -579,6 +579,18 @@ wird er zum Passanten (`tag_agitator/src/captured.lua`):
   Umkreis von 8 Blöcken. Freie Stellen wie bei den Passanten prüfen
   (Fuss/Kopf in Luft, Boden begehbar); blockiert → neues Ziel.
   Spieler stehen auf der Node-Oberkante, daher `floor(pos.y + 0.5)`.
+- **Spieler-Anker statt y-Pinning (#27):** `wander_step` zieht die Hoehe auf
+  die Spieler-Anker-Hoehe der begehbaren Flaeche (`ground_y_at`: Oberflaeche
+  - 0.5, Suchfenster 32 Nodes nach unten), statt `pos.y` zu pinnen.
+  Hintergrund: Die Engine verankert Spieler-Positionen einen halben Node
+  unter den visuellen Fuessen (lightdebug 2026-12-21: stehender Spieler
+  auf vollem Bordstein-Node meldet Fuesse 0.50, Oberflaeche 1.00) - die
+  Oberflaechen-Hoehe als set_pos-Ziel hielt die getarnte Figur 0.5 Nodes
+  ueber dem Boden, sichtbar fuer andere (der eigene Client faellt nur
+  fuer sich selbst); auch der Verhaftungs-Teleport (Spawn = Node-Decke)
+  setzte sie direkt in die Schwebehoehe - die Verhaftung snappt deshalb
+  sofort. Mesh-Seite ist nicht die Ursache: person.b3d und
+  agitator_player.b3d sind byteidentisch.
 - **Freilassung:** nach `tag_agitator.captured_time` (Default 180 s) oder,
   wenn er innerhalb `tag_agitator.captured_symbol_radius` (Default 3 Blöcke)
   an einem gesprühten Symbol vorbeikommt (Abgleich mit

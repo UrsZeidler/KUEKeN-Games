@@ -1005,6 +1005,15 @@ check("Gefangen: Meta gesetzt",
   urs:get_meta():get_string("tag_agitator_captured") ~= "")
 check("Gefangen: keine erneute Verhaftung",
   TagAgitator.police.arrest_player(urs) == false)
+-- Verhaftung snappt sofort auf die Spieler-Anker-Hoehe (Oberflaeche
+-- - 0.5, Engine-Anker liegt einen halben Node unter den visuellen
+-- Fuessen): Der Spawn-Teleport (Node-Decke) wuerde sonst bis zum
+-- ersten Wanderschritt schweben lassen (Issue #27).
+check("Gefangen: Verhaftung sofort am Spieler-Anker",
+  math.abs(urs.pos.y - (agitator.level.spawn_pos.y - 0.5)) < 0.051,
+  string.format("spawn=%.2f anker=%.2f jetzt=%.2f",
+    agitator.level.spawn_pos.y, agitator.level.spawn_pos.y - 0.5,
+    urs.pos.y))
 
 -- Sprint-Globalstep fasst die Physik nicht an, Spruehen ist blockiert.
 urs:set_controls({ aux1 = true })
@@ -1026,6 +1035,37 @@ local cap_moved = vector.distance(
 check("Gefangen: Passant wandert", cap_moved,
   string.format("%.2f", vector.distance(
     vector.new(cap0.x, 0, cap0.z), vector.new(urs.pos.x, 0, urs.pos.z))))
+
+-- Issue #27: Server-Position der getarnten Figur haengt ueber dem Boden
+-- (Client-Abweichung beim Verhaftungs-Teleport) - das Wandern muss sie
+-- auf die begehbare Flaeche zurueckziehen, nicht bei der alten Hoehe
+-- pinnen (fuer andere Spieler war die Figur sonst sichtbar am Schweben).
+do
+local ground_y = cap0.y
+urs:set_pos({x = urs.pos.x, y = urs.pos.y + 1.2, z = urs.pos.z})
+local hover_y = urs.pos.y
+for i = 1, 40 do
+  for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+end
+check("Gefangen: schwebende Tarn-Figur wird auf den Boden gezogen",
+  urs.pos.y < hover_y
+    and math.abs(urs.pos.y - ground_y) < 0.051,
+  string.format("ground=%.2f hover=%.2f jetzt=%.2f",
+    ground_y, hover_y, urs.pos.y))
+-- Grosse Abweichung (Repro aus dem Review PR #31, P2: 3,2 Nodes) -
+-- auch sie muss auf die Strasse zurueckgezogen werden, nicht nur
+-- Abweichungen bis 2 Nodes.
+urs:set_pos({x = urs.pos.x, y = urs.pos.y + 3.2, z = urs.pos.z})
+local hover2_y = urs.pos.y
+for i = 1, 40 do
+  for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+end
+check("Gefangen: 3,2-Nodes-Schweben wird ebenfalls korrigiert",
+  urs.pos.y < hover2_y
+    and math.abs(urs.pos.y - ground_y) < 0.051,
+  string.format("ground=%.2f hover=%.2f jetzt=%.2f",
+    ground_y, hover2_y, urs.pos.y))
+end
 local captured_hud = false
 for k = 1, (urs.hud_n or 0) do
   local def = urs["hud"..k]
