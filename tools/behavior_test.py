@@ -3631,6 +3631,96 @@ do
   players_list = saved_players
 end
 
+do
+  -- Issue #40: Zwei start_level-Aufrufe im Bau-Fenster - der ueberholte
+  -- Bau darf weder Voxel schreiben noch on_done ausfuehren (keine
+  -- doppelten Entities/Teleports, kein Entities-Zweier-Level-Mischmasch).
+  -- emerge_area haelt beide Callbacks zurueck; abgearbeitet wird in
+  -- umgekehrter Reihenfolge (neuerer Bau zuerst), wie es auch auf einem
+  -- echten Server vorkommen kann.
+  local orig_emerge = minetest.emerge_area
+  local held = {}
+  minetest.emerge_area = function(p1, p2, cb) held[#held + 1] = cb end
+  local saved_running = agitator.level.running
+  local saved_level = agitator.current_level
+  local saved_spawn = agitator.level.spawn_pos
+  local saved_time_left = agitator.level.time_left
+  local saved_symbols = agitator.level.symbols
+  local saved_locked = agitator.level.time_locked
+  local saved_players = players_list
+
+  -- Deterministischer Ausgangszustand: keine Polizei/Passanten mehr da.
+  for _, o in ipairs(objects_list) do
+    local e = o:get_luaentity()
+    if e and (e.name == "tag_agitator:police"
+        or e.name == "agitator_npcs:passant") then
+      pcall(function() o:remove() end)
+    end
+  end
+
+  local runner = make_player("race_runner", {x = 0, y = 1, z = 0})
+  runner:set_hp(20)
+  players_list = { runner }
+  players_by_name["race_runner"] = runner
+
+  agitator.level.running = false
+  local ok1 = agitator.start_level(1)
+  local ok2 = agitator.start_level(2)
+  check("Race: beide Starts im Bau-Fenster angenommen (#40)",
+    ok1 == true and ok2 == true, tostring(ok1) .. "/" .. tostring(ok2))
+  check("Race: waehrend des Baus laeuft kein Level (#40)",
+    agitator.level.running == false, tostring(agitator.level.running))
+  check("Race: zwei Bau-Callbacks gehalten (#40)",
+    #held == 2, tostring(#held))
+
+  local function count_cops_in(x0, x1)
+    local n = 0
+    for _, o in ipairs(objects_list) do
+      local e = o:get_luaentity()
+      -- der Stub remove() setzt nur das removed-Flag, get_pos() liefert
+      -- weiterhin die Position - deshalb explizit filtern
+      if e and e.name == "tag_agitator:police" and not o.removed then
+        local p = o:get_pos()
+        if p and p.x >= x0 and p.x < x1 then
+          n = n + 1
+        end
+      end
+    end
+    return n
+  end
+
+  -- Erst der neuere Bau (Level 2), dann der ueberholte (Level 1).
+  held[2](nil, nil, 0)
+  held[1](nil, nil, 0)
+  minetest.emerge_area = orig_emerge
+
+  check("Race: nur das neueste Level laeuft (#40)",
+    agitator.level.running == true and agitator.current_level == 2,
+    tostring(agitator.level.running) .. "/" .. tostring(agitator.current_level))
+  check("Race: Spawn zeigt auf das neueste Level (#40)",
+    agitator.level.spawn_pos and agitator.level.spawn_pos.x >= 300,
+    agitator.level.spawn_pos and minetest.pos_to_string(agitator.level.spawn_pos)
+      or "nil")
+  check("Race: Spieler am Spawn des neuesten Levels (#40)",
+    runner:get_pos().x >= 300, minetest.pos_to_string(runner:get_pos()))
+  check("Race: Cops nur im neuesten Level (#40)",
+    count_cops_in(200, 500) == agitator_mapgen.LEVELS[2].cops
+      and count_cops_in(-100, 200) == 0,
+    string.format("L2=%d (erwartet %d) L1=%d (erwartet 0)",
+      count_cops_in(200, 500), agitator_mapgen.LEVELS[2].cops,
+      count_cops_in(-100, 200)))
+
+  -- Aufraeumen / Zustand restaurieren.
+  players_list = saved_players
+  players_by_name["race_runner"] = nil
+  agitator.level.running = saved_running
+  agitator.current_level = saved_level
+  agitator.level.spawn_pos = saved_spawn
+  agitator.level.time_left = saved_time_left
+  agitator.level.symbols = saved_symbols
+  agitator.level.time_locked = saved_locked
+end
+
 local fails = 0
 for _, r in ipairs(results) do
   print((r.ok and "PASS" or "FAIL") .. "  " .. r.name .. (r.ok and "" or ("  -- " .. r.detail)))

@@ -19,7 +19,8 @@ agitator.level.running = false
 agitator.level.time_locked = false
 -- Zaehler der Levelstarts: der Auto-Advance nach dem Sieg darf einen
 -- zwischenzeitlich manuell gestarteten Level (/agitator start/restart)
--- nicht ueberschreiben.
+-- nicht ueberschreiben, und der Bau-Guard in start_level verwirft
+-- ueberholte asynchrone Levelbaeume (Issue #40).
 agitator.level.start_seq = 0
 
 local modpath = minetest.get_modpath("agitator_core")
@@ -275,6 +276,13 @@ function agitator.start_level(level_index)
 	if cfg.tageszeit then
 		minetest.set_timeofday(cfg.tageszeit)
 	end
+	-- Guard gegen ueberholte Baeume (Issue #40): Hat seit diesem Start
+	-- ein neuerer start_level begonnen (start_seq erhoeht sich), verwirft
+	-- der Mapgen-Callback diesen Bau komplett - last write wins, wie
+	-- beim Auto-Advance-Schutz. Ohne Guard wuerden bei zwei Starts im
+	-- Bau-Fenster beide on_done laufen: doppelte Cops/Passanten,
+	-- doppelte Teleports und Entities zweier Level gleichzeitig.
+	local build_seq = agitator.level.start_seq
 	agitator_mapgen.build_level(level_index, function(spawn)
 		agitator.level.spawn_pos = spawn
 		TagAgitator.config.spawn_pos = spawn
@@ -326,6 +334,8 @@ function agitator.start_level(level_index)
 
 		log(("Level %d gestartet, Spawn %s"):format(level_index,
 			minetest.pos_to_string(spawn)))
+	end, function()
+		return agitator.level.start_seq == build_seq
 	end)
 	return true
 end

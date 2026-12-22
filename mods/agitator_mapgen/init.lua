@@ -253,7 +253,7 @@ end
 -- Levelbau
 -- ---------------------------------------------------------------------
 
-function agitator_mapgen.build_level(level_index, on_done)
+function agitator_mapgen.build_level(level_index, on_done, guard)
 	local cfg = agitator_mapgen.LEVELS[level_index]
 	if not cfg then
 		return nil
@@ -274,6 +274,16 @@ function agitator_mapgen.build_level(level_index, on_done)
 	-- Block erneut (mehrere Level, mehrfache NPCs).
 	minetest.emerge_area(min, max, function(_, _, calls_remaining)
 		if calls_remaining and calls_remaining > 0 then
+			return
+		end
+		-- Ueberholter Bau (Issue #40): Hat seit dem Aufruf ein neuerer
+		-- start_level begonnen, wird dieses Ergebnis komplett
+		-- verworfen - weder Voxel geschrieben noch on_done aufgerufen
+		-- (sonst spawnten Entities doppelt und Spieler wuerden doppelt
+		-- teleportiert). Der Guard kommt als Funktion von der
+		-- aufrufenden Seite, damit die Dependency-Richtung
+		-- (mapgen <- core) erhalten bleibt.
+		if guard and not guard() then
 			return
 		end
 		local vm = minetest.get_voxel_manip(min, max)
