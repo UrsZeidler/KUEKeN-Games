@@ -264,7 +264,8 @@ Buchhaltung: `agitator.counted_symbols` in agitator_core, gefuellt im
 place_graffiti-Wrapper; `agitator.remove_symbol(pos)` senkt den Score
 nur fuer gezaehlte Positionen (der Maler meldet jetzt die Symbol-Pos,
 nicht den Front-Punkt). Eine Verhaftung laesst Score UND Sperre
-bestehen (kein Re-Farming der Stelle); clear_all (Levelstart) leert.
+bestehen (kein Re-Farming der Stelle); clear_all (Levelstart/cleargraffiti)
+leert Liste und Score.
 Zu nah gesprühte Symbole: Log + Chat-Hinweis an den Spieler.
 
 ## Polizei-Wahrnehmung (dokumentiert in Spec Abschnitt 18)
