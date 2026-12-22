@@ -1,5 +1,5 @@
 -- TagAgitator – Polizei-Patrouillen
--- Entity mit Zustandsmaschine: PATROL -> SUSPICIOUS -> CHASE -> ARREST -> RETURN.
+-- Entity mit Zustandsmaschine: PATROL -> SUSPICIOUS -> CHASE -> RETURN.
 
 local S = minetest.get_translator("tag_agitator")
 TagAgitator.police = {}
@@ -8,7 +8,6 @@ TagAgitator.police.STATE = {
 	PATROL = "PATROL",
 	SUSPICIOUS = "SUSPICIOUS",
 	CHASE = "CHASE",
-	ARREST = "ARREST",
 	RETURN = "RETURN",
 }
 
@@ -208,8 +207,7 @@ local HEAR_TURN_TIME = 3.0
 -- Laute Geraeusche (z. B. Dosenschuetteln): Patrouillen im Hör-Radius merken
 -- sich die Richtung und drehen sich ueber face_towards dorthin (Blick bleibt
 -- fuer HEAR_TURN_TIME Sekunden erhalten, bevor die Patrouille weitergeht).
--- Verfolgende (CHASE) und verhaftende (ARREST) Patrouillen werden nicht
--- abgelenkt.
+-- Verfolgende (CHASE) Patrouillen werden nicht abgelenkt.
 function TagAgitator.police.hear_sound(pos)
 	local radius = cfg("police_hearing_radius", 12)
 	if radius <= 0 then
@@ -606,7 +604,9 @@ local function chase_step(self, dtime)
 	local pos = self.object:get_pos()
 	local dist = vector.distance(pos, target)
 	if player and dist < ARREST_DIST then
-		set_state(self, STATE.ARREST)
+		-- Verhaftung und Rueckkehr direkt verbinden: ein eigener
+		-- ARREST-Zustand wurde sofort von enter_return ueberschrieben
+		-- und war nie beobachtbar (Issue #43).
 		TagAgitator.police.arrest_player(player)
 		enter_return(self)
 		return
@@ -846,7 +846,6 @@ local function collect_candidates(pos, radius, exclude)
 	for _, obj in ipairs(minetest.get_objects_inside_radius(pos, radius)) do
 		local ent = obj and obj:get_luaentity()
 		if ent and ent ~= exclude and ent.name == "tag_agitator:police"
-				and ent.state ~= STATE.ARREST
 				and not (ent.state == STATE.CHASE and ent.target) then
 			candidates[#candidates + 1] = ent
 		end
