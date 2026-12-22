@@ -2893,6 +2893,93 @@ do
 end
 
 do
+  local plf = agitator_mapgen.parse_level_file
+  local has_plf = type(plf) == "function"
+  check("Mapgen: parse_level_file existiert (fuer Tests exportiert)",
+    has_plf, type(plf))
+  if has_plf then
+    local function write_tmp(content)
+      local path = os.tmpname()
+      local fh = assert(io.open(path, "w"))
+      fh:write(content)
+      fh:close()
+      return path
+    end
+    local function log_matches(needle, from)
+      local n = 0
+      for i = from, #log_lines do
+        if log_lines[i]:find(needle, 1, true) then
+          n = n + 1
+        end
+      end
+      return n
+    end
+
+    -- Bestandslevel muessen unveraendert laden: die Trenn-Leerzeilen
+    -- in level1/level3 duerfen nicht als Kartenzeilen zaehlen.
+    local levels_ok = #agitator_mapgen.LEVELS > 0
+    local detail = {}
+    for i, cfg in ipairs(agitator_mapgen.LEVELS) do
+      if cfg.map.w ~= 128 or cfg.map.h ~= 128 then
+        levels_ok = false
+        detail[#detail + 1] = ("L%d:%dx%d"):format(i, cfg.map.w, cfg.map.h)
+      end
+    end
+    check("Mapgen: Bestandslevel unveraendert (128x128)",
+      levels_ok, table.concat(detail, " "))
+
+    -- Leerzeile INNERHALB der Karte zaehlt als '.'-Zeile + Warning.
+    local p1 = write_tmp("! zeit: 60\n###\n#.#\n\n#.#\n###\n")
+    local log_from = #log_lines + 1
+    local m1 = plf(p1)
+    os.remove(p1)
+    check("Mapgen: Innen-Leerzeile zaehlt als Kartenzeile",
+      m1 and m1.h == 5 and m1.w == 3 and m1.rows[3] == ""
+        and m1.meta.zeit == "60",
+      m1 and ("h=" .. m1.h .. " w=" .. m1.w ..
+        " row3=" .. string.format("%q", m1.rows[3])) or "nil")
+    check("Mapgen: Warning zur Innen-Leerzeile geloggt",
+      log_matches("Leerzeile in der Karte", log_from) == 1,
+      tostring(log_matches("Leerzeile in der Karte", log_from)))
+
+    -- Fuehrende Leerzeilen (Meta/Map-Trenner) zaehlen nicht.
+    local p2 = write_tmp("! zeit: 60\n\n\n###\n#.#\n")
+    log_from = #log_lines + 1
+    local m2 = plf(p2)
+    os.remove(p2)
+    check("Mapgen: Trenn-Leerzeilen vor Karte werden uebersprungen",
+      m2 and m2.h == 2 and m2.rows[1] == "###",
+      m2 and ("h=" .. m2.h) or "nil")
+    check("Mapgen: keine Warning fuer Trenn-Leerzeilen",
+      log_matches("Leerzeile in der Karte", log_from) == 0,
+      tostring(log_matches("Leerzeile in der Karte", log_from)))
+
+    -- Trailing Leerzeilen werden abgeschnitten, ohne Warning.
+    local p3 = write_tmp("###\n#.#\n\n\n")
+    log_from = #log_lines + 1
+    local m3 = plf(p3)
+    os.remove(p3)
+    check("Mapgen: End-Leerzeilen abgeschnitten",
+      m3 and m3.h == 2, m3 and ("h=" .. m3.h) or "nil")
+    check("Mapgen: keine Warning fuer End-Leerzeilen",
+      log_matches("Leerzeile in der Karte", log_from) == 0,
+      tostring(log_matches("Leerzeile in der Karte", log_from)))
+
+    -- Kombiniert: innen zaehlt als Zeile, Ende wird abgeschnitten.
+    local p4 = write_tmp("###\n\n#.#\n\n")
+    log_from = #log_lines + 1
+    local m4 = plf(p4)
+    os.remove(p4)
+    check("Mapgen: innen zaehlt + Ende abgeschnitten (kombiniert)",
+      m4 and m4.h == 3 and m4.rows[2] == "" and m4.rows[3] == "#.#",
+      m4 and ("h=" .. m4.h) or "nil")
+    check("Mapgen: genau eine Warning im Kombinationsfall",
+      log_matches("Leerzeile in der Karte", log_from) == 1,
+      tostring(log_matches("Leerzeile in der Karte", log_from)))
+  end
+end
+
+do
   local name = "sound_settings"
   local p = make_player(name, {x=0, y=1, z=0})
   players_list[#players_list+1] = p

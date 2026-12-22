@@ -61,13 +61,23 @@ end
 
 -- Liest eine Karten-Datei: Meta-Zeilen ('! schluessel: wert') und Zeilen
 -- der Draufsicht. Toleriert "..."-Zeilen mit Kommas (Lua-Tabellen-Optik).
+-- Leerzeilen VOR der ersten Kartenzeile gelten als Trenner zwischen Meta
+-- und Karte und werden uebersprungen (so stehen sie in level1/level3).
+-- Leerzeilen INNERHALB der Karte zaehlen als Kartenzeile (eine leere
+-- Zeile liefert ueber grid_char durchgehend '.'), damit die Folgezeilen
+-- nicht still um eins rutschen; sie werden mit Dateiposition gemeldet.
+-- Leerzeilen am Dateiende werden abgeschnitten - hinter ihnen kann
+-- nichts mehr verrutschen.
 local function parse_level_file(path)
 	local fh = io.open(path, "r")
 	if not fh then
 		return nil
 	end
-	local meta, rows = {}, {}
+	local meta, rows, blank_linenos = {}, {}, {}
+	local map_started = false
+	local lineno = 0
 	for raw in fh:lines() do
+		lineno = lineno + 1
 		local line = raw:gsub("\r$", "")
 		if line:sub(1, 1) == "!" then
 			local k, v = line:match("^!%s*([%a_]+)%s*:%s*(.-)%s*$")
@@ -78,11 +88,24 @@ local function parse_level_file(path)
 			line = line:match('^%s*"(.-)"%s*,?%s*$')
 				or line:match("^%s*(.-)%s*$") or ""
 			if line ~= "" then
+				map_started = true
 				rows[#rows + 1] = line
+			elseif map_started then
+				rows[#rows + 1] = ""
+				blank_linenos[#blank_linenos + 1] = lineno
 			end
 		end
 	end
 	fh:close()
+	while #rows > 0 and rows[#rows] == "" do
+		rows[#rows] = nil
+		blank_linenos[#blank_linenos] = nil
+	end
+	for _, ln in ipairs(blank_linenos) do
+		minetest.log("warning", ("[agitator_mapgen] %s:%d: Leerzeile in der " ..
+			"Karte - als '.'-Zeile gezaehlt, damit die Folgezeilen " ..
+			"ausgerichtet bleiben"):format(path, ln))
+	end
 	if #rows == 0 then
 		return nil
 	end
@@ -94,6 +117,9 @@ local function parse_level_file(path)
 	end
 	return { meta = meta, rows = rows, w = w, h = #rows }
 end
+
+-- Fuer Tests/Debug sichtbar (Muster wie TagAgitator.config.parse_pos).
+agitator_mapgen.parse_level_file = parse_level_file
 
 -- Level 1..n aus levels/level<N>.txt; Ende, wenn eine Datei fehlt.
 -- Ein neues Level anfuegen = neue Datei levels/level<N>.txt.
