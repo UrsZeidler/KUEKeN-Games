@@ -26,17 +26,30 @@ function agitator.minimap_texture(player)
 	if not level then
 		return nil
 	end
+	local pos = player:get_pos()
+	if not pos then
+		return nil
+	end
+	local origin = agitator_mapgen.level_origin(level)
+	local map = agitator_mapgen.LEVELS[level].map
+	-- Ausserhalb der Karte (Lobby nach Sieg/Niederlage, Voids) gibt es
+	-- nichts abzubilden: lieber keine Karte als den alten Grundriss
+	-- weiterzeigen (Issue #49). current_level bleibt bewusst gesetzt -
+	-- u. a. braucht /agitator restart nach einer Niederlage die
+	-- Level-Nummer, und nach dem finalen Sieg (Spieler bleibt in der
+	-- Stadt) ist die Karte dort weiterhin sinnvoll.
+	if pos.x < origin.x or pos.x >= origin.x + map.w
+			or pos.z < origin.z or pos.z >= origin.z + map.h then
+		return nil
+	end
 	local base = agitator_mapgen.minimap_texture(level)
 	if not base then
 		return nil
 	end
-	local pos = player:get_pos()
-	local origin = agitator_mapgen.level_origin(level)
-	local map = agitator_mapgen.LEVELS[level].map
-	-- Fenstermitte: Spielerposition, an die Karte begrenzt. Liegt der
-	-- Spieler ausserhalb der Karte (Lobby, Rand), greift der Cut-off
-	-- und der Basis-Ausschnitt bleibt in den Texturgrenzen – das
-	-- verhindert die Engine-Warnung "out-of-bounds for [combine".
+	-- Fenstermitte: Spielerposition, an die Karte begrenzt. An den
+	-- Kartenraendern greift der Cut-off, damit der Basis-Ausschnitt in
+	-- den Texturgrenzen bleibt – das verhindert die Engine-Warnung
+	-- "out-of-bounds for [combine".
 	local wx = math.max(origin.x + RANGE,
 		math.min(origin.x + map.w - RANGE, pos.x))
 	local wz = math.max(origin.z + RANGE,
@@ -68,10 +81,20 @@ function agitator.minimap_texture(player)
 			math.floor(HALF_PX + dz) - half, texname)
 	end
 
-	for _, obj in pairs(minetest.object_refs or {}) do
-		local ent = obj and obj.get_luaentity and obj:get_luaentity()
-		if ent and ent.name == "tag_agitator:police" then
-			add("agitator_core_minimap_dot_police.png", obj:get_pos(), 4)
+	-- Patrouillen aus der eigenen Registry (Issue #49) statt aus der
+	-- undokumentierten Engine-Tabelle minetest.object_refs.
+	local police = TagAgitator and TagAgitator.police
+	if police and police.active then
+		for obj in pairs(police.active) do
+			local opos = obj and obj.get_pos and obj:get_pos()
+			if opos then
+				add("agitator_core_minimap_dot_police.png", opos, 4)
+			else
+				-- Selbstheilung: eine Entfernung, bei der on_deactivate
+				-- nicht griff, darf keinen Geist auf der Karte
+				-- hinterlassen.
+				police.active[obj] = nil
+			end
 		end
 	end
 	for _, other in ipairs(minetest.get_connected_players()) do
@@ -127,10 +150,11 @@ minetest.register_globalstep(function(dt)
 	for _, player in ipairs(minetest.get_connected_players()) do
 		local id = hud_ids[player:get_player_name()]
 		if id then
-			local tex = agitator.minimap_texture(player)
-			if tex then
-				player:hud_change(id, "text", tex)
-			end
+			-- tex oder "": ausserhalb der Karte (Lobby) wird das
+			-- HUD-Bild geleert, statt den letzten Ausschnitt stehen
+			-- zu lassen (Issue #49).
+			player:hud_change(id, "text",
+				agitator.minimap_texture(player) or "")
 		end
 	end
 end)

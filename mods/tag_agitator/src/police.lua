@@ -4,6 +4,13 @@
 local S = minetest.get_translator("tag_agitator")
 TagAgitator.police = {}
 
+-- Eigene Registry aller aktiven Patrouillen (Issue #49): die Minimap
+-- iteriert diese statt der undokumentierten Engine-Tabelle
+-- minetest.object_refs. Gefuellt in on_activate, geleert in
+-- on_deactivate (das die Engine bei remove() wie beim Block-Unload
+-- aufruft; dank static_save = false gibt es keine Re-Aktivierung).
+TagAgitator.police.active = {}
+
 TagAgitator.police.STATE = {
 	PATROL = "PATROL",
 	SUSPICIOUS = "SUSPICIOUS",
@@ -802,6 +809,7 @@ minetest.register_entity("tag_agitator:police", {
 		self.anim_name = nil
 		self.anim_speed = nil
 		set_animation(self, "stand", STAND_SPEED)
+		TagAgitator.police.active[self.object] = true
 		local pos = self.object:get_pos()
 		minetest.log("action", ("[tag_agitator] Patrouille aktiviert bei %s " ..
 			"(visual=%s, modell=%s, texturen=%d): %s"):format(
@@ -809,6 +817,10 @@ minetest.register_entity("tag_agitator:police", {
 			tostring(visual_properties.visual), tostring(has_model),
 			#(visual_properties.textures or {}),
 			table.concat(visual_properties.textures or {}, ", ")))
+	end,
+
+	on_deactivate = function(self)
+		TagAgitator.police.active[self.object] = nil
 	end,
 
 	on_step = on_step,
