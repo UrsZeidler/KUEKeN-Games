@@ -11,3 +11,4 @@ Bitte den commithash an den Punkt hängen damit man weiß das er erledigt ist. S
 * Commit (3a6d612) War nicht so gut, das Hud wird jetzt garnicht aktualisiert. Wenn man geschnappt worde sollt in blau stenen 'NPC - Sicher' das macht die aktualisierung einfacher. (7e1300e)
 * Die Polizisten bleiben öfter hängen, die Passanten weniger, schau mal ob du da was von übernehmen kannst. (db9f02a)
 
+* RNG-Fix (Issue #47): rng_for rechnet den LCG jetzt exakt (hi/lo-Split statt Double-Rundung ueber 2^53). sichtbar: Hausfarben/-hoehen, Fenster, Werbetafeln und Baeume sehen nach dem naechsten Levelbau anders aus; Level-.txt-Layouts bleiben gleich. (8b1563b)
