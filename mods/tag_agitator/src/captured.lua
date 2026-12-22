@@ -373,6 +373,14 @@ minetest.register_globalstep(function(dtime)
 							string.format("%02d", remaining % 60)))
 				end
 			end
+		elseif now >= st.until_ts then
+			-- Offline-Spieler mit abgelaufener Absitzzeit: Eintrag
+			-- entfernen, sonst bliebe is_captured(name) dauerhaft true
+			-- (Ghost-Zustand + Speicher-Leak, Issue #44). force_release
+			-- vermerkt den Fall fuer den Rejoin (Spieler-Meta kann
+			-- offline nicht geleert werden) - Muster wie in release_all.
+			captured[name] = nil
+			force_release[name] = true
 		end
 	end
 	for _, r in ipairs(releases) do

@@ -3189,6 +3189,79 @@ do
 end
 
 do
+  -- Issue #44: Offline-Spieler mit abgelaufener Absitzzeit duerfen
+  -- nicht als Ghost in der captured-Tabelle haengen bleiben.
+  local saved_running = agitator.level.running
+  local saved_players = players_list
+  agitator.level.running = false  -- Timer-Globalstep soll nicht arbeiten
+
+  local ghost = make_player("ghostgefangener", {x = 70, y = 1, z = 70})
+  ghost:set_hp(20)
+  players_list = { ghost }
+  players_by_name["ghostgefangener"] = ghost
+  TagAgitator.captured.start(ghost)
+  local st = TagAgitator.captured.debug_state("ghostgefangener")
+  check("Ghost: Setup - Spieler gefangen (#44)",
+    st ~= nil and TagAgitator.captured.is_captured("ghostgefangener") == true,
+    tostring(st))
+
+  -- Absitzzeit ablaufen lassen und Spieler "disconnecten".
+  st.until_ts = os.time() - 1
+  players_by_name["ghostgefangener"] = nil
+  players_list = {}
+  for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+  check("Ghost: abgelaufener Offline-Eintrag wird entfernt (#44)",
+    TagAgitator.captured.is_captured("ghostgefangener") == false,
+    tostring(TagAgitator.captured.is_captured("ghostgefangener")))
+
+  -- Rejoin: force_release verhindert das Wieder-Einsperren und leert
+  -- das (noch gesetzte) Spieler-Meta.
+  local returning = make_player("ghostgefangener", {x = 70, y = 1, z = 70})
+  returning:set_hp(20)
+  returning:get_meta():set_string("tag_agitator_captured",
+    tostring(os.time() - 1))
+  players_by_name["ghostgefangener"] = returning
+  players_list = { returning }
+  TagAgitator.captured.reapply(returning)
+  check("Ghost: Rejoin nach Ghost-Abbau ist frei (#44)",
+    TagAgitator.captured.is_captured("ghostgefangener") == false
+      and returning:get_meta():get_string("tag_agitator_captured") == "",
+    "captured=" .. tostring(TagAgitator.captured.is_captured("ghostgefangener"))
+      .. " meta=" .. returning:get_meta():get_string("tag_agitator_captured"))
+
+  -- Gegengewicht: noch laufende Absitzzeit bleibt offline bestehen
+  -- (Eintrag darf nicht voreilig entfernt werden).
+  local waiting = make_player("wartender", {x = 80, y = 1, z = 80})
+  waiting:set_hp(20)
+  players_list = { waiting }
+  players_by_name["wartender"] = waiting
+  TagAgitator.captured.start(waiting)
+  local wst = TagAgitator.captured.debug_state("wartender")
+  if wst then wst.until_ts = os.time() + 1000 end
+  players_by_name["wartender"] = nil
+  players_list = {}
+  for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+  check("Ghost: laufende Absitzzeit bleibt offline bestehen (#44)",
+    TagAgitator.captured.is_captured("wartender") == true,
+    tostring(TagAgitator.captured.is_captured("wartender")))
+  -- Aufraeumen: wartenden Spieler wieder online holen und regulär
+  -- ueber den Online-Pfad freilassen.
+  players_by_name["wartender"] = waiting
+  players_list = { waiting }
+  local wst2 = TagAgitator.captured.debug_state("wartender")
+  if wst2 then wst2.until_ts = os.time() - 1 end
+  for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+  check("Ghost: Aufraeumen ueber Online-Pfad (#44)",
+    TagAgitator.captured.is_captured("wartender") == false,
+    tostring(TagAgitator.captured.is_captured("wartender")))
+
+  players_list = saved_players
+  players_by_name["ghostgefangener"] = nil
+  players_by_name["wartender"] = nil
+  agitator.level.running = saved_running
+end
+
+do
   local name = "sound_settings"
   local p = make_player(name, {x=0, y=1, z=0})
   players_list[#players_list+1] = p

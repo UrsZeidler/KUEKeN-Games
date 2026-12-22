@@ -594,7 +594,11 @@ wird er zum Passanten (`tag_agitator/src/captured.lua`):
 - **Freilassung:** nach `tag_agitator.captured_time` (Default 180 s) oder,
   wenn er innerhalb `tag_agitator.captured_symbol_radius` (Default 3 Blöcke)
   an einem gesprühten Symbol vorbeikommt (Abgleich mit
-  `TagAgitator.graffiti.storage`).
+  `TagAgitator.graffiti.storage`). Offline-Spieler mit abgelaufener
+  Absitzzeit werden im Globalstep aus der `captured`-Tabelle entfernt
+  (`force_release`-Vermerk raeumt beim Rejoin das Spieler-Meta auf,
+  Issue #44) – sonst bliebe `is_captured` fuer nie wiederkehrende
+  Spieler dauerhaft true.
 - **Integrationspunkte:** Sprint-Globalstep und `on_use_spray` springen für
   Gefangene ab (sonst würden sie die Immobilität aufheben bzw. Sprühen
   erlauben); Polizei überspringt Gefangene im Sichtkegel und verhaftet sie
