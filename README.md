@@ -34,6 +34,13 @@ das Amenaza-Beispiel aus dem Luanti Game Jam 2026. Es nutzt die Mod
    gemeinsame Ziel; gegenseitiges Helfen (Zeiten und Orte absprechen,
    ablenken, Deckung geben) ist der Kern.
 
+   **Hinweis für öffentliche Server:** `minetest.conf` setzt bewusst
+   `movement_anticheat = false` – die Engine-Anticheat verträgt sich nicht
+   mit dem Speed-0-Sprühen und der Gefangenenschaft und löste Endlos-
+   Positions-Resets aus. Auf öffentlichen Servern heißt das: Flight-/Speed-
+   Cheats sind serverseitig nicht unterbunden. Also nur auf
+   vertrauenswürdigen Runden hosten.
+
 ## Steuern
 
 - **Sprühdose benutzen** (Linksklick): erst schütteln (Hand wackelt,
