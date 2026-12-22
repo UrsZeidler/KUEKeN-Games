@@ -29,7 +29,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 392/392 Behavior-Checks und 7/7 Generator-Tests grün.
+  Stand: 405/405 Behavior-Checks und 7/7 Generator-Tests grün.
   Lupa/Pillow nach einem Sandbox-Neustart neu installieren.
   Stub-Besonderheiten: `urs`-Spieler lokal im Chunk (extern per
   `players_by_name["urs"]`), `minetest.after` → `pending`-Liste manuell
@@ -125,7 +125,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   3,2-Nodes-Repro aus Review PR #31 werden korrigiert), und die
   Verhaftung snappt sofort nach dem Spawn-Teleport. Engine-Semantik
   sorgfaeltig pruefen, bevor Entity-Positionierung (Anker = Fuesse) auf
-  Spieler uebertragen wird. Testzahl: 392/392.
+  Spieler uebertragen wird. Testzahl: 405/405.
 - **Movement-Anticheat ist aus** (`movement_anticheat = false` als
   Game-Default): Sprühen/Gefangenschaft setzen physiks speed=0, die
   Engine-Anticheat hat dabei null Toleranz und loeste im Spiel 2026-12-19
@@ -159,6 +159,11 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
    Alarm-Radius 60 (`call_reinforcements`).
 5. **HUD-Alarm aktualisiert nicht** (`20261218170105.WAV`): gefixt –
    Alarm-Element wird bei Aenderung neu angelegt statt per hud_change.
+   Seit Issue #38 gilt das Muster zentral fuer alle Text-HUD-Elemente
+   (Alarm, Renn-Label, Sprueh-Label, Gefangen-Countdown, Level-Zeile)
+   ueber den Helper `TagAgitator.hud.set_text`; ob `hud_change("text")`
+   auf Text-Elementen mit neuer Engine-Version doch zuverlaessig
+   funktioniert, ist im Spiel zu verifizieren (Issue #38).
 
 ### Wuensche aus dem Test 2026-12-18 (merken, nicht gefixt)
 

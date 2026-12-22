@@ -177,6 +177,29 @@ local function get_state(name)
 	return state
 end
 
+-- Text-HUD-Elemente bei geaendertem Text/Farbe neu anlegen statt
+-- hud_change("text", ...): das aktualisierte die Anzeige im Spiel
+-- nicht zuverlaessig (Playtest 2026-12-18, Issue #38). Konvention:
+-- der State traegt "<key>_id", "<key>_text" und "<key>_color"; bei
+-- unveraenderten Werten passiert nichts (kein HUD-Spam). Wer das
+-- Element ausserhalb des Helpers entfernt, muss "<key>_text" und
+-- "<key>_color" zuruecksetzen, sonst legt die naechste Anzeige bei
+-- gleichem Text kein Element mehr an. Gibt die Element-ID zurueck.
+function TagAgitator.hud.set_text(player, state, key, def)
+	local id_key = key .. "_id"
+	if state[key .. "_text"] == def.text
+			and state[key .. "_color"] == def.number then
+		return state[id_key]
+	end
+	if state[id_key] then
+		player:hud_remove(state[id_key])
+	end
+	state[id_key] = player:hud_add(def)
+	state[key .. "_text"] = def.text
+	state[key .. "_color"] = def.number
+	return state[id_key]
+end
+
 -- Alarm zurueck auf den sicheren Zustand (z. B. nach der Freilassung,
 -- damit der rote Verfolgungs-Alarm nicht haengen bleibt).
 function TagAgitator.hud.reset_alarm(player)
@@ -207,18 +230,12 @@ function TagAgitator.hud.set_alarm(player, text, color)
 	if minetest.get_translated_string then
 		shown = minetest.get_translated_string(lang, text)
 	end
-	-- Bei Aenderung das Element neu anlegen: hud_change auf den Text
-	-- aktualisierte die Anzeige im Spiel nicht zuverlaessig (Test
-	-- 2026-12-18: nur der NPC-Status erschien). Unveraenderte Werte
-	-- führen zu keinem hud_add (kein Spam aus suspicious_step).
-	if state.alarm_text ~= shown or state.alarm_color ~= color then
-		if state.alarm_id then
-			player:hud_remove(state.alarm_id)
-		end
-		state.alarm_id = player:hud_add(alarm_def(shown, color))
-		state.alarm_text = shown
-		state.alarm_color = color
-	end
+	-- Bei Aenderung neu anlegen (Helper set_text, Issue #38): hud_change
+	-- auf den Text aktualisierte die Anzeige im Spiel nicht zuverlaessig
+	-- (Test 2026-12-18: nur der NPC-Status erschien). Unveraenderte Werte
+	-- fuehren zu keinem hud_add (kein Spam aus suspicious_step).
+	TagAgitator.hud.set_text(player, state, "alarm",
+		alarm_def(shown, color))
 end
 
 function TagAgitator.hud.show_progress(player, duration, label, color)
@@ -243,7 +260,8 @@ function TagAgitator.hud.show_progress(player, duration, label, color)
 	local s = players[name]
 	s.progress_bg_id = p:hud_add(progress_bg_def())
 	s.progress_id = p:hud_add(progress_fg_def(color))
-	s.progress_label_id = p:hud_add(progress_label_def(label, color))
+	TagAgitator.hud.set_text(p, s, "progress_label",
+		progress_label_def(label, color))
 	if TagAgitator.config.debug then
 		minetest.log("action", "[tag_agitator] HUD-Fortschritt fuer " .. name ..
 			" angezeigt (Phase: " .. label .. ", " .. duration .. "s)")
@@ -263,8 +281,11 @@ function TagAgitator.hud.show_progress(player, duration, label, color)
 				x = (PROGRESS_BAR_WIDTH / 8) * fraction,
 				y = PROGRESS_BAR_HEIGHT / 8,
 			})
-			pl:hud_change(st.progress_label_id, "text",
-				label .. " " .. math.floor(fraction * 100 + 0.5) .. " %")
+			-- Label wie alle Text-Elemente bei Aenderung neu anlegen
+			-- (Helper set_text, Issue #38).
+			TagAgitator.hud.set_text(pl, st, "progress_label",
+				progress_label_def(label .. " "
+					.. math.floor(fraction * 100 + 0.5) .. " %", color))
 		end)
 	end
 end
@@ -291,6 +312,10 @@ function TagAgitator.hud.hide_progress(player)
 		player:hud_remove(state.progress_label_id)
 		state.progress_label_id = nil
 	end
+	-- Tracking zuruecksetzen, sonst legt der Helper bei gleichem Text
+	-- nach dem naechsten show_progress kein Element mehr an (Issue #38).
+	state.progress_label_text = nil
+	state.progress_label_color = nil
 end
 
 -- Rennbalken: kontinuierlich gefuehrt (sprint.lua ruft dies ~10x/s auf).
@@ -322,8 +347,9 @@ function TagAgitator.hud.show_stamina(player, fraction, label)
 	})
 	-- Label-Text serverseitig in der Client-Sprache aufloesen (HUD-Texte
 	-- uebersetzt der Client nicht, wie Formspec-Labels) und bei Aenderung
-	-- das Element neu anlegen: hud_change auf den Text zeigte im Spiel
-	-- keine Wirkung (Test 2026-12-18: Prozentanzeige fehlte beim Rennen).
+	-- ueber den Helper set_text neu anlegen (Issue #38): hud_change auf
+	-- den Text zeigte im Spiel keine Wirkung (Test 2026-12-18:
+	-- Prozentanzeige fehlte beim Rennen).
 	local info = minetest.get_player_information(name)
 	local lang = info and info.lang_code or ""
 	local base = label or S("Rennen")
@@ -332,15 +358,8 @@ function TagAgitator.hud.show_stamina(player, fraction, label)
 	end
 	local shown = base .. " "
 		.. math.floor(fraction * 100 + 0.5) .. " %"
-	if state.stamina_label_text ~= shown
-			or state.stamina_label_color ~= color then
-		if state.stamina_label_id then
-			player:hud_remove(state.stamina_label_id)
-		end
-		state.stamina_label_id = player:hud_add(stamina_label_def(shown, color))
-		state.stamina_label_text = shown
-		state.stamina_label_color = color
-	end
+	TagAgitator.hud.set_text(player, state, "stamina_label",
+		stamina_label_def(shown, color))
 end
 
 function TagAgitator.hud.hide_stamina(player)
@@ -382,13 +401,15 @@ function TagAgitator.hud.show_captured(player, fraction, label)
 	if not state.captured_id then
 		state.captured_bg_id = player:hud_add(captured_bg_def())
 		state.captured_id = player:hud_add(captured_fg_def())
-		state.captured_label_id = player:hud_add(captured_label_def(label))
 	end
 	player:hud_change(state.captured_id, "scale", {
 		x = (PROGRESS_BAR_WIDTH / 8) * fraction,
 		y = PROGRESS_BAR_HEIGHT / 8,
 	})
-	player:hud_change(state.captured_label_id, "text", label or S("Gefangen"))
+	-- Label bei Aenderung neu anlegen (Helper set_text, Issue #38);
+	-- der Fallback "Gefangen" gilt jetzt auch beim ersten Anlegen.
+	TagAgitator.hud.set_text(player, state, "captured_label",
+		captured_label_def(label or S("Gefangen")))
 end
 
 function TagAgitator.hud.hide_captured(player)
@@ -412,6 +433,9 @@ function TagAgitator.hud.hide_captured(player)
 		player:hud_remove(state.captured_label_id)
 		state.captured_label_id = nil
 	end
+	-- Tracking zuruecksetzen wie in hide_progress (Issue #38).
+	state.captured_label_text = nil
+	state.captured_label_color = nil
 end
 
 function TagAgitator.hud.clear(player)
