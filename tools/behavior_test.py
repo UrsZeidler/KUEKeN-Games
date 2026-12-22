@@ -2863,6 +2863,9 @@ do
     local p_float = pp(" -1.5 , 2 , 3 ", "0,10,0")
     check("Config: parse_pos float + whitespace",
       pos_eq(p_float, -1.5, 2, 3), pos_str(p_float))
+    local p_dots = pp(".5,-.5,5.", "0,10,0")
+    check("Config: parse_pos fuehrende/abschliessende Punkte",
+      pos_eq(p_dots, 0.5, -0.5, 5), pos_str(p_dots))
     local p_badnum = pp("1.2.3,4,5", "0,10,0")
     check("Config: parse_pos Teil-Number faellt auf Default",
       pos_eq(p_badnum, 0, 10, 0), pos_str(p_badnum))
@@ -2870,7 +2873,7 @@ do
     check("Config: parse_pos Fallback-Parameter wird geparst",
       pos_eq(p_fallback, 5, 10, 5), pos_str(p_fallback))
     local p_doublebad = pp("kaputt", "auch_kaputt")
-    check("Config: parse_pos ungueltiger Fallback -> Notfallo",
+    check("Config: parse_pos ungueltiger Fallback -> Notfall",
       pos_eq(p_doublebad, 0, 10, 0), pos_str(p_doublebad))
   end
   local old_get = minetest.settings.get
