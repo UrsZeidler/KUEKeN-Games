@@ -38,18 +38,40 @@ agitator_mapgen.BUILD_MAX_Y = 21
 agitator_mapgen.GROUND_Y = 0
 agitator_mapgen.LEVEL_SPACING = 300
 
--- Deterministischer Zufall pro Level und Region (LCG).
+-- Deterministischer Zufall pro Level und Region (LCG, Konstanten wie
+-- glibc: a = 1103515245, c = 12345, m = 2^31-1). Das naive
+-- `seed * a % m` laeuft mit Doubles ueber 2^53 hinaus und rundet – die
+-- Folge waere dann kein echtes LCG mehr (Issue #47). Der hi/lo-Split
+-- haelt jedes Zwischenprodukt unter 2^53, damit die Arithmetik exakt
+-- bleibt:
+--   seed = hi * B + lo  (B = 2^15, hi < 2^16, lo < 2^15)
+--   (a*seed + c) mod m = (hi * ((a*B) mod m) + a*lo + c) mod m
+-- hi * AB_MOD < 2^47 und a*lo < 2^46 – alles exakt in Doubles.
+-- HINWEIS: Die Folge unterscheidet sich von der alten (gerundeten) –
+-- Hausfarben/-hoehen, Fenster, Werbetafeln und Baeume sehen nach dem
+-- naechsten Levelbau anders aus (in minor-changes.md vermerkt).
+local RNG_M = 2147483647
+local RNG_A = 1103515245
+local RNG_C = 12345
+local RNG_B = 32768 -- 2^15
+local RNG_AB_MOD = (RNG_A * RNG_B) % RNG_M -- Produkt < 2^46, exakt
+
 local function rng_for(level_index, a, b)
 	local seed = (level_index * 1000003 + a * 40503 + b * 65599 + 12345)
-		% 2147483647
+		% RNG_M
 	return function(n)
-		seed = (seed * 1103515245 + 12345) % 2147483647
+		local hi = math.floor(seed / RNG_B)
+		local lo = seed - hi * RNG_B
+		seed = (hi * RNG_AB_MOD + RNG_A * lo + RNG_C) % RNG_M
 		if not n then
-			return seed / 2147483647
+			return seed / RNG_M
 		end
 		return seed % n
 	end
 end
+
+-- Fuer Tests/Debug sichtbar (Muster wie agitator_mapgen.parse_level_file).
+agitator_mapgen.rng_for = rng_for
 
 -- ---------------------------------------------------------------------
 -- Karten-Dateien lesen
