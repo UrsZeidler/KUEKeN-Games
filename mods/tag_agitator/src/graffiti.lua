@@ -118,14 +118,13 @@ minetest.register_entity("tag_agitator:graffiti_decal", {
 	},
 
 	on_activate = function(self, staticdata)
+		-- staticdata kommt beim Spawn aus dem dritten Parameter von
+		-- add_entity (spawn_decal reicht die Textur so durch) - dieser
+		-- Pfad ist aktiv, nur das Speichern (get_staticdata) ist bei
+		-- static_save = false tot und daher entfernt (Issue #41).
 		if staticdata and staticdata ~= "" then
 			self.object:set_properties({ textures = { staticdata } })
 		end
-	end,
-
-	get_staticdata = function(self)
-		local props = self.object:get_properties()
-		return (props.textures and props.textures[1]) or decal_texture
 	end,
 })
 
@@ -224,11 +223,37 @@ function TagAgitator.graffiti.respawn_all()
 			local pos = vector.new(entry.pos.x, entry.pos.y, entry.pos.z)
 			local dir = vector.new(entry.dir.x, entry.dir.y, entry.dir.z)
 			local decal_pos = vector.add(pos, vector.multiply(dir, DECAL_OFFSET))
-			TagAgitator.graffiti.objects[key] =
-				TagAgitator.graffiti.spawn_decal(decal_pos, dir)
+			-- Nur nachspawnen, wenn der Block des Decals geladen ist
+			-- (Issue #41): get_node_or_nil liefert nil fuer ungeladene
+			-- Bloecke, und in einen ungeladenen Block wuerde die Entity
+			-- bei static_save = false verloren gehen. Der periodische
+			-- Abgleich unten holt das nach, sobald ein Spieler in die
+			-- Naehe kommt und die Bloecke laedt.
+			if minetest.get_node_or_nil(decal_pos) then
+				TagAgitator.graffiti.objects[key] =
+					TagAgitator.graffiti.spawn_decal(decal_pos, dir)
+			end
 		end
 	end
 end
+
+-- Periodischer Abgleich fehlender Decals (Issue #41): Entities mit
+-- static_save = false ueberleben das Entladen ihres Mapblocks nicht,
+-- der Storage aber schon (Score, Freigabe, Maler) - ohne Nachspawn
+-- waeren gespruehte Symbole unsichtbar, waehrend sie weiter zaehlen.
+-- Das im Issue genannte minetest.register_on_emergearea existiert in
+-- der Engine nicht (geprueft gegen builtin/game/register.lua), daher
+-- Abgleich per Globalstep mit geladenen-Block-Guard in respawn_all.
+local RESPAWN_INTERVAL = 2.0
+local respawn_acc = 0
+minetest.register_globalstep(function(dtime)
+	respawn_acc = respawn_acc + dtime
+	if respawn_acc < RESPAWN_INTERVAL then
+		return
+	end
+	respawn_acc = 0
+	TagAgitator.graffiti.respawn_all()
+end)
 
 -- Speed-Restore nach dem Spruehen nur, wenn der Spieler nicht inzwischen
 -- gefangen wurde: captured.start setzt speed=0, ein Restore auf old_speed

@@ -29,7 +29,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 405/405 Behavior-Checks und 7/7 Generator-Tests grün.
+  Stand: 412/412 Behavior-Checks und 7/7 Generator-Tests grün.
   Lupa/Pillow nach einem Sandbox-Neustart neu installieren.
   Stub-Besonderheiten: `urs`-Spieler lokal im Chunk (extern per
   `players_by_name["urs"]`), `minetest.after` → `pending`-Liste manuell
@@ -88,6 +88,17 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   angefordert.
 - Level-Größen vom User erhöht: L1 5 cops/15 Passanten, L2 6/20,
   L3 10/28 (`mods/agitator_mapgen/levels/level*.txt`).
+- **Entities mit `static_save = false` ueberleben Block-Unload nicht**
+  (Issue #41): Polizei, Passanten und Maler verschwinden endgueltig, wenn
+  ihr Mapblock entladen wird – bewusste Grenze; ein Level-Neustart
+  (`/agitator restart`) spawnt sie neu. Graffiti-Decals werden seit #41
+  automatisch nachgespawnt (periodischer Abgleich alle 2 s per Globalstep,
+  nur in geladenen Bloecken via `get_node_or_nil`-Guard) – vorher waren
+  Symbole nach Block-Reload unsichtbar, zaehlten aber weiter fuer den
+  Score. Das im Issue genannte `minetest.register_on_emergearea` existiert
+  in der Engine nicht (geprueft gegen `builtin/game/register.lua`).
+  Respawn-Mechanik fuer Polizei/Passanten/Maler waere ein eigenes Feature,
+  falls der Bedarf aufkommt.
 - **Finaler Sieg räumt auf** (Spielrunde 2026-12-19): Nach dem letzten
   Level verschwinden Polizei, Passanten und laufende Maler (Summons
   werden freigegeben), gefangene Spieler kommen frei. Weitersprühen auf
@@ -125,7 +136,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   3,2-Nodes-Repro aus Review PR #31 werden korrigiert), und die
   Verhaftung snappt sofort nach dem Spawn-Teleport. Engine-Semantik
   sorgfaeltig pruefen, bevor Entity-Positionierung (Anker = Fuesse) auf
-  Spieler uebertragen wird. Testzahl: 405/405.
+  Spieler uebertragen wird. Testzahl: 412/412.
 - **Movement-Anticheat ist aus** (`movement_anticheat = false` als
   Game-Default): Sprühen/Gefangenschaft setzen physiks speed=0, die
   Engine-Anticheat hat dabei null Toleranz und loeste im Spiel 2026-12-19
