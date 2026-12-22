@@ -43,15 +43,35 @@ local function get_string(key, default)
 	return settings:get(key) or default
 end
 
+-- Parst "x,y,z" (int oder float, whitespace-tolerant) in einen Vektor.
+-- Das Pattern akzeptiert fuehrende/abschliessende Punkte wie tonumber
+-- (".5", "-.5", "5."); das Sicherheitsnetz ist die tonumber-Pruefung:
+-- alles Unparsebare ("1.2.3", "", ".", "-") faellt auf den
+-- Fallback-String zurueck; ist auch der ungueltig, auf die harte
+-- Notfall (0,10,0).
 local function parse_pos(str, fallback)
-	local x, y, z = str:match("^%s*(-?[%d%.]+)%s*,%s*(-?[%d%.]+)%s*,%s*(-?[%d%.]+)%s*$")
-	if x then
-		return vector.new(tonumber(x), tonumber(y), tonumber(z))
+	local function to_vec(s)
+		if type(s) ~= "string" then
+			return nil
+		end
+		local x, y, z = s:match("^%s*(-?%d*%.?%d*)%s*,%s*(-?%d*%.?%d*)%s*,%s*(-?%d*%.?%d*)%s*$")
+		local fx, fy, fz = tonumber(x), tonumber(y), tonumber(z)
+		if fx and fy and fz then
+			return vector.new(fx, fy, fz)
+		end
+		return nil
+	end
+	local pos = to_vec(str)
+	if pos then
+		return pos
 	end
 	minetest.log("warning", ("[tag_agitator] Ungueltige Position %q – nutze Default %s")
 		:format(str, fallback))
-	return vector.new(0, 10, 0)
+	return to_vec(fallback) or vector.new(0, 10, 0)
 end
+
+-- Fuer Tests/Debug sichtbar (Muster wie TagAgitator.painter.find_path).
+TagAgitator.config.parse_pos = parse_pos
 
 local function load_config()
 	local c = TagAgitator.config

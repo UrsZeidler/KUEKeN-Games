@@ -2846,6 +2846,53 @@ do
 end
 
 do
+  local function pos_eq(p, x, y, z)
+    return p ~= nil and math.abs(p.x - x) < 1e-9
+      and math.abs(p.y - y) < 1e-9 and math.abs(p.z - z) < 1e-9
+  end
+  local function pos_str(p)
+    return p and ("%s,%s,%s"):format(p.x, p.y, p.z) or "nil"
+  end
+  local pp = TagAgitator.config.parse_pos
+  local has_pp = type(pp) == "function"
+  check("Config: parse_pos existiert (fuer Tests exportiert)",
+    has_pp, type(pp))
+  if has_pp then
+    local p_valid = pp("1,2,3", "0,10,0")
+    check("Config: parse_pos gueltig", pos_eq(p_valid, 1, 2, 3), pos_str(p_valid))
+    local p_float = pp(" -1.5 , 2 , 3 ", "0,10,0")
+    check("Config: parse_pos float + whitespace",
+      pos_eq(p_float, -1.5, 2, 3), pos_str(p_float))
+    local p_dots = pp(".5,-.5,5.", "0,10,0")
+    check("Config: parse_pos fuehrende/abschliessende Punkte",
+      pos_eq(p_dots, 0.5, -0.5, 5), pos_str(p_dots))
+    local p_badnum = pp("1.2.3,4,5", "0,10,0")
+    check("Config: parse_pos Teil-Number faellt auf Default",
+      pos_eq(p_badnum, 0, 10, 0), pos_str(p_badnum))
+    local p_fallback = pp("kaputt", "5,10,5")
+    check("Config: parse_pos Fallback-Parameter wird geparst",
+      pos_eq(p_fallback, 5, 10, 5), pos_str(p_fallback))
+    local p_doublebad = pp("kaputt", "auch_kaputt")
+    check("Config: parse_pos ungueltiger Fallback -> Notfall",
+      pos_eq(p_doublebad, 0, 10, 0), pos_str(p_doublebad))
+  end
+  local old_get = minetest.settings.get
+  minetest.settings.get = function(_, key)
+    if key == "tag_agitator.spawn_pos" then return "1.2.3,4,5" end
+    return nil
+  end
+  TagAgitator.config.reload()
+  local p_reload = TagAgitator.config.spawn_pos
+  minetest.settings.get = old_get
+  TagAgitator.config.reload()
+  check("Config: reload mit ungueltiger spawn_pos faellt auf Default",
+    pos_eq(p_reload, 0, 10, 0), pos_str(p_reload))
+  check("Config: reload danach wieder Default",
+    pos_eq(TagAgitator.config.spawn_pos, 0, 10, 0),
+    pos_str(TagAgitator.config.spawn_pos))
+end
+
+do
   local name = "sound_settings"
   local p = make_player(name, {x=0, y=1, z=0})
   players_list[#players_list+1] = p
