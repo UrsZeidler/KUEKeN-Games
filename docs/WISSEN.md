@@ -29,7 +29,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 346/346 Behavior-Checks und 7/7 Generator-Tests grün.
+  Stand: 349/349 Behavior-Checks und 7/7 Generator-Tests grün.
   Lupa/Pillow nach einem Sandbox-Neustart neu installieren.
   Stub-Besonderheiten: `urs`-Spieler lokal im Chunk (extern per
   `players_by_name["urs"]`), `minetest.after` → `pending`-Liste manuell
@@ -125,7 +125,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   3,2-Nodes-Repro aus Review PR #31 werden korrigiert), und die
   Verhaftung snappt sofort nach dem Spawn-Teleport. Engine-Semantik
   sorgfaeltig pruefen, bevor Entity-Positionierung (Anker = Fuesse) auf
-  Spieler uebertragen wird. Testzahl: 346/346.
+  Spieler uebertragen wird. Testzahl: 349/349.
 - **Movement-Anticheat ist aus** (`movement_anticheat = false` als
   Game-Default): Sprühen/Gefangenschaft setzen physiks speed=0, die
   Engine-Anticheat hat dabei null Toleranz und loeste im Spiel 2026-12-19
@@ -279,10 +279,9 @@ police.hear_sound); Reaktion = nur Umdrehen zur Quelle (3 s
 look_timer), kein Zustandswechsel; Wichtige Abgrenzung
 max_hear_distance = 25 der Polizeirufe gilt nur fuer Spieler-Ohren.
 Zustaende: PATROL(2,0) -> SUSPICIOUS(1,5 s Sicht -> CHASE; 2,0 s
-Sichtverlust -> PATROL) -> CHASE(3,5; Arrest < 1,5; > 20 -> PATROL;
+Sichtverlust -> PATROL) -> CHASE(3,5; Arrest < 1,5: 5 HP, Spawn,
+Captured, Symbole bleiben erhalten - nur der Maler-Anruf entfernt sie
+und senkt den Score; > 20 -> PATROL;
 nach 5,0 s blind bei freiem Cooldown zunächst Verstärkungsruf und
-`lost_timer = -10`; danach erneute Abbruchprüfung) -> ARREST (5 HP, Spawn,
-Captured;
-Symbole bleiben erhalten; nur der Maler-Anruf entfernt sie und senkt den
-Score) -> RETURN -> PATROL. Zeitwerte sind lokale Konstanten in
+`lost_timer = -10`; danach erneute Abbruchprüfung) -> RETURN -> PATROL. Zeitwerte sind lokale Konstanten in
 police.lua, Sicht-/Hoerwerte Settings.

@@ -125,7 +125,7 @@ Der Mod schreibt Diagnose-Ausgaben in die Logdatei (`debug.txt`):
   die Entity wurde auf dem Server aktiviert.
 - Nur mit aktiviertem Debug-Modus (`/tag_agitator debug`): Zustandsübergänge
   `[tag_agitator] Patrouille <pos>: A -> B`
-  (PATROL → SUSPICIOUS → CHASE → ARREST → RETURN), Passanten-Blockaden
+  (PATROL → SUSPICIOUS → CHASE → RETURN), Passanten-Blockaden
   (`Passant blockiert bei ...`) und Feststecker (`Passant bewegt sich nicht
   bei ...`). Im Normalbetrieb bleiben die Ereignis-Logs (Spawn, Verhaftung,
   Maler) und Warnungen – die Bewegungs-Diagnose ist abgeschaltet.

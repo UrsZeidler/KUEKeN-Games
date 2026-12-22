@@ -3030,6 +3030,44 @@ do
 end
 
 do
+  -- Issue #43: Der ARREST-Zustand ist entfernt; eine Verhaftung ueber
+  -- den echten CHASE-Pfad (Sichtkontakt + ARREST_DIST) fuehrt den Cop
+  -- direkt nach RETURN.
+  check("Polizei: ARREST-Zustand entfernt (#43)",
+    TagAgitator.police.STATE.ARREST == nil,
+    tostring(TagAgitator.police.STATE.ARREST))
+  local victim = make_player("arrestopfer", {x = 5300, y = 1, z = 1})
+  victim:set_hp(20)
+  local saved_players = players_list
+  players_list = { victim }
+  players_by_name["arrestopfer"] = victim
+  local cop_o = minetest.add_entity({x = 5300, y = 1, z = 0},
+    "tag_agitator:police")
+  local cop = cop_o and cop_o:get_luaentity()
+  if cop then
+    cop.state = "CHASE"
+    cop.target = nil
+    cop.chase_name = nil
+    police_def.on_step(cop, 0.1)
+    check("Polizei: Verhaftung ueber CHASE-Pfad greift (#43)",
+      TagAgitator.captured.is_captured("arrestopfer") == true,
+      tostring(TagAgitator.captured.is_captured("arrestopfer")))
+    check("Polizei: nach Verhaftung direkt RETURN (#43)",
+      cop.state == "RETURN", tostring(cop.state))
+    TagAgitator.captured.release(victim, "reset")
+    cop_o:remove()
+  else
+    check("Polizei: Verhaftung ueber CHASE-Pfad greift (#43)", false,
+      "Cop konnte nicht gespawnt werden")
+    check("Polizei: nach Verhaftung direkt RETURN (#43)", false,
+      "Cop konnte nicht gespawnt werden")
+  end
+  players_list = saved_players
+  players_by_name["arrestopfer"] = nil
+  victim:set_hp(20)
+end
+
+do
   local name = "sound_settings"
   local p = make_player(name, {x=0, y=1, z=0})
   players_list[#players_list+1] = p

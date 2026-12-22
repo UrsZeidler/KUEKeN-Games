@@ -13,7 +13,7 @@ init.lua          – Ladeorder: config -> detection -> police -> graffiti -> pa
                     -> hud -> sprint -> captured -> commands
 src/config.lua    – Alle Settings (minetest.settings) in TagAgitator.config
 src/detection.lua – Sichtkegel: in_fov, distance, has_line_of_sight, can_see
-src/police.lua    – Patrouillen-Entity: PATROL -> SUSPICIOUS -> CHASE -> ARREST -> RETURN
+src/police.lua    – Patrouillen-Entity: PATROL -> SUSPICIOUS -> CHASE -> RETURN
 src/graffiti.lua  – Sprühdose (Schüttel-Phase + Sprüh-Phase), Decal-Entities, Persistenz
 src/painter.lua   – Maler-Entity: Anfahrt, Übertünchen und Rückweg
 src/hud.lua       – Alarm-, Sprüh-, Sprint- und Captured-HUD
@@ -177,8 +177,8 @@ Graffiti-Decals sind `upright_sprite`-Entities. Fallstricke:
     aus) sich zur Quelle drehen. Falle: Ein instant `set_yaw` reicht **nicht** –
     `on_step` dreht bei PATROL/RETURN jeden Tick zurück zum Wegpunkt. Stattdessen
     setzt `hear_sound` nur `look_target`/`look_timer`; `on_step` gibt der
-    Blickrichtung für `HEAR_TURN_TIME` (3 s) Vorrang. CHASE/ARREST werden nicht
-    abgelenkt (die folgen bereits einem Spieler).
+    Blickrichtung für `HEAR_TURN_TIME` (3 s) Vorrang. CHASE wird nicht
+    abgelenkt (er folgt bereits einem Spieler).
 
 ---
 
@@ -823,7 +823,7 @@ die Polizeirufe hoeren – nicht, was die Polizei hoert).
 
 ### 18.3 Zustandsmaschine und Zeitwerte
 
-`PATROL -> SUSPICIOUS -> CHASE -> (ARREST) -> RETURN -> PATROL`.
+`PATROL -> SUSPICIOUS -> CHASE -> RETURN -> PATROL`.
 Alle Schwellwerte sind lokale Konstanten in `police.lua`:
 
 - **Weg-Algorithmus:** Sonden in der Koerper-Basiszelle wie bei den
@@ -850,7 +850,11 @@ Alle Schwellwerte sind lokale Konstanten in `police.lua`:
   (`SUSPICION_LOST_TIME`) -> zurueck zu PATROL.
 - **CHASE** (Tempo `police_chase_speed`, Default 3,5): jagt die
   zuletzt gesehene Position. Verhaftung bei Abstand < 1,5
-  (`ARREST_DIST`). Bei Distanz > **20** (`CHASE_GIVE_UP_DIST`) geht er
+  (`ARREST_DIST`): Spieler wird auf 5 HP gesetzt, zum Spawn teleportiert
+  und in den Gefangenzustand ueberfuehrt (`captured.start`, Abschnitt 14);
+  Symbole bleiben unberuehrt – entfernt werden sie nur durch den
+  Maler-Anruf (Abschnitt 16). Danach RETURN. Bei Distanz > **20**
+  (`CHASE_GIVE_UP_DIST`) geht er
   direkt zu PATROL über. Nach **5,0 s** ohne Sichtkontakt
   (`CHASE_LOST_TIME`) wird zunächst Verstärkung gerufen und
   `lost_timer = -ALARM_GRACE` gesetzt; die Suche geht weiter. Nur wenn
@@ -863,8 +867,8 @@ Alle Schwellwerte sind lokale Konstanten in `police.lua`:
   `police_reinforce_radius` (Default **30**) brechen auf (CHASE,
   `last_known` = letzte bekannte Spielerposition,
   `lost_timer = -ALARM_GRACE` = suchen dort ca. 15 s) und der Rufer
-  selbst sucht weiter. ARREST und Verfolger mit Sichtkontakt werden
-  nicht umgeleitet. Der Rufer selbst ist vom Ruf ausgeschlossen (er
+  selbst sucht weiter. Verfolger mit Sichtkontakt werden nicht
+  umgeleitet. Der Rufer selbst ist vom Ruf ausgeschlossen (er
   sucht mit der echten letzten Position weiter). Sind keine ANDEREN
   Patrouillen im Ruf-Radius, eskaliert der Ruf auf den Alarm-Radius
   (60) – sonst kam trotz Sound/Chat nie Verstärkung an (Test
@@ -892,11 +896,6 @@ Alle Schwellwerte sind lokale Konstanten in `police.lua`:
   dieses Verhalten stand er am Suchpunkt mit Laufanimation, bis der
   Timer abliel; reines Kopf-Drehen lasse er weiterhin wie ein Standbild
   wirken.
-- **ARREST:** Spieler wird auf 5 HP gesetzt, zum Spawn teleportiert und
-  in den Gefangenzustand ueberfuehrt (`captured.start`, Abschnitt 14).
-  Symbole bleiben unberuehrt – entfernt werden sie nur durch den
-  Maler-Anruf (der Polizist muss das Symbol gesehen haben, Abschnitt 16).
-  Danach RETURN.
 - **RETURN:** Rueckweg zum naechsten Wegpunkt (Patrol-Tempo), dort
   PATROL. Waehrend RETURN gilt die volle Sichtpruefung – ein Polizist
   auf dem Rueckweg kann erneut Verdacht schoepfen.
