@@ -61,28 +61,82 @@ end
 
 -- Liest eine Karten-Datei: Meta-Zeilen ('! schluessel: wert') und Zeilen
 -- der Draufsicht. Toleriert "..."-Zeilen mit Kommas (Lua-Tabellen-Optik).
+-- Meta-Zeilen gelten nur VOR der ersten Kartenzeile (Kopf der Datei).
+-- Leerzeilen vor der ersten Kartenzeile gelten als Trenner zwischen Meta
+-- und Karte und werden uebersprungen (so stehen sie in level1/level3).
+-- Anomalien INNERHALB der Karte - Leerzeilen und '!'-Zeilen - zaehlen als
+-- Kartenzeile (eine leere Zeile liefert ueber grid_char durchgehend '.'),
+-- damit die Folgezeilen nicht still um eins rutschen; sie werden mit
+-- Dateiposition gemeldet. Eine '!'-Zeile innerhalb der Karte ueberschreibt
+-- keinen Meta-Eintrag mehr. Anomalien am Dateiende werden aus den
+-- Kartenzeilen entfernt (hinter ihnen kann nichts verrutschen); '!'-Zeilen
+-- werden auch dort gemeldet, weil ihr Meta-Wunsch sonst still verlore.
 local function parse_level_file(path)
 	local fh = io.open(path, "r")
 	if not fh then
 		return nil
 	end
 	local meta, rows = {}, {}
+	-- rows-Index -> { lineno = n, kind = "leer" | "bang" }
+	local row_anomaly = {}
+	local map_started = false
+	local lineno = 0
 	for raw in fh:lines() do
+		lineno = lineno + 1
 		local line = raw:gsub("\r$", "")
-		if line:sub(1, 1) == "!" then
+		if line:sub(1, 1) == "!" and not map_started then
 			local k, v = line:match("^!%s*([%a_]+)%s*:%s*(.-)%s*$")
 			if k and k ~= "" then
 				meta[k] = v
 			end
+		elseif line:sub(1, 1) == "!" then
+			-- '!'-Zeile innerhalb der Karte: kein Meta mehr. Als leere
+			-- Kartenzeile zaehlen (Ausrichtung und Zeilenbreite bleiben),
+			-- melden - still haette sie Folgezeilen verrutschen lassen
+			-- und den Meta-Eintrag unbemerkt ueberschrieben.
+			rows[#rows + 1] = ""
+			row_anomaly[#rows] = { lineno = lineno, kind = "bang" }
 		else
 			line = line:match('^%s*"(.-)"%s*,?%s*$')
 				or line:match("^%s*(.-)%s*$") or ""
 			if line ~= "" then
+				map_started = true
 				rows[#rows + 1] = line
+			elseif map_started then
+				rows[#rows + 1] = ""
+				row_anomaly[#rows] = { lineno = lineno, kind = "leer" }
 			end
 		end
 	end
 	fh:close()
+	-- Anomalien am Dateiende zaehlen nicht als Kartenzeilen (hinter ihnen
+	-- verrutscht nichts). '!'-Zeilen werden trotzdem gemeldet, Leerzeilen
+	-- nicht.
+	local trailing_bangs = {}
+	while #rows > 0 and rows[#rows] == "" do
+		local a = row_anomaly[#rows]
+		if a and a.kind == "bang" then
+			trailing_bangs[#trailing_bangs + 1] = a.lineno
+		end
+		row_anomaly[#rows] = nil
+		rows[#rows] = nil
+	end
+	for i = 1, #rows do
+		local a = row_anomaly[i]
+		if a and a.kind == "bang" then
+			minetest.log("warning", ("[agitator_mapgen] %s:%d: " ..
+				"'!'-Zeile innerhalb der Karte - als '.'-Zeile gezaehlt, " ..
+				"Meta-Eintrag nicht uebernommen"):format(path, a.lineno))
+		elseif a then
+			minetest.log("warning", ("[agitator_mapgen] %s:%d: " ..
+				"Leerzeile in der Karte - als '.'-Zeile gezaehlt, damit " ..
+				"die Folgezeilen ausgerichtet bleiben"):format(path, a.lineno))
+		end
+	end
+	for _, ln in ipairs(trailing_bangs) do
+		minetest.log("warning", ("[agitator_mapgen] %s:%d: " ..
+			"'!'-Zeile am Dateiende - als Meta verworfen"):format(path, ln))
+	end
 	if #rows == 0 then
 		return nil
 	end
@@ -94,6 +148,9 @@ local function parse_level_file(path)
 	end
 	return { meta = meta, rows = rows, w = w, h = #rows }
 end
+
+-- Fuer Tests/Debug sichtbar (Muster wie TagAgitator.config.parse_pos).
+agitator_mapgen.parse_level_file = parse_level_file
 
 -- Level 1..n aus levels/level<N>.txt; Ende, wenn eine Datei fehlt.
 -- Ein neues Level anfuegen = neue Datei levels/level<N>.txt.
