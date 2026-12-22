@@ -134,12 +134,12 @@ check("in_fov mit groesserem Kegel (fov=180, 89 Grad) -> true",
 check("distance 3-4-5-Dreieck == 5",
 	math.abs(detection.distance(vec(0, 0, 0), vec(3, 4, 0)) - 5) < 1e-9)
 
--- has_line_of_sicht: gleiche Position -> false
+-- has_line_of_sight: gleiche Position -> false
 check("has_line_of_sight pos1 == pos2 -> false",
 	detection.has_line_of_sight(vec(1, 2, 3), vec(1, 2, 3)) == false)
 
 -- freie Sicht
-check("has_line_of_sicht ohne Hindernis -> true",
+check("has_line_of_sight ohne Hindernis -> true",
 	detection.has_line_of_sight(vec(0, 0, 0), vec(5, 0, 5)) == true)
 
 -- Wand zwischen zwei Positionen: line_of_sight liefert false

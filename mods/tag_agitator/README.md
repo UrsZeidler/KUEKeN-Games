@@ -139,9 +139,9 @@ das Laden von Modellen passiert clientseitig und wird dort geloggt.
 ## Übersetzungen
 
 Alle Spieler-Texte sind zweisprachig: deutsche Quellstrings (`S("...")`) plus
-`locale/tag_agitator.en.tr` (Englisch) und `locale/tag_agitator.de.tr`
-(`de.txt`/`template.txt` liegen als Vorlage bei). Der i18n-Konsistenzcheck im
-Behavior-Test vergleicht `S()`-Literale und `.tr`-Keys in beide Richtungen.
+`locale/tag_agitator.en.tr` (Englisch) und `locale/tag_agitator.de.tr`.
+Der i18n-Konsistenzcheck im Behavior-Test vergleicht `S()`-Literale und
+`.tr`-Keys in beide Richtungen.
 
 ## Tests
 

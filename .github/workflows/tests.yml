@@ -21,6 +21,12 @@ jobs:
       - name: Abhaengigkeiten installieren
         run: pip install lupa pillow
 
+      - name: Lua einrichten
+        run: sudo apt-get update && sudo apt-get install -y lua5.4
+
+      - name: Lua-Unit-Test (Detection)
+        run: lua5.4 mods/tag_agitator/tests/detection.lua
+
       - name: Behavior-Tests ausfuehren
         run: |
           set -o pipefail
