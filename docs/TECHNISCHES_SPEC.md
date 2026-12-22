@@ -736,7 +736,9 @@ GEZAEHLTEN Symbol im Umkreis liegt. Alle drei Level: 20 Nodes
 - Eine Verhaftung fasst die Liste bewusst NICHT an: Score bleibt, und
   die Zone um die alte Stelle bleibt gesperrt – Neu-Farming derselben
   Stelle nach einem Bust ist damit ausgeschlossen.
-- `clear_all` (Levelstart/-reset) leert die Liste.
+- `clear_all` (Levelstart/-reset, auch `/tag_agitator cleargraffiti`)
+  leert die Liste **und setzt den Score auf 0** – bliebe der Zähler auf
+  dem alten Stand, zählten neu gesprühte Symbole doppelt (Issue #37).
 
 ## 17a. Lobby (Plattform vor dem Levelstart)
 

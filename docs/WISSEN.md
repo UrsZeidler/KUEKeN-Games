@@ -29,7 +29,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 349/349 Behavior-Checks und 7/7 Generator-Tests grün.
+  Stand: 354/354 Behavior-Checks und 7/7 Generator-Tests grün.
   Lupa/Pillow nach einem Sandbox-Neustart neu installieren.
   Stub-Besonderheiten: `urs`-Spieler lokal im Chunk (extern per
   `players_by_name["urs"]`), `minetest.after` → `pending`-Liste manuell
@@ -125,7 +125,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   3,2-Nodes-Repro aus Review PR #31 werden korrigiert), und die
   Verhaftung snappt sofort nach dem Spawn-Teleport. Engine-Semantik
   sorgfaeltig pruefen, bevor Entity-Positionierung (Anker = Fuesse) auf
-  Spieler uebertragen wird. Testzahl: 349/349.
+  Spieler uebertragen wird. Testzahl: 354/354.
 - **Movement-Anticheat ist aus** (`movement_anticheat = false` als
   Game-Default): Sprühen/Gefangenschaft setzen physiks speed=0, die
   Engine-Anticheat hat dabei null Toleranz und loeste im Spiel 2026-12-19
@@ -264,7 +264,8 @@ Buchhaltung: `agitator.counted_symbols` in agitator_core, gefuellt im
 place_graffiti-Wrapper; `agitator.remove_symbol(pos)` senkt den Score
 nur fuer gezaehlte Positionen (der Maler meldet jetzt die Symbol-Pos,
 nicht den Front-Punkt). Eine Verhaftung laesst Score UND Sperre
-bestehen (kein Re-Farming der Stelle); clear_all (Levelstart) leert.
+bestehen (kein Re-Farming der Stelle); clear_all (Levelstart/cleargraffiti)
+leert Liste und Score.
 Zu nah gesprühte Symbole: Log + Chat-Hinweis an den Spieler.
 
 ## Polizei-Wahrnehmung (dokumentiert in Spec Abschnitt 18)

@@ -3068,6 +3068,52 @@ do
 end
 
 do
+  -- Issue #37: clear_all (z. B. /tag_agitator cleargraffiti) muss den
+  -- Score mit zuruecksetzen - sonst zaehlen neu gespruehte Symbole
+  -- doppelt und loesen einen vorzeitigen Sieg aus. Repro: 3 Symbole
+  -- zaehlen, clear_all, 1 neues Symbol -> darf 1 zaehlen, nicht 4.
+  local saved_storage = TagAgitator.graffiti.storage
+  local saved_objects = TagAgitator.graffiti.objects
+  local saved_counted = agitator.counted_symbols
+  local saved_running = agitator.level.running
+  local saved_level = agitator.current_level
+  local saved_symbols = agitator.level.symbols
+  TagAgitator.graffiti.storage = {}
+  TagAgitator.graffiti.objects = {}
+  agitator.counted_symbols = {}
+  agitator.current_level = 1
+  agitator.level.running = true
+  agitator.level.symbols = 0
+  local dir = {x = 0, y = 0, z = 1}
+  TagAgitator.graffiti.place_graffiti({x = 10, y = 1, z = 10}, dir, nil)
+  TagAgitator.graffiti.place_graffiti({x = 50, y = 1, z = 50}, dir, nil)
+  TagAgitator.graffiti.place_graffiti({x = 90, y = 1, z = 90}, dir, nil)
+  check("Score: Setup - drei Symbole gezaehlt (#37)",
+    agitator.level.symbols == 3, tostring(agitator.level.symbols))
+  TagAgitator.graffiti.clear_all()
+  check("Score: clear_all setzt den Zaehler zurueck (#37)",
+    agitator.level.symbols == 0, tostring(agitator.level.symbols))
+  check("Score: clear_all leert counted_symbols (#37)",
+    next(agitator.counted_symbols) == nil,
+    tostring(next(agitator.counted_symbols)))
+  TagAgitator.graffiti.place_graffiti({x = 10, y = 1, z = 10}, dir, nil)
+  check("Score: neues Symbol zaehlt nach clear_all einzeln (#37)",
+    agitator.level.symbols == 1, tostring(agitator.level.symbols))
+  check("Score: kein vorzeitiger Sieg nach clear_all (#37)",
+    agitator.level.symbols < agitator_mapgen.LEVELS[1].required_symbols,
+    tostring(agitator.level.symbols) .. "/"
+      .. agitator_mapgen.LEVELS[1].required_symbols)
+  -- Test-Decals entfernen, dann alten Zustand restaurieren.
+  TagAgitator.graffiti.clear_all()
+  TagAgitator.graffiti.storage = saved_storage
+  TagAgitator.graffiti.objects = saved_objects
+  agitator.counted_symbols = saved_counted
+  agitator.level.running = saved_running
+  agitator.current_level = saved_level
+  agitator.level.symbols = saved_symbols
+end
+
+do
   local name = "sound_settings"
   local p = make_player(name, {x=0, y=1, z=0})
   players_list[#players_list+1] = p

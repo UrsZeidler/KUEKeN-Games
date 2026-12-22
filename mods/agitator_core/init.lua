@@ -170,13 +170,16 @@ TagAgitator.graffiti.place_graffiti = function(pos, dir, player_name)
 	return ok
 end
 
--- Levelstart/-reset raeumt auch die gezaehlten Positionen (Score wird
--- danach eh auf 0 gesetzt). Eine Verhaftung fasst die Liste bewusst
--- NICHT an: der Score bleibt, und die Zone um die alte Stelle bleibt
--- gesperrt.
+-- Levelstart/-reset und /tag_agitator cleargraffiti raeumen die gezaehlten
+-- Positionen UND den Score: Nach clear_all sind keine Symbole mehr auf der
+-- Karte - bliebe der Zaehler auf dem alten Stand, zaehlten neu gespruehte
+-- Symbole doppelt und loesten einen vorzeitigen Sieg aus (Issue #37).
+-- Eine Verhaftung fasst die Liste bewusst NICHT an: der Score bleibt,
+-- und die Zone um die alte Stelle bleibt gesperrt.
 local orig_clear_all = TagAgitator.graffiti.clear_all
 TagAgitator.graffiti.clear_all = function()
 	reset_counted_symbols()
+	agitator.level.symbols = 0
 	return orig_clear_all()
 end
 
