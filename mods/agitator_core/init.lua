@@ -42,9 +42,9 @@ end
 -- ---------------------------------------------------------------------------
 
 local LEVEL_HUD_COLOR = 0xffffff
-local hud_ids = {}
+local hud_state = {}
 
-local function level_hud_def()
+local function level_hud_def(text)
 	return {
 		type = "text",
 		name = "agitator_level",
@@ -53,17 +53,19 @@ local function level_hud_def()
 		alignment = { x = 1, y = 1 },
 		size = { x = 2, y = 2 },
 		number = LEVEL_HUD_COLOR,
-		text = "",
+		text = text or "",
 		z_index = 0,
 	}
 end
 
 local function hud_for(player)
 	local name = player:get_player_name()
-	if not hud_ids[name] then
-		hud_ids[name] = player:hud_add(level_hud_def())
+	local st = hud_state[name]
+	if not st then
+		st = {}
+		hud_state[name] = st
 	end
-	return hud_ids[name]
+	return st
 end
 
 local function update_hud(player)
@@ -84,15 +86,20 @@ local function update_hud(player)
 	if minetest.get_translated_string then
 		text = minetest.get_translated_string(lang, text)
 	end
-	player:hud_change(hud_for(player), "text", text)
+	-- Text-Element bei Aenderung neu anlegen statt hud_change("text"):
+	-- das aktualisierte die Anzeige im Spiel nicht zuverlaessig
+	-- (Playtest 2026-12-18, Issue #38; Helper in tag_agitator/hud.lua).
+	TagAgitator.hud.set_text(player, hud_for(player), "level",
+		level_hud_def(text))
 end
 
 local function clear_hud(player)
 	local name = player:get_player_name()
-	if hud_ids[name] then
-		player:hud_remove(hud_ids[name])
-		hud_ids[name] = nil
+	local st = hud_state[name]
+	if st and st.level_id then
+		player:hud_remove(st.level_id)
 	end
+	hud_state[name] = nil
 end
 
 -- ---------------------------------------------------------------------------
@@ -719,7 +726,12 @@ minetest.register_on_joinplayer(function(player)
 	if not agitator.level.time_locked then
 		minetest.set_timeofday(agitator.DAY_TIME)
 	end
-	hud_for(player)
+	-- Level-Zeile beim Join anlegen, falls noch keine existiert (leer;
+	-- update_hud fuellt sie bei laufendem Level) - wie bisher.
+	local lst = hud_for(player)
+	if not lst.level_id then
+		TagAgitator.hud.set_text(player, lst, "level", level_hud_def(""))
+	end
 	-- Dose nachreichen, wenn sie verloren ging (gedroppt/despawnt):
 	-- ohne Dose kann der Spieler bis zum naechsten Levelstart nicht
 	-- mitsprühen (Issue #45). contains_item verhindert Duplikate.
