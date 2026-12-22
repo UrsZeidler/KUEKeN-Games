@@ -279,10 +279,9 @@ police.hear_sound); Reaktion = nur Umdrehen zur Quelle (3 s
 look_timer), kein Zustandswechsel; Wichtige Abgrenzung
 max_hear_distance = 25 der Polizeirufe gilt nur fuer Spieler-Ohren.
 Zustaende: PATROL(2,0) -> SUSPICIOUS(1,5 s Sicht -> CHASE; 2,0 s
-Sichtverlust -> PATROL) -> CHASE(3,5; Arrest < 1,5; > 20 -> PATROL;
+Sichtverlust -> PATROL) -> CHASE(3,5; Arrest < 1,5: 5 HP, Spawn,
+Captured, Symbole bleiben erhalten - nur der Maler-Anruf entfernt sie
+und senkt den Score; > 20 -> PATROL;
 nach 5,0 s blind bei freiem Cooldown zunächst Verstärkungsruf und
-`lost_timer = -10`; danach erneute Abbruchprüfung) -> ARREST (5 HP, Spawn,
-Captured;
-Symbole bleiben erhalten; nur der Maler-Anruf entfernt sie und senkt den
-Score) -> RETURN -> PATROL. Zeitwerte sind lokale Konstanten in
+`lost_timer = -10`; danach erneute Abbruchprüfung) -> RETURN -> PATROL. Zeitwerte sind lokale Konstanten in
 police.lua, Sicht-/Hoerwerte Settings.
