@@ -105,10 +105,16 @@ local function in_level_area(pos)
 		return false
 	end
 	local origin = agitator_mapgen.level_origin(agitator.current_level)
-	local s = agitator_mapgen.LEVEL_SIZE
-	return pos.x >= origin.x and pos.x < origin.x + s
-		and pos.z >= origin.z and pos.z < origin.z + s
+	-- Tatsaechliche Kartenmasse statt der LEVEL_SIZE-Konstante
+	-- (Issue #49): bei abweichenden Kartenformaten waere die Pruefung
+	-- gegen 128 sonst falsch.
+	local w, h = agitator_mapgen.level_size(agitator.current_level)
+	return pos.x >= origin.x and pos.x < origin.x + w
+		and pos.z >= origin.z and pos.z < origin.z + h
 end
+
+-- Fuer Tests/Debug sichtbar (Muster wie agitator_mapgen.rng_for).
+agitator.in_level_area = in_level_area
 
 -- Bereits GEZAEHLTE Symbolpositionen (Key = pos_to_string): Basis fuer
 -- den Mindestabstand und die Score-Buchhaltung beim Entfernen.

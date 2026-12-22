@@ -123,11 +123,12 @@ das Problem und den Fix. Nach jedem Fix liefen die Verhaltenstests
   Levelstart landet der Spieler in der Leere und wird vom Fall-Netz
   (Globalstep, y < −20) zurück auf die Lobby geholt. Funktional ok,
   aber ein Sprung.
-- **`in_level_area` nutzt `LEVEL_SIZE`, nicht die tatsächliche Karten-
-  größe:** Symbole außerhalb der Karte würden mitgezählt; praktisch
-  irrelevant, da spraybare Flächen nur innerhalb der Karte liegen.
-- **`minetest.object_refs` in minimap.lua:** inoffizielle Engine-Tabelle;
-  funktioniert, ist aber nicht Teil der dokumentierten API.
+
+  Die ebenfalls hier geführten Punkte `in_level_area` (LEVEL_SIZE statt
+  Kartenmaß) und `minetest.object_refs` (Minimap) sind inzwischen
+  behoben (Issue #49): `in_level_area` nutzt
+  `agitator_mapgen.level_size()`, die Minimap iteriert die eigene
+  Registry `TagAgitator.police.active`.
 
 ---
 
