@@ -3114,6 +3114,81 @@ do
 end
 
 do
+  -- Issues #39/#45: Join-Handler (Dose nachreichen, Rejoiner-Teleport)
+  -- und Fall-Netz waehrend eines laufenden Levels.
+  local saved_running = agitator.level.running
+  local saved_level = agitator.current_level
+  local saved_spawn = agitator.level.spawn_pos
+  local saved_locked = agitator.level.time_locked
+  local saved_time_left = agitator.level.time_left
+  local saved_symbols = agitator.level.symbols
+  local saved_players = players_list
+
+  local function join_player(name, pos)
+    local p = make_player(name, pos)
+    p:get_meta():set_string("agitator_gender", "m")
+    players_by_name[name] = p
+    for _, f in ipairs(registered_on_join) do f(p) end
+    return p
+  end
+
+  -- #45: Dose wird beim Join nachgereicht (Inventar startet leer).
+  agitator.level.running = false
+  agitator.level.time_locked = false
+  local p1 = join_player("dose_test", {x = -288, y = 1, z = -288})
+  check("Join: Dose wird nachgereicht (#45)",
+    p1:get_inventory():contains_item("main", "tag_agitator:spray_can") == true,
+    "keine Dose im Inventar")
+  for _, f in ipairs(registered_on_join) do f(p1) end
+  check("Join: Rejoin mit Dose bleibt konsistent (#45)",
+    p1:get_inventory():contains_item("main", "tag_agitator:spray_can") == true,
+    "Dose nach Rejoin weg?")
+
+  -- #39a: Rejoiner mitten im laufenden Level.
+  agitator.current_level = 1
+  agitator.level.running = true
+  agitator.level.time_locked = true
+  agitator.level.spawn_pos = vector.new(10, 1, 10)
+  agitator.level.time_left = 9999
+  agitator.level.symbols = 0
+  local spawn = vector.new(10, 1, 10)
+  local p2 = join_player("rejoiner_lobby", {x = -288, y = 1, z = -288})
+  check("Join: Rejoiner von der Lobby kommt zum Level-Spawn (#39)",
+    vector.distance(p2:get_pos(), spawn) < 0.01,
+    minetest.pos_to_string(p2:get_pos()))
+  local p3 = join_player("rejoiner_level", {x = 50, y = 1, z = 50})
+  check("Join: Rejoiner im Level bleibt an seiner Position (#39)",
+    vector.distance(p3:get_pos(), vector.new(50, 1, 50)) < 0.01,
+    minetest.pos_to_string(p3:get_pos()))
+  local p4 = join_player("rejoiner_void", {x = 50, y = -50, z = 50})
+  check("Join: Rejoiner im Voids kommt zum Level-Spawn (#39)",
+    vector.distance(p4:get_pos(), spawn) < 0.01,
+    minetest.pos_to_string(p4:get_pos()))
+
+  -- #39b: Fall-Netz greift auch waehrend des laufenden Levels.
+  local p5 = make_player("faellt_im_level", {x = 60, y = -30, z = 60})
+  players_list = { p5 }
+  players_by_name["faellt_im_level"] = p5
+  for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+  check("Fall-Netz: Sturz im laufenden Level endet am Level-Spawn (#39)",
+    vector.distance(p5:get_pos(), spawn) < 0.01,
+    minetest.pos_to_string(p5:get_pos()))
+
+  -- Aufraeumen / Zustand restaurieren.
+  players_list = saved_players
+  for _, n in ipairs({ "dose_test", "rejoiner_lobby", "rejoiner_level",
+      "rejoiner_void", "faellt_im_level" }) do
+    players_by_name[n] = nil
+  end
+  agitator.level.running = saved_running
+  agitator.current_level = saved_level
+  agitator.level.spawn_pos = saved_spawn
+  agitator.level.time_locked = saved_locked
+  agitator.level.time_left = saved_time_left
+  agitator.level.symbols = saved_symbols
+end
+
+do
   local name = "sound_settings"
   local p = make_player(name, {x=0, y=1, z=0})
   players_list[#players_list+1] = p

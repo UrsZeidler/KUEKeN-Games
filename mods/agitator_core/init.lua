@@ -429,17 +429,21 @@ end
 local hud_timer = 0
 
 minetest.register_globalstep(function(dtime)
-	if not agitator.level.running then
-		-- Auffangnetz fuer die Lobby-Phase: wer doch mal runterfaellt
-		-- (oder ohne Boden spawnt, bevor die Lobby gebaut ist),
-		-- landet wieder auf der Plattform.
-		for _, player in ipairs(minetest.get_connected_players()) do
-			local ppos = player:get_pos()
-			if ppos and ppos.y < -20 then
+	-- Auffangnetz (immer aktiv, Issue #39): wer unter y = -20 faellt
+	-- (Voids, uebersprungener Lobby-Rand), landet wieder auf festem
+	-- Boden - im laufenden Level am Level-Spawn, sonst auf der Lobby.
+	for _, player in ipairs(minetest.get_connected_players()) do
+		local ppos = player:get_pos()
+		if ppos and ppos.y < -20 then
+			if agitator.level.running and agitator.level.spawn_pos then
+				player:set_pos(agitator.level.spawn_pos)
+			else
 				player:set_pos(agitator_mapgen.lobby_spawn())
-				player:set_hp(20)
 			end
+			player:set_hp(20)
 		end
+	end
+	if not agitator.level.running then
 		return
 	end
 	agitator.level.time_left = agitator.level.time_left - dtime
@@ -700,8 +704,25 @@ minetest.register_on_joinplayer(function(player)
 		minetest.set_timeofday(agitator.DAY_TIME)
 	end
 	hud_for(player)
+	-- Dose nachreichen, wenn sie verloren ging (gedroppt/despawnt):
+	-- ohne Dose kann der Spieler bis zum naechsten Levelstart nicht
+	-- mitsprühen (Issue #45). contains_item verhindert Duplikate.
+	if not player:get_inventory():contains_item("main", "tag_agitator:spray_can") then
+		player:get_inventory():add_item("main", "tag_agitator:spray_can")
+	end
 	if agitator.level.running then
 		update_hud(player)
+		-- Rejoiner mitten im Level (Issue #39): Liegt die gespeicherte
+		-- Position ausserhalb der Level-Area (Lobby, altes Level,
+		-- Voids), waere der Spieler ohne Teleport vom Level
+		-- abgeschnitten - die Level liegen 300 Nodes auseinander.
+		local ppos = player:get_pos()
+		if ppos and (not in_level_area(ppos)
+				or ppos.y < agitator_mapgen.GROUND_Y) then
+			player:set_pos(agitator.level.spawn_pos
+				or agitator_mapgen.lobby_spawn())
+			player:set_hp(20)
+		end
 	else
 		-- Kein Level aktiv: gespeicherte Position koennte im Leeren
 		-- liegen (Level abgelaufen, Server-Neustart) -> auf die Lobby.

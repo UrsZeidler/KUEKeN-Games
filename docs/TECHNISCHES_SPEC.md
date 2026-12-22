@@ -755,11 +755,16 @@ lief zuerst verdeckt schief und steht jetzt in `register_on_mods_loaded`
 - `lobby_spawn()` = Plattform-Mitte (+12/+12, y = GROUND_Y + 1).
 - `register_on_newplayer`: Spieler auf die Lobby (bei laufendem Level:
   direkt an den Level-Spawn, damit Mid-Game-Joins nicht fallen).
-- `register_on_joinplayer`: ohne laufendes Level wird eine
+- `register_on_joinplayer`: reicht die Spruehdose nach, wenn sie fehlt
+  (gedroppt/despawnt, Issue #45). Ohne laufendes Level wird eine
   gespeicherte Position unterhalb der Lobby-Hoehe auf die Lobby
-  gesetzt (Server-Neustart, abgelaufenes Level).
-- Auffangnetz im Globalstep: ohne laufendes Level wird jeder Spieler
-  unter y = -20 auf die Lobby zurueckgesetzt (Absturz, Rand).
+  gesetzt (Server-Neustart, abgelaufenes Level); bei laufendem Level
+  wird eine Position ausserhalb der Level-Area (Lobby, altes Level,
+  Voids) auf den Level-Spawn teleportiert, damit Rejoiner nicht vom
+  Level abgeschnitten sind (Issue #39).
+- Auffangnetz im Globalstep (immer aktiv, Issue #39): jeder Spieler
+  unter y = -20 wird zurueckgesetzt – bei laufendem Level auf den
+  Level-Spawn, sonst auf die Lobby (Absturz, Rand).
 - Der Levelstart (`start_level`) teleportiert wie bisher alle
   Spieler auf den Level-Spawn; die Lobby bleibt stehen (harmlos,
   abseits der Level und fuer den naechsten Neustart wiederverwendet).
