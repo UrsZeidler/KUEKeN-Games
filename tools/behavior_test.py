@@ -2976,6 +2976,56 @@ do
     check("Mapgen: genau eine Warning im Kombinationsfall",
       log_matches("Leerzeile in der Karte", log_from) == 1,
       tostring(log_matches("Leerzeile in der Karte", log_from)))
+
+    -- '!'-Zeile INNERHALB der Karte (Review PR #51, P2): zaehlt als
+    -- '.'-Zeile, ueberschreibt kein Meta, Warning mit Position.
+    local p5 = write_tmp("! zeit: 60\n###\n! zeit: 999\n#.#\n")
+    log_from = #log_lines + 1
+    local m5 = plf(p5)
+    os.remove(p5)
+    check("Mapgen: '!'-Zeile in der Karte zaehlt als Kartenzeile",
+      m5 and m5.h == 3 and m5.rows[1] == "###" and m5.rows[2] == ""
+        and m5.rows[3] == "#.#",
+      m5 and ("h=" .. m5.h) or "nil")
+    check("Mapgen: '!'-Zeile in der Karte ueberschreibt kein Meta",
+      m5 and m5.meta.zeit == "60",
+      m5 and tostring(m5.meta.zeit) or "nil")
+    check("Mapgen: Warning zur '!'-Zeile in der Karte geloggt",
+      log_matches("Meta-Eintrag nicht uebernommen", log_from) == 1,
+      tostring(log_matches("Meta-Eintrag nicht uebernommen", log_from)))
+
+    -- Meta-Zeilen im Kopf (auch mit Trenn-Leerzeilen dazwischen) bleiben
+    -- Meta und loesen keine Warning aus.
+    local p6 = write_tmp("! zeit: 60\n\n! symbole: 2\n###\n")
+    log_from = #log_lines + 1
+    local m6 = plf(p6)
+    os.remove(p6)
+    check("Mapgen: Meta im Kopf wird weiter eingelesen",
+      m6 and m6.meta.zeit == "60" and m6.meta.symbole == "2"
+        and m6.h == 1,
+      m6 and ("zeit=" .. tostring(m6.meta.zeit) .. " h=" .. m6.h) or "nil")
+    check("Mapgen: keine Warning fuer Meta im Kopf",
+      log_matches("Leerzeile in der Karte", log_from) == 0
+        and log_matches("Meta-Eintrag nicht uebernommen", log_from) == 0
+        and log_matches("als Meta verworfen", log_from) == 0,
+      "warnings=" .. tostring(log_matches("Leerzeile in der Karte", log_from)
+        + log_matches("Meta-Eintrag nicht uebernommen", log_from)
+        + log_matches("als Meta verworfen", log_from)))
+
+    -- '!'-Zeile am Dateiende: keine Kartenzeile, kein Meta, aber Warning
+    -- (der Meta-Wunsch darf nicht still verloren gehen).
+    local p7 = write_tmp("###\n#.#\n! zeit: 999\n")
+    log_from = #log_lines + 1
+    local m7 = plf(p7)
+    os.remove(p7)
+    check("Mapgen: '!'-Zeile am Dateiende zaehlt nicht als Kartenzeile",
+      m7 and m7.h == 2, m7 and ("h=" .. m7.h) or "nil")
+    check("Mapgen: '!'-Zeile am Dateiende ueberschreibt kein Meta",
+      m7 and m7.meta.zeit == nil,
+      m7 and tostring(m7.meta.zeit) or "nil")
+    check("Mapgen: Warning fuer '!'-Zeile am Dateiende",
+      log_matches("als Meta verworfen", log_from) == 1,
+      tostring(log_matches("als Meta verworfen", log_from)))
   end
 end
 
