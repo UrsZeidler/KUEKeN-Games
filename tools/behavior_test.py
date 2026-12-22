@@ -3262,6 +3262,44 @@ do
 end
 
 do
+  -- Issue #47: rng_for muss das exakte LCG liefern (keine Double-
+  -- Rundung ueber 2^53). Referenzwerte mit Python-Big-Ints berechnet
+  -- (wahre Integer-Arithmetik, Konstanten a=1103515245, c=12345,
+  -- m=2^31-1); der alte Code weicht ab dem zweiten Wert ab.
+  local rng_for = agitator_mapgen.rng_for
+  local has_rng = type(rng_for) == "function"
+  check("RNG: rng_for existiert (fuer Tests exportiert) (#47)",
+    has_rng, type(rng_for))
+  if has_rng then
+    local function seq(li, a, b, n, count)
+      local r = rng_for(li, a, b)
+      local out = {}
+      for i = 1, count do out[i] = r(n) end
+      return table.concat(out, ",")
+    end
+    check("RNG: exakte LCG-Folge (1,0,0) (#47)",
+      seq(1, 0, 0, 100, 5) == "82,22,1,49,20", seq(1, 0, 0, 100, 5))
+    check("RNG: exakte LCG-Folge (2,5,7) (#47)",
+      seq(2, 5, 7, 100, 5) == "59,43,80,0,87", seq(2, 5, 7, 100, 5))
+    check("RNG: exakte LCG-Folge (3,123,7) (#47)",
+      seq(3, 123, 7, 100, 5) == "89,70,27,15,45", seq(3, 123, 7, 100, 5))
+    local r = rng_for(1, 0, 0)
+    local f1, f2, f3 = r(), r(), r()
+    check("RNG: Float-Rueckgaben exakt (#47)",
+      math.abs(f1 - 0.526539693832) < 1e-9
+        and math.abs(f2 - 0.240938422382) < 1e-9
+        and math.abs(f3 - 0.205139443839) < 1e-9,
+      string.format("%.12f/%.12f/%.12f", f1, f2, f3))
+    local ra, rb = rng_for(2, 5, 7), rng_for(2, 5, 7)
+    local same = true
+    for _ = 1, 20 do
+      if ra(1000) ~= rb(1000) then same = false end
+    end
+    check("RNG: deterministisch pro Seed (#47)", same, tostring(same))
+  end
+end
+
+do
   local name = "sound_settings"
   local p = make_player(name, {x=0, y=1, z=0})
   players_list[#players_list+1] = p
