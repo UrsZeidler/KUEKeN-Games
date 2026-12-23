@@ -417,6 +417,21 @@ local function cop_discard_state(st)
 	end
 end
 
+-- Alle Spieler-Cop-KIs aus Verdacht/Verfolgung zuruecksetzen (Review
+-- PR #64 P2, 3. Review): police.reset_chases() leert die gemeinsame
+-- Registry und ruft diese Funktion auf, damit der Reset atomar ist -
+-- sonst liefe ein Spieler-Cop im Levelstart-Fenster (bis release_all
+-- im Build-Callback) mit altem Ziel ohne Registry-Eintrag und mit
+-- GRUEN-Alarm weiter. Danach kann die KI das Opfer bei Sicht neu
+-- akquirieren (Verdacht -> Verfolgung mit frischer Registrierung).
+function TagAgitator.captured.reset_cop_chases()
+	for name, st in pairs(captured) do
+		if st.mode == "cop" and st.ai and st.ai.state ~= "patrol" then
+			cop_end_chase(st.ai)
+		end
+	end
+end
+
 local function cop_ai_step(player, st, dtime)
 	local ai = st.ai
 	if not ai then

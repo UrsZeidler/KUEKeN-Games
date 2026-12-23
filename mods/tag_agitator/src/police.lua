@@ -976,6 +976,16 @@ function TagAgitator.police.reset_chases()
 			TagAgitator.hud.reset_alarm(player)
 		end
 	end
+	-- Review PR #64 P2 (3. Review): Spieler-Cop-KIs atomar mit
+	-- zuruecksetzen. start_level() ruft reset_chases() synchron, das
+	-- release_all() erst im asynchronen Build-Callback - ohne diesen
+	-- Abgleich jagt ein Spieler-Cop in dem Fenster mit unveraendertem
+	-- Ziel weiter, ohne Registry-Eintrag und mit GRUEN-Alarm beim
+	-- Opfer (Registrierung/ROT werden nur bei Zielwechsel erneuert).
+	-- Guard fuer Lade-Reihenfolge und Gegenprobe gegen Alt-Code.
+	if TagAgitator.captured and TagAgitator.captured.reset_cop_chases then
+		TagAgitator.captured.reset_cop_chases()
+	end
 end
 
 function TagAgitator.police.spawn(pos, waypoints)

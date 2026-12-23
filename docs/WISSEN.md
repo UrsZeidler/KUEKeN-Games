@@ -29,7 +29,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 460/460 Behavior-Checks und 7/7 Generator-Tests grün.
+  Stand: 461/461 Behavior-Checks und 7/7 Generator-Tests grün.
   Lupa/Pillow nach einem Sandbox-Neustart neu installieren.
   Stub-Besonderheiten: `urs`-Spieler lokal im Chunk (extern per
   `players_by_name["urs"]`), `minetest.after` → `pending`-Liste manuell
@@ -129,7 +129,12 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   chase_begin/chase_end/is_chased auf der gemeinsamen chasers-Registry;
   NPC- und Spieler-Cops melden sich dort an/ab. Alarm-Resets der
   Cop-KI (cop_reset_victim_alarm) erfolgen nur, wenn keine andere
-  Patrouille das Opfer noch jagt. Der Modus zaehlt als
+  Patrouille das Opfer noch jagt.
+  **Atomarer Level-Reset (3. Review P2):** police.reset_chases() ruft
+  zusaetzlich captured.reset_cop_chases() auf - start_level() resetet
+  synchron, release_all() erst im asynchronen Build-Callback; ohne den
+  Abgleich jagte ein Spieler-Cop im Fenster mit altem Ziel ohne
+  Registry-Eintrag und bei GRUEN-Alarm weiter. Der Modus zaehlt als
   `is_captured` (Wahrnehmung ignoriert ihn, kein Sprühen/Sprinten/
   Alarm-Auslösen, nicht verhaftbar) und ueberlebt Rejoin via Meta
   `tag_agitator_captured_mode`. Der Widerstands-Sound beim Schlag
@@ -213,7 +218,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   3,2-Nodes-Repro aus Review PR #31 werden korrigiert), und die
   Verhaftung snappt sofort nach dem Spawn-Teleport. Engine-Semantik
   sorgfaeltig pruefen, bevor Entity-Positionierung (Anker = Fuesse) auf
-  Spieler uebertragen wird. Testzahl: 460/460.
+  Spieler uebertragen wird. Testzahl: 461/461.
 - **Movement-Anticheat ist aus** (`movement_anticheat = false` als
   Game-Default): Sprühen/Gefangenschaft setzen physiks speed=0, die
   Engine-Anticheat hat dabei null Toleranz und loeste im Spiel 2026-12-19

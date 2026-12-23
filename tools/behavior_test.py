@@ -4944,6 +4944,83 @@ do
 end
 
 do
+  -- Review PR #64 P2 (3. Review): Levelstart-Fenster. start_level()
+  -- ruft police.reset_chases() synchron, release_all() erst im
+  -- asynchronen Build-Callback. Der Reset muss atomar sein: Nach
+  -- reset_chases() darf kein Spieler-Cop mit altem Ziel ohne
+  -- Registry-Eintrag und bei GRUEN-Alarm weiterjagen. Test bildet
+  -- das Fenster nach: Chase aufsetzen, reset_chases() (wie start_level),
+  -- dann EIN Globalstep vor dem (hier nicht ausgefuehrten) release_all.
+  local saved_players = players_list
+  local saved_running = agitator.level.running
+  local saved_level = agitator.current_level
+  local saved_objects_n = #objects_list
+  agitator.level.running = false
+  agitator.current_level = nil
+
+  local cop = make_player("copreset16", {x=-288, y=1, z=12})
+  cop.look_yaw = 0
+  local vic = make_player("vicreset16", {x=-288, y=1, z=16})
+  players_list = {cop, vic}
+  players_by_name["copreset16"] = cop
+  players_by_name["vicreset16"] = vic
+  TagAgitator.captured.start(cop, 60, "cop")
+  for _ = 1, 20 do
+    for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+  end
+  local st = TagAgitator.captured.debug_state("copreset16")
+  local state_before = st and st.ai and st.ai.state
+  local alarm_before = review_alarm_text(vic)
+  local api_ok = TagAgitator.police.is_chased ~= nil
+  local chased_before = api_ok and TagAgitator.police.is_chased("vicreset16")
+
+  -- Wie start_level(): Registry + Alarme zuruecksetzen (atomer Reset
+  -- inkl. Spieler-Cop-KIs seit dem Fix).
+  TagAgitator.police.reset_chases()
+  local alarm_reset = review_alarm_text(vic)
+  local chased_reset = api_ok and TagAgitator.police.is_chased("vicreset16")
+
+  -- Ein Globalstep im Fenster vor release_all (Build-Callback).
+  for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+  local st2 = TagAgitator.captured.debug_state("copreset16")
+  local state_after = st2 and st2.ai and st2.ai.state
+  local target_after = st2 and st2.ai and st2.ai.target_name
+  local alarm_after = review_alarm_text(vic)
+  local chased_after = api_ok and target_after
+    and TagAgitator.police.is_chased(target_after) or false
+
+  -- Konsistenz: Entweder ist die KI nicht mehr im Chase (zurueck-
+  -- gesetzt, ggf. neu akquirierend im Verdacht), oder ein fort-
+  -- gesetzter Chase ist registriert und der Alarm ROT.
+  check("Cop-KI: Level-Reset synchronisiert Chase (#16, Review P2)",
+    api_ok and state_before == "chase" and chased_before
+      and (alarm_before or ""):find("ROT", 1, true) ~= nil
+      and (alarm_reset or ""):find("GRUEN", 1, true) ~= nil
+      and not chased_reset
+      and (state_after ~= "chase"
+        or (chased_after and (alarm_after or ""):find("ROT", 1, true) ~= nil)),
+    string.format("before=%s/%s reset=%s/%s after=%s target=%s chased=%s alarm=%s",
+      tostring(state_before), tostring(alarm_before),
+      tostring(alarm_reset), tostring(chased_reset),
+      tostring(state_after), tostring(target_after),
+      tostring(chased_after), tostring(alarm_after)))
+
+  -- Aufraeumen / Zustand restaurieren.
+  TagAgitator.captured.release(cop, "time")
+  TagAgitator.captured.release(vic, "time")
+  for i = #objects_list, saved_objects_n + 1, -1 do
+    objects_list[i] = nil
+  end
+  players_list = saved_players
+  players_by_name["copreset16"] = nil
+  players_by_name["vicreset16"] = nil
+  agitator.level.running = saved_running
+  agitator.current_level = saved_level
+  TagAgitator.hud.clear(cop)
+  TagAgitator.hud.clear(vic)
+end
+
+do
   -- Review PR #64: der Maler-Hook hatte den Captured-Guard der anderen
   -- Hooks nicht (Defence in Depth). Gefangene Schlager - beide Modi -
   -- loesen keinen Alarm aus, normale Spieler alarmieren weiter.
