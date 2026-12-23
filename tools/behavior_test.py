@@ -4549,6 +4549,107 @@ do
 end
 
 do
+  -- Review PR #64 P1: Zielwechsel zwischen zwei sichtbaren Opfern
+  -- darf keine verwaisten Alarme hinterlassen (GELB/ROT beim alten
+  -- Opfer) und muss Alarm/Timer fuer das neue Opfer sauber
+  -- initialisieren (Spiegelung von NPC end_chase/add_chase).
+  -- Geometrie in der Lobby, Verdachtsphase (Cop steht, dist A=4,
+  -- B nach Teleport 3 -> B ist naechster Sichtbarer).
+  local saved_players = players_list
+  local saved_running = agitator.level.running
+  local saved_level = agitator.current_level
+  local saved_objects_n = #objects_list
+  agitator.level.running = false
+  agitator.current_level = nil
+
+  local function alarm_of(pl)
+    for k, v in pairs(pl) do
+      if type(k) == "string" and k:sub(1, 3) == "hud"
+          and type(v) == "table" and v.name == "tag_agitator_alarm" then
+        return v.text
+      end
+    end
+    return nil
+  end
+
+  local cop = make_player("cop2v16", {x=-288, y=1, z=12})
+  cop.look_yaw = 0  -- Blick +Z
+  local vicA = make_player("vicA16", {x=-288, y=1, z=16})
+  local vicB = make_player("vicB16", {x=-288, y=1, z=40})  -- ausser Sicht (15)
+  players_list = {cop, vicA, vicB}
+  players_by_name["cop2v16"] = cop
+  players_by_name["vicA16"] = vicA
+  players_by_name["vicB16"] = vicB
+  TagAgitator.captured.start(cop, 60, "cop")
+
+  -- 5 Schritte: Verdacht auf A (einziger Sichtbarer, dist 4).
+  for _ = 1, 5 do
+    for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+  end
+  local st = TagAgitator.captured.debug_state("cop2v16")
+  check("Cop-KI: Verdacht auf Opfer A (#16, Review P1)",
+    st ~= nil and st.ai ~= nil and st.ai.state == "suspicious"
+      and st.ai.target_name == "vicA16",
+    tostring(st and st.ai and st.ai.target_name))
+  check("Cop-KI: A traegt GELB (#16, Review P1)",
+    (alarm_of(vicA) or ""):find("GELB", 1, true) ~= nil,
+    tostring(alarm_of(vicA)))
+
+  -- B naeher teleportieren (dist 3 < 4): naechster Schritt muss auf
+  -- B wechseln - A-Alarm aufraeumen, B bekommt GELB, Verdachtszeit
+  -- startet neu (auf Alt-Code genau hier verwaist A auf GELB).
+  vicB:set_pos({x=-288, y=1, z=15})
+  for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+  st = TagAgitator.captured.debug_state("cop2v16")
+  check("Cop-KI: Wechsel auf naehereres Opfer B (#16, Review P1)",
+    st ~= nil and st.ai ~= nil and st.ai.target_name == "vicB16",
+    tostring(st and st.ai and st.ai.target_name))
+  check("Cop-KI: kein verwaister Alarm bei A (#16, Review P1)",
+    (alarm_of(vicA) or ""):find("GELB", 1, true) == nil
+      and (alarm_of(vicA) or ""):find("ROT", 1, true) == nil,
+    tostring(alarm_of(vicA)))
+  check("Cop-KI: B traegt GELB nach Wechsel (#16, Review P1)",
+    (alarm_of(vicB) or ""):find("GELB", 1, true) ~= nil,
+    tostring(alarm_of(vicB)))
+
+  -- Verdachtszeit lief seit Wechsel neu (1,5 s): nach 18 weiteren
+  -- Schritten laeuft die Verfolgung auf B (ROT); die Distanz (Start
+  -- 3 Nodes, Chase 3,5/s, wenige Chase-Schritte) ist noch ueber der
+  -- Verhaftungsdistanz. A muss weiter sauber sein.
+  for _ = 1, 18 do
+    for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+  end
+  st = TagAgitator.captured.debug_state("cop2v16")
+  check("Cop-KI: Verfolgung gegen B nach Wechsel (#16, Review P1)",
+    st ~= nil and st.ai ~= nil and st.ai.state == "chase"
+      and st.ai.target_name == "vicB16",
+    tostring(st and st.ai and st.ai.state))
+  check("Cop-KI: B traegt ROT, A weiter sauber (#16, Review P1)",
+    (alarm_of(vicB) or ""):find("ROT", 1, true) ~= nil
+      and (alarm_of(vicA) or ""):find("ROT", 1, true) == nil
+      and (alarm_of(vicA) or ""):find("GELB", 1, true) == nil,
+    string.format("A=%s B=%s", tostring(alarm_of(vicA)),
+      tostring(alarm_of(vicB))))
+
+  -- Aufraeumen / Zustand restaurieren.
+  TagAgitator.captured.release(cop, "time")
+  TagAgitator.captured.release(vicA, "time")
+  TagAgitator.captured.release(vicB, "time")
+  for i = #objects_list, saved_objects_n + 1, -1 do
+    objects_list[i] = nil
+  end
+  players_list = saved_players
+  players_by_name["cop2v16"] = nil
+  players_by_name["vicA16"] = nil
+  players_by_name["vicB16"] = nil
+  agitator.level.running = saved_running
+  agitator.current_level = saved_level
+  TagAgitator.hud.clear(cop)
+  TagAgitator.hud.clear(vicA)
+  TagAgitator.hud.clear(vicB)
+end
+
+do
   -- Review PR #64: der Maler-Hook hatte den Captured-Guard der anderen
   -- Hooks nicht (Defence in Depth). Gefangene Schlager - beide Modi -
   -- loesen keinen Alarm aus, normale Spieler alarmieren weiter.

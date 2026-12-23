@@ -29,7 +29,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 444/444 Behavior-Checks und 7/7 Generator-Tests grün.
+  Stand: 451/451 Behavior-Checks und 7/7 Generator-Tests grün.
   Lupa/Pillow nach einem Sandbox-Neustart neu installieren.
   Stub-Besonderheiten: `urs`-Spieler lokal im Chunk (extern per
   `players_by_name["urs"]`), `minetest.after` → `pending`-Liste manuell
@@ -103,7 +103,11 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   bei verlorenem Opfer nach 5 s Aufgeben + call_reinforcements an der
   letzten bekannten Position. Verhaftet wird nur bei Sichtkontakt,
   ohne Sicht läuft die KI zur letzten bekannten Position (kein Tracking
-  durch Waende). Der besitzende Spieler schaut nur zu (speed 0, Kamera
+  durch Waende). **Zielwechsel (Review PR #64 P1):** Wechselt das
+  naechste sichtbare Opfer, wird wie bei NPC-Cops (end_chase/add_chase)
+  der Alarm des alten Opfers zurueckgesetzt und Alarm/Timer fuer das
+  neue Opfer initialisiert (cop_set_target) - keine verwaisten
+  GELB/ROT-Daueralarme. Der besitzende Spieler schaut nur zu (speed 0, Kamera
   frei); die KI bewegt den Charakter per set_pos-Schritte auf
   begehbarem Boden (Anker-Hoehe wie beim Wandern). Der Modus zaehlt als
   `is_captured` (Wahrnehmung ignoriert ihn, kein Sprühen/Sprinten/
@@ -189,7 +193,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   3,2-Nodes-Repro aus Review PR #31 werden korrigiert), und die
   Verhaftung snappt sofort nach dem Spawn-Teleport. Engine-Semantik
   sorgfaeltig pruefen, bevor Entity-Positionierung (Anker = Fuesse) auf
-  Spieler uebertragen wird. Testzahl: 444/444.
+  Spieler uebertragen wird. Testzahl: 451/451.
 - **Movement-Anticheat ist aus** (`movement_anticheat = false` als
   Game-Default): Sprühen/Gefangenschaft setzen physiks speed=0, die
   Engine-Anticheat hat dabei null Toleranz und loeste im Spiel 2026-12-19

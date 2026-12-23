@@ -331,6 +331,26 @@ local function cop_end_chase(ai)
 	ai.last_known = nil
 end
 
+-- Zielwechsel innerhalb Verdacht/Verfolgung wie bei NPC-Cops
+-- (end_chase/add_chase, Review PR #64 P1): Alarm des alten Opfers
+-- zuruecksetzen (ausser es ist selbst gefangen), Timer und letzte
+-- Position fuer das neue Opfer initialisieren. Verhindert verwaiste
+-- Dauer-Alarme (GELB/ROT) bei frueheren Opfern.
+local function cop_set_target(ai, player)
+	local name = player:get_player_name()
+	if ai.target_name == name then
+		return
+	end
+	local old = ai.target_name and minetest.get_player_by_name(ai.target_name)
+	if old and not captured[ai.target_name] then
+		TagAgitator.hud.reset_alarm(old)
+	end
+	ai.target_name = name
+	ai.last_known = player:get_pos()
+	ai.suspicion_timer = 0
+	ai.lost_timer = 0
+end
+
 local function cop_ai_step(player, st, dtime)
 	local ai = st.ai
 	if not ai then
@@ -354,10 +374,7 @@ local function cop_ai_step(player, st, dtime)
 	if ai.state == "patrol" then
 		if victim then
 			ai.state = "suspicious"
-			ai.suspicion_timer = 0
-			ai.lost_timer = 0
-			ai.target_name = victim:get_player_name()
-			ai.last_known = victim:get_pos()
+			cop_set_target(ai, victim)
 			TagAgitator.hud.set_alarm(victim, S("GELB – Verdacht"), 0xffaa00)
 			cop_sound("was_ist_da", pos)
 			return
@@ -385,9 +402,14 @@ local function cop_ai_step(player, st, dtime)
 		end
 	elseif ai.state == "suspicious" then
 		if victim then
+			-- Naechster Sichtbarer kann ein anderes Opfer sein: sauber
+			-- wechseln (alter Alarm weg, Verdachtszeit neu starten).
+			if ai.target_name ~= victim:get_player_name() then
+				cop_set_target(ai, victim)
+				TagAgitator.hud.set_alarm(victim, S("GELB – Verdacht"), 0xffaa00)
+			end
 			ai.suspicion_timer = ai.suspicion_timer + dtime
 			ai.lost_timer = 0
-			ai.target_name = victim:get_player_name()
 			ai.last_known = victim:get_pos()
 			local dir = vector.subtract(victim:get_pos(), pos)
 			ai.yaw = math.atan2(-dir.x, dir.z)
@@ -417,8 +439,14 @@ local function cop_ai_step(player, st, dtime)
 		-- sonst der letzte bekannte Ort (kein Tracking durch Waende).
 		local target_player = victim
 		if target_player then
+			if ai.target_name ~= target_player:get_player_name() then
+				-- Wechsel wie NPC-add_chase: alter Alarm aufraeumen,
+				-- neues Opfer bekommt ROT, Timer neu starten.
+				cop_set_target(ai, target_player)
+				TagAgitator.hud.set_alarm(target_player,
+					S("ROT – Verfolgung!"), 0xff5555)
+			end
 			ai.lost_timer = 0
-			ai.target_name = target_player:get_player_name()
 			ai.last_known = target_player:get_pos()
 		else
 			ai.lost_timer = ai.lost_timer + dtime
