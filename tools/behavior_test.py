@@ -1613,8 +1613,8 @@ local lspot = agitator_mapgen.lobby_spawn()
 local cx, cz = math.floor(lob.x + 0.5), math.floor(lob.z + 0.5)
 local center_node = cid_name[node_at(cx, 0, cz)]
 local edge_node = cid_name[node_at(cx + agitator_mapgen.LOBBY_HALF, 0, cz)]
-check("Lobby: Boden gebaut (Kopfstein in der Mitte)",
-  center_node == "agitator_nodes:cobble", tostring(center_node))
+check("Lobby: Boden gebaut (Teppich in der Mitte, Issue #28)",
+  center_node == "agitator_nodes:carpet", tostring(center_node))
 check("Lobby: Rand aus Pflasterring",
   edge_node == "agitator_nodes:cobble_trim", tostring(edge_node))
 check("Lobby: Randwand ueber dem Rand",
@@ -4107,6 +4107,50 @@ do
   players_list = saved_players
   agitator.level.running = saved_running
   agitator.current_level = saved_level
+end
+
+do
+  -- Issue #28: Lobby-Optik - Teppichfeld um den Spawn und 8 Laternen
+  -- im Ring (eigener Block am Chunk-Ende, weil Chunk 1 am Limit der
+  -- lokalen Variablen ist). Baut die Lobby frisch, damit node_at auf
+  -- diesem VM-Stand liest.
+  local saved_running = agitator.level.running
+  agitator.level.running = false
+  agitator_mapgen.build_lobby()
+  local lob28 = agitator_mapgen.lobby_spawn()
+  local cx28 = math.floor(lob28.x + 0.5)
+  local cz28 = math.floor(lob28.z + 0.5)
+
+  -- Teppichfeld 9x9 um die Mitte, Kopfstein davor.
+  check("Lobby: Teppichfeld um den Spawn (#28)",
+    cid_name[node_at(cx28 - 4, 0, cz28 - 4)] == "agitator_nodes:carpet"
+    and cid_name[node_at(cx28 + 4, 0, cz28 + 4)] == "agitator_nodes:carpet"
+    and cid_name[node_at(cx28 - 5, 0, cz28)] == "agitator_nodes:cobble",
+    tostring(cid_name[node_at(cx28 - 4, 0, cz28 - 4)]) .. "/"
+      .. tostring(cid_name[node_at(cx28 - 5, 0, cz28)]))
+
+  -- 8 Laternen im Ring um die Mitte (Offset +/-8 und 0, Mitte frei).
+  local lamp_ok = true
+  for _, ox in ipairs({-8, 0, 8}) do
+    for _, oz in ipairs({-8, 0, 8}) do
+      if not (ox == 0 and oz == 0)
+          and cid_name[node_at(cx28 + ox, 4, cz28 + oz)]
+            ~= "agitator_nodes:lantern_on" then
+        lamp_ok = false
+      end
+    end
+  end
+  check("Lobby: 8 Laternen im Ring (#28)", lamp_ok)
+  check("Lobby: Laternenmast unter der Laterne (#28)",
+    cid_name[node_at(cx28 - 8, 2, cz28 - 8)] == "agitator_nodes:lantern_post",
+    tostring(cid_name[node_at(cx28 - 8, 2, cz28 - 8)]))
+  check("Lobby: Spawnmitte bleibt frei (#28)",
+    cid_name[node_at(cx28, 1, cz28)] == "air"
+    and cid_name[node_at(cx28, 4, cz28)] == "air",
+    tostring(cid_name[node_at(cx28, 1, cz28)]) .. "/"
+      .. tostring(cid_name[node_at(cx28, 4, cz28)]))
+
+  agitator.level.running = saved_running
 end
 
 local fails = 0

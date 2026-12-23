@@ -27,12 +27,15 @@ Abgeleitet (Tints/Rahmen/Gluhen aus den Basis-Texturen):
     window/lit      <- obsidian_glass + dunkler Holzrahmen (+ warmes Gluehen)
     lantern_post/on <- wood dunkel / glass mit warmem Kern
     street_line     <- asphalt mit weisser gestrichelter Mittellinie
+    carpet          <- reine PIL-Zeichnung ohne Pack-Basis (Issue #28:
+                      Lobby-Teppich, tiefrot mit Goldrand und Raute)
 
 Aufruf (Repo-Root):
     python3 tools/upgrade_city_textures.py /pfad/zu/sharpnet
 """
 import sys
 import os
+import random
 from PIL import Image, ImageDraw, ImageEnhance
 
 SIZE = 64
@@ -86,6 +89,32 @@ def frame(im, width, color):
 def save(im, name):
     im.save(os.path.join(OUT, name))
     print("schreibe", name)
+
+
+def carpet():
+    """Lobby-Teppich (Issue #28): reine Zeichnung ohne SharpNet-Basis,
+    tiefrotes Gewebe mit Goldrand und Rauten-Ornament. Deterministisch
+    (fester Seed), damit Wiederholungen dasselbe Bild liefern."""
+    rng = random.Random(20261219)
+    im = Image.new("RGBA", (SIZE, SIZE), (138, 32, 42, 255))
+    d = ImageDraw.Draw(im)
+    for y in range(SIZE):
+        for x in range(SIZE):
+            if rng.random() < 0.08:
+                f = 0.92 + rng.random() * 0.16
+                r, g, b, a = im.getpixel((x, y))
+                d.point((x, y),
+                        fill=(int(r * f), int(g * f), int(b * f), a))
+    frame(im, 4, (212, 175, 55, 255))
+    d = ImageDraw.Draw(im)
+    d.rectangle([8, 8, SIZE - 9, SIZE - 9],
+                outline=(212, 175, 55, 255), width=2)
+    c = SIZE // 2
+    d.polygon([(c, 18), (SIZE - 19, c), (c, SIZE - 19), (18, c)],
+              outline=(212, 175, 55, 255))
+    d.polygon([(c, 26), (SIZE - 27, c), (c, SIZE - 27), (27, c)],
+              fill=(212, 175, 55, 255))
+    save(im, "agitator_carpet.png")
 
 
 def main():
@@ -188,6 +217,8 @@ def main():
     for y in range(2, SIZE, 20):
         d.rectangle([30, y, 33, y + 11], fill=(235, 230, 215, 255))
     save(line, "agitator_street_line.png")
+
+    carpet()
 
 
 if __name__ == "__main__":
