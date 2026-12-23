@@ -48,10 +48,18 @@ Formspecs, i18n): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.m
   Stück (danach 15 s Erholung, Anzeige als Balken im HUD).
 - **Festnahme:** Teleport zum Spawn (`spawn_pos`), HP auf 5, NPC-Alarm im HUD.
   Der Spieler wird für `captured_time` (Standard 180 s) zum **Passanten**:
-  kann nur zuschauen und den Kopf drehen (Passantentempo 1,2). Widerstand
-  (Schlag auf eine Patrouille) verlängert die Absitzzeit um 60 s und ruft
-  `wiederstand_staatsgewalt`. **Befreiung:** ein Mitspieler sprüht ein Symbol
+  die Tarn-KI führt ihn durch die Straßen (Passantentempo 1,2, eigene
+  Bewegung gesperrt). **Befreiung:** ein Mitspieler sprüht ein Symbol
   im Umkreis von 3 Nodes neben ihn – dann ist er sofort frei.
+- **Cop-Modus (Schlag auf eine Patrouille):** statt einer Festnahme wird der
+  Schläger selbst zum Polizisten (`police.b3d`-Optik, HUD-Alarm
+  „Cop - auf der Suche ...", Countdown „Dienst M:SS", Dauer `captured_time`
+  + 60 s, Sound `wiederstand_staatsgewalt`). Eine Cop-KI führt den Charakter:
+  Patrouille, Verdacht (GELB-Alarm) → Verfolgung (ROT-Alarm) → Verhaftung
+  bei Kontakt; entkommt das Opfer, gibt die KI auf und ruft Verstärkung.
+  Eigene Bewegung ist gesperrt, die KI dreht den Charakter inkl. Blick,
+  Springen bleibt möglich. Ende nur nach Zeit oder Level-Reset
+  (keine Symbol-Befreiung).
 - Graffiti bleiben über Serverneustarts erhalten (`mod_storage`).
 
 ## Settings
@@ -161,11 +169,12 @@ Die spielübergreifenden Verhaltenstests laufen über `tools/behavior_test.py`
 - `src/config.lua` – Settings nach `TagAgitator.config` (inkl. `reload`)
 - `src/detection.lua` – FOV, Sichtlinie, `can_see`
 - `src/police.lua` – Entity `tag_agitator:police`, Zustandsmaschine, Festnahme,
-  Verstärkungsruf, Maler-Ruf
+  Verstärkungsruf, Maler-Ruf, geteilte Chase-Buchhaltung
+  (`chase_begin`/`chase_end`/`is_chased`, auch für Spieler-Cops)
 - `src/graffiti.lua` – Sprühdose, Decal-Entity, Storage, Anti-Spam, Abbruch
   bei Waffenwechsel/Drehen
 - `src/captured.lua` – Passanten-Modus nach Verhaftung (Look, Tempo, HUD-Balken,
-  Befreiung durch Symbol)
+  Befreiung durch Symbol) sowie Cop-Modus mit Cop-KI (Issue #16)
 - `src/painter.lua` – Entity `tag_agitator:painter`, läuft zum Graffiti und
   übermalt es
 - `src/sprint.lua` – Sprint mit Ausdauer (`E`), HUD-Balken

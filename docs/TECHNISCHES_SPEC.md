@@ -18,7 +18,7 @@ src/graffiti.lua  – Sprühdose (Schüttel-Phase + Sprüh-Phase), Decal-Entitie
 src/painter.lua   – Maler-Entity: Anfahrt, Übertünchen und Rückweg
 src/hud.lua       – Alarm-, Sprüh-, Sprint- und Captured-HUD
 src/sprint.lua    – Sprint-Geschwindigkeit, Ausdauer und Erholung
-src/captured.lua  – Passanten-Tarnung, Wandern und Freilassung
+src/captured.lua  – Passanten-Tarnung, Cop-Modus mit Cop-KI (#16), Wandern und Freilassung
 src/commands.lua  – Chatcommand /tag_agitator (spawn, cleargraffiti, ...)
 tools/generate_police_b3d.py – Erzeugt models/police.b3d aus models/police.obj
 tests/detection.lua – 12 Unit-Tests für die Detection (lauffähig über Lupa)
@@ -608,6 +608,51 @@ wird er zum Passanten (`tag_agitator/src/captured.lua`):
 - **HUD:** Gefangen-Balken (`hud.show_captured/hide_captured`, y=0.74) mit
   Restzeit-Countdown; Farbe blau, Beschriftung „Gefangen M:SS".
 
+### 14.1 Cop-Modus (Issue #16, PR #64)
+
+Schlaegt ein Spieler eine Patrouille (`police.lua` `on_punch`), wird er
+nicht festgenommen, sondern selbst zum Polizisten
+(`captured.start(puncher, 60, "cop")`):
+
+- **Optik/HUD:** `police.b3d` + `police_skin[_f].png`, Alarm
+  „Cop - auf der Suche ...", Countdown „Dienst M:SS" statt „Gefangen".
+  Dauer `captured_time` + 60 s, Start am Schlagort (kein Teleport).
+- **Ende:** nur nach Zeit oder Level-Reset (`release_all`) — keine
+  Symbol-Befreiung (User-Entscheid). Rejoin ueber Meta
+  `tag_agitator_captured_mode`.
+- **Cop-KI** (`cop_ai_step`, Globalstep-Dispatch bei `mode == "cop"`):
+  Spiegelung von `police.lua` `chase_step`, vereinfacht um Stuck-
+  Erkennung/Suchschleifen. Zustaende `patrol` (Level-Route via
+  `agitator_mapgen.patrol_route`, sonst Zufallsziele), `suspicious`
+  (Sichtkegel via `detection.can_see`, GELB-Alarm + Sound, 1,5 s) ->
+  `chase` (ROT-Alarm, `police_chase_speed` 3,5). Verhaftung bei Kontakt
+  (dist < 1,5) via `police.arrest_player`, nur bei Sichtkontakt; ohne
+  Sicht laeuft die KI zur letzten bekannten Position. Nach 5 s ohne
+  Sicht: Aufgabe + `call_reinforcements(letzte Position)`.
+- **Zielwechsel:** `cop_set_target` meldet das alte Opfer ab (Alarm-Reset,
+  Timer-Reset) und initialisiert das neue — keine verwaisten
+  GELB/ROT-Daueralarme.
+- **Bewegung:** `set_pos`-Schritte auf begehbarem Boden; die KI haelt die
+  Hoehe bei Jump-Control, positiver Vertikal-Geschwindigkeit oder
+  spuerbarer Luftlage (der Absprung hebt ~0,585 Nodes/Schritt und laege
+  damit unter einem reinen Hoehen-Schwellwert), sonst Snap auf die
+  Oberflaeche. Bewusst Abweichung vom Tarnungs-`wander_step` (snappt
+  weiter). `set_yaw` ist bei Spielern die Kamera-Yaw — die KI dreht den
+  Charakter inkl. Blick (wie die Tarnung, technisch nicht trennbar;
+  Chat-Text entsprechend praezisiert).
+- **Alarm-Lebenszyklus:** `cop_discard_state` raeumt die KI vor JEDEM
+  Verwerfen von `captured[name]` auf (Release, Offline-Expiry,
+  `release_all` offline, `reapply`).
+- **Geteilte Chase-Buchhaltung:** siehe Abschnitt 18.3 — Spieler-Cops
+  registrieren sich wie NPCs in der gemeinsamen `chasers`-Registry;
+  `police.reset_chases()` ruft zusaetzlich
+  `captured.reset_cop_chases()` auf (atomarer Levelstart-Reset, Fenster
+  bis `release_all` im Build-Callback).
+- **Sperr-Niveau (User-Entscheid):** wie Passanten-Tarnung — eigene
+  Bewegung gesperrt (speed 0), Spruehen/Sprinten/Alarm-Ausloesen
+  gesperrt; Springen, Graben, Inventar offen. Maler-Hook mit
+  Captured-Guard (Defence in Depth).
+
 ## 15. Skins & Geschlecht (männlich/weiblich)
 
 Die Skins werden von zwei Generatoren erzeugt: `tools/gen_textures.py`
@@ -919,6 +964,18 @@ Alle Schwellwerte sind lokale Konstanten in `police.lua`:
   `captured.reapply` nach); nach der Freilassung zurueck auf GRUEN
   (`hud.reset_alarm`). Der rote Verfolgungs-Alarm bleibt sonst
   haengen.
+- **Geteilte Verfolgungs-Buchhaltung (PR #64):** `chase_begin`/
+  `chase_end`/`is_chased` (oeffentlich in `police.lua`) zaehlen auf
+  der gemeinsamen `chasers`-Registry alle jagenden Patrouillen — NPCs
+  UND Spieler-Cops (Cop-KI, Abschnitt 14.1). Ein Alarm-Reset erfolgt
+  erst, wenn die letzte jagende Patrouille aufgegeben hat; die Cop-KI
+  resetet ueber `cop_reset_victim_alarm` nur mit diesem Guard.
+- **Atomarer Level-Reset (PR #64):** `reset_chases()` leert die
+  Registry, setzt die Alarme zurueck UND ruft
+  `captured.reset_cop_chases()` auf — noetig, weil `start_level()`
+  synchron resetet, `release_all()` aber erst im asynchronen
+  Build-Callback laeuft; ohne den Abgleich jagte ein Spieler-Cop im
+  Fenster ohne Registry-Eintrag und bei GRUEN-Alarm weiter.
 
 ### 18.4 Einstellungen im Ueberblick
 

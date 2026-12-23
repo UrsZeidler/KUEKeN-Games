@@ -23,8 +23,10 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
 
 ## Verfahren
 
-- **Commit-Stil:** deutsch, Präfix `agitator:` bzw. `tag_agitator:`; niemals
-  `tools/__pycache__/` committen, immer gezielt per Pfadd adden.
+- **Commit-Stil:** deutsch; Praxis auf `main` ist `Issue #N: ...` bzw.
+  `Review PR #N ...: ...` (ältere Commits teils mit Präfix `agitator:`/
+  `tag_agitator:`); niemals `tools/__pycache__/` committen, immer gezielt
+  per Pfad adden.
 - **Tests (jeweils aus dem Repo-Root):** Abhängigkeiten mit
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
@@ -265,12 +267,14 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
 - **Schwarze Punkte auf den Beinen** (#14, `20261218170804.WAV`): kleine
   schwarze Punkte auf den Beinen der Passantinnen/Polizistinnen
   (Skins/UV, kosmetisch; am Spielerskin keine).
-- **Passanten rufen die Polizei** (#15, `20261218170911.WAV`): schlaegt
-  man eine/n Passant/in, soll er/sie "Ich ruf die Polizei!" rufen und die
-  Polizei soll kommen (wie beim Maler-Alarm).
 
 ### Sonstige offene Punkte (Bestand)
 
+- **#15 Sounds ausstehend:** Code fuer „Passanten rufen die Polizei" ist
+  gemergt (PR #63, Design siehe oben); es fehlen nur noch die Sound-
+  Dateien `ich_ruf_die_polizei.ogg` bzw. `ich_ruf_die_polizei_w.ogg` in
+  `mods/tag_agitator/sounds/` (User-Lieferung) – bis dahin bleibt der
+  Schlag stumm, der Alarm loest trotzdem aus.
 - Optional von mir vorgeschlagen, vom User noch nicht entschieden:
   Augenlider/Brauen für traurige Passanten; Maler-Anfahrtsradius als
   Settings; Verhaftung doch Score-senkend (falls User es will).
