@@ -24,6 +24,22 @@ local function node_walkable(pos)
 	return def and def.walkable
 end
 
+-- Ruf-Sound "Ich ruf die Polizei!" (Issue #15): Die .ogg liefert der
+-- User nach wie die uebrigen Sounds nach (ich_ruf_die_polizei.ogg bzw.
+-- _w fuer weibliche Passanten in tag_agitator/sounds). Ohne Datei
+-- bleibt der Schlag stumm, der Alarm loest trotzdem aus.
+local TAG_SOUNDS = minetest.get_modpath("tag_agitator") .. "/sounds"
+local CALL_SOUND_MAX_HEAR = 25
+
+local function tag_sound_exists(name)
+	local f = io.open(TAG_SOUNDS .. "/" .. name .. ".ogg", "rb")
+	if f then
+		f:close()
+		return true
+	end
+	return false
+end
+
 -- Koerper-Basiszelle: Entities ruhen im Spiel bei y=0.5 (halb in der
 -- Strassenplatte, siehe Polizisten-Log). +0.6 zeigt sicher in die
 -- Luftzelle ueber der Strasse, ob das Entity bei 0.5 oder 1.0 steht.
@@ -182,6 +198,34 @@ minetest.register_entity("agitator_npcs:passant", {
 		local o = self.home_origin or vector.new(0, 0, 0)
 		return ("%d,%d,%d"):format(math.floor(o.x), math.floor(o.y),
 			math.floor(o.z))
+	end,
+
+	-- Schlag eines Spielers (Issue #15): der Passant ruft "Ich ruf die
+	-- Polizei!" und alarmiert die Patrouillen wie der Maler
+	-- (TagAgitator.police.alarm_at, grosser Radius). Tarn-Spieler
+	-- (Gefangene mit Passanten-Props) sind Spieler-Objekte, keine
+	-- Passanten-Entities - als Schlagopfer greift dieser Hook bei ihnen
+	-- nie, sie loesen also keinen Alarm aus.
+	on_punch = function(self, puncher)
+		if not (puncher and puncher:is_player()) then
+			return
+		end
+		local pos = self.object:get_pos()
+		if not pos then
+			return
+		end
+		local call = self.female and "ich_ruf_die_polizei_w"
+			or "ich_ruf_die_polizei"
+		if tag_sound_exists(call) then
+			minetest.sound_play(call, {
+				pos = pos,
+				gain = 1.0,
+				max_hear_distance = CALL_SOUND_MAX_HEAR,
+			}, false)
+		end
+		if TagAgitator.police and TagAgitator.police.alarm_at then
+			TagAgitator.police.alarm_at(pos)
+		end
 	end,
 
 	on_step = function(self, dtime)
