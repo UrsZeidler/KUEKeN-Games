@@ -4011,6 +4011,104 @@ do
   TagAgitator.hud.clear(hp)
 end
 
+do
+  -- Issue #41: Decals mit static_save=false gehen bei Block-Unload
+  -- verloren, der Storage bleibt. Fix: respawn_all nur in geladenen
+  -- Bloecken (get_node_or_nil-Guard) + periodischer Abgleich per
+  -- Globalstep. Ausserdem: get_staticdata entfernt (tot bei
+  -- static_save=false), on_activate-Staticdata-Pfad bleibt aktiv.
+  local saved_players = players_list
+  local saved_running = agitator.level.running
+  local saved_level = agitator.current_level
+  local saved_objects_n = #objects_list
+  players_list = {}
+  agitator.level.running = false
+  agitator.current_level = nil
+  TagAgitator.graffiti.clear_all()
+
+  local decal_name = "tag_agitator:graffiti_decal"
+  local function count_decals()
+    local n = 0
+    for _, o in ipairs(objects_list) do
+      local e = o:get_luaentity()
+      if e and e.name == decal_name and not o.removed then
+        n = n + 1
+      end
+    end
+    return n
+  end
+
+  -- Referenz: Symbol setzen erzeugt Storage-Eintrag + Decal-Objekt.
+  local wall = {x=16, y=1, z=12}
+  local dir = {x=0, y=0, z=1}
+  TagAgitator.graffiti.place_graffiti(wall, dir, nil)
+  local key = minetest.pos_to_string(wall)
+  check("Decal: Platzieren erzeugt Objekt (#41)",
+    TagAgitator.graffiti.storage[key] ~= nil
+    and TagAgitator.graffiti.objects[key] ~= nil)
+
+  -- Verlust simulieren (Block-Unload): Objekt-Ref weg, Storage bleibt.
+  TagAgitator.graffiti.objects[key] = nil
+  TagAgitator.graffiti.respawn_all()
+  local respawned = TagAgitator.graffiti.objects[key]
+  check("Decal: respawn_all spawnt fehlendes Decal nach (#41)",
+    respawned ~= nil and respawned:get_pos() ~= nil
+    and math.abs(respawned:get_pos().z - 12.51) < 0.001,
+    tostring(respawned and respawned:get_pos() and respawned:get_pos().z))
+
+  -- Kein Doppel-Spawn bei vorhandenem Objekt.
+  local before = count_decals()
+  TagAgitator.graffiti.respawn_all()
+  check("Decal: respawn_all dupliziert nicht (#41)",
+    count_decals() == before, tostring(before) .. "/" .. tostring(count_decals()))
+
+  -- Guard: ungeladener Block (get_node_or_nil -> nil) wird nicht
+  -- bespawnt; der Eintrag bleibt fuer den naechsten Abgleich offen.
+  local orig_get_node_or_nil = minetest.get_node_or_nil
+  minetest.get_node_or_nil = function(p) return nil end
+  TagAgitator.graffiti.objects[key] = nil
+  TagAgitator.graffiti.respawn_all()
+  check("Decal: ungeladener Block wird nicht bespawnt (#41)",
+    TagAgitator.graffiti.objects[key] == nil)
+  minetest.get_node_or_nil = orig_get_node_or_nil
+
+  -- Periodischer Abgleich: Globalsteps mit insgesamt >= 2 s holen das
+  -- Decal nach (Schleife, weil der Accumulator Vorgaenger-Zustand hat).
+  -- Objekt explizit auf nil setzen: nach dem Guard-Check kann es auf
+  -- Alt-Code schon wieder existieren (dort schlaegt der Guard fehl).
+  TagAgitator.graffiti.objects[key] = nil
+  local tries = 0
+  while TagAgitator.graffiti.objects[key] == nil and tries < 30 do
+    for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+    tries = tries + 1
+  end
+  check("Decal: periodischer Abgleich holt Decal nach (#41)",
+    TagAgitator.graffiti.objects[key] ~= nil, tostring(tries) .. " Schritte")
+
+  -- on_activate-Staticdata-Pfad (Spawn-Textur) ist aktiv.
+  local custom = TagAgitator.graffiti.spawn_decal(
+    {x=20, y=1, z=20}, {x=0, y=0, z=1}, "custom_symbol.png")
+  check("Decal: Spawn-Textur via on_activate (#41)",
+    custom ~= nil and custom.props ~= nil
+    and custom.props.textures ~= nil
+    and custom.props.textures[1] == "custom_symbol.png",
+    tostring(custom and custom.props and custom.props.textures
+      and custom.props.textures[1]))
+
+  -- get_staticdata ist bei static_save=false tot und entfernt.
+  check("Decal: get_staticdata entfernt (#41)",
+    registered_entities[decal_name].get_staticdata == nil)
+
+  -- Aufraeumen / Zustand restaurieren.
+  TagAgitator.graffiti.clear_all()
+  for i = #objects_list, saved_objects_n + 1, -1 do
+    objects_list[i] = nil
+  end
+  players_list = saved_players
+  agitator.level.running = saved_running
+  agitator.current_level = saved_level
+end
+
 local fails = 0
 for _, r in ipairs(results) do
   print((r.ok and "PASS" or "FAIL") .. "  " .. r.name .. (r.ok and "" or ("  -- " .. r.detail)))
