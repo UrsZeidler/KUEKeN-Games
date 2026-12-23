@@ -4228,6 +4228,28 @@ do
     check("Passant: Ruf-Sound ohne .ogg stumm, crash-frei (#15)",
       call_sound == nil, tostring(call_sound))
     other_o:remove()
+
+    -- Gefangener Schlager (Review PR #63, P1): wie der Polizei-Hook
+    -- ausgeschlossen - kein Alarm, kein Ruf-Sound. Frische Patrouille,
+    -- weil cop oben bereits in CHASE ist.
+    local cop2_o = minetest.add_entity({x=2500, y=1, z=0},
+      "tag_agitator:police")
+    local cop2 = cop2_o and cop2_o:get_luaentity()
+    local state2_before = cop2 and cop2.state or nil
+    TagAgitator.captured.start(puncher, 60)
+    local sounds_before2 = #played_sounds
+    passant_def.on_punch(pas, puncher)
+    local call_sound2 = nil
+    for i = sounds_before2 + 1, #played_sounds do
+      if played_sounds[i].name:find("ich_ruf_die_polizei", 1, true) then
+        call_sound2 = played_sounds[i].name
+      end
+    end
+    check("Passant: Gefangener Schlager ohne Alarm (#15, Review P1)",
+      cop2 ~= nil and cop2.state == state2_before and call_sound2 == nil,
+      tostring(cop2 and cop2.state) .. "/" .. tostring(call_sound2))
+    TagAgitator.captured.release(puncher, "time")
+    cop2_o:remove()
   end
 
   -- Tarn-Spieler: Gefangene tragen Passanten-Props als Spieler-Objekt,

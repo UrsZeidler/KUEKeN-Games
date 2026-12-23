@@ -200,14 +200,18 @@ minetest.register_entity("agitator_npcs:passant", {
 			math.floor(o.z))
 	end,
 
-	-- Schlag eines Spielers (Issue #15): der Passant ruft "Ich ruf die
-	-- Polizei!" und alarmiert die Patrouillen wie der Maler
-	-- (TagAgitator.police.alarm_at, grosser Radius). Tarn-Spieler
-	-- (Gefangene mit Passanten-Props) sind Spieler-Objekte, keine
-	-- Passanten-Entities - als Schlagopfer greift dieser Hook bei ihnen
-	-- nie, sie loesen also keinen Alarm aus.
+	-- Schlag eines Spielers (Issue #15, Review PR #63): der Passant ruft
+	-- "Ich ruf die Polizei!" und alarmiert die Patrouillen wie der Maler
+	-- (TagAgitator.police.alarm_at, grosser Radius). Wie der Polizei-Hook
+	-- (police.lua) sind gefangene Schlager ausgeschlossen - ein Tarn-Spieler
+	-- darf im Passanten-Kleid keinen Alarm ausloesen (Review P1).
+	-- Tarn-Spieler als Schlagopfer sind Spieler-Objekte, keine
+	-- Passanten-Entities - der Hook greift auch bei ihnen nie.
 	on_punch = function(self, puncher)
-		if not (puncher and puncher:is_player()) then
+		if not (puncher and puncher:is_player()
+				and not (TagAgitator.captured
+					and TagAgitator.captured.is_captured(
+						puncher:get_player_name()))) then
 			return
 		end
 		local pos = self.object:get_pos()
