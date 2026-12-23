@@ -744,6 +744,8 @@ function agitator_mapgen.build_lobby(on_done)
 		local floor_cid = minetest.get_content_id(N .. "cobble")
 		local trim_cid = minetest.get_content_id(N .. "cobble_trim")
 		local carpet_cid = minetest.get_content_id(N .. "carpet")
+		local carpet_trim_cid = minetest.get_content_id(N .. "carpet_trim")
+		local ornament_cid = minetest.get_content_id(N .. "carpet_ornament")
 		local post_cid = minetest.get_content_id(N .. "lantern_post")
 		local lantern_cid = minetest.get_content_id(N .. "lantern_on")
 		local air_cid = minetest.get_content_id("air")
@@ -757,13 +759,24 @@ function agitator_mapgen.build_lobby(on_done)
 			for z = 0, 2 * half do
 				local edge = x == 0 or z == 0
 					or x == 2 * half or z == 2 * half
-				-- Teppich (Issue #28): 9x9-Feld um die Lobby-Mitte
-				-- (Spawn-Umgebung), Rand und Uebriges bleiben Pflaster.
-				local carpet = x >= half - 4 and x <= half + 4
-					and z >= half - 4 and z <= half + 4
+				-- Teppich (Issue #28, Review PR #62): eine
+				-- zusammenhaengende 11x11-Flaeche um die Spawn-Mitte
+				-- statt 81 einzeln gerahmter Fliesen - nahtloses
+				-- Grundgewebe innen (Chebyshev-Abstand <= 4), Goldband
+				-- als Aussenring (Abstand 5), Ornament nur in der
+				-- Mitte (Abstand 0).
+				local dist = math.max(math.abs(x - half),
+					math.abs(z - half))
+				local floor = floor_cid
+				if dist == 0 then
+					floor = ornament_cid
+				elseif dist <= 4 then
+					floor = carpet_cid
+				elseif dist == 5 then
+					floor = carpet_trim_cid
+				end
 				data[pos_index(origin.x + x, ground_y, origin.z + z)] =
-					edge and trim_cid
-					or (carpet and carpet_cid or floor_cid)
+					edge and trim_cid or floor
 				-- Ein Node hoher Rand: niemand laeuft vor dem Start
 				-- runter. Darueber Luft bis zur Bauhoehe.
 				for y = ground_y + 1, ground_y + 6 do

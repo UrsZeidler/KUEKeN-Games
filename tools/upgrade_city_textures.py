@@ -27,11 +27,16 @@ Abgeleitet (Tints/Rahmen/Gluhen aus den Basis-Texturen):
     window/lit      <- obsidian_glass + dunkler Holzrahmen (+ warmes Gluehen)
     lantern_post/on <- wood dunkel / glass mit warmem Kern
     street_line     <- asphalt mit weisser gestrichelter Mittellinie
-    carpet          <- reine PIL-Zeichnung ohne Pack-Basis (Issue #28:
-                      Lobby-Teppich, tiefrot mit Goldrand und Raute)
+    carpet/trim/ornament <- reine PIL-Zeichnung ohne Pack-Basis
+                      (Issue #28, Review PR #62: Lobby-Teppich als
+                      zusammenhaengende Flaeche - nahtloses Grundgewebe,
+                      Goldband nur am Aussenring, Ornament nur in der
+                      Mitte, damit keine 81 Einzelfliesen entstehen)
 
 Aufruf (Repo-Root):
     python3 tools/upgrade_city_textures.py /pfad/zu/sharpnet
+    python3 tools/upgrade_city_textures.py --carpet-only
+    (nur die drei Teppich-Texturen, ohne SharpNet-Pack)
 """
 import sys
 import os
@@ -92,32 +97,47 @@ def save(im, name):
 
 
 def carpet():
-    """Lobby-Teppich (Issue #28): reine Zeichnung ohne SharpNet-Basis,
-    tiefrotes Gewebe mit Goldrand und Rauten-Ornament. Deterministisch
-    (fester Seed), damit Wiederholungen dasselbe Bild liefern."""
+    """Lobby-Teppich (Issue #28, Review PR #62): drei reine
+    PIL-Zeichnungen ohne SharpNet-Basis, damit die Lobby-Flaeche ein
+    zusammenhaengender Teppich ist statt 81 einzeln gerahmter Fliesen:
+    - agitator_carpet.png: nahtloses Grundgewebe (kein Rahmen, keine
+      Raute - wiederholt sich ohne Gitterlinien),
+    - agitator_carpet_trim.png: Goldband fuer den Aussenring,
+    - agitator_carpet_ornament.png: Grundgewebe mit genau einer Raute
+      fuer die Mitte.
+    Deterministisch (fester Seed), damit Wiederholungen dasselbe Bild
+    liefern."""
     rng = random.Random(20261219)
-    im = Image.new("RGBA", (SIZE, SIZE), (138, 32, 42, 255))
-    d = ImageDraw.Draw(im)
-    for y in range(SIZE):
-        for x in range(SIZE):
-            if rng.random() < 0.08:
-                f = 0.92 + rng.random() * 0.16
-                r, g, b, a = im.getpixel((x, y))
-                d.point((x, y),
-                        fill=(int(r * f), int(g * f), int(b * f), a))
-    frame(im, 4, (212, 175, 55, 255))
-    d = ImageDraw.Draw(im)
-    d.rectangle([8, 8, SIZE - 9, SIZE - 9],
-                outline=(212, 175, 55, 255), width=2)
+
+    def gewebe(grund):
+        im = Image.new("RGBA", (SIZE, SIZE), grund)
+        d = ImageDraw.Draw(im)
+        for y in range(SIZE):
+            for x in range(SIZE):
+                if rng.random() < 0.08:
+                    f = 0.92 + rng.random() * 0.16
+                    r, g, b, a = im.getpixel((x, y))
+                    d.point((x, y),
+                            fill=(int(r * f), int(g * f), int(b * f), a))
+        return im
+
+    save(gewebe((138, 32, 42, 255)), "agitator_carpet.png")
+    save(gewebe((212, 175, 55, 255)), "agitator_carpet_trim.png")
+
+    ornament = gewebe((138, 32, 42, 255))
+    d = ImageDraw.Draw(ornament)
     c = SIZE // 2
     d.polygon([(c, 18), (SIZE - 19, c), (c, SIZE - 19), (18, c)],
               outline=(212, 175, 55, 255))
     d.polygon([(c, 26), (SIZE - 27, c), (c, SIZE - 27), (27, c)],
               fill=(212, 175, 55, 255))
-    save(im, "agitator_carpet.png")
+    save(ornament, "agitator_carpet_ornament.png")
 
 
 def main():
+    if "--carpet-only" in sys.argv:
+        carpet()
+        return
     pack = sys.argv[1] if len(sys.argv) > 1 else "/tmp/sharpnet"
 
     asphalt = load(pack, "streets/streets_asphalt.png")
