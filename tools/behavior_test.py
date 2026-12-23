@@ -4177,6 +4177,116 @@ do
   agitator.level.running = saved_running
 end
 
+do
+  -- Issue #15: Schlag auf einen Passanten -> Ruf "Ich ruf die
+  -- Polizei!" (Sound sobald die .ogg geliefert ist) + Polizei-Alarm
+  -- wie beim Maler. Tarn-Spieler sind Spieler-Objekte und loesen den
+  -- Entity-Hook nicht aus. Guard: auf Alt-Code fehlt on_punch, die
+  -- Punch-Checks laufen dann nicht (kein Crash in der Gegenprobe).
+  local saved_players = players_list
+  local saved_running = agitator.level.running
+  local saved_level = agitator.current_level
+  local saved_objects_n = #objects_list
+  agitator.level.running = false
+  agitator.current_level = nil
+
+  local puncher = make_player("puncher15", {x=2500, y=1, z=8})
+  players_list = {puncher}
+  players_by_name["puncher15"] = puncher
+
+  local cop_o = minetest.add_entity({x=2500, y=1, z=0}, "tag_agitator:police")
+  local cop = cop_o and cop_o:get_luaentity()
+  local pas_o = minetest.add_entity({x=2500, y=1, z=4}, "agitator_npcs:passant")
+  local pas = pas_o and pas_o:get_luaentity()
+  local passant_def = registered_entities["agitator_npcs:passant"]
+  local state_before = cop and cop.state or nil
+  local has_punch = passant_def.on_punch ~= nil
+  check("Passant: on_punch-Hook vorhanden (#15)", has_punch)
+
+  if has_punch and cop and pas then
+    -- Nicht-Spieler als Schlager: kein Alarm (ObjectRef der anderen
+    -- Passantin, is_player() = false).
+    local other_o = minetest.add_entity({x=2500, y=1, z=6},
+      "agitator_npcs:passant")
+    passant_def.on_punch(pas, other_o)
+    check("Passant: Schlag durch Nicht-Spieler ohne Alarm (#15)",
+      cop.state == state_before, tostring(cop.state))
+
+    -- Spieler-Schlag: Patrouille geht in CHASE. Der Ruf-Sound bleibt
+    -- ohne gelieferte .ogg stumm (kein Absturz); die Alarm-Sounds der
+    -- Polizei duerfen weiterhin spielen.
+    local sounds_before = #played_sounds
+    passant_def.on_punch(pas, puncher)
+    check("Passant: Schlag alarmiert die Polizei (#15)",
+      cop.state == "CHASE", tostring(cop.state))
+    local call_sound = nil
+    for i = sounds_before + 1, #played_sounds do
+      if played_sounds[i].name:find("ich_ruf_die_polizei", 1, true) then
+        call_sound = played_sounds[i].name
+      end
+    end
+    check("Passant: Ruf-Sound ohne .ogg stumm, crash-frei (#15)",
+      call_sound == nil, tostring(call_sound))
+    other_o:remove()
+
+    -- Gefangener Schlager (Review PR #63, P1): wie der Polizei-Hook
+    -- ausgeschlossen - kein Alarm, kein Ruf-Sound. Frische Patrouille,
+    -- weil cop oben bereits in CHASE ist.
+    local cop2_o = minetest.add_entity({x=2500, y=1, z=0},
+      "tag_agitator:police")
+    local cop2 = cop2_o and cop2_o:get_luaentity()
+    local state2_before = cop2 and cop2.state or nil
+    TagAgitator.captured.start(puncher, 60)
+    local sounds_before2 = #played_sounds
+    passant_def.on_punch(pas, puncher)
+    local call_sound2 = nil
+    for i = sounds_before2 + 1, #played_sounds do
+      if played_sounds[i].name:find("ich_ruf_die_polizei", 1, true) then
+        call_sound2 = played_sounds[i].name
+      end
+    end
+    check("Passant: Gefangener Schlager ohne Alarm (#15, Review P1)",
+      cop2 ~= nil and cop2.state == state2_before and call_sound2 == nil,
+      tostring(cop2 and cop2.state) .. "/" .. tostring(call_sound2))
+    TagAgitator.captured.release(puncher, "time")
+    cop2_o:remove()
+  end
+
+  -- Tarn-Spieler: Gefangene tragen Passanten-Props als Spieler-Objekt,
+  -- es gibt keine Passanten-Entity fuer sie, die geschlagen werden
+  -- koennte - der Alarm-Hook kann bei ihnen nicht greifen.
+  local tarn = make_player("tarn15", {x=2600, y=1, z=8})
+  players_list = {puncher, tarn}
+  players_by_name["tarn15"] = tarn
+  TagAgitator.captured.start(tarn, 60)
+  local near_passant = 0
+  for _, o in ipairs(objects_list) do
+    local e = o:get_luaentity()
+    if e and e.name == "agitator_npcs:passant" and not o.removed then
+      local p = o:get_pos()
+      if p and vector.distance(p, tarn:get_pos()) < 2 then
+        near_passant = near_passant + 1
+      end
+    end
+  end
+  check("Passant: Tarn-Spieler loest keinen Alarm aus (#15)",
+    TagAgitator.captured.is_captured("tarn15")
+    and tarn:is_player() and near_passant == 0, tostring(near_passant))
+  TagAgitator.captured.release(tarn, "time")
+
+  -- Aufraeumen / Zustand restaurieren.
+  cop_o:remove()
+  pas_o:remove()
+  for i = #objects_list, saved_objects_n + 1, -1 do
+    objects_list[i] = nil
+  end
+  players_list = saved_players
+  players_by_name["puncher15"] = nil
+  players_by_name["tarn15"] = nil
+  agitator.level.running = saved_running
+  agitator.current_level = saved_level
+end
+
 local fails = 0
 for _, r in ipairs(results) do
   print((r.ok and "PASS" or "FAIL") .. "  " .. r.name .. (r.ok and "" or ("  -- " .. r.detail)))
