@@ -313,12 +313,21 @@ local function cop_move_towards(player, ai, target, speed, dtime)
 	if not gy or not free_spot({ x = new.x, y = gy, z = new.z }) then
 		return dist
 	end
-	-- Review PR #64 P2 (User-Entscheid): Springen bleibt funktions-
-	-- faehig. Nur annähernd am Boden snappt die KI auf die Ober-
-	-- flaeche; in der Luft setzt sie nur x/z und laesst der Engine-
-	-- Gravitation das y (kein vertikaler Eingriff). Bewusst Abweichung
-	-- vom Tarnungs-Template (wander_step snappt weiter).
-	if pos.y > gy + 0.6 then
+	-- Review PR #64 P1/P2 (User-Entscheid "Springen fixen"): Die KI
+	-- haelt die Hoehe, sobald der Spieler springt (Control), nach
+	-- oben Bewegung hat (Velocity, erfasst den Absprung auch nach
+	-- losgelassenem Jump-Knopf) oder spuerbar in der Luft ist. Nur am
+	-- ruhenden Boden snappt sie auf die Oberflaeche - so wird der
+	-- Absprung nicht mehr weggesnappt (Re-Review: Schwellwert allein
+	-- griff erst ab 0.6 Nodes, der erste Physik-Schritt liegt bei
+	-- ~0.585 darunter). In der Luft setzt die KI nur x/z (Koerper-
+	-- nodes muessen frei sein) und laesst der Engine-Gravitation das
+	-- y. Bewusst Abweichung vom Tarnungs-Template (snappt weiter).
+	local ctrl = player:get_player_control()
+	local vel = player:get_velocity()
+	local airborne = (ctrl and ctrl.jump) or (vel and vel.y > 0.5)
+		or pos.y > gy + 0.6
+	if airborne then
 		local fy = math.floor(pos.y + 0.5)
 		if node_walkable({ x = new.x, y = fy, z = new.z })
 				or node_walkable({ x = new.x, y = fy + 1, z = new.z }) then
@@ -332,37 +341,80 @@ local function cop_move_towards(player, ai, target, speed, dtime)
 	return math.max(0, dist - speed * dtime)
 end
 
--- Chase beenden wie end_chase bei NPC-Cops: Alarm des Opfers zurueck-
--- setzen (ausser es wurde gerade verhaftet - dann bleibt der Blau-Alarm
--- von arrest_player stehen) und in die Patrouille zurueckkehren.
-local function cop_end_chase(ai)
-	local old = ai.target_name and minetest.get_player_by_name(ai.target_name)
-	if old and not captured[ai.target_name] then
+-- Chase-Buchhaltung gegenueber der gemeinsamen Registry in police.lua
+-- (Review PR #64 P2): Spieler-Cops melden sich wie NPC-Patrouillen an
+-- und ab, damit der ROT-Alarm erst auf GRUEN geht, wenn die LETZTE
+-- jagende Patrouille (NPC oder Spieler) aufgegeben hat. Guards halten
+-- die Gegenprobe gegen Alt-Code ohne die oeffentliche API crash-frei.
+local function cop_chase_register(ai, name)
+	if TagAgitator.police and TagAgitator.police.chase_begin then
+		TagAgitator.police.chase_begin(name)
+		ai.chase_name = name
+	end
+end
+
+local function cop_chase_unregister(ai)
+	if ai.chase_name and TagAgitator.police
+			and TagAgitator.police.chase_end then
+		TagAgitator.police.chase_end(ai.chase_name)
+	end
+	ai.chase_name = nil
+end
+
+local function cop_is_chased(name)
+	return TagAgitator.police and TagAgitator.police.is_chased
+		and TagAgitator.police.is_chased(name) or false
+end
+
+-- Alarm eines Opfers zuruecksetzen, aber nur wenn keine andere
+-- Patrouille (NPC oder Spieler-Cop) ihn noch jagt und er nicht selbst
+-- gefangen ist (dann bleibt der Blau-Alarm von arrest_player stehen).
+local function cop_reset_victim_alarm(name)
+	local old = name and minetest.get_player_by_name(name)
+	if old and not captured[name] and not cop_is_chased(name) then
 		TagAgitator.hud.reset_alarm(old)
 	end
+end
+
+-- Chase beenden wie end_chase bei NPC-Cops: eigene Registrierung
+-- abmelden, Alarm des Opfers zuruecksetzen (Guard siehe oben) und in
+-- die Patrouille zurueckkehren.
+local function cop_end_chase(ai)
+	cop_chase_unregister(ai)
+	cop_reset_victim_alarm(ai.target_name)
 	ai.state = "patrol"
 	ai.target_name = nil
 	ai.last_known = nil
 end
 
 -- Zielwechsel innerhalb Verdacht/Verfolgung wie bei NPC-Cops
--- (end_chase/add_chase, Review PR #64 P1): Alarm des alten Opfers
--- zuruecksetzen (ausser es ist selbst gefangen), Timer und letzte
--- Position fuer das neue Opfer initialisieren. Verhindert verwaiste
--- Dauer-Alarme (GELB/ROT) bei frueheren Opfern.
+-- (end_chase/add_chase, Review PR #64 P1): eigene Chase-Registrierung
+-- am alten Opfer abmelden, dessen Alarm aufraeumen (Guard siehe oben),
+-- Timer und letzte Position fuer das neue Opfer initialisieren.
+-- Verhindert verwaiste Dauer-Alarme (GELB/ROT) bei frueheren Opfern.
 local function cop_set_target(ai, player)
 	local name = player:get_player_name()
 	if ai.target_name == name then
 		return
 	end
-	local old = ai.target_name and minetest.get_player_by_name(ai.target_name)
-	if old and not captured[ai.target_name] then
-		TagAgitator.hud.reset_alarm(old)
-	end
+	local old_name = ai.target_name
+	cop_chase_unregister(ai)
+	cop_reset_victim_alarm(old_name)
 	ai.target_name = name
 	ai.last_known = player:get_pos()
 	ai.suspicion_timer = 0
 	ai.lost_timer = 0
+end
+
+-- Cop-KI-Zustand aufraeumen, wenn der Gefangenen-Zustand verworfen
+-- wird (Review PR #64 P1 Re-Review): Release, Offline-Expiry,
+-- Release_all und Rejoin ersetzen/loeschen captured[name] - ohne
+-- diesen Aufruf bliebe der ROT-Alarm des Opfers haengen und die
+-- Chase-Buchhaltung liefen lassen. An JEDEM Verwerf-Pfad aufrufen.
+local function cop_discard_state(st)
+	if st and st.mode == "cop" and st.ai then
+		cop_end_chase(st.ai)
+	end
 end
 
 local function cop_ai_step(player, st, dtime)
@@ -432,17 +484,15 @@ local function cop_ai_step(player, st, dtime)
 				ai.state = "chase"
 				ai.lost_timer = 0
 				TagAgitator.hud.set_alarm(victim, S("ROT – Verfolgung!"), 0xff5555)
+				cop_chase_register(ai, ai.target_name)
 				cop_sound("halt_stehen_bleiben", pos)
 			end
 		else
 			ai.lost_timer = ai.lost_timer + dtime
 			if ai.lost_timer >= COP_SUSPICION_LOST then
-				if ai.target_name then
-					local old = minetest.get_player_by_name(ai.target_name)
-					if old and not captured[ai.target_name] then
-						TagAgitator.hud.reset_alarm(old)
-					end
-				end
+				-- Nur Verdacht (keine Chase-Registrierung): Alarm
+				-- aufraeumen, aber fremde Verfolger nicht stoeren.
+				cop_reset_victim_alarm(ai.target_name)
 				ai.state = "patrol"
 				ai.target_name = nil
 			end
@@ -454,11 +504,13 @@ local function cop_ai_step(player, st, dtime)
 		local target_player = victim
 		if target_player then
 			if ai.target_name ~= target_player:get_player_name() then
-				-- Wechsel wie NPC-add_chase: alter Alarm aufraeumen,
-				-- neues Opfer bekommt ROT, Timer neu starten.
+				-- Wechsel wie NPC-add_chase: alte Registrierung abmelden
+				-- und Alarm aufraeumen (cop_set_target), neues Opfer
+				-- bekommt ROT und eine eigene Registrierung.
 				cop_set_target(ai, target_player)
 				TagAgitator.hud.set_alarm(target_player,
 					S("ROT – Verfolgung!"), 0xff5555)
+				cop_chase_register(ai, ai.target_name)
 			end
 			ai.lost_timer = 0
 			ai.last_known = target_player:get_pos()
@@ -578,6 +630,9 @@ function TagAgitator.captured.release(player, reason)
 	if not st then
 		return false
 	end
+	-- Review PR #64 P1 (Re-Review): Cop-KI aufraeumen, bevor der
+	-- Zustand verworfen wird (Opfer-Alarm + Chase-Buchhaltung).
+	cop_discard_state(st)
 	captured[name] = nil
 	force_release[name] = nil
 	player:get_meta():set_string("tag_agitator_captured", "")
@@ -606,6 +661,8 @@ function TagAgitator.captured.release_all()
 		if player then
 			TagAgitator.captured.release(player, "reset")
 		else
+			-- Review PR #64 P1 (Re-Review): Cop-KI vorher aufraeumen.
+			cop_discard_state(captured[name])
 			captured[name] = nil
 			force_release[name] = true
 		end
@@ -634,6 +691,10 @@ function TagAgitator.captured.reapply(player)
 		-- Meta-Feld (Default "passant" fuer alte Eintraege).
 		local mode = player:get_meta():get_string("tag_agitator_captured_mode")
 		mode = mode == "cop" and "cop" or "passant"
+		-- Review PR #64 P1 (Re-Review): alten Zustand (mit Cop-KI)
+		-- aufraeumen, bevor er ersetzt wird - sonst bliebe der
+		-- Opfer-Alarm aus der vorige Sitzung haengen.
+		cop_discard_state(captured[name])
 		captured[name] = { until_ts = until_ts,
 			duration = math.max(1, until_ts - os.time()),
 			check_acc = 0, hud_acc = 0, mode = mode }
@@ -711,6 +772,8 @@ minetest.register_globalstep(function(dtime)
 			-- (Ghost-Zustand + Speicher-Leak, Issue #44). force_release
 			-- vermerkt den Fall fuer den Rejoin (Spieler-Meta kann
 			-- offline nicht geleert werden) - Muster wie in release_all.
+			-- Review PR #64 P1 (Re-Review): Cop-KI vorher aufraeumen.
+			cop_discard_state(st)
 			captured[name] = nil
 			force_release[name] = true
 		end

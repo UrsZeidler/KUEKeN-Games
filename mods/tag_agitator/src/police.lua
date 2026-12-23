@@ -28,13 +28,29 @@ local STATE = TagAgitator.police.STATE
 -- wuerde den Alarm einer anderen ueberschreiben.
 local chasers = {}
 
+-- Oeffentliche Chase-Buchhaltung (Review PR #64 P2): auch Spieler-
+-- Cops (Cop-KI in captured.lua) melden sich hier an/ab, damit der
+-- ROT-Alarm erst auf GRUEN geht, wenn die LETZTE jagende Patrouille
+-- (NPC oder Spieler) aufgegeben hat.
+function TagAgitator.police.chase_begin(name)
+	chasers[name] = (chasers[name] or 0) + 1
+end
+
+function TagAgitator.police.chase_end(name)
+	chasers[name] = math.max(0, (chasers[name] or 1) - 1)
+end
+
+function TagAgitator.police.is_chased(name)
+	return (chasers[name] or 0) > 0
+end
+
 local function add_chase(self, player)
 	local name = player and player:get_player_name()
 	if not name then
 		return
 	end
 	self.chase_name = name
-	chasers[name] = (chasers[name] or 0) + 1
+	TagAgitator.police.chase_begin(name)
 end
 
 -- Patrouille gibt die Verfolgung auf: Buchhaltung runterzaehlen und bei
@@ -45,8 +61,8 @@ local function end_chase(self)
 		return
 	end
 	self.chase_name = nil
-	chasers[name] = math.max(0, (chasers[name] or 1) - 1)
-	if chasers[name] > 0 then
+	TagAgitator.police.chase_end(name)
+	if TagAgitator.police.is_chased(name) then
 		return
 	end
 	local player = minetest.get_player_by_name(name)

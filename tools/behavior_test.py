@@ -4706,6 +4706,244 @@ do
 end
 
 do
+  -- Review PR #64 P1 (Re-Review): SprungABBRUCH verhindern. Der
+  -- Absprung wird wie in der Engine simuliert (Jump-Speed 6.5,
+  -- Server-Schritt 0.09): Physik-Schritt und KI-Globalstep
+  -- abwechselnd. Der erste Physik-Schritt hebt nur ~0.585 Nodes
+  -- (unter dem alten 0.6-Schwellwert) - deshalb zaehlt jetzt
+  -- Jump-Control/Velocity, nicht nur die Hoehe. Auf Alt-Code wird
+  -- der Aufstieg weggesnappt (max_y bleibt 0.5, Review-Befund).
+  local saved_players = players_list
+  local saved_running = agitator.level.running
+  local saved_level = agitator.current_level
+  local saved_objects_n = #objects_list
+  agitator.level.running = false
+  agitator.current_level = nil
+
+  local cop = make_player("coptakeoff16", {x=-288, y=1, z=12})
+  players_list = {cop}
+  players_by_name["coptakeoff16"] = cop
+  TagAgitator.captured.start(cop, 60, "cop")
+  cop:set_pos({x=-288, y=0.5, z=12})  -- am Boden
+  cop:set_controls({jump = true})
+  cop.vel = {x = 0, y = 6.5, z = 0}
+  local max_y = 0.5
+  for _ = 1, 10 do
+    local p = cop:get_pos()
+    cop:set_pos({x = p.x, y = p.y + 6.5 * 0.09, z = p.z})
+    for _, gs in ipairs(registered_globalsteps) do gs(0.09) end
+    if cop:get_pos().y > max_y then max_y = cop:get_pos().y end
+  end
+  check("Cop-KI: Sprungabbruch verhindert (#16, Review P1)",
+    max_y > 1.5, string.format("max_y=%.2f", max_y))
+  cop:set_controls({})
+  cop.vel = nil
+
+  -- Aufraeumen / Zustand restaurieren.
+  TagAgitator.captured.release(cop, "time")
+  for i = #objects_list, saved_objects_n + 1, -1 do
+    objects_list[i] = nil
+  end
+  players_list = saved_players
+  players_by_name["coptakeoff16"] = nil
+  agitator.level.running = saved_running
+  agitator.current_level = saved_level
+  TagAgitator.hud.clear(cop)
+end
+
+do
+  -- Review PR #64 P1 (Re-Review): Verwerfen des Cop-Zustands muss
+  -- die Cop-KI aufraeumen (Opfer-Alarm + Chase-Buchhaltung) - auf
+  -- ALLEN Pfaden: Zeit-Release (Review-Repro), Offline-Expiry,
+  -- Release_all bei offline Cop und Rejoin (reapply ersetzt den
+  -- Zustand). Jeweils: Chase aufsetzen (ROT beim Opfer), Pfad
+  -- ausloesen, Opfer-Alarm muss auf GRUEN gehen.
+  local saved_players = players_list
+  local saved_running = agitator.level.running
+  local saved_level = agitator.current_level
+  local saved_objects_n = #objects_list
+  agitator.level.running = false
+  agitator.current_level = nil
+  local made = {}
+
+  local function setup_chase(tag)
+    local cop = make_player("coprel_" .. tag, {x=-288, y=1, z=12})
+    cop.look_yaw = 0
+    local vic = make_player("vicrel_" .. tag, {x=-288, y=1, z=16})
+    players_list = {cop, vic}
+    players_by_name[cop:get_player_name()] = cop
+    players_by_name[vic:get_player_name()] = vic
+    made[#made + 1] = cop
+    made[#made + 1] = vic
+    TagAgitator.captured.start(cop, 60, "cop")
+    for _ = 1, 20 do
+      for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+    end
+    local st = TagAgitator.captured.debug_state(cop:get_player_name())
+    return cop, vic, st, (st and st.ai and st.ai.state), review_alarm_text(vic)
+  end
+
+  -- Pfad 1: Zeit-Release waehrend der Verfolgung (Review-Repro).
+  local cop1, vic1, st1, state1, before1 = setup_chase("time")
+  st1.until_ts = os.time() - 1
+  for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+  check("Cop-KI: Release raeumt Opfer-Alarm auf (#16, Review P1)",
+    state1 == "chase"
+      and not TagAgitator.captured.is_captured(cop1:get_player_name())
+      and not TagAgitator.captured.is_captured(vic1:get_player_name())
+      and (before1 or ""):find("ROT", 1, true) ~= nil
+      and (review_alarm_text(vic1) or ""):find("GRUEN", 1, true) ~= nil,
+    string.format("state=%s before=%s after=%s", tostring(state1),
+      tostring(before1), tostring(review_alarm_text(vic1))))
+
+  -- Pfad 2: Offline-Expiry (Cop offline, Absitzzeit abgelaufen).
+  local cop2, vic2, st2, state2, before2 = setup_chase("off")
+  players_list = {vic2}
+  players_by_name[cop2:get_player_name()] = nil
+  st2.until_ts = os.time() - 1
+  for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+  check("Cop-KI: Offline-Expiry raeumt Opfer-Alarm auf (#16, Review P1)",
+    state2 == "chase"
+      and not TagAgitator.captured.is_captured(cop2:get_player_name())
+      and (before2 or ""):find("ROT", 1, true) ~= nil
+      and (review_alarm_text(vic2) or ""):find("GRUEN", 1, true) ~= nil,
+    string.format("state=%s before=%s after=%s", tostring(state2),
+      tostring(before2), tostring(review_alarm_text(vic2))))
+
+  -- Pfad 3: Rejoin (reapply ersetzt den Zustand mitten in der Jagd).
+  local cop3, vic3, st3, state3, before3 = setup_chase("rejoin")
+  TagAgitator.captured.reapply(cop3)
+  check("Cop-KI: Rejoin raeumt Opfer-Alarm auf (#16, Review P1)",
+    state3 == "chase"
+      and TagAgitator.captured.is_captured(cop3:get_player_name())
+      and (before3 or ""):find("ROT", 1, true) ~= nil
+      and (review_alarm_text(vic3) or ""):find("GRUEN", 1, true) ~= nil,
+    string.format("state=%s before=%s after=%s", tostring(state3),
+      tostring(before3), tostring(review_alarm_text(vic3))))
+  TagAgitator.captured.release(cop3, "time")
+
+  -- Pfad 4: Release_all bei offline Cop (Level-Reset).
+  local cop4, vic4, st4, state4, before4 = setup_chase("all")
+  players_list = {vic4}
+  players_by_name[cop4:get_player_name()] = nil
+  TagAgitator.captured.release_all()
+  check("Cop-KI: Release_all raeumt Opfer-Alarm auf (#16, Review P1)",
+    state4 == "chase"
+      and not TagAgitator.captured.is_captured(cop4:get_player_name())
+      and (before4 or ""):find("ROT", 1, true) ~= nil
+      and (review_alarm_text(vic4) or ""):find("GRUEN", 1, true) ~= nil,
+    string.format("state=%s before=%s after=%s", tostring(state4),
+      tostring(before4), tostring(review_alarm_text(vic4))))
+
+  -- Aufraeumen / Zustand restaurieren.
+  for _, p in ipairs(made) do
+    TagAgitator.captured.release(p, "time")
+    TagAgitator.hud.clear(p)
+    players_by_name[p:get_player_name()] = nil
+  end
+  for i = #objects_list, saved_objects_n + 1, -1 do
+    objects_list[i] = nil
+  end
+  players_list = saved_players
+  agitator.level.running = saved_running
+  agitator.current_level = saved_level
+end
+
+do
+  -- Review PR #64 P2: Spieler-Cops und NPC-Cops teilen die Chase-
+  -- Buchhaltung (police.lua chasers ueber die oeffentliche API
+  -- chase_begin/chase_end/is_chased). Die NPC-Mitverfolgung wird
+  -- ueber die API simuliert. Gibt der Spieler-Cop auf oder wechselt
+  -- das Ziel, waehrend ein NPC noch jagt, darf der ROT-Alarm des
+  -- Opfers nicht auf GRUEN gehen. Auf Alt-Code fehlt die API ->
+  -- Check rot (api=nil), crash-frei.
+  local saved_players = players_list
+  local saved_running = agitator.level.running
+  local saved_level = agitator.current_level
+  local saved_objects_n = #objects_list
+  agitator.level.running = false
+  agitator.current_level = nil
+  local made = {}
+  local api_ok = TagAgitator.police.chase_begin ~= nil
+
+  local function setup_chase(tag)
+    local cop = make_player("copchase_" .. tag, {x=-288, y=1, z=12})
+    cop.look_yaw = 0
+    local vic = make_player("vicchase_" .. tag, {x=-288, y=1, z=16})
+    players_list = {cop, vic}
+    players_by_name[cop:get_player_name()] = cop
+    players_by_name[vic:get_player_name()] = vic
+    made[#made + 1] = cop
+    made[#made + 1] = vic
+    TagAgitator.captured.start(cop, 60, "cop")
+    for _ = 1, 20 do
+      for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+    end
+    local st = TagAgitator.captured.debug_state(cop:get_player_name())
+    return cop, vic, st, (st and st.ai and st.ai.state)
+  end
+
+  -- Fall 1: Spieler-Cop gibt auf, NPC jagt noch -> Alarm bleibt ROT.
+  local cop1, vic1, st1, state1 = setup_chase("giveup")
+  if api_ok then
+    TagAgitator.police.chase_begin(vic1:get_player_name())  -- NPC jagt mit
+  end
+  vic1:set_pos({x=-288, y=1, z=60})  -- ausser Sicht
+  for _ = 1, 60 do
+    for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+  end
+  check("Cop-KI: Aufgeben respektiert NPC-Verfolgung (#16, Review P2)",
+    api_ok and state1 == "chase"
+      and (review_alarm_text(vic1) or ""):find("ROT", 1, true) ~= nil,
+    string.format("api=%s state=%s alarm=%s", tostring(api_ok),
+      tostring(state1), tostring(review_alarm_text(vic1))))
+  if api_ok then
+    TagAgitator.police.chase_end(vic1:get_player_name())  -- NPC gibt auf
+  end
+  TagAgitator.captured.release(cop1, "time")
+
+  -- Fall 2: Zielwechsel im Chase, NPC jagt das alte Opfer noch ->
+  -- dessen Alarm bleibt ROT, das neue Opfer bekommt ROT.
+  local cop2, vicA, st2, state2 = setup_chase("swap")
+  local vicB = make_player("vicchase_swapB", {x=-288, y=1, z=40})
+  players_list = {cop2, vicA, vicB}
+  players_by_name[vicB:get_player_name()] = vicB
+  made[#made + 1] = vicB
+  if api_ok then
+    TagAgitator.police.chase_begin(vicA:get_player_name())  -- NPC jagt vicA
+  end
+  -- vicB naeher als vicA, aber ausserhalb Verhaftungsdistanz
+  -- (Cop steht nach 20 Schritten bei z~13.4: vicA dist ~2.6,
+  -- vicB z=15.2 -> dist ~1.9).
+  vicB:set_pos({x=-288, y=1, z=15.2})
+  for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+  check("Cop-KI: Wechsel respektiert NPC-Verfolgung (#16, Review P2)",
+    api_ok and state2 == "chase"
+      and (review_alarm_text(vicA) or ""):find("ROT", 1, true) ~= nil
+      and (review_alarm_text(vicB) or ""):find("ROT", 1, true) ~= nil,
+    string.format("api=%s A=%s B=%s", tostring(api_ok),
+      tostring(review_alarm_text(vicA)), tostring(review_alarm_text(vicB))))
+  if api_ok then
+    TagAgitator.police.chase_end(vicA:get_player_name())  -- NPC gibt auf
+  end
+  TagAgitator.captured.release(cop2, "time")
+
+  -- Aufraeumen / Zustand restaurieren (release meldet etwaige
+  -- Rest-Registrierungen ueber cop_discard_state ab).
+  for _, p in ipairs(made) do
+    TagAgitator.captured.release(p, "time")
+    TagAgitator.hud.clear(p)
+    players_by_name[p:get_player_name()] = nil
+  end
+  for i = #objects_list, saved_objects_n + 1, -1 do
+    objects_list[i] = nil
+  end
+  players_list = saved_players
+  agitator.level.running = saved_running
+  agitator.current_level = saved_level
+end
+
+do
   -- Review PR #64: der Maler-Hook hatte den Captured-Guard der anderen
   -- Hooks nicht (Defence in Depth). Gefangene Schlager - beide Modi -
   -- loesen keinen Alarm aus, normale Spieler alarmieren weiter.
