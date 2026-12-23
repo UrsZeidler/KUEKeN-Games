@@ -28,13 +28,29 @@ local STATE = TagAgitator.police.STATE
 -- wuerde den Alarm einer anderen ueberschreiben.
 local chasers = {}
 
+-- Oeffentliche Chase-Buchhaltung (Review PR #64 P2): auch Spieler-
+-- Cops (Cop-KI in captured.lua) melden sich hier an/ab, damit der
+-- ROT-Alarm erst auf GRUEN geht, wenn die LETZTE jagende Patrouille
+-- (NPC oder Spieler) aufgegeben hat.
+function TagAgitator.police.chase_begin(name)
+	chasers[name] = (chasers[name] or 0) + 1
+end
+
+function TagAgitator.police.chase_end(name)
+	chasers[name] = math.max(0, (chasers[name] or 1) - 1)
+end
+
+function TagAgitator.police.is_chased(name)
+	return (chasers[name] or 0) > 0
+end
+
 local function add_chase(self, player)
 	local name = player and player:get_player_name()
 	if not name then
 		return
 	end
 	self.chase_name = name
-	chasers[name] = (chasers[name] or 0) + 1
+	TagAgitator.police.chase_begin(name)
 end
 
 -- Patrouille gibt die Verfolgung auf: Buchhaltung runterzaehlen und bei
@@ -45,8 +61,8 @@ local function end_chase(self)
 		return
 	end
 	self.chase_name = nil
-	chasers[name] = math.max(0, (chasers[name] or 1) - 1)
-	if chasers[name] > 0 then
+	TagAgitator.police.chase_end(name)
+	if TagAgitator.police.is_chased(name) then
 		return
 	end
 	local player = minetest.get_player_by_name(name)
@@ -825,15 +841,21 @@ minetest.register_entity("tag_agitator:police", {
 
 	on_step = on_step,
 
-	-- Schlag eines Spielers: Widerstands-Sound (zufaellig aus der Liste),
-	-- danach sofortige Festnahme mit verlaengerter Absitzzeit (+60 s).
+	-- Schlag eines Spielers (Issue #16): statt sofortiger Festnahme
+	-- wird der Schlager selbst zum Polizisten (Cop-Modus in
+	-- captured.lua: am Schlagort stehen bleiben, nur zuschauen und
+	-- Kopf drehen, Dauer wie bisher +60 s, Ende nur nach Zeit).
+	-- Der Widerstands-Sound bleibt. Gefangene Schlager sind wie
+	-- bisher ausgeschlossen.
 	on_punch = function(self, puncher)
 		if puncher and puncher:is_player()
 			and not (TagAgitator.captured
 				and TagAgitator.captured.is_captured(puncher:get_player_name())) then
 			play_state_sound("police_punch_sound", "wiederstand_staatsgewalt",
 				self.object:get_pos(), self.female)
-			TagAgitator.police.arrest_player(puncher, PUNCH_EXTRA_TIME)
+			if TagAgitator.captured and TagAgitator.captured.start then
+				TagAgitator.captured.start(puncher, PUNCH_EXTRA_TIME, "cop")
+			end
 		end
 	end,
 })
@@ -953,6 +975,16 @@ function TagAgitator.police.reset_chases()
 				and TagAgitator.captured.is_captured(name)) then
 			TagAgitator.hud.reset_alarm(player)
 		end
+	end
+	-- Review PR #64 P2 (3. Review): Spieler-Cop-KIs atomar mit
+	-- zuruecksetzen. start_level() ruft reset_chases() synchron, das
+	-- release_all() erst im asynchronen Build-Callback - ohne diesen
+	-- Abgleich jagt ein Spieler-Cop in dem Fenster mit unveraendertem
+	-- Ziel weiter, ohne Registry-Eintrag und mit GRUEN-Alarm beim
+	-- Opfer (Registrierung/ROT werden nur bei Zielwechsel erneuert).
+	-- Guard fuer Lade-Reihenfolge und Gegenprobe gegen Alt-Code.
+	if TagAgitator.captured and TagAgitator.captured.reset_cop_chases then
+		TagAgitator.captured.reset_cop_chases()
 	end
 end
 

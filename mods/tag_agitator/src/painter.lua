@@ -248,8 +248,13 @@ minetest.register_entity("tag_agitator:painter", {
 
 	-- Schlag eines Spielers: der Maler ruft die Polizei, die aus allen
 	-- Ecken zu ihm eilt (siehe TagAgitator.police.alarm_at).
+	-- Wie die Polizei- und Passanten-Hooks sind gefangene Schlager
+	-- ausgeschlossen (Review PR #64, Defence in Depth) - der Guard
+	-- fehlte hier bisher.
 	on_punch = function(self, puncher)
 		if puncher and puncher:is_player()
+				and not (TagAgitator.captured
+					and TagAgitator.captured.is_captured(puncher:get_player_name()))
 				and TagAgitator.police and TagAgitator.police.alarm_at then
 			TagAgitator.police.alarm_at(self.object:get_pos())
 		end

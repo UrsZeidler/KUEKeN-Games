@@ -12,3 +12,4 @@ Bitte den commithash an den Punkt hängen damit man weiß das er erledigt ist. S
 * Die Polizisten bleiben öfter hängen, die Passanten weniger, schau mal ob du da was von übernehmen kannst. (db9f02a)
 
 * RNG-Fix (Issue #47): rng_for rechnet den LCG jetzt exakt (hi/lo-Split statt Double-Rundung ueber 2^53). sichtbar: Hausfarben/-hoehen, Fenster, Werbetafeln und Baeume sehen nach dem naechsten Levelbau anders aus; Level-.txt-Layouts bleiben gleich. (8b1563b)
+* Cop-Modus (Issue #16): Der Spieler-Cop steht nicht mehr still am Schlagort, sondern wird von einer Cop-KI gefuehrt - patrouilliert, entdeckt Spieler im Sichtkegel (GELB-Alarm), verfolgt sie (ROT-Alarm) und verhaftet bei Kontakt; entkommt das Opfer, gibt er auf und ruft Verstaerkung. Der besitzende Spieler hat keine eigene Bewegung; die KI fuehrt den Charakter inkl. Blick, Springen bleibt moeglich. (1901df6)

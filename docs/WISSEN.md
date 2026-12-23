@@ -23,13 +23,15 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
 
 ## Verfahren
 
-- **Commit-Stil:** deutsch, Präfix `agitator:` bzw. `tag_agitator:`; niemals
-  `tools/__pycache__/` committen, immer gezielt per Pfadd adden.
+- **Commit-Stil:** deutsch; Praxis auf `main` ist `Issue #N: ...` bzw.
+  `Review PR #N ...: ...` (ältere Commits teils mit Präfix `agitator:`/
+  `tag_agitator:`); niemals `tools/__pycache__/` committen, immer gezielt
+  per Pfad adden.
 - **Tests (jeweils aus dem Repo-Root):** Abhängigkeiten mit
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 424/424 Behavior-Checks und 7/7 Generator-Tests grün.
+  Stand: 461/461 Behavior-Checks und 7/7 Generator-Tests grün.
   Lupa/Pillow nach einem Sandbox-Neustart neu installieren.
   Stub-Besonderheiten: `urs`-Spieler lokal im Chunk (extern per
   `players_by_name["urs"]`), `minetest.after` → `pending`-Liste manuell
@@ -88,6 +90,63 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   angefordert.
 - Level-Größen vom User erhöht: L1 5 cops/15 Passanten, L2 6/20,
   L3 10/28 (`mods/agitator_mapgen/levels/level*.txt`).
+- **Cop-Modus (Issue #16):** Schlag auf einen Polizisten macht den
+  Spieler selbst zum Polizisten (statt Festnahme): `police.b3d`-Optik
+  mit `police_skin[_f].png`, HUD-Alarm „Cop - auf der Suche ...",
+  Countdown als „Dienst @1:@2". Dauer captured_time + 60 s, Ende nur
+  nach Zeit oder Level-Reset — User-Entscheid: keine Symbol-Befreiung,
+  kein Festnahme-Teleport. **Cop-KI (User-Entscheid):** Ab dem naechsten
+  Globalstep uebernimmt eine Cop-KI den Charakter (Spiegelung von
+  police.lua chase_step, vereinfacht um Stuck-Erkennung/Suchschleifen):
+  Patrouille (Level-Route via agitator_mapgen.patrol_route, ausserhalb
+  von Leveln Zufallsziele wie beim Wandern), Sichtkegel-Verdacht
+  (GELB-Alarm + Sound, 1,5 s) -> Verfolgung (ROT-Alarm, Chase 3,5/s),
+  Verhaftung bei Kontakt (dist < 1,5, via TagAgitator.police.arrest_player),
+  bei verlorenem Opfer nach 5 s Aufgeben + call_reinforcements an der
+  letzten bekannten Position. Verhaftet wird nur bei Sichtkontakt,
+  ohne Sicht läuft die KI zur letzten bekannten Position (kein Tracking
+  durch Waende). **Zielwechsel (Review PR #64 P1):** Wechselt das
+  naechste sichtbare Opfer, wird wie bei NPC-Cops (end_chase/add_chase)
+  der Alarm des alten Opfers zurueckgesetzt und Alarm/Timer fuer das
+  neue Opfer initialisiert (cop_set_target) - keine verwaisten
+  GELB/ROT-Daueralarme. Der besitzende Spieler hat keine eigene
+  Bewegung (speed 0); die KI bewegt den Charakter per set_pos-Schritte
+  auf begehbarem Boden und dreht ihn inkl. Blick — set_yaw ist bei
+  Spieler-Charakteren die Kamera-Yaw, wie bei der Passanten-Tarnung
+  technisch nicht trennbar (Review PR #64 P2, User-Entscheid: Text
+  praezisiert statt Verhalten geaendert, Chat-Text entsprechend).
+  **Springen bleibt funktionsfaehig (Review P2, Re-Review P1):** Die KI
+  haelt die Hoehe, sobald der Spieler springt (Jump-Control), nach
+  oben Geschwindigkeit hat (Velocity — erfasst den Absprung mit
+  ~0.585 Nodes/Schritt, unter dem alten 0.6-Schwellwert) oder spuerbar
+  in der Luft ist; nur am ruhenden Boden snappt sie auf die
+  Oberflaeche. In der Luft setzt sie nur x/z und laesst der Engine-
+  Gravitation das y — bewusst Abweichung vom Tarnungs-Template
+  (wander_step snappt weiter, Follow-up denkbar).
+  **Alarm-Lebenszyklus (Re-Review P1):** Verwerfen des Cop-Zustands
+  raeumt die Cop-KI ueber cop_discard_state auf ALLEN Pfaden auf
+  (Release, Offline-Expiry, Release_all offline, Rejoin/reapply) —
+  sonst bliebe der Opfer-Alarm haengen.
+  **Geteilte Chase-Buchhaltung (Re-Review P2):** police.lua exportiert
+  chase_begin/chase_end/is_chased auf der gemeinsamen chasers-Registry;
+  NPC- und Spieler-Cops melden sich dort an/ab. Alarm-Resets der
+  Cop-KI (cop_reset_victim_alarm) erfolgen nur, wenn keine andere
+  Patrouille das Opfer noch jagt.
+  **Atomarer Level-Reset (3. Review P2):** police.reset_chases() ruft
+  zusaetzlich captured.reset_cop_chases() auf - start_level() resetet
+  synchron, release_all() erst im asynchronen Build-Callback; ohne den
+  Abgleich jagte ein Spieler-Cop im Fenster mit altem Ziel ohne
+  Registry-Eintrag und bei GRUEN-Alarm weiter. Der Modus zaehlt als
+  `is_captured` (Wahrnehmung ignoriert ihn, kein Sprühen/Sprinten/
+  Alarm-Auslösen, nicht verhaftbar) und ueberlebt Rejoin via Meta
+  `tag_agitator_captured_mode`. Der Widerstands-Sound beim Schlag
+  bleibt; `arrest_player` (NPC-Verhaftung) ist unveraendert.
+  **Sperr-Niveau (User-Entscheid nach Review PR #64):** wie die
+  Passanten-Tarnung — eigene Bewegung gesperrt (speed 0, die Cop-KI
+  bewegt den Charakter), Sprühen/Sprinten/Alarm-Auslösen gesperrt; Springen,
+  Graben und Inventar sind wie bei bestehenden Gefangenen offen
+  (Issue-Text entsprechend präzisiert). Der Maler-Hook hat den
+  Captured-Guard der anderen Hooks nachgezogen (Defence in Depth).
 - **Passanten rufen die Polizei (Issue #15, Review PR #63):** Schlag eines
   Spielers auf einen Passanten loest `TagAgitator.police.alarm_at` aus
   (Maler-Muster, grosser Radius) und spielt `ich_ruf_die_polizei.ogg` bzw.
@@ -161,7 +220,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   3,2-Nodes-Repro aus Review PR #31 werden korrigiert), und die
   Verhaftung snappt sofort nach dem Spawn-Teleport. Engine-Semantik
   sorgfaeltig pruefen, bevor Entity-Positionierung (Anker = Fuesse) auf
-  Spieler uebertragen wird. Testzahl: 424/424.
+  Spieler uebertragen wird. Testzahl: 461/461.
 - **Movement-Anticheat ist aus** (`movement_anticheat = false` als
   Game-Default): Sprühen/Gefangenschaft setzen physiks speed=0, die
   Engine-Anticheat hat dabei null Toleranz und loeste im Spiel 2026-12-19
@@ -208,12 +267,14 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
 - **Schwarze Punkte auf den Beinen** (#14, `20261218170804.WAV`): kleine
   schwarze Punkte auf den Beinen der Passantinnen/Polizistinnen
   (Skins/UV, kosmetisch; am Spielerskin keine).
-- **Passanten rufen die Polizei** (#15, `20261218170911.WAV`): schlaegt
-  man eine/n Passant/in, soll er/sie "Ich ruf die Polizei!" rufen und die
-  Polizei soll kommen (wie beim Maler-Alarm).
 
 ### Sonstige offene Punkte (Bestand)
 
+- **#15 Sounds ausstehend:** Code fuer „Passanten rufen die Polizei" ist
+  gemergt (PR #63, Design siehe oben); es fehlen nur noch die Sound-
+  Dateien `ich_ruf_die_polizei.ogg` bzw. `ich_ruf_die_polizei_w.ogg` in
+  `mods/tag_agitator/sounds/` (User-Lieferung) – bis dahin bleibt der
+  Schlag stumm, der Alarm loest trotzdem aus.
 - Optional von mir vorgeschlagen, vom User noch nicht entschieden:
   Augenlider/Brauen für traurige Passanten; Maler-Anfahrtsradius als
   Settings; Verhaftung doch Score-senkend (falls User es will).
