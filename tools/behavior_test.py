@@ -4650,6 +4650,62 @@ do
 end
 
 do
+  -- Review PR #64 P2 (User-Entscheid): Springen bleibt funktions-
+  -- faehig - die KI snappt nur annähernd am Boden auf die Ober-
+  -- flaeche; in der Luft setzt sie nur x/z (Engine-Gravitation
+  -- regelt y, im Stub ohne Gravitation bleibt y exakt stehen).
+  -- Kamera: bewusst NICHT technisch geaendert - set_yaw ist bei
+  -- Spieler-Charakteren die Kamera-Yaw (wie Passanten-Tarnung),
+  -- der Spieler-Text und PR-/Issue-Text sind entsprechend
+  -- praezisiert statt "Kamera frei".
+  local saved_players = players_list
+  local saved_running = agitator.level.running
+  local saved_level = agitator.current_level
+  local saved_objects_n = #objects_list
+  agitator.level.running = false
+  agitator.current_level = nil
+
+  local cop = make_player("copjump16", {x=-288, y=1, z=12})
+  players_list = {cop}
+  players_by_name["copjump16"] = cop
+  TagAgitator.captured.start(cop, 60, "cop")
+  -- start() snappt auf den Boden (y=0.5); danach kuenstlich in die
+  -- Luft setzen (Sprung-Simulation).
+  cop:set_pos({x=-288, y=2.0, z=12})
+  local prev = cop:get_pos()
+  local moved = 0
+  for _ = 1, 20 do
+    for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+    local cur = cop:get_pos()
+    moved = moved + math.abs(cur.x - prev.x) + math.abs(cur.z - prev.z)
+    prev = cur
+  end
+  check("Cop-KI: Sprung wird nicht weggesnappt (#16, Review P2)",
+    math.abs(cop:get_pos().y - 2.0) < 0.001 and moved > 0.5,
+    string.format("y=%.2f bewegt=%.2f", cop:get_pos().y, moved))
+  -- Gegenstueck: knapp ueber dem Boden (y=0.9, Schwellwert 0.6)
+  -- snappt die KI weiter auf die Oberflaeche (0.5).
+  cop:set_pos({x=-288, y=0.9, z=12})
+  for _ = 1, 20 do
+    for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+  end
+  check("Cop-KI: Boden-Snap bleibt aktiv (#16, Review P2)",
+    math.abs(cop:get_pos().y - 0.5) < 0.01,
+    string.format("y=%.2f", cop:get_pos().y))
+
+  -- Aufraeumen / Zustand restaurieren.
+  TagAgitator.captured.release(cop, "time")
+  for i = #objects_list, saved_objects_n + 1, -1 do
+    objects_list[i] = nil
+  end
+  players_list = saved_players
+  players_by_name["copjump16"] = nil
+  agitator.level.running = saved_running
+  agitator.current_level = saved_level
+  TagAgitator.hud.clear(cop)
+end
+
+do
   -- Review PR #64: der Maler-Hook hatte den Captured-Guard der anderen
   -- Hooks nicht (Defence in Depth). Gefangene Schlager - beide Modi -
   -- loesen keinen Alarm aus, normale Spieler alarmieren weiter.

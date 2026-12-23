@@ -313,7 +313,21 @@ local function cop_move_towards(player, ai, target, speed, dtime)
 	if not gy or not free_spot({ x = new.x, y = gy, z = new.z }) then
 		return dist
 	end
-	new.y = gy
+	-- Review PR #64 P2 (User-Entscheid): Springen bleibt funktions-
+	-- faehig. Nur annähernd am Boden snappt die KI auf die Ober-
+	-- flaeche; in der Luft setzt sie nur x/z und laesst der Engine-
+	-- Gravitation das y (kein vertikaler Eingriff). Bewusst Abweichung
+	-- vom Tarnungs-Template (wander_step snappt weiter).
+	if pos.y > gy + 0.6 then
+		local fy = math.floor(pos.y + 0.5)
+		if node_walkable({ x = new.x, y = fy, z = new.z })
+				or node_walkable({ x = new.x, y = fy + 1, z = new.z }) then
+			return dist
+		end
+		new.y = pos.y
+	else
+		new.y = gy
+	end
 	player:set_pos(new)
 	return math.max(0, dist - speed * dtime)
 end
@@ -536,7 +550,7 @@ function TagAgitator.captured.start(player, extra_seconds, mode)
 		-- Globalstep die Bewegung, der Spieler ist nur Zuschauer.
 		TagAgitator.hud.set_alarm(player, COP_ALARM_TEXT, COP_ALARM_COLOR)
 		minetest.chat_send_player(name, minetest.colorize("#66aaff",
-			S("Du bist jetzt Polizist! Keine eigene Bewegung, nur zuschauen und Kopf drehen – Dienst endet in @1:@2 Minuten.",
+			S("Du bist jetzt Polizist! Keine eigene Bewegung – die Dienst-KI führt dich inkl. Blick, Springen bleibt möglich – Dienst endet in @1:@2 Minuten.",
 				math.floor(duration / 60),
 				string.format("%02d", math.floor(duration % 60)))))
 	else
