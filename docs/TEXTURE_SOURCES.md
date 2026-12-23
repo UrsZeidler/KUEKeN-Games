@@ -16,6 +16,12 @@ alle Node-Texturen 16x16 und wurden prozedural generiert.
 (aus dem Repo-Root, benoetigt Pillow). Das Skript schreibt alle Dateien
 unverraenderter Namen nach `mods/agitator_nodes/textures/`.
 
+Nur die Teppich-Texturen ohne Pack (Issue #28):
+`python3 tools/upgrade_city_textures.py --carpet-only` – der Schalter
+laeuft vor dem Pack-Laden und schreibt nur `agitator_carpet.png`,
+`agitator_carpet_trim.png` und `agitator_carpet_ornament.png`
+(byteidentisch zum Standardaufruf, fester Seed).
+
 ## Direkte Kopien (auf 64x64 skaliert)
 
 | Agitator-Datei | SharpNet-Quelle |
@@ -79,3 +85,12 @@ unverraenderter Namen nach `mods/agitator_nodes/textures/`.
   aendert daran nichts.
 - Minimap-Texturen: von `tools/gen_minimap.py` erzeugt.
 - `symbol_100mm.png`, `hud_bar.png`: Graffiti-Decal / HUD.
+- Lobby-Teppich (Issue #28, Review PR #62): `agitator_carpet.png`,
+  `agitator_carpet_trim.png`, `agitator_carpet_ornament.png` – eigene
+  reine PIL-Zeichnung **ohne SharpNet-Quelle**. Drei Varianten, damit
+  die Lobby-Flaeche ein zusammenhaengender Teppich ist statt 81
+  einzeln gerahmter Fliesen: nahtloses Grundgewebe (ohne Rahmen und
+  Raute), Goldband fuer den Aussenring, Grundgewebe mit genau einer
+  Raute fuer die Mitte. Generator `tools/upgrade_city_textures.py::
+  carpet()` mit festem Seed (20261219, deterministisch); regeneration
+  pack-unabhaengig ueber `--carpet-only` (s. o.).

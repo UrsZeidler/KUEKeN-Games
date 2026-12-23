@@ -29,7 +29,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 412/412 Behavior-Checks und 7/7 Generator-Tests grün.
+  Stand: 418/418 Behavior-Checks und 7/7 Generator-Tests grün.
   Lupa/Pillow nach einem Sandbox-Neustart neu installieren.
   Stub-Besonderheiten: `urs`-Spieler lokal im Chunk (extern per
   `players_by_name["urs"]`), `minetest.after` → `pending`-Liste manuell
@@ -88,6 +88,21 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   angefordert.
 - Level-Größen vom User erhöht: L1 5 cops/15 Passanten, L2 6/20,
   L3 10/28 (`mods/agitator_mapgen/levels/level*.txt`).
+- **Lobby-Optik (Issue #28, Review PR #62):** 8 Laternen im Ring um die
+  Lobby-Mitte (Mast 3 hoch + `lantern_on` mit light_source 14,
+  Level-'L'-Muster) und ein zusammenhaengender Teppich als 11x11-Flaeche
+  um den Spawn: nahtloses Grundgewebe innen (`agitator_nodes:carpet`),
+  Goldband als Aussenring (`carpet_trim`, Chebyshev-Abstand 5),
+  Ornament nur in der Mitte (`carpet_ornament`) – drei eigene
+  PIL-Texturen aus `tools/upgrade_city_textures.py::carpet()`
+  (pack-unabhaengig via `--carpet-only`, Doku in
+  `docs/TEXTURE_SOURCES.md`). Hintergrund: Die Lobby liegt ausserhalb
+  der Level-Textkarten und hatte keine Lichtquellen – die Level
+  beleuchten sich ueber Laternen/erleuchtete Fenster, die Lobby war zu
+  duester. Bauhoehe dafuer von ground_y+2 auf +6 erweitert. Der
+  Review-Hinweis zu 81 einzeln gerahmten Fliesen ist so behoben;
+  Feinschliff (Positionen, Groesse) nach Spielrunde mit
+  `/agitator lightdebug` moeglich.
 - **Entities mit `static_save = false` ueberleben Block-Unload nicht**
   (Issue #41): Polizei, Passanten und Maler verschwinden endgueltig, wenn
   ihr Mapblock entladen wird – bewusste Grenze; ein Level-Neustart
@@ -136,7 +151,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   3,2-Nodes-Repro aus Review PR #31 werden korrigiert), und die
   Verhaftung snappt sofort nach dem Spawn-Teleport. Engine-Semantik
   sorgfaeltig pruefen, bevor Entity-Positionierung (Anker = Fuesse) auf
-  Spieler uebertragen wird. Testzahl: 412/412.
+  Spieler uebertragen wird. Testzahl: 418/418.
 - **Movement-Anticheat ist aus** (`movement_anticheat = false` als
   Game-Default): Sprühen/Gefangenschaft setzen physiks speed=0, die
   Engine-Anticheat hat dabei null Toleranz und loeste im Spiel 2026-12-19

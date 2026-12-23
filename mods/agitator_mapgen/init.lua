@@ -728,8 +728,10 @@ function agitator_mapgen.build_lobby(on_done)
 	local half = agitator_mapgen.LOBBY_HALF
 	local origin = agitator_mapgen.LOBBY_ORIGIN
 	local ground_y = agitator_mapgen.GROUND_Y
+	-- Bis ground_y + 6 statt + 2: Platz fuer die Laternen (Issue #28,
+	-- Mast bis +3, Laterne +4) plus Luft darueber.
 	local min = vector.new(origin.x - 1, ground_y - 1, origin.z - 1)
-	local max = vector.new(origin.x + 2 * half + 1, ground_y + 2,
+	local max = vector.new(origin.x + 2 * half + 1, ground_y + 6,
 		origin.z + 2 * half + 1)
 
 	minetest.emerge_area(min, max, function(_, _, calls_remaining)
@@ -741,6 +743,11 @@ function agitator_mapgen.build_lobby(on_done)
 		local data = vm:get_data()
 		local floor_cid = minetest.get_content_id(N .. "cobble")
 		local trim_cid = minetest.get_content_id(N .. "cobble_trim")
+		local carpet_cid = minetest.get_content_id(N .. "carpet")
+		local carpet_trim_cid = minetest.get_content_id(N .. "carpet_trim")
+		local ornament_cid = minetest.get_content_id(N .. "carpet_ornament")
+		local post_cid = minetest.get_content_id(N .. "lantern_post")
+		local lantern_cid = minetest.get_content_id(N .. "lantern_on")
 		local air_cid = minetest.get_content_id("air")
 		local pos_index = function(x, y, z)
 			return (z - emin.z) * (emax.y - emin.y + 1) * (emax.x - emin.x + 1)
@@ -752,13 +759,49 @@ function agitator_mapgen.build_lobby(on_done)
 			for z = 0, 2 * half do
 				local edge = x == 0 or z == 0
 					or x == 2 * half or z == 2 * half
+				-- Teppich (Issue #28, Review PR #62): eine
+				-- zusammenhaengende 11x11-Flaeche um die Spawn-Mitte
+				-- statt 81 einzeln gerahmter Fliesen - nahtloses
+				-- Grundgewebe innen (Chebyshev-Abstand <= 4), Goldband
+				-- als Aussenring (Abstand 5), Ornament nur in der
+				-- Mitte (Abstand 0).
+				local dist = math.max(math.abs(x - half),
+					math.abs(z - half))
+				local floor = floor_cid
+				if dist == 0 then
+					floor = ornament_cid
+				elseif dist <= 4 then
+					floor = carpet_cid
+				elseif dist == 5 then
+					floor = carpet_trim_cid
+				end
 				data[pos_index(origin.x + x, ground_y, origin.z + z)] =
-					edge and trim_cid or floor_cid
-				-- Ein Node hoher Rand: niemand laeuft vor dem Start runter.
-				data[pos_index(origin.x + x, ground_y + 1, origin.z + z)] =
-					edge and trim_cid or air_cid
-				data[pos_index(origin.x + x, ground_y + 2, origin.z + z)] =
-					air_cid
+					edge and trim_cid or floor
+				-- Ein Node hoher Rand: niemand laeuft vor dem Start
+				-- runter. Darueber Luft bis zur Bauhoehe.
+				for y = ground_y + 1, ground_y + 6 do
+					data[pos_index(origin.x + x, y, origin.z + z)] =
+						(edge and y == ground_y + 1) and trim_cid or air_cid
+				end
+			end
+		end
+
+		-- Laternen (Issue #28): Die Lobby hat keine eigenen Lichtquellen
+		-- und liegt ausserhalb der Level-Textkarten - ohne Laternen ist
+		-- sie zu duester. Muster wie die Level-'L'-Zellen (Mast 3 hoch,
+		-- Laterne mit light_source 14 darueber), als Ring um die Mitte:
+		-- Spawn und Teppichmitte bleiben frei.
+		local lamp_offsets = { 4, half, 2 * half - 4 }
+		for _, ox in ipairs(lamp_offsets) do
+			for _, oz in ipairs(lamp_offsets) do
+				if not (ox == half and oz == half) then
+					local px = origin.x + ox
+					local pz = origin.z + oz
+					for y = ground_y + 1, ground_y + 3 do
+						data[pos_index(px, y, pz)] = post_cid
+					end
+					data[pos_index(px, ground_y + 4, pz)] = lantern_cid
+				end
 			end
 		end
 

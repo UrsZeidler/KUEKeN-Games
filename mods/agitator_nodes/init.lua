@@ -39,6 +39,14 @@ city_node("agitator_nodes:curb", S("Bordstein"), "agitator_curb.png")
 city_node("agitator_nodes:cobble", S("Kopfsteinpflaster"), "agitator_cobble.png")
 city_node("agitator_nodes:cobble_trim", S("Pflasterring"),
 	"agitator_cobble_trim.png")
+-- Lobby-Teppich (Issue #28, Review PR #62): zusammenhaengende Flaeche
+-- statt 81 Einzelfliesen - nahtloses Grundgewebe, Goldband nur am
+-- Aussenring, Ornament nur in der Mitte (Verteilung im Lobby-Bau).
+city_node("agitator_nodes:carpet", S("Teppich"), "agitator_carpet.png")
+city_node("agitator_nodes:carpet_trim", S("Teppichrand"),
+	"agitator_carpet_trim.png")
+city_node("agitator_nodes:carpet_ornament", S("Teppichornament"),
+	"agitator_carpet_ornament.png")
 city_node("agitator_nodes:window", S("Fenster"), "agitator_window.png")
 city_node("agitator_nodes:window_lit", S("Fenster (erleuchtet)"),
 	"agitator_window_lit.png", { light_source = 6 })
