@@ -238,6 +238,221 @@ local function wander_step(player, st, dtime)
 	player:set_yaw(math.atan2(-dir.x, dir.z))
 end
 
+-- ---------------------------------------------------------------------------
+-- Cop-KI (Issue #16, User-Entscheid): Im Cop-Modus uebernimmt die KI den
+-- Spieler-Charakter wie ein NPC-Polizist - patrouilliert, erkennt Spieler
+-- im Sichtkegel (Verdacht -> Verfolgung), verhaftet bei Kontakt und ruft
+-- bei entkommenem Opfer Verstaerkung. Der besitzende Spieler schaut nur
+-- zu (speed 0, Kamera frei). Bewegung wie bei der Passanten-Tarnung ueber
+-- set_pos-Schritte auf begehbarem Boden (Anker-Hoehe Issue #27).
+-- Vereinfacht gegenueber police.lua (keine Stuck-Erkennung, keine
+-- Suchpunkt-Verteilung), dafuer direkte Wiederverwendung von detection,
+-- arrest_player und call_reinforcements.
+-- ---------------------------------------------------------------------------
+
+local COP_ARREST_DIST = 1.5
+local COP_SUSPICION_TIME = 1.5
+local COP_SUSPICION_LOST = 2.0
+local COP_CHASE_LOST = 5.0
+local COP_GIVE_UP_DIST = 20
+local COP_WAYPOINT_REACH = 1.0
+local COP_SOUND_DIR = minetest.get_modpath("tag_agitator") .. "/sounds"
+
+local function cop_cfg(key, default)
+	local v = TagAgitator.config[key]
+	return (v and v > 0) and v or default
+end
+
+local function cop_sound(name, pos)
+	local f = io.open(COP_SOUND_DIR .. "/" .. name .. ".ogg", "rb")
+	if not f then
+		return
+	end
+	f:close()
+	minetest.sound_play(name, {
+		pos = pos, gain = 1.0, max_hear_distance = 25,
+	}, false)
+end
+
+-- Sichtbares Opfer wie bei den NPC-Cops: naechster lebender, nicht
+-- gefangener Spieler im Sichtkegel (Distanz/FOV/Sichtlinie via detection).
+local function cop_visible_victim(player, ai)
+	local pos = player:get_pos()
+	local name = player:get_player_name()
+	local best, best_dist = nil, nil
+	for _, other in ipairs(minetest.get_connected_players()) do
+		local oname = other:get_player_name()
+		if oname ~= name and other:get_hp() > 0 and not captured[oname] then
+			local opos = other:get_pos()
+			if opos and TagAgitator.detection.can_see(pos, ai.yaw, opos, other) then
+				local d = vector.distance(pos, opos)
+				if not best or d < best_dist then
+					best, best_dist = other, d
+				end
+			end
+		end
+	end
+	return best
+end
+
+-- set_pos-Schritt auf begehbaren Boden, dreht den Charakter in
+-- Laufrichtung. Rueckgabe: verbleibende Flachdistanz zum Ziel.
+local function cop_move_towards(player, ai, target, speed, dtime)
+	local pos = player:get_pos()
+	local flat = vector.new(pos.x, 0, pos.z)
+	local dir = vector.subtract(vector.new(target.x, 0, target.z), flat)
+	local dist = vector.length(dir)
+	if dist < 0.01 then
+		return 0
+	end
+	dir = vector.normalize(dir)
+	ai.yaw = math.atan2(-dir.x, dir.z)
+	player:set_yaw(ai.yaw)
+	local new = vector.add(flat, vector.multiply(dir, speed * dtime))
+	local gy = ground_y_at(pos.y, new.x, new.z)
+	if not gy or not free_spot({ x = new.x, y = gy, z = new.z }) then
+		return dist
+	end
+	new.y = gy
+	player:set_pos(new)
+	return math.max(0, dist - speed * dtime)
+end
+
+-- Chase beenden wie end_chase bei NPC-Cops: Alarm des Opfers zurueck-
+-- setzen (ausser es wurde gerade verhaftet - dann bleibt der Blau-Alarm
+-- von arrest_player stehen) und in die Patrouille zurueckkehren.
+local function cop_end_chase(ai)
+	local old = ai.target_name and minetest.get_player_by_name(ai.target_name)
+	if old and not captured[ai.target_name] then
+		TagAgitator.hud.reset_alarm(old)
+	end
+	ai.state = "patrol"
+	ai.target_name = nil
+	ai.last_known = nil
+end
+
+local function cop_ai_step(player, st, dtime)
+	local ai = st.ai
+	if not ai then
+		ai = {
+			state = "patrol", yaw = player:get_look_horizontal() or 0,
+			wp_index = 1, lost_timer = 0, suspicion_timer = 0,
+			target_name = nil, last_known = nil, target = nil, target_age = 0,
+		}
+		st.ai = ai
+		-- Patrouillenroute wie NPC-Cops, wenn ein Level laeuft.
+		if agitator and agitator.level and agitator.level.running
+				and agitator.current_level and agitator_mapgen
+				and agitator_mapgen.patrol_route then
+			ai.waypoints = agitator_mapgen.patrol_route(
+				agitator.current_level, player:get_pos(), math.random(1000))
+		end
+	end
+	local pos = player:get_pos()
+	local victim = cop_visible_victim(player, ai)
+
+	if ai.state == "patrol" then
+		if victim then
+			ai.state = "suspicious"
+			ai.suspicion_timer = 0
+			ai.lost_timer = 0
+			ai.target_name = victim:get_player_name()
+			ai.last_known = victim:get_pos()
+			TagAgitator.hud.set_alarm(victim, S("GELB – Verdacht"), 0xffaa00)
+			cop_sound("was_ist_da", pos)
+			return
+		end
+		if ai.waypoints and #ai.waypoints > 0 then
+			local target = ai.waypoints[ai.wp_index]
+			if cop_move_towards(player, ai, target,
+					cop_cfg("police_patrol_speed", 2.0), dtime) < COP_WAYPOINT_REACH then
+				ai.wp_index = (ai.wp_index % #ai.waypoints) + 1
+			end
+		else
+			-- Kein Level/keine Route: zufaellige Ziele wie beim Wandern.
+			if not ai.target or (ai.target_age or 0) > TARGET_TIMEOUT
+					or vector.distance(
+						vector.new(ai.target.x, 0, ai.target.z),
+						vector.new(pos.x, 0, pos.z)) < 0.6 then
+				ai.target = pick_target(pos)
+				ai.target_age = 0
+			end
+			ai.target_age = (ai.target_age or 0) + dtime
+			if ai.target then
+				cop_move_towards(player, ai, ai.target,
+					cop_cfg("police_patrol_speed", 2.0), dtime)
+			end
+		end
+	elseif ai.state == "suspicious" then
+		if victim then
+			ai.suspicion_timer = ai.suspicion_timer + dtime
+			ai.lost_timer = 0
+			ai.target_name = victim:get_player_name()
+			ai.last_known = victim:get_pos()
+			local dir = vector.subtract(victim:get_pos(), pos)
+			ai.yaw = math.atan2(-dir.x, dir.z)
+			player:set_yaw(ai.yaw)
+			if ai.suspicion_timer >= COP_SUSPICION_TIME then
+				ai.state = "chase"
+				ai.lost_timer = 0
+				TagAgitator.hud.set_alarm(victim, S("ROT – Verfolgung!"), 0xff5555)
+				cop_sound("halt_stehen_bleiben", pos)
+			end
+		else
+			ai.lost_timer = ai.lost_timer + dtime
+			if ai.lost_timer >= COP_SUSPICION_LOST then
+				if ai.target_name then
+					local old = minetest.get_player_by_name(ai.target_name)
+					if old and not captured[ai.target_name] then
+						TagAgitator.hud.reset_alarm(old)
+					end
+				end
+				ai.state = "patrol"
+				ai.target_name = nil
+			end
+		end
+	else
+		-- chase (Spiegelung von police.lua chase_step, ohne Stuck-
+		-- Erkennung/Suchschleifen): sichtbares Opfer wird verfolgt,
+		-- sonst der letzte bekannte Ort (kein Tracking durch Waende).
+		local target_player = victim
+		if target_player then
+			ai.lost_timer = 0
+			ai.target_name = target_player:get_player_name()
+			ai.last_known = target_player:get_pos()
+		else
+			ai.lost_timer = ai.lost_timer + dtime
+		end
+		local target_pos = target_player and target_player:get_pos()
+			or ai.last_known
+		if not target_pos then
+			cop_end_chase(ai)
+			return
+		end
+		local dist = vector.distance(pos, target_pos)
+		if target_player and dist < COP_ARREST_DIST then
+			TagAgitator.police.arrest_player(target_player)
+			cop_sound("wir_kriegen_dich", pos)
+			cop_end_chase(ai)
+			return
+		end
+		if (target_player and dist > COP_GIVE_UP_DIST)
+				or (not target_player and ai.lost_timer >= COP_CHASE_LOST) then
+			-- Wie NPC-Cops: Verstaerkung nur rufen, wenn das Opfer aus
+			-- den Augen verloren wurde (nicht bei sichtbarer Distanz).
+			if not target_player and ai.last_known and TagAgitator.police
+					and TagAgitator.police.call_reinforcements then
+				cop_sound("ich_rufe_meine_kollegen", pos)
+				TagAgitator.police.call_reinforcements(ai.last_known)
+			end
+			cop_end_chase(ai)
+			return
+		end
+		cop_move_towards(player, ai, target_pos,
+			cop_cfg("police_chase_speed", 3.5), dtime)
+	end
+end
+
 function TagAgitator.captured.is_captured(name)
 	return captured[name] ~= nil
 end
@@ -288,8 +503,9 @@ function TagAgitator.captured.start(player, extra_seconds, mode)
 	end
 	player:set_physics_override({ speed = 0 })
 	if mode == "cop" then
-		-- Issue #16: der Spieler bleibt am Schlagort stehen (kein
-		-- Festnahme-Teleport, User-Entscheid) und ist nur Zuschauer.
+		-- Issue #16: Start am Schlagort (kein Festnahme-Teleport,
+		-- User-Entscheid); die Cop-KI uebernimmt ab dem naechsten
+		-- Globalstep die Bewegung, der Spieler ist nur Zuschauer.
 		TagAgitator.hud.set_alarm(player, COP_ALARM_TEXT, COP_ALARM_COLOR)
 		minetest.chat_send_player(name, minetest.colorize("#66aaff",
 			S("Du bist jetzt Polizist! Keine eigene Bewegung, nur zuschauen und Kopf drehen – Dienst endet in @1:@2 Minuten.",
@@ -420,9 +636,12 @@ minetest.register_globalstep(function(dtime)
 			if reason then
 				releases[#releases + 1] = { player = player, reason = reason }
 			else
-				-- Issue #16: im Cop-Modus steht der Spieler still und
-				-- schaut nur zu (kein KI-Wandern wie bei der Tarnung).
-				if st.mode ~= "cop" then
+				-- Issue #16: im Cop-Modus uebernimmt die Cop-KI den
+				-- Charakter (Patrouille/Jagd/Verhaftung), der Spieler
+				-- schaut nur zu. Passanten-Tarnung wandert wie bisher.
+				if st.mode == "cop" then
+					cop_ai_step(player, st, dtime)
+				else
 					wander_step(player, st, dtime)
 				end
 				st.hud_acc = (st.hud_acc or 0) + dtime

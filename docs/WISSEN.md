@@ -29,7 +29,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 438/438 Behavior-Checks und 7/7 Generator-Tests grün.
+  Stand: 444/444 Behavior-Checks und 7/7 Generator-Tests grün.
   Lupa/Pillow nach einem Sandbox-Neustart neu installieren.
   Stub-Besonderheiten: `urs`-Spieler lokal im Chunk (extern per
   `players_by_name["urs"]`), `minetest.after` → `pending`-Liste manuell
@@ -91,17 +91,28 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
 - **Cop-Modus (Issue #16):** Schlag auf einen Polizisten macht den
   Spieler selbst zum Polizisten (statt Festnahme): `police.b3d`-Optik
   mit `police_skin[_f].png`, HUD-Alarm „Cop - auf der Suche ...",
-  Countdown als „Dienst @1:@2". Der Spieler steht am Schlagort still
-  (nur zuschauen/Kopf drehen, kein KI-Wandern), Dauer captured_time
-  + 60 s, Ende nur nach Zeit oder Level-Reset — User-Entscheid: keine
-  Symbol-Befreiung, kein Festnahme-Teleport. Der Modus zaehlt als
+  Countdown als „Dienst @1:@2". Dauer captured_time + 60 s, Ende nur
+  nach Zeit oder Level-Reset — User-Entscheid: keine Symbol-Befreiung,
+  kein Festnahme-Teleport. **Cop-KI (User-Entscheid):** Ab dem naechsten
+  Globalstep uebernimmt eine Cop-KI den Charakter (Spiegelung von
+  police.lua chase_step, vereinfacht um Stuck-Erkennung/Suchschleifen):
+  Patrouille (Level-Route via agitator_mapgen.patrol_route, ausserhalb
+  von Leveln Zufallsziele wie beim Wandern), Sichtkegel-Verdacht
+  (GELB-Alarm + Sound, 1,5 s) -> Verfolgung (ROT-Alarm, Chase 3,5/s),
+  Verhaftung bei Kontakt (dist < 1,5, via TagAgitator.police.arrest_player),
+  bei verlorenem Opfer nach 5 s Aufgeben + call_reinforcements an der
+  letzten bekannten Position. Verhaftet wird nur bei Sichtkontakt,
+  ohne Sicht läuft die KI zur letzten bekannten Position (kein Tracking
+  durch Waende). Der besitzende Spieler schaut nur zu (speed 0, Kamera
+  frei); die KI bewegt den Charakter per set_pos-Schritte auf
+  begehbarem Boden (Anker-Hoehe wie beim Wandern). Der Modus zaehlt als
   `is_captured` (Wahrnehmung ignoriert ihn, kein Sprühen/Sprinten/
   Alarm-Auslösen, nicht verhaftbar) und ueberlebt Rejoin via Meta
   `tag_agitator_captured_mode`. Der Widerstands-Sound beim Schlag
   bleibt; `arrest_player` (NPC-Verhaftung) ist unveraendert.
   **Sperr-Niveau (User-Entscheid nach Review PR #64):** wie die
-  Passanten-Tarnung — eigene Bewegung gesperrt (speed 0, kein
-  KI-Wandern), Sprühen/Sprinten/Alarm-Auslösen gesperrt; Springen,
+  Passanten-Tarnung — eigene Bewegung gesperrt (speed 0, die Cop-KI
+  bewegt den Charakter), Sprühen/Sprinten/Alarm-Auslösen gesperrt; Springen,
   Graben und Inventar sind wie bei bestehenden Gefangenen offen
   (Issue-Text entsprechend präzisiert). Der Maler-Hook hat den
   Captured-Guard der anderen Hooks nachgezogen (Defence in Depth).
@@ -178,7 +189,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   3,2-Nodes-Repro aus Review PR #31 werden korrigiert), und die
   Verhaftung snappt sofort nach dem Spawn-Teleport. Engine-Semantik
   sorgfaeltig pruefen, bevor Entity-Positionierung (Anker = Fuesse) auf
-  Spieler uebertragen wird. Testzahl: 438/438.
+  Spieler uebertragen wird. Testzahl: 444/444.
 - **Movement-Anticheat ist aus** (`movement_anticheat = false` als
   Game-Default): Sprühen/Gefangenschaft setzen physiks speed=0, die
   Engine-Anticheat hat dabei null Toleranz und loeste im Spiel 2026-12-19
