@@ -825,15 +825,21 @@ minetest.register_entity("tag_agitator:police", {
 
 	on_step = on_step,
 
-	-- Schlag eines Spielers: Widerstands-Sound (zufaellig aus der Liste),
-	-- danach sofortige Festnahme mit verlaengerter Absitzzeit (+60 s).
+	-- Schlag eines Spielers (Issue #16): statt sofortiger Festnahme
+	-- wird der Schlager selbst zum Polizisten (Cop-Modus in
+	-- captured.lua: am Schlagort stehen bleiben, nur zuschauen und
+	-- Kopf drehen, Dauer wie bisher +60 s, Ende nur nach Zeit).
+	-- Der Widerstands-Sound bleibt. Gefangene Schlager sind wie
+	-- bisher ausgeschlossen.
 	on_punch = function(self, puncher)
 		if puncher and puncher:is_player()
 			and not (TagAgitator.captured
 				and TagAgitator.captured.is_captured(puncher:get_player_name())) then
 			play_state_sound("police_punch_sound", "wiederstand_staatsgewalt",
 				self.object:get_pos(), self.female)
-			TagAgitator.police.arrest_player(puncher, PUNCH_EXTRA_TIME)
+			if TagAgitator.captured and TagAgitator.captured.start then
+				TagAgitator.captured.start(puncher, PUNCH_EXTRA_TIME, "cop")
+			end
 		end
 	end,
 })

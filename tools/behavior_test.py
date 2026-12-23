@@ -1751,9 +1751,14 @@ end
 check("Freilassung: Alarm zurueck auf GRUEN",
   alarm_released == "GRUEN – Sicher", tostring(alarm_released))
 
--- Schlag auf den Polizisten: sofortige Festnahme mit +60 s Absitzzeit.
+-- Schlag auf den Polizisten (Issue #16): der Schlager wird selbst zum
+-- Polizisten (Cop-Modus) statt festgenommen zu werden - am Schlagort
+-- stehend, mit Polizei-Optik, Dauer wie bisher +60 s. In do/end gekapselt,
+-- weil der Chunk am Limit von 200 lokalen Variablen ist.
+do
 urs:set_hp(20)
 TagAgitator.captured.release(urs, "time")
+local punch_x, punch_z = urs:get_pos().x, urs:get_pos().z
 local cop_o = minetest.add_entity({x=3000, y=1, z=0}, "tag_agitator:police")
 local cop_ent = cop_o and cop_o:get_luaentity()
 if cop_ent then
@@ -1762,13 +1767,23 @@ end
 local punch_cap = TagAgitator.captured.debug_state("urs")
 local punch_extra = punch_cap
   and (punch_cap.until_ts - os.time()) - 180 or -1
-check("Polizist geschlagen: sofort gefangen", punch_cap ~= nil,
-  tostring(punch_cap ~= nil))
-check("Polizist geschlagen: Absitzzeit +60 s",
+check("Polizist geschlagen: Cop-Modus aktiv (#16)", punch_cap ~= nil
+  and punch_cap.mode == "cop", tostring(punch_cap and punch_cap.mode))
+check("Polizist geschlagen: Dauer +60 s (#16)",
   punch_extra >= 58 and punch_extra <= 62, tostring(punch_extra))
+check("Polizist geschlagen: steht am Schlagort (#16)",
+  math.abs(urs:get_pos().x - punch_x) < 0.01
+  and math.abs(urs:get_pos().z - punch_z) < 0.01,
+  string.format("%.2f/%.2f", urs:get_pos().x - punch_x,
+    urs:get_pos().z - punch_z))
+check("Polizist geschlagen: Polizei-Optik (#16)",
+  urs.props and urs.props.mesh == "police.b3d",
+  tostring(urs.props and urs.props.mesh))
 TagAgitator.captured.release(urs, "time")
 urs:set_hp(20)
 TagAgitator.hud.hide_captured(urs)
+cop_o:remove()
+end
 
 -- Regression: jede in captured.lua referenzierte Textur muss existieren
 -- (fehlende Namen => Model ohne Skin beim Gefangenwerden).
@@ -4285,6 +4300,108 @@ do
   players_by_name["tarn15"] = nil
   agitator.level.running = saved_running
   agitator.current_level = saved_level
+end
+
+do
+  -- Issue #16: Cop-Modus (Schlag auf einen Polizisten macht den
+  -- Spieler selbst zum Polizisten). Endet nur nach Zeit, nicht an
+  -- Symbolen (User-Entscheid); kein KI-Wandern; Polizei-Optik und
+  -- Cop-Alarm; Rejoin behaelt den Modus ueber Meta.
+  local saved_players = players_list
+  local saved_running = agitator.level.running
+  local saved_level = agitator.current_level
+  local saved_objects_n = #objects_list
+  agitator.level.running = false
+  agitator.current_level = nil
+
+  local cp = make_player("cop16", {x=2500, y=1, z=20})
+  players_list = {cp}
+  players_by_name["cop16"] = cp
+
+  -- Cop-Modus starten (wie der Polizei-Hook es nach Issue #16 tut).
+  TagAgitator.captured.start(cp, 60, "cop")
+  local st = TagAgitator.captured.debug_state("cop16")
+  check("Cop: Modus aktiv (#16)", st ~= nil and st.mode == "cop",
+    tostring(st and st.mode))
+  check("Cop: Polizei-Optik (#16)",
+    cp.props and cp.props.mesh == "police.b3d",
+    tostring(cp.props and cp.props.mesh))
+
+  -- Alarm-Zeile zeigt den Cop-Text.
+  local alarm_txt = nil
+  for k, v in pairs(cp) do
+    if type(k) == "string" and k:sub(1, 3) == "hud"
+        and type(v) == "table" and v.name == "tag_agitator_alarm" then
+      alarm_txt = v.text
+    end
+  end
+  check("Cop: Alarm zeigt Cop-Text (#16)",
+    alarm_txt ~= nil and alarm_txt:find("Cop", 1, true) ~= nil,
+    tostring(alarm_txt))
+
+  -- Symbol-Naehe befreit im Cop-Modus NICHT (User-Entscheid: nur Zeit).
+  local wall = {x=2500, y=1, z=21}
+  TagAgitator.graffiti.place_graffiti(wall, {x=0, y=0, z=-1}, nil)
+  local pos_before = cp:get_pos()
+  for _ = 1, 4 do
+    for _, gs in ipairs(registered_globalsteps) do gs(0.5) end
+  end
+  check("Cop: Symbol befreit nicht (#16)",
+    TagAgitator.captured.is_captured("cop16"),
+    tostring(TagAgitator.captured.is_captured("cop16")))
+  check("Cop: steht still, wandert nicht (#16)",
+    math.abs(cp:get_pos().x - pos_before.x) < 0.01
+    and math.abs(cp:get_pos().z - pos_before.z) < 0.01,
+    string.format("%.2f/%.2f", cp:get_pos().x - pos_before.x,
+      cp:get_pos().z - pos_before.z))
+
+  -- HUD-Countdown zeigt den Dienst-Text statt "Gefangen".
+  local bar_txt = nil
+  for k, v in pairs(cp) do
+    if type(k) == "string" and k:sub(1, 3) == "hud"
+        and type(v) == "table" and v.name == "tag_agitator_captured_label" then
+      bar_txt = v.text
+    end
+  end
+  check("Cop: Countdown als Dienst (#16)",
+    bar_txt ~= nil and bar_txt:find("Dienst", 1, true) ~= nil,
+    tostring(bar_txt))
+
+  -- Rejoin: Modus ueber Meta, Optik und Alarm werden erneut angelegt
+  -- (Props vorher auf Spieler-Optik zurueckgesetzt wie beim Join).
+  cp:set_properties({ visual = "mesh", mesh = "agitator_player.b3d",
+    textures = { "agitator_player_hoodie.png" },
+    visual_size = { x = 0.9, y = 0.9 } })
+  TagAgitator.captured.reapply(cp)
+  local st2 = TagAgitator.captured.debug_state("cop16")
+  check("Cop: Rejoin behaelt Modus und Optik (#16)",
+    cp.props and cp.props.mesh == "police.b3d"
+    and st2 ~= nil and st2.mode == "cop",
+    tostring(cp.props and cp.props.mesh))
+
+  -- Zeitablauf befreit und stellt die Spieler-Optik wieder her
+  -- (State nach dem Reapply neu holen: reapply legt die Tabelle neu an).
+  -- Guard: auf Alt-Code ist der Spieler durchs Symbol schon frei und
+  -- es gibt keinen State mehr (Gegenprobe crash-frei halten).
+  if st2 then
+    st2.until_ts = os.time() - 1
+    for _, gs in ipairs(registered_globalsteps) do gs(0.5) end
+  end
+  check("Cop: Zeitablauf befreit (#16)",
+    not TagAgitator.captured.is_captured("cop16")
+    and cp.props and cp.props.mesh == "agitator_player.b3d",
+    tostring(cp.props and cp.props.mesh))
+
+  -- Aufraeumen / Zustand restaurieren.
+  TagAgitator.graffiti.remove_entry(minetest.pos_to_string(wall))
+  for i = #objects_list, saved_objects_n + 1, -1 do
+    objects_list[i] = nil
+  end
+  players_list = saved_players
+  players_by_name["cop16"] = nil
+  agitator.level.running = saved_running
+  agitator.current_level = saved_level
+  TagAgitator.hud.clear(cp)
 end
 
 local fails = 0

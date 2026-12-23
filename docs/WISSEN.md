@@ -29,7 +29,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 424/424 Behavior-Checks und 7/7 Generator-Tests grün.
+  Stand: 434/434 Behavior-Checks und 7/7 Generator-Tests grün.
   Lupa/Pillow nach einem Sandbox-Neustart neu installieren.
   Stub-Besonderheiten: `urs`-Spieler lokal im Chunk (extern per
   `players_by_name["urs"]`), `minetest.after` → `pending`-Liste manuell
@@ -88,6 +88,17 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   angefordert.
 - Level-Größen vom User erhöht: L1 5 cops/15 Passanten, L2 6/20,
   L3 10/28 (`mods/agitator_mapgen/levels/level*.txt`).
+- **Cop-Modus (Issue #16):** Schlag auf einen Polizisten macht den
+  Spieler selbst zum Polizisten (statt Festnahme): `police.b3d`-Optik
+  mit `police_skin[_f].png`, HUD-Alarm „Cop - auf der Suche ...",
+  Countdown als „Dienst @1:@2". Der Spieler steht am Schlagort still
+  (nur zuschauen/Kopf drehen, kein KI-Wandern), Dauer captured_time
+  + 60 s, Ende nur nach Zeit oder Level-Reset — User-Entscheid: keine
+  Symbol-Befreiung, kein Festnahme-Teleport. Der Modus zaehlt als
+  `is_captured` (Wahrnehmung ignoriert ihn, kein Sprühen/Sprinten/
+  Alarm-Auslösen, nicht verhaftbar) und ueberlebt Rejoin via Meta
+  `tag_agitator_captured_mode`. Der Widerstands-Sound beim Schlag
+  bleibt; `arrest_player` (NPC-Verhaftung) ist unveraendert.
 - **Passanten rufen die Polizei (Issue #15, Review PR #63):** Schlag eines
   Spielers auf einen Passanten loest `TagAgitator.police.alarm_at` aus
   (Maler-Muster, grosser Radius) und spielt `ich_ruf_die_polizei.ogg` bzw.
@@ -161,7 +172,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   3,2-Nodes-Repro aus Review PR #31 werden korrigiert), und die
   Verhaftung snappt sofort nach dem Spawn-Teleport. Engine-Semantik
   sorgfaeltig pruefen, bevor Entity-Positionierung (Anker = Fuesse) auf
-  Spieler uebertragen wird. Testzahl: 424/424.
+  Spieler uebertragen wird. Testzahl: 434/434.
 - **Movement-Anticheat ist aus** (`movement_anticheat = false` als
   Game-Default): Sprühen/Gefangenschaft setzen physiks speed=0, die
   Engine-Anticheat hat dabei null Toleranz und loeste im Spiel 2026-12-19

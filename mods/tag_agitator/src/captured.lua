@@ -41,6 +41,14 @@ local PASSANT_TEXTURES_F = {
 	"agitator_person_sad_f_4.png",
 	"agitator_person_sad_f_5.png",
 }
+-- Cop-Modus (Issue #16): Schlag auf einen Polizisten macht den Spieler
+-- selbst zum Polizisten. Optik wie die NPC-Patrouillen (police.b3d +
+-- police_skin), Alarmfarbe eigenstaendig zu GRUEN/ROT/NPC-Blau.
+local COP_MESH = "police.b3d"
+local COP_TEXTURE_M = "police_skin.png"
+local COP_TEXTURE_F = "police_skin_f.png"
+local COP_ALARM_COLOR = 0x66aaff
+local COP_ALARM_TEXT = S("Cop - auf der Suche ...")
 
 local function captured_time()
 	local value = TagAgitator.config.captured_time
@@ -175,6 +183,22 @@ local function apply_player_look(player)
 	end
 end
 
+-- Cop-Optik (Issue #16): gleiches Mesh/Skin-Schema wie die NPC-
+-- Patrouillen (police.lua), visual_size wie Spieler/Passanten.
+local function apply_cop_look(player)
+	local female = agitator and agitator.player_gender
+		and agitator.player_gender(player) == "f"
+	player:set_properties({
+		visual = "mesh",
+		mesh = COP_MESH,
+		textures = { female and COP_TEXTURE_F or COP_TEXTURE_M },
+		visual_size = { x = 0.9, y = 0.9 },
+	})
+	if agitator and agitator.reset_player_anim then
+		agitator.reset_player_anim(player)
+	end
+end
+
 local function wander_step(player, st, dtime)
 	local pos = player:get_pos()
 	local flat_pos = vector.new(pos.x, 0, pos.z)
@@ -225,7 +249,9 @@ end
 
 -- extra_seconds: Verlaengerung der Absitzzeit (z. B. +60 fuer Widerstand
 -- gegen einen Polizisten).
-function TagAgitator.captured.start(player, extra_seconds)
+-- mode: "passant" (Default, Verhaftung) oder "cop" (Issue #16: Schlag
+-- auf einen Polizisten macht den Spieler selbst zum Polizisten).
+function TagAgitator.captured.start(player, extra_seconds, mode)
 	if not player or not player:is_player() then
 		return false
 	end
@@ -233,6 +259,7 @@ function TagAgitator.captured.start(player, extra_seconds)
 	if captured[name] then
 		return false
 	end
+	mode = mode == "cop" and "cop" or "passant"
 	if TagAgitator.graffiti and TagAgitator.graffiti.cancel_spray then
 		TagAgitator.graffiti.cancel_spray(player)
 	end
@@ -242,9 +269,14 @@ function TagAgitator.captured.start(player, extra_seconds)
 	-- Dauer merken: der HUD-Balken muss auch bei verlaengerter
 	-- Absitzzeit (z. B. +60 s Widerstand) richtig skalieren.
 	captured[name] = { until_ts = until_ts, duration = duration,
-		check_acc = 0, hud_acc = 0 }
+		check_acc = 0, hud_acc = 0, mode = mode }
 	player:get_meta():set_string("tag_agitator_captured", tostring(until_ts))
-	apply_passant_look(player)
+	player:get_meta():set_string("tag_agitator_captured_mode", mode)
+	if mode == "cop" then
+		apply_cop_look(player)
+	else
+		apply_passant_look(player)
+	end
 	-- Fuesse sofort auf die Spieler-Anker-Hoehe ziehen: Der Verhaftungs-
 	-- Teleport (Level-Spawn, Node-Decke) steht fuer die Spieler-Kon-
 	-- vention 0.5 Nodes ueber dem Boden - ohne Snap schwebte die Figur
@@ -255,11 +287,21 @@ function TagAgitator.captured.start(player, extra_seconds)
 		player:set_pos(vector.new(pos.x, gy, pos.z))
 	end
 	player:set_physics_override({ speed = 0 })
-	minetest.chat_send_player(name, minetest.colorize("#ff5555",
-		S("Gefangen! Als Passant getarnt – frei in @1:@2 Minuten oder an einem Symbol vorbei.",
-			math.floor(duration / 60), string.format("%02d", math.floor(duration % 60)))))
-	minetest.log("action", ("[tag_agitator] Spieler %s gefangen, Passant bis %d")
-		:format(name, until_ts))
+	if mode == "cop" then
+		-- Issue #16: der Spieler bleibt am Schlagort stehen (kein
+		-- Festnahme-Teleport, User-Entscheid) und ist nur Zuschauer.
+		TagAgitator.hud.set_alarm(player, COP_ALARM_TEXT, COP_ALARM_COLOR)
+		minetest.chat_send_player(name, minetest.colorize("#66aaff",
+			S("Du bist jetzt Polizist! Stehen bleiben, nur zuschauen und den Kopf drehen – Dienst endet in @1:@2 Minuten.",
+				math.floor(duration / 60),
+				string.format("%02d", math.floor(duration % 60)))))
+	else
+		minetest.chat_send_player(name, minetest.colorize("#ff5555",
+			S("Gefangen! Als Passant getarnt – frei in @1:@2 Minuten oder an einem Symbol vorbei.",
+				math.floor(duration / 60), string.format("%02d", math.floor(duration % 60)))))
+	end
+	minetest.log("action", ("[tag_agitator] Spieler %s im Zustand %s bis %d")
+		:format(name, mode, until_ts))
 	return true
 end
 
@@ -274,18 +316,23 @@ function TagAgitator.captured.release(player, reason)
 		return false
 	end
 	local name = player:get_player_name()
-	if not captured[name] then
+	local st = captured[name]
+	if not st then
 		return false
 	end
 	captured[name] = nil
 	force_release[name] = nil
 	player:get_meta():set_string("tag_agitator_captured", "")
+	player:get_meta():set_string("tag_agitator_captured_mode", "")
 	apply_player_look(player)
 	player:set_physics_override({ speed = 1.0 })
 	TagAgitator.hud.hide_captured(player)
 	TagAgitator.hud.reset_alarm(player)
-	minetest.chat_send_player(name, minetest.colorize("#55ff55",
-		RELEASE_TEXT[reason] or RELEASE_TEXT.time))
+	local text = RELEASE_TEXT[reason] or RELEASE_TEXT.time
+	if st.mode == "cop" and reason == "time" then
+		text = S("Dienst vorbei – du bist wieder du selbst.")
+	end
+	minetest.chat_send_player(name, minetest.colorize("#55ff55", text))
 	minetest.log("action", ("[tag_agitator] Spieler %s wieder frei (%s)")
 		:format(name, reason or "?"))
 	return true
@@ -319,21 +366,32 @@ function TagAgitator.captured.reapply(player)
 		force_release[name] = nil
 		if raw ~= "" then
 			player:get_meta():set_string("tag_agitator_captured", "")
+			player:get_meta():set_string("tag_agitator_captured_mode", "")
 		end
 		return
 	end
 	local until_ts = tonumber(raw)
 	if until_ts and os.time() < until_ts then
+		-- Issue #16: der Modus ueberlebt den Rejoin ueber ein zweites
+		-- Meta-Feld (Default "passant" fuer alte Eintraege).
+		local mode = player:get_meta():get_string("tag_agitator_captured_mode")
+		mode = mode == "cop" and "cop" or "passant"
 		captured[name] = { until_ts = until_ts,
 			duration = math.max(1, until_ts - os.time()),
-			check_acc = 0, hud_acc = 0 }
-		apply_passant_look(player)
+			check_acc = 0, hud_acc = 0, mode = mode }
+		if mode == "cop" then
+			apply_cop_look(player)
+			TagAgitator.hud.set_alarm(player, COP_ALARM_TEXT, COP_ALARM_COLOR)
+		else
+			apply_passant_look(player)
+			TagAgitator.hud.npc_alarm(player)
+		end
 		player:set_physics_override({ speed = 0 })
-		TagAgitator.hud.npc_alarm(player)
-		minetest.log("action", ("[tag_agitator] Spieler %s nach Rejoin weiter gefangen")
-			:format(name))
+		minetest.log("action", ("[tag_agitator] Spieler %s nach Rejoin weiter im Zustand %s")
+			:format(name, mode))
 	elseif raw ~= "" then
 		player:get_meta():set_string("tag_agitator_captured", "")
+		player:get_meta():set_string("tag_agitator_captured_mode", "")
 	end
 end
 
@@ -350,7 +408,9 @@ minetest.register_globalstep(function(dtime)
 			st.check_acc = (st.check_acc or 0) + dtime
 			if st.check_acc >= CHECK_INTERVAL then
 				st.check_acc = 0
-				if near_symbol(player:get_pos()) then
+				-- Issue #16: der Cop-Modus endet nur nach Zeit (und
+				-- Level-Reset), nicht an Symbolen (User-Entscheid).
+				if st.mode ~= "cop" and near_symbol(player:get_pos()) then
 					reason = "symbol"
 				end
 			end
@@ -360,17 +420,28 @@ minetest.register_globalstep(function(dtime)
 			if reason then
 				releases[#releases + 1] = { player = player, reason = reason }
 			else
-				wander_step(player, st, dtime)
+				-- Issue #16: im Cop-Modus steht der Spieler still und
+				-- schaut nur zu (kein KI-Wandern wie bei der Tarnung).
+				if st.mode ~= "cop" then
+					wander_step(player, st, dtime)
+				end
 				st.hud_acc = (st.hud_acc or 0) + dtime
 				if st.hud_acc >= CHECK_INTERVAL then
 					st.hud_acc = 0
 					local remaining = math.max(0, st.until_ts - now)
 					local fraction = math.max(0, math.min(1,
 						remaining / (st.duration or captured_time())))
-					TagAgitator.hud.show_captured(player, fraction,
-						S("Gefangen @1:@2",
+					local label
+					if st.mode == "cop" then
+						label = S("Dienst @1:@2",
 							math.floor(remaining / 60),
-							string.format("%02d", remaining % 60)))
+							string.format("%02d", remaining % 60))
+					else
+						label = S("Gefangen @1:@2",
+							math.floor(remaining / 60),
+							string.format("%02d", remaining % 60))
+					end
+					TagAgitator.hud.show_captured(player, fraction, label)
 				end
 			end
 		elseif now >= st.until_ts then
