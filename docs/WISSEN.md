@@ -29,7 +29,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 434/434 Behavior-Checks und 7/7 Generator-Tests grün.
+  Stand: 438/438 Behavior-Checks und 7/7 Generator-Tests grün.
   Lupa/Pillow nach einem Sandbox-Neustart neu installieren.
   Stub-Besonderheiten: `urs`-Spieler lokal im Chunk (extern per
   `players_by_name["urs"]`), `minetest.after` → `pending`-Liste manuell
@@ -99,6 +99,12 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Alarm-Auslösen, nicht verhaftbar) und ueberlebt Rejoin via Meta
   `tag_agitator_captured_mode`. Der Widerstands-Sound beim Schlag
   bleibt; `arrest_player` (NPC-Verhaftung) ist unveraendert.
+  **Sperr-Niveau (User-Entscheid nach Review PR #64):** wie die
+  Passanten-Tarnung — eigene Bewegung gesperrt (speed 0, kein
+  KI-Wandern), Sprühen/Sprinten/Alarm-Auslösen gesperrt; Springen,
+  Graben und Inventar sind wie bei bestehenden Gefangenen offen
+  (Issue-Text entsprechend präzisiert). Der Maler-Hook hat den
+  Captured-Guard der anderen Hooks nachgezogen (Defence in Depth).
 - **Passanten rufen die Polizei (Issue #15, Review PR #63):** Schlag eines
   Spielers auf einen Passanten loest `TagAgitator.police.alarm_at` aus
   (Maler-Muster, grosser Radius) und spielt `ich_ruf_die_polizei.ogg` bzw.
@@ -172,7 +178,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   3,2-Nodes-Repro aus Review PR #31 werden korrigiert), und die
   Verhaftung snappt sofort nach dem Spawn-Teleport. Engine-Semantik
   sorgfaeltig pruefen, bevor Entity-Positionierung (Anker = Fuesse) auf
-  Spieler uebertragen wird. Testzahl: 434/434.
+  Spieler uebertragen wird. Testzahl: 438/438.
 - **Movement-Anticheat ist aus** (`movement_anticheat = false` als
   Game-Default): Sprühen/Gefangenschaft setzen physiks speed=0, die
   Engine-Anticheat hat dabei null Toleranz und loeste im Spiel 2026-12-19

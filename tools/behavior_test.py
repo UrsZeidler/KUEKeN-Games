@@ -4326,6 +4326,11 @@ do
   check("Cop: Polizei-Optik (#16)",
     cp.props and cp.props.mesh == "police.b3d",
     tostring(cp.props and cp.props.mesh))
+  -- Eigene Bewegung gesperrt (Speed 0). Das Sperr-Niveau entspricht
+  -- nach User-Entscheid (Review PR #64) der Passanten-Tarnung:
+  -- Springen/Graben/Inventar sind wie bei bestehenden Gefangenen offen.
+  check("Cop: eigene Bewegung gesperrt (#16)",
+    (cp.physics or {}).speed == 0, tostring((cp.physics or {}).speed))
 
   -- Alarm-Zeile zeigt den Cop-Text.
   local alarm_txt = nil
@@ -4349,6 +4354,9 @@ do
   check("Cop: Symbol befreit nicht (#16)",
     TagAgitator.captured.is_captured("cop16"),
     tostring(TagAgitator.captured.is_captured("cop16")))
+  -- Kein KI-Wandern (X/Z stabil ueber Globalsteps). Bewusst nicht
+  -- geprueft: Springen/Graben/Inventar - nach User-Entscheid (Review
+  -- PR #64) wie bei der Passanten-Tarnung offen.
   check("Cop: steht still, wandert nicht (#16)",
     math.abs(cp:get_pos().x - pos_before.x) < 0.01
     and math.abs(cp:get_pos().z - pos_before.z) < 0.01,
@@ -4389,8 +4397,10 @@ do
   end
   check("Cop: Zeitablauf befreit (#16)",
     not TagAgitator.captured.is_captured("cop16")
-    and cp.props and cp.props.mesh == "agitator_player.b3d",
-    tostring(cp.props and cp.props.mesh))
+    and cp.props and cp.props.mesh == "agitator_player.b3d"
+    and (cp.physics or {}).speed == 1.0,
+    tostring(cp.props and cp.props.mesh) .. "/"
+      .. tostring((cp.physics or {}).speed))
 
   -- Aufraeumen / Zustand restaurieren.
   TagAgitator.graffiti.remove_entry(minetest.pos_to_string(wall))
@@ -4402,6 +4412,59 @@ do
   agitator.level.running = saved_running
   agitator.current_level = saved_level
   TagAgitator.hud.clear(cp)
+end
+
+do
+  -- Review PR #64: der Maler-Hook hatte den Captured-Guard der anderen
+  -- Hooks nicht (Defence in Depth). Gefangene Schlager - beide Modi -
+  -- loesen keinen Alarm aus, normale Spieler alarmieren weiter.
+  local saved_players = players_list
+  local saved_running = agitator.level.running
+  local saved_level = agitator.current_level
+  local saved_objects_n = #objects_list
+  agitator.level.running = false
+  agitator.current_level = nil
+
+  local painter_def = registered_entities["tag_agitator:painter"]
+  local puncher = make_player("painter16", {x=2500, y=1, z=8})
+  players_list = {puncher}
+  players_by_name["painter16"] = puncher
+  local cop_o = minetest.add_entity({x=2500, y=1, z=0}, "tag_agitator:police")
+  local cop = cop_o and cop_o:get_luaentity()
+  local pain_o = minetest.add_entity({x=2500, y=1, z=4}, "tag_agitator:painter")
+  local pain = pain_o and pain_o:get_luaentity()
+  local state_before = cop and cop.state or nil
+
+  -- Gefangener Schlager (Passanten-Modus): kein Alarm.
+  TagAgitator.captured.start(puncher, 60)
+  painter_def.on_punch(pain, puncher)
+  check("Maler: Gefangener Schlager ohne Alarm (Review #64)",
+    cop ~= nil and cop.state == state_before, tostring(cop and cop.state))
+  TagAgitator.captured.release(puncher, "time")
+
+  -- Cop-Modus-Schlager: ebenfalls kein Alarm (is_captured deckt beide
+  -- Modi ab).
+  TagAgitator.captured.start(puncher, 60, "cop")
+  painter_def.on_punch(pain, puncher)
+  check("Maler: Cop-Schlager ohne Alarm (Review #64)",
+    cop ~= nil and cop.state == state_before, tostring(cop and cop.state))
+  TagAgitator.captured.release(puncher, "time")
+
+  -- Normaler Schlager: Alarm wie bisher.
+  painter_def.on_punch(pain, puncher)
+  check("Maler: Normaler Schlager alarmiert weiter (Review #64)",
+    cop ~= nil and cop.state == "CHASE", tostring(cop and cop.state))
+
+  -- Aufraeumen / Zustand restaurieren.
+  cop_o:remove()
+  pain_o:remove()
+  for i = #objects_list, saved_objects_n + 1, -1 do
+    objects_list[i] = nil
+  end
+  players_list = saved_players
+  players_by_name["painter16"] = nil
+  agitator.level.running = saved_running
+  agitator.current_level = saved_level
 end
 
 local fails = 0

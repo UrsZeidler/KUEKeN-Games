@@ -292,7 +292,7 @@ function TagAgitator.captured.start(player, extra_seconds, mode)
 		-- Festnahme-Teleport, User-Entscheid) und ist nur Zuschauer.
 		TagAgitator.hud.set_alarm(player, COP_ALARM_TEXT, COP_ALARM_COLOR)
 		minetest.chat_send_player(name, minetest.colorize("#66aaff",
-			S("Du bist jetzt Polizist! Stehen bleiben, nur zuschauen und den Kopf drehen – Dienst endet in @1:@2 Minuten.",
+			S("Du bist jetzt Polizist! Keine eigene Bewegung, nur zuschauen und Kopf drehen – Dienst endet in @1:@2 Minuten.",
 				math.floor(duration / 60),
 				string.format("%02d", math.floor(duration % 60)))))
 	else
