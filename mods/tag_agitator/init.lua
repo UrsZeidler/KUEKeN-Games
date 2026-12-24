@@ -10,6 +10,7 @@ local modpath = minetest.get_modpath("tag_agitator")
 
 dofile(modpath .. "/src/config.lua")
 dofile(modpath .. "/src/detection.lua")
+dofile(modpath .. "/src/police_move.lua")
 dofile(modpath .. "/src/police.lua")
 dofile(modpath .. "/src/graffiti.lua")
 dofile(modpath .. "/src/painter.lua")
