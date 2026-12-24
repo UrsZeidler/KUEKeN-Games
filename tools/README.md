@@ -5,8 +5,8 @@ Mechaniken getestet werden. Alle Pfade relativ zum Repo-Root.
 
 | Skript | Aufgabe |
 |---|---|
-| `behavior_test.py` | Lupa-Smoke- und Verhaltenstests (507 Checks in zwei Lua-Chunks: Mechaniken + statische Asset-/Meta-Checks): lädt alle Mods in einer gestubbten Minetest-Umgebung. `pip install lupa && python3 tools/behavior_test.py` — auch als CI-Workflow (`.github/workflows/tests.yml`) |
-| `coverage.py` | Funktions-Coverage-Messung: startet `behavior_test.py` im Coverage-Modus (`KUEKEN_COVERAGE=1`, Call-Hook) und listet pro Mod-Datei die nie aufgerufenen Funktionen — Gap-Indikator fuer Refactorings. `python3 tools/coverage.py` |
+| `behavior_test.py` | Lupa-Smoke- und Verhaltenstests (551 Checks in mehreren Lua-Chunks: Mechaniken + statische Asset-/Meta-Checks): lädt alle Mods in einer gestubbten Minetest-Umgebung. `pip install lupa && python3 tools/behavior_test.py` — auch als CI-Workflow (`.github/workflows/tests.yml`) |
+| `coverage.py` | Coverage-Messung: startet `behavior_test.py` im Coverage-Modus (`KUEKEN_COVERAGE=1`, Debug-Hook) und listet pro Mod-Datei die nie aufgerufenen Funktionen UND nie ausgefuehrten Zeilen (Line-Hook, Mask per `KUEKEN_COVERAGE_MASK`, Default `cl`) — Gap-Indikator fuer Refactorings, kein Verhaltensbeweis. `python3 tools/coverage.py` (Laufzeit ca. 2 min) |
 | `test_generators.py` | Generator-, PNG-Decoder- und Determinismus-Tests (7 Tests): `pip install pillow && python3 -m unittest discover -s tools -p "test_*.py"` — ebenfalls als CI-Workflow |
 | `gen_level_maps.py` | erzeugt `mods/agitator_mapgen/levels/level1.txt` und `level3.txt` |
 | `gen_level2.py` | erzeugt `level2.txt` („Marktviertel": Platz, Ring, Radialgassen, Laternen) |
