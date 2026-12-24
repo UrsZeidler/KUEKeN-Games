@@ -18,19 +18,54 @@ lua = lupa.LuaRuntime(unpack_returned_tuples=True)
 # Mod-Funktionen waehrend des kompletten Testlaufs ausgefuehrt werden.
 COVERAGE = bool(os.environ.get("KUEKEN_COVERAGE"))
 if COVERAGE:
+    lua.globals().__cov_mask = os.environ.get("KUEKEN_COVERAGE_MASK", "cl")
     lua.execute(r'''
 _G.__cov = {}
-local function __covhook(ev)
-  local info = debug.getinfo(2, "S")
-  if info and info.source and info.source:sub(1, 6) == "@mods/" then
+_G.__covlines = {}
+_G.__covactive = {}
+_G.__covseen = {}
+local function __covhook(ev, line)
+  if ev == "call" or ev == "tail call" then
+    -- "tail call" (Lua 5.4+): bei return foo(...) feuert kein "call"-
+    -- Event — ohne diesen Zweig fehlen tail-aufgerufene Funktionen.
+    local info = debug.getinfo(2, "SLf")
+    if not (info and info.source and info.source:sub(1, 6) == "@mods/") then
+      return
+    end
     local src = info.source:sub(2)
     local ln = info.linedefined or -1
     local t = _G.__cov[src]
     if not t then t = {}; _G.__cov[src] = t end
     t[ln] = true
+    -- Nenner der Zeilen-Coverage: activelines der aufgerufenen Funktion,
+    -- einmal pro Funktion. Lua 5.5 hat kein debug.getproto, deshalb sind
+    -- verschachtelte Funktionen statisch nicht erreichbar — der Nenner
+    -- kommt hier aus dem Laufzeit-Call. Strukturelle Zeilen (else, end,
+    -- schliessende Klammern, Fortsetzungszeilen) sind in activelines per
+    -- Konstruktion nicht enthalten (Review PR #67 P1).
+    local fn = info.func
+    if fn and not _G.__covseen[fn] then
+      _G.__covseen[fn] = true
+      local al = info.activelines
+      if al then
+        local a = _G.__covactive[src]
+        if not a then a = {}; _G.__covactive[src] = a end
+        for l in pairs(al) do a[l] = true end
+      end
+    end
+  elseif ev == "line" and line and line > 0 then
+    local info = debug.getinfo(2, "S")
+    if not (info and info.source and info.source:sub(1, 6) == "@mods/") then
+      return
+    end
+    local src = info.source:sub(2)
+    local t = _G.__covlines[src]
+    if not t then t = {}; _G.__covlines[src] = t end
+    t[line] = true
   end
 end
-debug.sethook(__covhook, "c")
+local mask = (_G.__cov_mask or "cl")
+debug.sethook(__covhook, mask)
 ''')
 
 lua.execute(r'''
@@ -64,6 +99,8 @@ vm_last = nil
 vm_all = {}
 log_lines = {}
 chat_lines = {}
+closed_formspecs = {}
+particles_list = {}
 pending = {}
 objects_list = {}
 players_list = {}
@@ -112,6 +149,9 @@ minetest = {
   register_on_leaveplayer = function(f) registered_on_leave[#registered_on_leave+1] = f end,
   show_formspec = function(name, form, spec)
     shown_formspecs[#shown_formspecs+1] = {name = name, form = form, spec = spec}
+  end,
+  close_formspec = function(name, form)
+    closed_formspecs[#closed_formspecs+1] = {name = name, form = form}
   end,
   check_player_privs = function(n, privs) return server_privs[n] == true end,
   register_on_player_receive_fields = function(f)
@@ -178,7 +218,7 @@ minetest = {
     objects_list[#objects_list+1] = o
     return o
   end,
-  add_particle = function() end,
+  add_particle = function(p) particles_list[#particles_list + 1] = p end,
   remove_node = function() end,
   get_node = function(p)
     local cid = node_at(math.floor(p.x), math.floor(p.y), math.floor(p.z))
@@ -5649,6 +5689,766 @@ do
 end
 
 do
+  -- Coverage Batch 3a: Polizei-Bewegung — check_path-Zweige (police.lua:
+  -- Step-up "free" Z353, Wasser auf Fuss-Zelle Z356, Wasser unter dem Loch
+  -- Z361, Wand auf Kopfhoehe Z365), move_towards-Fruehausstieg Z403,
+  -- avoid_side-Wechsel Z418, Suche an der letzten Position (search_step)
+  -- sowie RETURN ohne Wegpunkte Z688 und CHASE ohne Ziel Z624.
+  -- Eigene Testwelt mit registriertem Wasser-Node; vm_last wird ersetzt
+  -- (der nachfolgende Batch-1e-Block liest keine Nodes).
+  local police_def = registered_entities["tag_agitator:police"]
+  local saved_players = players_list
+  local saved_objects_n = #objects_list
+  local saved_vm = vm_last
+  players_list = {}  -- keine Spieler: keine Sichtung, reine Bewegung
+  TagAgitator.graffiti.clear_all()
+  local patrol_speed = TagAgitator.config.police_patrol_speed or 2.0
+
+  minetest.register_node("test:water",
+    { walkable = false, liquidtype = "source" })
+  local water = minetest.get_content_id("test:water")
+  local cobble
+  for id, n in pairs(cid_name) do
+    if n == "agitator_nodes:cobble" then cobble = id end
+  end
+  local vm = minetest.get_voxel_manip({x=0, y=0, z=0}, {x=30, y=5, z=12})
+  local emin, emax = vm:get_emerged_area()
+  local data = vm:get_data()
+  local W, H = emax.x - emin.x + 1, emax.y - emin.y + 1
+  local function set_cid(x, y, z, cid)
+    data[(z - emin.z) * W * H + (y - emin.y) * W + (x - emin.x) + 1] = cid
+  end
+  -- Szenario-Zellen: Cop steht bei (x,1,5), Ziel +Z, Frontzelle (x,1,6)
+  set_cid(5, 1, 6, cobble)    -- 1: Stufe nur auf Fusshoehe (Kopf frei)
+  set_cid(10, 1, 6, water)    -- 2: Wasser auf der Fuss-Zelle
+  set_cid(15, 0, 6, water)    -- 3: Wasser unter dem Loch vor dem Cop
+  set_cid(20, 2, 6, cobble)   -- 4: Wand nur auf Kopfhoehe
+  set_cid(25, 1, 6, cobble)   -- 5: volle Wand front (Fuss + Kopf)
+  set_cid(25, 2, 6, cobble)
+  vm:set_data(data)
+  vm:write_to_map()
+
+  local function spawn_cop(x, z)
+    local o = minetest.add_entity({x=x, y=1, z=z}, "tag_agitator:police")
+    local e = o and o:get_luaentity()
+    if e then
+      e.waypoints = {vector.new(x, 1, z + 4)}
+      e.waypoint_index = 1
+      e.state = "PATROL"
+      e.female = false
+    end
+    return o, e
+  end
+  local function trim_objects()
+    for i = #objects_list, saved_objects_n + 1, -1 do
+      objects_list[i]:remove()
+      objects_list[i] = nil
+    end
+  end
+
+  -- 1: Step-up — Fuss-Zelle begehbar, Kopf frei -> "free", geradeaus
+  local o1, e1 = spawn_cop(5, 5)
+  if e1 then
+    police_def.on_step(e1, 0.2)
+    local vel = o1.vel or {x=0, y=0, z=0}
+    check("Police check_path: 1-Node-Stufe gilt als frei (Step-up)",
+      math.abs(vel.z - patrol_speed) < 0.01 and math.abs(vel.x) < 0.01,
+      string.format("vel=%.2f,%.2f speed=%.2f", vel.x, vel.z, patrol_speed))
+  else
+    check("Police check_path: 1-Node-Stufe gilt als frei (Step-up)",
+      false, "kein Entity")
+  end
+  trim_objects()
+
+  -- 2: Wasser auf der Fuss-Zelle -> blockiert, Ausweichen nach rechts (+X)
+  local o2, e2 = spawn_cop(10, 5)
+  if e2 then
+    police_def.on_step(e2, 0.2)
+    local vel = o2.vel or {x=0, y=0, z=0}
+    check("Police check_path: Wasser auf Fuss-Zelle blockiert (Ausweichen)",
+      math.abs(vel.x - patrol_speed) < 0.01 and math.abs(vel.z) < 0.01
+        and e2.detour ~= nil,
+      string.format("vel=%.2f,%.2f detour=%s", vel.x, vel.z,
+        tostring(e2.detour)))
+  else
+    check("Police check_path: Wasser auf Fuss-Zelle blockiert (Ausweichen)",
+      false, "kein Entity")
+  end
+  trim_objects()
+
+  -- 3: Wasser unter dem Loch vor dem Cop -> blockiert, Ausweichen
+  local o3, e3 = spawn_cop(15, 5)
+  if e3 then
+    police_def.on_step(e3, 0.2)
+    local vel = o3.vel or {x=0, y=0, z=0}
+    check("Police check_path: Wasser unter dem Loch blockiert (Ausweichen)",
+      math.abs(vel.x - patrol_speed) < 0.01 and math.abs(vel.z) < 0.01,
+      string.format("vel=%.2f,%.2f", vel.x, vel.z))
+  else
+    check("Police check_path: Wasser unter dem Loch blockiert (Ausweichen)",
+      false, "kein Entity")
+  end
+  trim_objects()
+
+  -- 4: Wand nur auf Kopfhoehe -> blockiert, Ausweichen
+  local o4, e4 = spawn_cop(20, 5)
+  if e4 then
+    police_def.on_step(e4, 0.2)
+    local vel = o4.vel or {x=0, y=0, z=0}
+    check("Police check_path: Wand auf Kopfhoehe blockiert (Ausweichen)",
+      math.abs(vel.x - patrol_speed) < 0.01 and math.abs(vel.z) < 0.01,
+      string.format("vel=%.2f,%.2f", vel.x, vel.z))
+  else
+    check("Police check_path: Wand auf Kopfhoehe blockiert (Ausweichen)",
+      false, "kein Entity")
+  end
+  trim_objects()
+
+  -- 5: avoid_side-Wechsel bei erneutem Blockieren (blocked_cool laeuft)
+  local o5, e5 = spawn_cop(25, 5)
+  if e5 then
+    e5.blocked_cool = 1.0
+    e5.avoid_side = "left"
+    police_def.on_step(e5, 0.2)
+    local vel = o5.vel or {x=0, y=0, z=0}
+    check("Police move_towards: blockierte Seite wechselt bei Cooldown",
+      e5.avoid_side == "right" and math.abs(vel.x - patrol_speed) < 0.01,
+      string.format("side=%s vel=%.2f,%.2f", tostring(e5.avoid_side),
+        vel.x, vel.z))
+  else
+    check("Police move_towards: blockierte Seite wechselt bei Cooldown",
+      false, "kein Entity")
+  end
+  trim_objects()
+
+  -- 6: Suche an der letzten bekannten Position (search_step) mit
+  -- Patrouillen-Tempo; danach Fruehausstieg bei erreichtem Suchziel.
+  local o6, e6 = spawn_cop(8, 9)
+  if e6 then
+    e6.waypoints = nil
+    e6.state = "CHASE"
+    e6.target = nil
+    e6.last_known = vector.new(8, 1, 10)  -- Distanz 1.0 <= SEARCH_STAND_DIST
+    e6.lost_timer = 0
+    e6.call_cd = 10
+    police_def.on_step(e6, 0.2)
+    local vel = o6.vel or {x=0, y=0, z=0}
+    local mag = math.sqrt(vel.x ^ 2 + vel.z ^ 2)
+    check("Police Suche: CHASE ohne Sicht sucht mit Patrouillen-Tempo",
+      e6.searching == true and e6.search_target ~= nil
+        and math.abs(mag - patrol_speed) < 0.01,
+      string.format("searching=%s mag=%.2f patrol=%.2f",
+        tostring(e6.searching), mag, patrol_speed))
+    -- Suchziel auf die eigene Position legen -> Fruehausstieg (Dist < 0.1)
+    -- nullt die Geschwindigkeit, ZielReach-<0.5 raeumt das Suchziel ab.
+    e6.search_target = vector.new(8, 1, 9)
+    e6.search_repick = 3.0
+    o6.vel = {x=1, y=-5, z=1}
+    police_def.on_step(e6, 0.2)
+    local vel2 = o6.vel or {x=0, y=0, z=0}
+    check("Police move_towards: Ziel erreicht (<0.1) nullt die Geschwindigkeit",
+      math.abs(vel2.x) < 0.01 and math.abs(vel2.y + 1) < 0.01
+        and math.abs(vel2.z) < 0.01,
+      string.format("vel=%.2f,%.2f,%.2f", vel2.x, vel2.y, vel2.z))
+    check("Police Suche: Suchziel erreicht -> neues Ziel wird gewaehlt",
+      e6.search_target == nil and e6.search_repick == 0,
+      string.format("target=%s repick=%s", tostring(e6.search_target),
+        tostring(e6.search_repick)))
+  else
+    check("Police Suche: CHASE ohne Sicht sucht mit Patrouillen-Tempo",
+      false, "kein Entity")
+    check("Police move_towards: Ziel erreicht (<0.1) nullt die Geschwindigkeit",
+      false, "kein Entity")
+    check("Police Suche: Suchziel erreicht -> neues Ziel wird gewaehlt",
+      false, "kein Entity")
+  end
+  trim_objects()
+
+  -- 7: RETURN ohne Wegpunkte -> zurueck zu PATROL
+  local o7, e7 = spawn_cop(8, 2)
+  if e7 then
+    e7.waypoints = nil
+    e7.state = "RETURN"
+    police_def.on_step(e7, 0.2)
+    check("Police RETURN: ohne Wegpunkte zurueck zu PATROL",
+      e7.state == "PATROL", tostring(e7.state))
+  else
+    check("Police RETURN: ohne Wegpunkte zurueck zu PATROL", false, "kein Entity")
+  end
+  trim_objects()
+
+  -- 8: CHASE ohne Ziel und ohne letzte Position -> zurueck zu PATROL
+  local o8, e8 = spawn_cop(8, 3)
+  if e8 then
+    e8.waypoints = nil
+    e8.state = "CHASE"
+    e8.target = nil
+    e8.last_known = nil
+    e8.lost_timer = 0
+    police_def.on_step(e8, 0.2)
+    check("Police CHASE: ohne Ziel und Last-known zurueck zu PATROL",
+      e8.state == "PATROL", tostring(e8.state))
+  else
+    check("Police CHASE: ohne Ziel und Last-known zurueck zu PATROL",
+      false, "kein Entity")
+  end
+  trim_objects()
+
+  players_list = saved_players
+  vm_last = saved_vm
+end
+
+do
+  -- Coverage Batch 3b: Polizei-Hören/Blick (hear_sound, Look-Vorrang in
+  -- on_step Z741, face_towards-Guard Z310, Winkel-Wrap Z301), cfg-Default
+  -- Z98 und Hör-Radius 0 Z237, Verstaerkungsruf (Radius 0 Z895, Escalation
+  -- Z901), Verhaftungs-Guards Z946/949/953, spawn-Warnungen Z994/Z999,
+  -- Debug-Schicht Z703/Z769 und Sound-Warnung Z133.
+  local police_def = registered_entities["tag_agitator:police"]
+  local saved_players = players_list
+  local saved_objects_n = #objects_list
+  players_list = {}
+  TagAgitator.graffiti.clear_all()
+  local patrol_speed = TagAgitator.config.police_patrol_speed or 2.0
+
+  local function trim_objects()
+    for i = #objects_list, saved_objects_n + 1, -1 do
+      objects_list[i]:remove()
+      objects_list[i] = nil
+    end
+  end
+  local function log_contains(needle, from)
+    for i = (from or 1), #log_lines do
+      if log_lines[i]:find(needle, 1, true) then return true end
+    end
+    return false
+  end
+
+  -- Hören: Geraeusch hinter dem Cop -> Blick dreht hin, Lauf weiter zum
+  -- Wegpunkt (Look hat Vorrang vor der Laufrichtung, Guard in face_towards).
+  local oh = minetest.add_entity({x=40, y=1, z=40}, "tag_agitator:police")
+  local eh = oh and oh:get_luaentity()
+  if eh then
+    eh.waypoints = {vector.new(40, 1, 43)}
+    eh.waypoint_index = 1
+    eh.state = "PATROL"
+    eh.female = false
+    oh:set_yaw(0)
+    -- Geraeusch hinten-rechts (nicht exakt hinter dem Cop: atan2(-0.0,-1)
+    -- waere -π statt +π, die Drehrichtung waere dann vorzeichenbehaftet).
+    local turned = TagAgitator.police.hear_sound({x=45, y=1, z=35})
+    check("Police gehoert: Geraeusch im Radius setzt Look-Ziel und Timer",
+      turned == 1 and eh.look_timer == 3.0
+        and eh.look_target ~= nil and eh.look_target.z == 35
+        and eh.look_target.x == 45,
+      string.format("turned=%d timer=%s", turned, tostring(eh.look_timer)))
+    police_def.on_step(eh, 0.1)
+    local vel = oh.vel or {x=0, y=0, z=0}
+    check("Police Look-Vorrang: Blick dreht zum Geraeusch, Lauf geht weiter",
+      math.abs(oh.yaw + 0.6) < 0.01
+        and math.abs(vel.z - patrol_speed) < 0.01 and math.abs(vel.x) < 0.01,
+      string.format("yaw=%.3f vel=%.2f,%.2f", oh.yaw, vel.x, vel.z))
+    -- Winkel-Wrap: Ziel-Yaw -3.0 bei aktuellem Yaw 3.0 -> kurzer Weg
+    -- ueber die ±π-Grenze (diff -6.0 wird auf +0.283 normalisiert).
+    oh:set_yaw(3.0)
+    TagAgitator.police.hear_sound({x=40.7056, y=1, z=35.0500})
+    police_def.on_step(eh, 0.1)
+    check("Police face_towards: Winkel-Wrap nimmt den kurzen Weg ueber ±π",
+      oh.yaw > 3.0 and math.abs(oh.yaw - 3.2831) < 0.01,
+      string.format("yaw=%.4f", oh.yaw))
+  else
+    check("Police gehoert: Geraeusch im Radius setzt Look-Ziel und Timer",
+      false, "kein Entity")
+    check("Police Look-Vorrang: Blick dreht zum Geraeusch, Lauf geht weiter",
+      false, "kein Entity")
+    check("Police face_towards: Winkel-Wrap nimmt den kurzen Weg ueber ±π",
+      false, "kein Entity")
+  end
+  trim_objects()
+
+  -- cfg-Default: Hör-Radius nil -> Default 12 greift (Distanz 10 hoert noch)
+  local old_radius = TagAgitator.config.police_hearing_radius
+  local oc = minetest.add_entity({x=40, y=1, z=40}, "tag_agitator:police")
+  local ec = oc and oc:get_luaentity()
+  if ec then
+    ec.state = "PATROL"
+    ec.female = false
+    TagAgitator.config.police_hearing_radius = nil
+    local turned_nil = TagAgitator.police.hear_sound({x=40, y=1, z=50})
+    TagAgitator.config.police_hearing_radius = 0
+    local turned_zero = TagAgitator.police.hear_sound({x=40, y=1, z=50})
+    TagAgitator.config.police_hearing_radius = old_radius
+    check("Police cfg: fehlender Hör-Radius nutzt Default 12",
+      turned_nil == 1, string.format("turned=%d", turned_nil))
+    check("Police hear_sound: Radius 0 hoert niemanden",
+      turned_zero == 0, string.format("turned=%d", turned_zero))
+  else
+    check("Police cfg: fehlender Hör-Radius nutzt Default 12", false, "kein Entity")
+    check("Police hear_sound: Radius 0 hoert niemanden", false, "kein Entity")
+  end
+  trim_objects()
+
+  -- Verstaerkungsruf: Radius 0 -> niemanden; Escalation auf Alarm-Radius,
+  -- wenn im Ruf-Radius keine Patrouille steht.
+  local called0, female0 = TagAgitator.police.call_reinforcements(
+    {x=100, y=1, z=100}, 0)
+  check("Police Ruf: Radius 0 ruft niemanden", called0 == 0 and female0 == false,
+    string.format("called=%s female=%s", tostring(called0), tostring(female0)))
+  local or_ = minetest.add_entity({x=140, y=1, z=100}, "tag_agitator:police")
+  local er = or_ and or_:get_luaentity()
+  if er then
+    er.state = "PATROL"
+    er.female = false
+    er.waypoints = nil
+    local nlog = #log_lines
+    local called, any_female = TagAgitator.police.call_reinforcements(
+      {x=100, y=1, z=100}, 30)
+    check("Police Ruf: Escalation auf Alarm-Radius erreicht entfernte Patrouille",
+      called == 1 and any_female == false and er.state == "CHASE"
+        and er.last_known ~= nil and er.last_known.x == 100
+        and er.last_known.z == 100 and er.lost_timer == -10
+        and log_contains("erweitert auf 60", nlog + 1),
+      string.format("called=%s state=%s lost=%.1f log=%s", tostring(called),
+        tostring(er.state), er.lost_timer or 0,
+        tostring(log_contains("erweitert auf 60", nlog + 1))))
+  else
+    check("Police Ruf: Escalation auf Alarm-Radius erreicht entfernte Patrouille",
+      false, "kein Entity")
+  end
+  trim_objects()
+
+  -- Verhaftungs-Guards: kein Spieler, fremdes Objekt, HP 0, schon gefangen
+  local arr_nil = TagAgitator.police.arrest_player(nil)
+  local oa = minetest.add_entity({x=40, y=1, z=44}, "tag_agitator:police")
+  local arr_obj = TagAgitator.police.arrest_player(oa)
+  check("Police Verhaftung: Guards fuer nil und Nicht-Spieler",
+    arr_nil == false and arr_obj == false,
+    string.format("nil=%s obj=%s", tostring(arr_nil), tostring(arr_obj)))
+  trim_objects()
+  local php = make_player("arresthp0", {x=40, y=1, z=44})
+  php:set_hp(0)
+  local arr_hp = TagAgitator.police.arrest_player(php)
+  check("Police Verhaftung: Guard bei HP 0", arr_hp == false,
+    tostring(arr_hp))
+  local pcap = make_player("arrestcap", {x=40, y=1, z=46})
+  pcap:set_hp(20)
+  TagAgitator.captured.start(pcap, 0)
+  local arr_cap = TagAgitator.police.arrest_player(pcap)
+  TagAgitator.captured.release(pcap, "time")
+  check("Police Verhaftung: Guard bei bereits Gefangenem", arr_cap == false,
+    tostring(arr_cap))
+
+  -- spawn: Warnung ohne Wegpunkte; Fehler-Log wenn add_entity versagt
+  local nlog = #log_lines
+  local ospawn = TagAgitator.police.spawn({x=100, y=1, z=140})
+  check("Police spawn: warnt ohne Wegpunkte",
+    ospawn ~= nil and log_contains("keine Wegpunkte", nlog + 1),
+    string.format("obj=%s log=%s", tostring(ospawn ~= nil),
+      tostring(log_contains("keine Wegpunkte", nlog + 1))))
+  trim_objects()
+  local old_add = minetest.add_entity
+  minetest.add_entity = function() return nil end
+  local nlog2 = #log_lines
+  local sfail = TagAgitator.police.spawn({x=100, y=1, z=150},
+    {vector.new(101, 1, 150)})
+  minetest.add_entity = old_add
+  check("Police spawn: loggt Fehler wenn Entity-Erzeugung versagt",
+    sfail == nil and log_contains("konnte nicht erzeugt", nlog2 + 1),
+    string.format("res=%s log=%s", tostring(sfail),
+      tostring(log_contains("konnte nicht erzeugt", nlog2 + 1))))
+
+  -- Debug-Schicht: Sichtkegel-Particles + Status-Log (config.debug)
+  local old_debug = TagAgitator.config.debug
+  TagAgitator.config.debug = true
+  local od = minetest.add_entity({x=100, y=1, z=200}, "tag_agitator:police")
+  local ed = od and od:get_luaentity()
+  if ed then
+    ed.state = "PATROL"
+    ed.female = false
+    ed.waypoints = nil
+    local npart = #particles_list
+    local nlog3 = #log_lines
+    police_def.on_step(ed, 0.6)   -- debug_timer >= 0.5 -> 2 Particles
+    police_def.on_step(ed, 5.0)   -- status_timer >= 5.0 -> Status-Log
+    check("Police Debug: Sichtkegel-Particles und Status-Log erscheinen",
+      #particles_list == npart + 4
+        and log_contains("Status: state=PATROL", nlog3 + 1),
+      string.format("particles=+%d log=%s", #particles_list - npart,
+        tostring(log_contains("Status: state=PATROL", nlog3 + 1))))
+  else
+    check("Police Debug: Sichtkegel-Particles und Status-Log erscheinen",
+      false, "kein Entity")
+  end
+  TagAgitator.config.debug = old_debug
+  trim_objects()
+
+  -- Sound-Warnung: konfigurierter Sound ohne Datei wird deaktiviert
+  local old_chase = TagAgitator.config.police_chase_sound
+  TagAgitator.config.police_chase_sound = "gibts_nicht_123"
+  local nlog4 = #log_lines
+  TagAgitator.police.reload_sounds()
+  local warned = log_contains("gibts_nicht_123", nlog4 + 1)
+    and log_contains("nicht gefunden", nlog4 + 1)
+  local avail = TagAgitator.police.sound_available["gibts_nicht_123"]
+  TagAgitator.config.police_chase_sound = old_chase
+  TagAgitator.police.reload_sounds()
+  check("Police Sounds: fehlender Sound warnt und wird deaktiviert",
+    warned and avail == nil,
+    string.format("warned=%s avail=%s", tostring(warned), tostring(avail)))
+
+  players_list = saved_players
+end
+
+do
+  -- Coverage Batch 3c: config.lua — ungueltige Settings-Werte (get_int/
+  -- get_float: Warning + Default; get_bool: Parsing) und parse_pos-
+  -- Grenzfaelle (Nicht-String-Eingabe Z55, doppelt ungueltig -> harter
+  -- Fallback (0,10,0) Z70).
+  local saved_config = {}
+  for k, v in pairs(TagAgitator.config) do saved_config[k] = v end
+  local function log_contains(needle, from)
+    for i = (from or 1), #log_lines do
+      if log_lines[i]:find(needle, 1, true) then return true end
+    end
+    return false
+  end
+  local old_get = minetest.settings.get
+
+  minetest.settings.get = function(_, key)
+    if key == "tag_agitator.patrol_rect_size" then return "abc" end
+    return nil
+  end
+  local nlog = #log_lines
+  TagAgitator.config.reload()
+  check("Config get_int: ungueltiger Wert warnt und nutzt Default",
+    TagAgitator.config.patrol_rect_size == 10
+      and log_contains("Ungueltiger Wert", nlog + 1)
+      and log_contains("patrol_rect_size", nlog + 1),
+    string.format("value=%s", tostring(TagAgitator.config.patrol_rect_size)))
+
+  minetest.settings.get = function(_, key)
+    if key == "tag_agitator.police_patrol_speed" then return "abc" end
+    return nil
+  end
+  local nlog2 = #log_lines
+  TagAgitator.config.reload()
+  check("Config get_float: ungueltiger Wert warnt und nutzt Default",
+    TagAgitator.config.police_patrol_speed == 2.0
+      and log_contains("Ungueltiger Wert", nlog2 + 1),
+    string.format("value=%s", tostring(TagAgitator.config.police_patrol_speed)))
+
+  minetest.settings.get = function(_, key)
+    if key == "tag_agitator.enable_hud" then return "true" end
+    return nil
+  end
+  TagAgitator.config.reload()
+  local bool_true = TagAgitator.config.enable_hud
+  minetest.settings.get = function(_, key)
+    if key == "tag_agitator.enable_hud" then return "0" end
+    return nil
+  end
+  TagAgitator.config.reload()
+  local bool_false = TagAgitator.config.enable_hud
+  check("Config get_bool: true/1 ist wahr, alles andere falsch",
+    bool_true == true and bool_false == false,
+    string.format("true=%s false=%s", tostring(bool_true), tostring(bool_false)))
+
+  minetest.settings.get = old_get
+  TagAgitator.config.reload()
+
+  local nlog3 = #log_lines
+  local pv = TagAgitator.config.parse_pos(42, "1,2,3")
+  check("Config parse_pos: Nicht-String-Eingabe warnt und nutzt Fallback",
+    pv ~= nil and pv.x == 1 and pv.y == 2 and pv.z == 3
+      and log_contains("Ungueltige Position", nlog3 + 1),
+    string.format("pos=%s", tostring(pv and (pv.x .. "," .. pv.y .. "," .. pv.z))))
+  local ph = TagAgitator.config.parse_pos("kaputt", "auch kaputt")
+  check("Config parse_pos: doppelt ungueltig faellt auf (0,10,0) zurueck",
+    ph ~= nil and ph.x == 0 and ph.y == 10 and ph.z == 0,
+    string.format("pos=%s", tostring(ph and (ph.x .. "," .. ph.y .. "," .. ph.z))))
+
+  for k, v in pairs(saved_config) do TagAgitator.config[k] = v end
+end
+
+do
+  -- Coverage Batch 3d: sprint.lua — Default-Fallbacks bei ungueltiger
+  -- Konfiguration (sprint_speed < 1.0 -> 1.6 Z20, sprint_stamina <= 0 ->
+  -- 50 Z28, sprint_recover_time <= 0 -> 15 s Z36).
+  local saved_players = players_list
+  local old_speed = TagAgitator.config.sprint_speed
+  local old_stamina = TagAgitator.config.sprint_stamina
+  local old_recover = TagAgitator.config.sprint_recover_time
+  local sp = make_player("sprintcfg", {x=3000, y=1, z=0})
+  sp:set_hp(20)
+  players_list = {sp}
+  players_by_name["sprintcfg"] = sp
+  TagAgitator.config.sprint_speed = 0.5      -- < 1.0 -> Default 1.6
+  TagAgitator.config.sprint_stamina = 0      -- <= 0 -> Default 50
+  TagAgitator.config.sprint_recover_time = 0 -- <= 0 -> Default 15
+
+  sp:set_controls({ aux1 = true })
+  for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+  check("Sprint Config: ungueltiger Speed-Wert nutzt Default 1.6",
+    sp.physics ~= nil and math.abs(sp.physics.speed - 1.6) < 0.01,
+    tostring(sp.physics and sp.physics.speed))
+  check("Sprint Config: ungueltiger Ausdauer-Wert nutzt Default 50",
+    math.abs(TagAgitator.sprint.stamina_of("sprintcfg") - 50) < 0.01,
+    tostring(TagAgitator.sprint.stamina_of("sprintcfg")))
+
+  -- 9 Bloecke rennen (der erste Schritt setzt nur last_pos), dann
+  -- Erholung mit ungueltiger recover_time: Default 15 s -> 50/15 pro s.
+  for i = 1, 9 do
+    sp:set_pos({x=3000 + i, y=1, z=0})
+    for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+  end
+  local after_run = TagAgitator.sprint.stamina_of("sprintcfg")
+  sp:set_controls({})
+  for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+  local after_rec = TagAgitator.sprint.stamina_of("sprintcfg")
+  check("Sprint Config: ungueltige Erholungszeit nutzt Default 15 s",
+    math.abs(after_run - 41) < 0.01
+      and math.abs(after_rec - (41 + 50 / 15 * 0.1)) < 0.01,
+    string.format("run=%.3f rec=%.3f", after_run, after_rec))
+
+  TagAgitator.config.sprint_speed = old_speed
+  TagAgitator.config.sprint_stamina = old_stamina
+  TagAgitator.config.sprint_recover_time = old_recover
+  players_list = saved_players
+  players_by_name["sprintcfg"] = nil
+end
+
+do
+  -- Coverage Batch 3e: graffiti.lua — decal_rotation Boden/Decke
+  -- (Z136/Z139) und place_graffiti-Guards (Duplikat Z176-179,
+  -- Schutzgebiet Z182-186).
+  local saved_objects_n = #objects_list
+  TagAgitator.graffiti.clear_all()
+
+  local dfloor = TagAgitator.graffiti.spawn_decal({x=60, y=1, z=60},
+    {x=0, y=1, z=0}, "symbol_100mm.png")
+  local dceil = TagAgitator.graffiti.spawn_decal({x=61, y=1, z=60},
+    {x=0, y=-1, z=0}, "symbol_100mm.png")
+  check("Graffiti Decal: Boden-Rotation kippt um +90 Grad",
+    dfloor ~= nil and dfloor.rot ~= nil
+      and math.abs(dfloor.rot.x - math.pi / 2) < 0.01
+      and math.abs(dfloor.rot.y) < 0.01,
+    tostring(dfloor and dfloor.rot and dfloor.rot.x))
+  check("Graffiti Decal: Decken-Rotation kippt um -90 Grad",
+    dceil ~= nil and dceil.rot ~= nil
+      and math.abs(dceil.rot.x + math.pi / 2) < 0.01,
+    tostring(dceil and dceil.rot and dceil.rot.x))
+
+  local pos_a = {x=62, y=1, z=60}
+  local ok_first = TagAgitator.graffiti.place_graffiti(pos_a,
+    {x=0, y=0, z=1}, "urs")
+  local nchat = #chat_lines
+  local ok_dup = TagAgitator.graffiti.place_graffiti(pos_a,
+    {x=0, y=0, z=1}, "urs")
+  local dup_chat = false
+  for i = nchat + 1, #chat_lines do
+    if chat_lines[i]:find("Hier ist schon ein Symbol", 1, true) then
+      dup_chat = true
+    end
+  end
+  check("Graffiti place: Duplikat warnt und wird abgelehnt",
+    ok_first == true and ok_dup == false and dup_chat,
+    string.format("first=%s dup=%s chat=%s", tostring(ok_first),
+      tostring(ok_dup), tostring(dup_chat)))
+
+  force_protected = true
+  local nchat2 = #chat_lines
+  local nviol = #protection_violations
+  local ok_prot = TagAgitator.graffiti.place_graffiti({x=63, y=1, z=60},
+    {x=0, y=0, z=1}, "urs")
+  force_protected = false
+  local prot_chat = false
+  for i = nchat2 + 1, #chat_lines do
+    if chat_lines[i]:find("Dieses Gebiet ist geschuetzt", 1, true) then
+      prot_chat = true
+    end
+  end
+  check("Graffiti place: Schutzgebiet meldet Violation und lehnt ab",
+    ok_prot == false and prot_chat and #protection_violations == nviol + 1,
+    string.format("ok=%s chat=%s viol=+%d", tostring(ok_prot),
+      tostring(prot_chat), #protection_violations - nviol))
+
+  TagAgitator.graffiti.clear_all()
+  for i = #objects_list, saved_objects_n + 1, -1 do
+    objects_list[i]:remove()
+    objects_list[i] = nil
+  end
+end
+
+do
+  -- Coverage Batch 3f: captured.lua — Cop-KI Patrouillenroute bei
+  -- laufendem Level (Z445-450) und wander_step-Abbruch bei blockiertem
+  -- Schritt (Z232-234). Der Captured-Globalstep wird per Probe
+  -- identifiziert (der einzige Step, der den Gefangenen per set_pos
+  -- bewegt bzw. die KI anlegt), damit die Core-Steps nicht mit
+  -- forciertem running=true kollidieren.
+  local saved_players = players_list
+  local saved_objects_n = #objects_list
+  local saved_vm = vm_last
+  local saved_running = agitator.level.running
+  local saved_level = agitator.current_level
+
+  local cobble
+  for id, n in pairs(cid_name) do
+    if n == "agitator_nodes:cobble" then cobble = id end
+  end
+  local vm = minetest.get_voxel_manip({x=78, y=0, z=58}, {x=84, y=4, z=64})
+  local emin, emax = vm:get_emerged_area()
+  local data = vm:get_data()
+  local W, H = emax.x - emin.x + 1, emax.y - emin.y + 1
+  local function set_cid(x, y, z, cid)
+    data[(z - emin.z) * W * H + (y - emin.y) * W + (x - emin.x) + 1] = cid
+  end
+  for x = 78, 84 do
+    for z = 58, 64 do
+      set_cid(x, 0, z, cobble)  -- Boden
+    end
+  end
+  set_cid(80, 1, 61, cobble)    -- Wandsaeule (Fuss + Kopf)
+  set_cid(80, 2, 61, cobble)
+  vm:set_data(data)
+  vm:write_to_map()
+
+  -- 1: Cop-KI-Route bei laufendem Level
+  agitator.level.running = true
+  agitator.current_level = 1
+  local pcop = make_player("coproute", {x=60, y=1, z=60})
+  pcop:set_hp(20)
+  players_list = {pcop}
+  players_by_name["coproute"] = pcop
+  TagAgitator.captured.start(pcop, 0, "cop")
+  local st_cop = TagAgitator.captured.debug_state("coproute")
+  local cop_step = nil
+  for _, gs in ipairs(registered_globalsteps) do
+    pcall(gs, 0.1)
+    if st_cop.ai ~= nil then cop_step = gs break end
+  end
+  check("Captured Cop-KI: laufendes Level liefert Patrouillenroute",
+    cop_step ~= nil and st_cop.ai.waypoints ~= nil
+      and #st_cop.ai.waypoints > 0,
+    string.format("step=%s wps=%s", tostring(cop_step ~= nil),
+      tostring(st_cop.ai and st_cop.ai.waypoints
+        and #st_cop.ai.waypoints or "keine")))
+  TagAgitator.captured.release(pcop, "time")
+  agitator.level.running = saved_running
+  agitator.current_level = saved_level
+  players_by_name["coproute"] = nil
+
+  -- 2: wander_step bricht bei blockiertem Schritt ab (target = nil)
+  local pw = make_player("wanderblock", {x=80, y=0.5, z=60})
+  pw:set_hp(20)
+  players_list = {pw}
+  players_by_name["wanderblock"] = pw
+  TagAgitator.captured.start(pw, 0)  -- Passant
+  local st_w = TagAgitator.captured.debug_state("wanderblock")
+  st_w.target = vector.new(80, 0.5, 63)  -- Ziel hinter der Wandsaeule
+  st_w.target_age = 0
+  local wander_step_fn = nil
+  for _, gs in ipairs(registered_globalsteps) do
+    pcall(gs, 0.1)
+    if pw:get_pos().z > 60.01 or st_w.target == nil then
+      wander_step_fn = gs break
+    end
+  end
+  local blocked_at = nil
+  if wander_step_fn then
+    for i = 1, 10 do
+      pcall(wander_step_fn, 0.1)
+      if st_w.target == nil then blocked_at = i break end
+    end
+  end
+  local pwpos = pw:get_pos()
+  check("Captured Passant: blockierter Schritt verwirft das Wanderziel",
+    blocked_at ~= nil and pwpos.z < 60.6 and pwpos.z > 60.3,
+    string.format("step=%s z=%.2f", tostring(blocked_at), pwpos.z))
+  TagAgitator.captured.release(pw, "time")
+
+  players_list = saved_players
+  players_by_name["wanderblock"] = nil
+  vm_last = saved_vm
+  for i = #objects_list, saved_objects_n + 1, -1 do
+    objects_list[i]:remove()
+    objects_list[i] = nil
+  end
+end
+
+do
+  -- Coverage Batch 3g: agitator_core — start_level-Validierung (Z262),
+  -- player_gender ohne Spieler (Z519), Gender-Dialog (Meta + Chat +
+  -- close_formspec Z635-649) und Nacht-Label im Level-Menue (Z779,
+  -- Level 3 hat tageszeit 0.95).
+  local ok99, err99 = agitator.start_level(99)
+  check("Core start_level: unbekanntes Level wird abgelehnt",
+    ok99 == false and err99 == "Unbekanntes Level: 99", tostring(err99))
+  check("Core player_gender: ohne Spieler Default m",
+    agitator.player_gender(nil) == "m",
+    tostring(agitator.player_gender(nil)))
+
+  local pg = make_player("genderp", {x=70, y=1, z=70})
+  pg:set_hp(20)
+  players_by_name["genderp"] = pg
+  local nchat = #chat_lines
+  local nclosed = #closed_formspecs
+  for _, f in ipairs(registered_on_receive) do
+    f(pg, "agitator:gender", { male = true })
+  end
+  local meta_m = pg:get_meta():get_string("agitator_gender")
+  local chat_m = false
+  for i = nchat + 1, #chat_lines do
+    if chat_lines[i]:find("maennlich", 1, true) then chat_m = true end
+  end
+  local closed_m = false
+  for i = nclosed + 1, #closed_formspecs do
+    if closed_formspecs[i].name == "genderp"
+        and closed_formspecs[i].form == "agitator:gender" then
+      closed_m = true
+    end
+  end
+  check("Core Gender-Dialog: male setzt Meta, chatet und schliesst Formspec",
+    meta_m == "m" and chat_m and closed_m,
+    string.format("meta=%s chat=%s closed=%s", meta_m, tostring(chat_m),
+      tostring(closed_m)))
+
+  local nchat2 = #chat_lines
+  for _, f in ipairs(registered_on_receive) do
+    f(pg, "agitator:gender", { female = true })
+  end
+  local meta_f = pg:get_meta():get_string("agitator_gender")
+  local chat_f = false
+  for i = nchat2 + 1, #chat_lines do
+    if chat_lines[i]:find("weiblich", 1, true) then chat_f = true end
+  end
+  check("Core Gender-Dialog: female setzt Meta f und chatet",
+    meta_f == "f" and chat_f,
+    string.format("meta=%s chat=%s", meta_f, tostring(chat_f)))
+
+  local handled_other = false
+  for _, f in ipairs(registered_on_receive) do
+    if f(pg, "other:form", {}) then handled_other = true end
+  end
+  check("Core Formulare: fremder Formname wird nicht behandelt",
+    handled_other == false, tostring(handled_other))
+
+  local pm = make_player("menun", {x=71, y=1, z=71})
+  pm:set_hp(20)
+  players_by_name["menun"] = pm
+  shown_formspecs = {}
+  for _, f in ipairs(registered_on_receive) do
+    f(pm, "agitator:levels", { level_sel = "Level 3" })
+  end
+  local last = shown_formspecs[#shown_formspecs]
+  check("Core Level-Menue: Level 3 zeigt Nacht-Label (tageszeit 0.95)",
+    last ~= nil and last.spec:find("Tageszeit: Nacht", 1, true) ~= nil,
+    tostring(last and last.spec:sub(1, 120)))
+  players_by_name["genderp"] = nil
+  players_by_name["menun"] = nil
+end
+
+do
   -- Coverage Batch 1e: tag_agitator/init.lua (Einstiegspunkt) — Load-Kette,
   -- graffiti.load beim Start und persist ueber on_shutdown waren ungesichert.
   -- ALS LETZTER Testblock: das Nachladen registriert Globalsteps doppelt,
@@ -5695,13 +6495,39 @@ if fails > 0 then os.exit(1) end
 if COVERAGE:
     lua.globals().cov_out_path = os.environ.get("KUEKEN_COVERAGE_OUT",
                                                 "coverage_calls.txt")
+    lua.globals().cov_lines_out_path = os.environ.get(
+        "KUEKEN_COVERAGE_LINES_OUT", "coverage_lines.txt")
+    lua.globals().cov_active_out_path = os.environ.get(
+        "KUEKEN_COVERAGE_ACTIVE_OUT", "coverage_active.txt")
     lua.execute(r'''
 local out = io.open(cov_out_path, "w")
 for src, lines in pairs(_G.__cov) do
   local lns = {}
-  for ln in pairs(lines) do lns[#lns+1] = tostring(ln) end
+  for ln in pairs(lines) do lns[#lns+1] = tonumber(ln) end
   table.sort(lns)
-  out:write(src .. " " .. table.concat(lns, ",") .. "\n")
+  local strs = {}
+  for _, ln in ipairs(lns) do strs[#strs+1] = tostring(ln) end
+  out:write(src .. " " .. table.concat(strs, ",") .. "\n")
 end
 out:close()
+local out2 = io.open(cov_lines_out_path, "w")
+for src, lines in pairs(_G.__covlines) do
+  local lns = {}
+  for ln in pairs(lines) do lns[#lns+1] = tonumber(ln) end
+  table.sort(lns)
+  local strs = {}
+  for _, ln in ipairs(lns) do strs[#strs+1] = tostring(ln) end
+  out2:write(src .. " " .. table.concat(strs, ",") .. "\n")
+end
+out2:close()
+local out3 = io.open(cov_active_out_path, "w")
+for src, lines in pairs(_G.__covactive) do
+  local lns = {}
+  for ln in pairs(lines) do lns[#lns+1] = tonumber(ln) end
+  table.sort(lns)
+  local strs = {}
+  for _, ln in ipairs(lns) do strs[#strs+1] = tostring(ln) end
+  out3:write(src .. " " .. table.concat(strs, ",") .. "\n")
+end
+out3:close()
 ''')
