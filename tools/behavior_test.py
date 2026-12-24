@@ -14,6 +14,25 @@ GAME_ROOT = os.path.dirname(HERE)
 import lupa
 lua = lupa.LuaRuntime(unpack_returned_tuples=True)
 
+# Coverage-Modus (tools/coverage.py): Call-Hook protokolliert, welche
+# Mod-Funktionen waehrend des kompletten Testlaufs ausgefuehrt werden.
+COVERAGE = bool(os.environ.get("KUEKEN_COVERAGE"))
+if COVERAGE:
+    lua.execute(r'''
+_G.__cov = {}
+local function __covhook(ev)
+  local info = debug.getinfo(2, "S")
+  if info and info.source and info.source:sub(1, 6) == "@mods/" then
+    local src = info.source:sub(2)
+    local ln = info.linedefined or -1
+    local t = _G.__cov[src]
+    if not t then t = {}; _G.__cov[src] = t end
+    t[ln] = true
+  end
+end
+debug.sethook(__covhook, "c")
+''')
+
 lua.execute(r'''
 math.atan2 = function(y, x) return math.atan(y, x) end
 -- Fester Seed: der Test darf nicht von lupas prozesszufaelligem
@@ -30,6 +49,11 @@ timeofday_log = {}
 registered_on_join = {}
 registered_on_leave = {}
 registered_on_receive = {}
+registered_craftitems = {}
+registered_hpchange = {}
+registered_shutdown = {}
+protection_violations = {}
+force_protected = false
 shown_formspecs = {}
 server_privs = { urs = true }
 played_sounds = {}
@@ -79,7 +103,7 @@ minetest = {
     if def.walkable == nil then def.walkable = true end
     registered_nodes[name] = def
   end,
-  register_craftitem = function(name, def) end,
+  register_craftitem = function(name, def) registered_craftitems[name] = def end,
   register_tool = function(name, def) end,
   register_chatcommand = function(name, def) registered_chatcommands[name] = def end,
   register_globalstep = function(f) registered_globalsteps[#registered_globalsteps+1] = f end,
@@ -93,8 +117,8 @@ minetest = {
   register_on_player_receive_fields = function(f)
     registered_on_receive[#registered_on_receive+1] = f
   end,
-  register_on_player_hpchange = function() end,
-  register_on_shutdown = function() end,
+  register_on_player_hpchange = function(f) registered_hpchange[#registered_hpchange+1] = f end,
+  register_on_shutdown = function(f) registered_shutdown[#registered_shutdown+1] = f end,
   register_on_dignode = function() end,
   register_on_priv_grant = function() end,
   register_on_mods_loaded = function(f) mods_loaded_hooks[#mods_loaded_hooks+1] = f end,
@@ -129,8 +153,10 @@ minetest = {
   chat_send_player = function(name, msg) chat_lines[#chat_lines+1] = msg end,
   chat_send_all = function(msg) chat_lines[#chat_lines+1] = msg end,
   colorize = function(_, s) return s end,
-  is_protected = function() return false end,
-  record_protection_violation = function() end,
+  is_protected = function() return force_protected end,
+  record_protection_violation = function(pos, name)
+    protection_violations[#protection_violations+1] = {pos = pos, name = name}
+  end,
   get_objects_inside_radius = function(pos, r)
     -- echte Radius-Filterung (wie im Spiel); Objekte ohne Position
     -- (z. B. entfernte) fallen heraus.
@@ -162,11 +188,28 @@ minetest = {
   registered_entities = registered_entities,
   is_creative_enabled = function() return false end,
   serialize = function(t)
-    local n = 0
-    for _ in pairs(t) do n = n + 1 end
-    return "entries=" .. n
+    local function ser(v)
+      if type(v) == "table" then
+        local parts = {}
+        for k, val in pairs(v) do
+          parts[#parts+1] = "[" .. ser(k) .. "]=" .. ser(val)
+        end
+        return "{" .. table.concat(parts, ",") .. "}"
+      elseif type(v) == "string" then
+        return string.format("%q", v)
+      else
+        return tostring(v)
+      end
+    end
+    return ser(t)
   end,
-  deserialize = function() return nil end,
+  deserialize = function(s)
+    local f = load("return " .. s)
+    if not f then return nil end
+    local ok, result = pcall(f)
+    if ok then return result end
+    return nil
+  end,
   line_of_sight = function() return true end,
   get_node_or_nil = function(p) return {name = "air"} end,
   get_gametime = function() return clock end,
@@ -302,6 +345,12 @@ function make_player(name, pos)
   function p:set_controls(t) self.controls = t end
   function p:get_meta() return meta end
   function p:set_yaw(y) self.yaw = y end
+  function p:set_bone_override(bone, def)
+    self.bone_overrides = self.bone_overrides or {}
+    self.bone_overrides[bone] = def
+    self.bone_log = self.bone_log or {}
+    self.bone_log[#self.bone_log + 1] = {bone = bone, def = def}
+  end
   function p:get_yaw() return self.yaw or 0 end
   function p:get_look_horizontal() return self.look_yaw or 0 end
   function p:get_look_vertical() return self.look_pitch or 0 end
@@ -341,7 +390,14 @@ for mod, files in MODS:
     lua.execute(f'current_modname = "{mod}"')
     for f in files:
         with open(f) as fh:
-            lua.execute(fh.read())
+            code = fh.read()
+        if COVERAGE:
+            # Chunk-Name = Dateipfad, damit der Hook die Aufrufe
+            # dateibezogen zuordnen kann.
+            rel = os.path.relpath(f, GAME_ROOT)
+            lua.execute('local fh = io.open(%r) local c = fh:read("*a") fh:close() assert(load(c, "@%s"))()' % (f, rel))
+        else:
+            lua.execute(code)
     print(f'LOAD {mod}: OK')
 
 # node_at: aus vm_last lesen
@@ -2596,15 +2652,17 @@ local pers = agitator_mapgen.street_points(2)
 TagAgitator.graffiti.place_graffiti(pers[1], {x=0, y=0, z=1}, nil)
 local key = minetest.pos_to_string(pers[1])
 local raw = minetest.get_mod_storage():get_string("graffiti")
+local back = minetest.deserialize(raw)
 check("Persistenz: Symbol im Storage",
   TagAgitator.graffiti.storage[key] ~= nil
-  and raw:find("entries=1", 1, true) ~= nil,
+  and back ~= nil and back[key] ~= nil,
   tostring(raw))
 TagAgitator.graffiti.clear_all()
 local raw2 = minetest.get_mod_storage():get_string("graffiti")
+local back2 = minetest.deserialize(raw2)
 check("Persistenz: clear_all leert Storage",
   TagAgitator.graffiti.storage[key] == nil
-  and raw2:find("entries=0", 1, true) ~= nil,
+  and back2 ~= nil and next(back2) == nil,
   tostring(raw2))
 agitator.level.symbols = 0
 end
@@ -5073,6 +5131,327 @@ do
   agitator.current_level = saved_level
 end
 
+do
+  -- Coverage Batch 1a: /tag_agitator-Command (commands.lua) war komplett
+  -- ungetestet (0% Funktions-Coverage). Alle Subcommands + Fehlerfaelle
+  -- ueber den registrierten Handler, Muster wie der /agitator-Test.
+  local cmd = registered_chatcommands["tag_agitator"]
+  check("Cmd: /tag_agitator registriert", cmd ~= nil and type(cmd.func) == "function",
+    tostring(cmd))
+  if cmd then
+    TagAgitator.graffiti.clear_all()
+    local n0 = #objects_list
+    local ok1, msg1 = cmd.func("urs", "spawn 100 1 200")
+    check("Cmd: spawn legt Patrouille an",
+      ok1 == true and #objects_list > n0
+        and tostring(msg1):find("Patrouille gespawnt", 1, true) ~= nil,
+      tostring(ok1) .. " " .. tostring(msg1))
+    for i = #objects_list, n0 + 1, -1 do
+      objects_list[i]:remove()
+      objects_list[i] = nil
+    end
+    local ok2, msg2 = cmd.func("urs", "spawn abc")
+    check("Cmd: spawn mit ungueltigen Koordinaten abgelehnt",
+      ok2 == false and tostring(msg2):find("Benutzung", 1, true) ~= nil,
+      tostring(ok2) .. " " .. tostring(msg2))
+    TagAgitator.graffiti.place_graffiti({x=300, y=1, z=300}, {x=0, y=0, z=1}, nil)
+    TagAgitator.graffiti.place_graffiti({x=301, y=1, z=300}, {x=0, y=0, z=1}, nil)
+    local ok3, msg3 = cmd.func("urs", "cleargraffiti")
+    local remaining = 0
+    for _ in pairs(TagAgitator.graffiti.storage) do remaining = remaining + 1 end
+    check("Cmd: cleargraffiti raeumt alle Symbole",
+      ok3 == true and remaining == 0
+        and tostring(msg3):find("2 Graffiti entfernt", 1, true) ~= nil,
+      tostring(ok3) .. " " .. tostring(msg3) .. " rest=" .. remaining)
+    local ok4, msg4 = cmd.func("urs", "reload")
+    check("Cmd: reload laedt Konfiguration neu",
+      ok4 == true and tostring(msg4):find("Konfiguration neu geladen", 1, true) ~= nil,
+      tostring(ok4) .. " " .. tostring(msg4))
+    local dbg0 = TagAgitator.config.debug
+    local ok5, msg5 = cmd.func("urs", "debug")
+    check("Cmd: debug schaltet Debug-Modus um",
+      ok5 == true and TagAgitator.config.debug == (not dbg0)
+        and tostring(msg5):find("Debug-Modus", 1, true) ~= nil,
+      tostring(ok5) .. " " .. tostring(msg5))
+    TagAgitator.config.debug = dbg0
+    local ok6, msg6 = cmd.func("urs", "gibtesnicht")
+    check("Cmd: unbekannter Subcommand abgelehnt",
+      ok6 == false and tostring(msg6):find("Unbekannter Subcommand", 1, true) ~= nil,
+      tostring(ok6) .. " " .. tostring(msg6))
+    local ok7, msg7 = cmd.func("urs", "")
+    check("Cmd: leerer Parameter zeigt Benutzung",
+      ok7 == false and tostring(msg7):find("Benutzung", 1, true) ~= nil,
+      tostring(ok7) .. " " .. tostring(msg7))
+    TagAgitator.graffiti.clear_all()
+  end
+end
+
+do
+  -- Coverage Batch 1b: Spray-Einstiegskanten. Die bisherigen Sprueh-Tests
+  -- rufen on_use_spray direkt auf — die Craftitem-Verdrahtung, Cooldown-
+  -- Meldung, Schutz-Abfrage und Randfaelle waren ungesichert.
+  pending = {}  -- frischer Pending-Stack (Stale-Eintraege sind job.finished-abgesichert)
+  local sp = make_player("spraycov", {x=100, y=1, z=100})
+  players_list = {sp}
+  players_by_name["spraycov"] = sp
+  local pt = {type = "node", under = {x=100, y=1, z=101}, above = {x=100, y=1, z=102}}
+  local can = registered_craftitems["tag_agitator:spray_can"]
+  check("Spray: Craftitem mit on_use/on_place registriert",
+    can ~= nil and type(can.on_use) == "function" and type(can.on_place) == "function",
+    tostring(can))
+  if can then
+    can.on_use(nil, sp, pt)
+    local job = TagAgitator.graffiti.active["spraycov"]
+    check("Spray: on_use startet Vorgang mit LMB",
+      job ~= nil and job.button == "LMB", tostring(job and job.button))
+    TagAgitator.graffiti.cancel_spray(sp)
+    can.on_place(nil, sp, pt)
+    local job2 = TagAgitator.graffiti.active["spraycov"]
+    check("Spray: on_place startet Vorgang mit RMB",
+      job2 ~= nil and job2.button == "RMB", tostring(job2 and job2.button))
+    TagAgitator.graffiti.cancel_spray(sp)
+  end
+  -- Cooldown aktiv -> Meldung + kein neuer Vorgang
+  TagAgitator.graffiti.cooldowns["spraycov"] = 1e12
+  local nchat = #chat_lines
+  TagAgitator.graffiti.on_use_spray(nil, sp, pt, "LMB")
+  check("Spray: Cooldown meldet 'Noch nicht bereit' und blockiert",
+    TagAgitator.graffiti.active["spraycov"] == nil
+      and #chat_lines > nchat
+      and chat_lines[#chat_lines]:find("Noch nicht bereit", 1, true) ~= nil,
+    tostring(chat_lines[#chat_lines]))
+  -- Defensive Aufraeumung: bei einer Regression startet evtl. ein Job,
+  -- der die folgenden Checks sonst kaskadieren liesse.
+  if TagAgitator.graffiti.active["spraycov"] then
+    TagAgitator.graffiti.cancel_spray(sp)
+  end
+  TagAgitator.graffiti.cooldowns["spraycov"] = nil
+  pending = {}
+  -- Geschuetztes Gebiet -> Violation + Meldung + kein Vorgang
+  force_protected = true
+  local nviol = #protection_violations
+  nchat = #chat_lines
+  TagAgitator.graffiti.on_use_spray(nil, sp, pt, "LMB")
+  force_protected = false
+  check("Spray: geschuetztes Gebiet meldet und blockiert",
+    TagAgitator.graffiti.active["spraycov"] == nil
+      and #protection_violations > nviol
+      and #chat_lines > nchat
+      and chat_lines[#chat_lines]:find("geschuetzt", 1, true) ~= nil,
+    string.format("viol=%d chat=%s", #protection_violations - nviol,
+      tostring(chat_lines[#chat_lines])))
+  if TagAgitator.graffiti.active["spraycov"] then
+    TagAgitator.graffiti.cancel_spray(sp)
+  end
+  TagAgitator.graffiti.cooldowns["spraycov"] = nil
+  pending = {}
+  -- pointed_thing ohne Node -> stiller No-op
+  nchat = #chat_lines
+  TagAgitator.graffiti.on_use_spray(nil, sp,
+    {type = "object", under = {x=1, y=1, z=1}, above = {x=1, y=1, z=2}}, "LMB")
+  check("Spray: Nicht-Node-Ziel ist stummer No-op",
+    TagAgitator.graffiti.active["spraycov"] == nil and #chat_lines == nchat,
+    string.format("job=%s chat+=%d",
+      tostring(TagAgitator.graffiti.active["spraycov"] ~= nil), #chat_lines - nchat))
+  -- under == above -> Richtungsvektor 0 -> No-op
+  TagAgitator.graffiti.on_use_spray(nil, sp,
+    {type = "node", under = {x=1, y=1, z=1}, above = {x=1, y=1, z=1}}, "LMB")
+  check("Spray: Richtungsvektor 0 ist No-op",
+    TagAgitator.graffiti.active["spraycov"] == nil and #chat_lines == nchat,
+    tostring(TagAgitator.graffiti.active["spraycov"] ~= nil))
+  -- Kein Spieler als Benutzer -> crash-frei, Rueckgabe unveraendert
+  local fake = {is_player = function() return false end}
+  local ret = TagAgitator.graffiti.on_use_spray("ITEM", fake, pt, "LMB")
+  check("Spray: Nicht-Spieler-Benutzer crash-frei",
+    ret == "ITEM" and TagAgitator.graffiti.active["spraycov"] == nil,
+    tostring(ret))
+  -- Wobble: Start, Tick, Clear — ueber das Bone-Log des Stubs nachgewiesen
+  -- (Tick und Phase-2 landen im selben Pending-Batch, deshalb Log statt
+  -- Zwischenzustand). Vorher Pending leeren, damit der erste Eintrag
+  -- sicher der Wobble-Tick ist.
+  pending = {}
+  TagAgitator.graffiti.on_use_spray(nil, sp, pt, "LMB")
+  local jobw = TagAgitator.graffiti.active["spraycov"]
+  check("Spray: Wobble startet mit Vorgang",
+    jobw ~= nil and jobw.wobble_active == true, tostring(jobw and jobw.wobble_active))
+  local tick_entry = table.remove(pending, 1)  -- der Wobble-Tick (vor Phase 2)
+  if tick_entry then tick_entry.f() end
+  check("Spray: Wobble-Tick setzt Bone-Override",
+    sp.bone_log ~= nil and #sp.bone_log > 0
+      and sp.bone_log[#sp.bone_log].bone == "Arm_Right"
+      and sp.bone_log[#sp.bone_log].def ~= nil,
+    tostring(sp.bone_log and #sp.bone_log))
+  TagAgitator.graffiti.cancel_spray(sp)
+  check("Spray: Abbruch raeumt Wobble-Override auf",
+    jobw ~= nil and jobw.wobble_active == false
+      and (sp.bone_overrides == nil or sp.bone_overrides["Arm_Right"] == nil)
+      and sp.bone_log ~= nil and sp.bone_log[#sp.bone_log].def == nil,
+    tostring(jobw and jobw.wobble_active))
+  pending = {}  -- Reste (Phase 2 etc.) sind job.finished-abgesichert
+  TagAgitator.graffiti.cooldowns["spraycov"] = nil
+  players_list = {}
+  players_by_name["spraycov"] = nil
+end
+
+do
+  -- Coverage Batch 1c: HPChange-Abbruch (Handler war nie registriert im
+  -- Stub), kompletter Sprueh-Ablauf mit Speed-Restore, Cooldown nach
+  -- Erfolg und die Interaktion mit der Gefangennahme.
+  pending = {}
+  local sp = make_player("spraycov2", {x=100, y=1, z=100})
+  players_list = {sp}
+  players_by_name["spraycov2"] = sp
+  local pt = {type = "node", under = {x=100, y=1, z=101}, above = {x=100, y=1, z=102}}
+  local function drain_pending()
+    local guard = 0
+    while #pending > 0 and guard < 20 do
+      guard = guard + 1
+      local list = pending
+      pending = {}
+      for _, p in ipairs(list) do p.f() end
+    end
+  end
+  check("Spray: HPChange-Handler registriert", #registered_hpchange > 0,
+    tostring(#registered_hpchange))
+  -- Schaden bricht ab
+  TagAgitator.graffiti.on_use_spray(nil, sp, pt, "LMB")
+  local nchat = #chat_lines
+  for _, f in ipairs(registered_hpchange) do f(sp, -1) end
+  check("Spray: Schaden bricht Vorgang ab",
+    TagAgitator.graffiti.active["spraycov2"] == nil
+      and #chat_lines > nchat
+      and chat_lines[#chat_lines]:find("abgebrochen", 1, true) ~= nil,
+    tostring(chat_lines[#chat_lines]))
+  TagAgitator.graffiti.cooldowns["spraycov2"] = nil
+  -- Heilung bricht NICHT ab
+  TagAgitator.graffiti.on_use_spray(nil, sp, pt, "LMB")
+  for _, f in ipairs(registered_hpchange) do f(sp, 5) end
+  check("Spray: Heilung bricht Vorgang nicht ab",
+    TagAgitator.graffiti.active["spraycov2"] ~= nil,
+    tostring(TagAgitator.graffiti.active["spraycov2"] ~= nil))
+  TagAgitator.graffiti.cancel_spray(sp)
+  drain_pending()
+  TagAgitator.graffiti.cooldowns["spraycov2"] = nil
+  -- Kompletter Ablauf: nach Shake+Spray ist das Symbol da, Speed restauriert,
+  -- Cooldown aktiv (sofortiger Neuversuch wird abgelehnt)
+  TagAgitator.graffiti.clear_all()
+  pending = {}
+  TagAgitator.graffiti.on_use_spray(nil, sp, pt, "LMB")
+  drain_pending()
+  local key = minetest.pos_to_string(pt.under)
+  check("Spray: kompletter Ablauf setzt Symbol und Speed restauriert",
+    TagAgitator.graffiti.storage[key] ~= nil
+      and (sp.physics or {}).speed == 1,
+    string.format("symbol=%s speed=%s",
+      tostring(TagAgitator.graffiti.storage[key] ~= nil),
+      tostring((sp.physics or {}).speed)))
+  nchat = #chat_lines
+  TagAgitator.graffiti.on_use_spray(nil, sp, pt, "LMB")
+  check("Spray: Cooldown nach Erfolg blockiert Sofort-Wiederholung",
+    TagAgitator.graffiti.active["spraycov2"] == nil
+      and #chat_lines > nchat
+      and chat_lines[#chat_lines]:find("Noch nicht bereit", 1, true) ~= nil,
+    tostring(chat_lines[#chat_lines]))
+  TagAgitator.graffiti.cooldowns["spraycov2"] = nil
+  -- System-Interaktion: Gefangennahme waehrend des Spruehens bricht den
+  -- Vorgang ab (captured.start canceln die Spray-Job) und immobilisiert.
+  TagAgitator.graffiti.clear_all()
+  pending = {}
+  TagAgitator.graffiti.on_use_spray(nil, sp, pt, "LMB")
+  local job_vorher = TagAgitator.graffiti.active["spraycov2"] ~= nil
+  TagAgitator.captured.start(sp, 60)
+  drain_pending()
+  check("Spray: Gefangennahme waehrend Spruehen bricht ab und immobilisiert",
+    job_vorher and TagAgitator.graffiti.active["spraycov2"] == nil
+      and TagAgitator.captured.is_captured("spraycov2")
+      and (sp.physics or {}).speed == 0,
+    string.format("job_vorher=%s job=%s speed=%s", tostring(job_vorher),
+      tostring(TagAgitator.graffiti.active["spraycov2"] ~= nil),
+      tostring((sp.physics or {}).speed)))
+  TagAgitator.captured.release(sp, "time")
+  pending = {}
+  TagAgitator.graffiti.clear_all()
+  TagAgitator.graffiti.cooldowns["spraycov2"] = nil
+  players_list = {}
+  players_by_name["spraycov2"] = nil
+end
+
+do
+  -- Coverage Batch 1d: Persistenz-Roundtrip. graffiti.load lief nie,
+  -- die Serialisierungs-Stubs waren Attrappen (jetzt echt).
+  TagAgitator.graffiti.clear_all()
+  storage_data["graffiti"] = nil
+  local pos = {x=500, y=1, z=500}
+  TagAgitator.graffiti.place_graffiti(pos, {x=0, y=0, z=1}, "urs")
+  local key = minetest.pos_to_string(pos)
+  check("Persist: place schreibt sofort in den Mod-Storage",
+    storage_data["graffiti"] ~= nil and storage_data["graffiti"] ~= "",
+    tostring(storage_data["graffiti"]))
+  for k in pairs(TagAgitator.graffiti.storage) do
+    TagAgitator.graffiti.storage[k] = nil
+  end
+  TagAgitator.graffiti.load()
+  local entry = TagAgitator.graffiti.storage[key]
+  check("Persist: load stellt Eintrag mit Werten wieder her",
+    entry ~= nil and entry.pos ~= nil and entry.pos.x == 500
+      and entry.dir ~= nil and entry.dir.z == 1 and entry.owner == "urs",
+    tostring(entry))
+  storage_data["graffiti"] = "kaputt{{{"
+  for k in pairs(TagAgitator.graffiti.storage) do
+    TagAgitator.graffiti.storage[k] = nil
+  end
+  local nlog = #log_lines
+  TagAgitator.graffiti.load()
+  local warned = false
+  for i = nlog + 1, #log_lines do
+    if log_lines[i]:find("nicht gelesen", 1, true) then warned = true end
+  end
+  local empty = true
+  for _ in pairs(TagAgitator.graffiti.storage) do empty = false end
+  check("Persist: korrupte Daten warnen und starten leer",
+    warned and empty,
+    string.format("warned=%s empty=%s", tostring(warned), tostring(empty)))
+  storage_data["graffiti"] = nil
+  local ok_load = pcall(TagAgitator.graffiti.load)
+  check("Persist: load ohne Storage ist No-op", ok_load == true, tostring(ok_load))
+  TagAgitator.graffiti.clear_all()
+  storage_data["graffiti"] = nil
+end
+
+do
+  -- Coverage Batch 1e: tag_agitator/init.lua (Einstiegspunkt) — Load-Kette,
+  -- graffiti.load beim Start und persist ueber on_shutdown waren ungesichert.
+  -- ALS LETZTER Testblock: das Nachladen registriert Globalsteps doppelt,
+  -- danach folgt nur noch die Ergebnis-Ausgabe.
+  TagAgitator.graffiti.clear_all()
+  storage_data["graffiti"] = nil
+  local pos = {x=600, y=1, z=600}
+  TagAgitator.graffiti.place_graffiti(pos, {x=0, y=0, z=1}, nil)
+  local key = minetest.pos_to_string(pos)
+  for k in pairs(TagAgitator.graffiti.storage) do
+    TagAgitator.graffiti.storage[k] = nil
+  end
+  local n_shutdown_vorher = #registered_shutdown
+  local ok, err = pcall(dofile, "mods/tag_agitator/init.lua")
+  check("Init: Einstiegspunkt laedt crash-frei", ok == true, tostring(err))
+  check("Init: Start liest Graffiti-Storage ein (graffiti.load)",
+    ok == true and TagAgitator.graffiti.storage[key] ~= nil,
+    string.format("ok=%s key=%s", tostring(ok),
+      tostring(TagAgitator.graffiti.storage[key] ~= nil)))
+  check("Init: on_shutdown zusaetzlich registriert",
+    #registered_shutdown > n_shutdown_vorher,
+    string.format("%d -> %d", n_shutdown_vorher, #registered_shutdown))
+  storage_data["graffiti"] = nil
+  for i = n_shutdown_vorher + 1, #registered_shutdown do
+    registered_shutdown[i]()
+  end
+  check("Init: Shutdown-Handler persistiert den Storage",
+    storage_data["graffiti"] ~= nil and storage_data["graffiti"] ~= "",
+    tostring(storage_data["graffiti"]))
+  TagAgitator.graffiti.clear_all()
+  storage_data["graffiti"] = nil
+end
+
 local fails = 0
 for _, r in ipairs(results) do
   print((r.ok and "PASS" or "FAIL") .. "  " .. r.name .. (r.ok and "" or ("  -- " .. r.detail)))
@@ -5080,4 +5459,19 @@ for _, r in ipairs(results) do
 end
 print(("\n%d/%d bestanden"):format(#results - fails, #results))
 if fails > 0 then os.exit(1) end
+''')
+
+
+if COVERAGE:
+    lua.globals().cov_out_path = os.environ.get("KUEKEN_COVERAGE_OUT",
+                                                "coverage_calls.txt")
+    lua.execute(r'''
+local out = io.open(cov_out_path, "w")
+for src, lines in pairs(_G.__cov) do
+  local lns = {}
+  for ln in pairs(lines) do lns[#lns+1] = tostring(ln) end
+  table.sort(lns)
+  out:write(src .. " " .. table.concat(lns, ",") .. "\n")
+end
+out:close()
 ''')
