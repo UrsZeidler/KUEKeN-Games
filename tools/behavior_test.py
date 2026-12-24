@@ -430,6 +430,7 @@ MODS = [
         p('mods/tag_agitator/src/police_perception.lua'),
         p('mods/tag_agitator/src/police.lua'),
         p('mods/tag_agitator/src/graffiti.lua'),
+        p('mods/tag_agitator/src/painter_path.lua'),
         p('mods/tag_agitator/src/painter.lua'),
         p('mods/tag_agitator/src/hud.lua'),
         p('mods/tag_agitator/src/sprint.lua'),
@@ -2344,6 +2345,7 @@ for _, domain in ipairs({
     "mods/tag_agitator/src/police_perception.lua",
     "mods/tag_agitator/src/police.lua",
     "mods/tag_agitator/src/graffiti.lua",
+    "mods/tag_agitator/src/painter_path.lua",
     "mods/tag_agitator/src/painter.lua",
     "mods/tag_agitator/src/hud.lua",
     "mods/tag_agitator/src/sprint.lua",
@@ -2908,7 +2910,8 @@ local files = {
   "mods/tag_agitator/src/police_move.lua",
   "mods/tag_agitator/src/police_perception.lua",
   "mods/tag_agitator/src/police.lua", "mods/tag_agitator/src/hud.lua",
-  "mods/tag_agitator/src/captured.lua", "mods/tag_agitator/src/painter.lua",
+  "mods/tag_agitator/src/captured.lua", "mods/tag_agitator/src/painter_path.lua",
+  "mods/tag_agitator/src/painter.lua",
   "mods/tag_agitator/src/sprint.lua",
 }
 for _, file in ipairs(files) do
@@ -6633,6 +6636,15 @@ do
   local r9 = TagAgitator.painter.summon_near({x=500, y=1, z=500})
   local o9 = objects_list[#objects_list]
   local e9 = o9 and o9:get_luaentity()
+  -- Unbedingter Check (Review-Erkenntnis aus Refactoring PR painter_path:
+  -- der aeltere Check "Maler: Route wird abgelaufen" laeuft nur
+  -- `if painter and painter.route` und waere bei kaputter
+  -- Route-Vorberechnung still uebersprungen worden):
+  local route9_initial = e9 and e9.route
+  check("Maler summon_near: Route bei Beauftragung vorausberechnet",
+    r9 == true and route9_initial ~= nil and #route9_initial >= 1,
+    string.format("r=%s route=%s", tostring(r9),
+      tostring(route9_initial and #route9_initial)))
   e9.route = nil
   e9.blocked_time = 2.95
   e9.last_walk_pos = o9:get_pos()

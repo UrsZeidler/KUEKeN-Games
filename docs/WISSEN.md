@@ -13,6 +13,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `mods/tag_agitator/src/`: config, detection, police_move (Bewegung/
   Pfadpruefung) und police_perception (Sicht/Gehoer) — beide aus
   police.lua ausgelagert —, police (Zustandsmaschine), graffiti,
+  **painter_path** (Maler-Wegfindung, aus painter.lua ausgelagert),
   **painter**, hud, sprint, captured, commands.
 - Luanti 5.18.1 (Snap); die User-Kopie liegt unter
   `/home/urs/snap/luanti/common/.minetest/games/k_agitator/` – der User zieht
@@ -33,13 +34,13 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 577/577 Behavior-Checks und 13/13 Unittests grün.
+  Stand: 578/578 Behavior-Checks und 13/13 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
   Zeilen (Line-Hook, Maske per `KUEKEN_COVERAGE_MASK` umstellbar).
-  Stand nach Coverage-Batch 4 (Maler + Passanten):
-  Funktionen 271/271 (100 %), Zeilen 3991/4159 (96 %). Der Zeilen-Nenner kommt
+  Stand nach Refactoring painter_path (Maler-Wegfindung ausgelagert):
+  Funktionen 271/271 (100 %), Zeilen 3998/4166 (96 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -245,7 +246,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   3,2-Nodes-Repro aus Review PR #31 werden korrigiert), und die
   Verhaftung snappt sofort nach dem Spawn-Teleport. Engine-Semantik
   sorgfaeltig pruefen, bevor Entity-Positionierung (Anker = Fuesse) auf
-  Spieler uebertragen wird. Testzahl: 577/577.
+  Spieler uebertragen wird. Testzahl: 578/578.
 - **Movement-Anticheat ist aus** (`movement_anticheat = false` als
   Game-Default): Sprühen/Gefangenschaft setzen physiks speed=0, die
   Engine-Anticheat hat dabei null Toleranz und loeste im Spiel 2026-12-19
