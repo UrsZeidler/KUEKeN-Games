@@ -5650,38 +5650,33 @@ do
 end
 
 do
-  -- Coverage Batch 2c: agitator_npcs remove_near (Z391) und get_staticdata
-  -- (Z197) wurden nie aufgerufen. remove_near hat aktuell keinen
-  -- Produktions-Aufrufer (Level-Cleanup nutzt andere Pfade) — der Test
-  -- pinkt das Verhalten, die Dead-Code-Frage ist im PR-Body vermerkt.
+  -- Dead-Code-Bereinigung: remove_near (ohne Produktions-Aufrufer) und
+  -- get_staticdata (engine-tot bei static_save=false) sind entfernt.
+  -- Uebrig bleibt der AKTIVE Staticdata-Pfad: der Spawn uebergibt
+  -- "x,y,z" als drittes add_entity-Argument (agitator_npcs/init.lua),
+  -- on_activate parst daraus home_origin. Der Test fuettert genau
+  -- dieses Format literal (statt frueher per Roundtrip ueber das
+  -- entfernte get_staticdata). Entity-Callbacks haengt der Stub nicht
+  -- an das Entity, sondern ruft sie ueber die registrierte Def auf.
   local saved_objects_n = #objects_list
-  local p1 = minetest.add_entity({x=2, y=1, z=2}, "agitator_npcs:passant")
-  local p2 = minetest.add_entity({x=3, y=1, z=2}, "agitator_npcs:passant")
-  local p3 = minetest.add_entity({x=10, y=1, z=10}, "agitator_npcs:passant")
-  local cop = minetest.add_entity({x=2, y=1, z=3}, "tag_agitator:police")
-  local removed = agitator_npcs.remove_near({x=2, y=1, z=2}, 5)
-  check("NPC: remove_near entfernt nur Passanten im Radius",
-    removed == 2 and p1.removed == true and p2.removed == true
-      and p3.removed ~= true and cop.removed ~= true,
-    string.format("removed=%d p1=%s p2=%s p3=%s cop=%s", removed,
-      tostring(p1.removed), tostring(p2.removed),
-      tostring(p3.removed), tostring(cop.removed)))
-  -- get_staticdata-Roundtrip: Format "x,y,z", on_activate parst zurueck.
-  -- Entity-Callbacks haengt der Stub nicht an das Entity, sondern ruft
-  -- sie ueber die registrierte Def auf (wie on_step in den Tests oben).
-  local passant_def = registered_entities["agitator_npcs:passant"]
-  local e3 = p3 and p3:get_luaentity()
-  local sd = e3 and passant_def and passant_def.get_staticdata
-    and passant_def.get_staticdata(e3)
-  check("NPC: get_staticdata liefert Format x,y,z", sd == "10,1,10",
-    tostring(sd))
-  local p4 = minetest.add_entity({x=9, y=1, z=9}, "agitator_npcs:passant", sd)
+  local p4 = minetest.add_entity({x=9, y=1, z=9}, "agitator_npcs:passant",
+    "10,1,10")
   local e4 = p4 and p4:get_luaentity()
   check("NPC: on_activate stellt home_origin aus Staticdata wieder her",
     e4 ~= nil and e4.home_origin ~= nil and e4.home_origin.x == 10
-      and e4.home_origin.z == 10,
+      and e4.home_origin.y == 1 and e4.home_origin.z == 10,
     tostring(e4 and e4.home_origin
-      and (e4.home_origin.x .. "," .. e4.home_origin.z) or "keiner"))
+      and (e4.home_origin.x .. "," .. e4.home_origin.y .. ","
+        .. e4.home_origin.z) or "keiner"))
+  -- Ohne Staticdata (frischer Spawn ohne Heimat-Angabe) faellt
+  -- home_origin auf die Spawn-Position zurueck.
+  local p5 = minetest.add_entity({x=4, y=1, z=4}, "agitator_npcs:passant")
+  local e5 = p5 and p5:get_luaentity()
+  check("NPC: on_activate ohne Staticdata nutzt Spawn-Position als Heimat",
+    e5 ~= nil and e5.home_origin ~= nil and e5.home_origin.x == 4
+      and e5.home_origin.z == 4,
+    tostring(e5 and e5.home_origin
+      and (e5.home_origin.x .. "," .. e5.home_origin.z) or "keiner"))
   for i = #objects_list, saved_objects_n + 1, -1 do
     objects_list[i]:remove()
     objects_list[i] = nil

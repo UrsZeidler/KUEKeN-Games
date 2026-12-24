@@ -194,12 +194,6 @@ minetest.register_entity("agitator_npcs:passant", {
 		self.object:set_animation(ANIM_STAND, 15, 0)
 	end,
 
-	get_staticdata = function(self)
-		local o = self.home_origin or vector.new(0, 0, 0)
-		return ("%d,%d,%d"):format(math.floor(o.x), math.floor(o.y),
-			math.floor(o.z))
-	end,
-
 	-- Schlag eines Spielers (Issue #15, Review PR #63): der Passant ruft
 	-- "Ich ruf die Polizei!" und alarmiert die Patrouillen wie der Maler
 	-- (TagAgitator.police.alarm_at, grosser Radius). Wie der Polizei-Hook
@@ -385,17 +379,4 @@ function agitator_npcs.spawn_civilians(level_index, count)
 	minetest.log("action", ("[agitator] %d/%d Passanten gespawnt (Modell=%s, Texturen=%d)")
 		:format(spawned, count, "person.b3d", #sad_textures))
 	return spawned
-end
-
--- Entfernt alle Passanten im Umkreis (Levelwechsel/-reset).
-function agitator_npcs.remove_near(pos, radius)
-	local removed = 0
-	for _, obj in ipairs(minetest.get_objects_inside_radius(pos, radius)) do
-		local ent = obj and obj:get_luaentity()
-		if ent and ent.name == "agitator_npcs:passant" then
-			obj:remove()
-			removed = removed + 1
-		end
-	end
-	return removed
 end
