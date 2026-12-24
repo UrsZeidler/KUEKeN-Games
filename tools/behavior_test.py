@@ -18,19 +18,31 @@ lua = lupa.LuaRuntime(unpack_returned_tuples=True)
 # Mod-Funktionen waehrend des kompletten Testlaufs ausgefuehrt werden.
 COVERAGE = bool(os.environ.get("KUEKEN_COVERAGE"))
 if COVERAGE:
+    lua.globals().__cov_mask = os.environ.get("KUEKEN_COVERAGE_MASK", "cl")
     lua.execute(r'''
 _G.__cov = {}
-local function __covhook(ev)
+_G.__covlines = {}
+local function __covhook(ev, line)
   local info = debug.getinfo(2, "S")
-  if info and info.source and info.source:sub(1, 6) == "@mods/" then
-    local src = info.source:sub(2)
+  if not (info and info.source and info.source:sub(1, 6) == "@mods/") then
+    return
+  end
+  local src = info.source:sub(2)
+  if ev == "call" or ev == "tail call" then
+    -- "tail call" (Lua 5.4+): bei return foo(...) feuert kein "call"-
+    -- Event — ohne diesen Zweig fehlen tail-aufgerufene Funktionen.
     local ln = info.linedefined or -1
     local t = _G.__cov[src]
     if not t then t = {}; _G.__cov[src] = t end
     t[ln] = true
+  elseif ev == "line" and line and line > 0 then
+    local t = _G.__covlines[src]
+    if not t then t = {}; _G.__covlines[src] = t end
+    t[line] = true
   end
 end
-debug.sethook(__covhook, "c")
+local mask = (_G.__cov_mask or "cl")
+debug.sethook(__covhook, mask)
 ''')
 
 lua.execute(r'''
@@ -5695,13 +5707,27 @@ if fails > 0 then os.exit(1) end
 if COVERAGE:
     lua.globals().cov_out_path = os.environ.get("KUEKEN_COVERAGE_OUT",
                                                 "coverage_calls.txt")
+    lua.globals().cov_lines_out_path = os.environ.get(
+        "KUEKEN_COVERAGE_LINES_OUT", "coverage_lines.txt")
     lua.execute(r'''
 local out = io.open(cov_out_path, "w")
 for src, lines in pairs(_G.__cov) do
   local lns = {}
-  for ln in pairs(lines) do lns[#lns+1] = tostring(ln) end
+  for ln in pairs(lines) do lns[#lns+1] = tonumber(ln) end
   table.sort(lns)
-  out:write(src .. " " .. table.concat(lns, ",") .. "\n")
+  local strs = {}
+  for _, ln in ipairs(lns) do strs[#strs+1] = tostring(ln) end
+  out:write(src .. " " .. table.concat(strs, ",") .. "\n")
 end
 out:close()
+local out2 = io.open(cov_lines_out_path, "w")
+for src, lines in pairs(_G.__covlines) do
+  local lns = {}
+  for ln in pairs(lines) do lns[#lns+1] = tonumber(ln) end
+  table.sort(lns)
+  local strs = {}
+  for _, ln in ipairs(lns) do strs[#strs+1] = tostring(ln) end
+  out2:write(src .. " " .. table.concat(strs, ",") .. "\n")
+end
+out2:close()
 ''')
