@@ -426,6 +426,7 @@ MODS = [
     ('tag_agitator', [
         p('mods/tag_agitator/src/config.lua'),
         p('mods/tag_agitator/src/detection.lua'),
+        p('mods/tag_agitator/src/police_move.lua'),
         p('mods/tag_agitator/src/police.lua'),
         p('mods/tag_agitator/src/graffiti.lua'),
         p('mods/tag_agitator/src/painter.lua'),
@@ -2338,6 +2339,7 @@ for _, domain in ipairs({
     "mods/tag_agitator/init.lua",
     "mods/tag_agitator/src/config.lua",
     "mods/tag_agitator/src/detection.lua",
+    "mods/tag_agitator/src/police_move.lua",
     "mods/tag_agitator/src/police.lua",
     "mods/tag_agitator/src/graffiti.lua",
     "mods/tag_agitator/src/painter.lua",
@@ -2901,6 +2903,7 @@ local files = {
   "mods/agitator_core/init.lua", "mods/agitator_nodes/init.lua",
   "mods/agitator_mapgen/init.lua", "mods/agitator_npcs/init.lua",
   "mods/tag_agitator/init.lua", "mods/tag_agitator/src/graffiti.lua",
+  "mods/tag_agitator/src/police_move.lua",
   "mods/tag_agitator/src/police.lua", "mods/tag_agitator/src/hud.lua",
   "mods/tag_agitator/src/captured.lua", "mods/tag_agitator/src/painter.lua",
   "mods/tag_agitator/src/sprint.lua",
