@@ -267,7 +267,20 @@ function minetest.get_content_id(name)
 end
 
 core = minetest
-local function vnew(x,y,z) return {x=x or 0, y=y or 0, z=z or 0} end
+local function vnew(...)
+  -- Explizit uebergebene nil-Komponenten sind ein Fehler (z. B. aus
+  -- gescheitertem tonumber) und duerfen nicht still zu 0 werden —
+  -- sonst maskiert der Stub ungueltige Eingaben (Review PR #65 P2).
+  -- vnew() ohne Argumente (Nullvektor) bleibt erlaubt.
+  local n = select("#", ...)
+  local a = {...}
+  for i = 1, n do
+    if a[i] == nil then
+      error("vector.new: Komponente " .. i .. " ist nil")
+    end
+  end
+  return {x = a[1] or 0, y = a[2] or 0, z = a[3] or 0}
+end
 vector = { new=vnew, zero=function() return vnew() end,
   offset=function(p,x,y,z) return vnew(p.x+x,p.y+y,p.z+z) end,
   add=function(a,b) return vnew(a.x+b.x,a.y+b.y,a.z+b.z) end,
@@ -5182,6 +5195,29 @@ do
     check("Cmd: leerer Parameter zeigt Benutzung",
       ok7 == false and tostring(msg7):find("Benutzung", 1, true) ~= nil,
       tostring(ok7) .. " " .. tostring(msg7))
+    -- Malformed numerische Koordinaten (Review PR #65 P2): das Pattern
+    -- matcht (nur Ziffern+Punkte), tonumber schlaegt fehl. pcall faengt
+    -- einen etwaigen Stub-Fehler ab, damit der Check sauber rot wird
+    -- statt die Suite abzuerzen.
+    for _, bad in ipairs({"1.2.3 1 200", "1 2 3.4.5", "1..2 3 4"}) do
+      local n1 = #objects_list
+      local res = {pcall(cmd.func, "urs", "spawn " .. bad)}
+      check("Cmd: malformed Koordinate abgelehnt: " .. bad,
+        res[1] == true and res[2] == false and #objects_list == n1
+          and tostring(res[3]):find("Benutzung", 1, true) ~= nil,
+        string.format("pcall=%s ok=%s msg=%s obj+=%d", tostring(res[1]),
+          tostring(res[2]), tostring(res[3]), #objects_list - n1))
+    end
+    -- Kontrolle: gueltige Float-Koordinaten muessen weiterhin gehen
+    local n2 = #objects_list
+    local okf, msgf = cmd.func("urs", "spawn -1.5 2 3")
+    check("Cmd: gueltige Float-Koordinaten weiterhin akzeptiert",
+      okf == true and #objects_list > n2,
+      tostring(okf) .. " " .. tostring(msgf))
+    for i = #objects_list, n2 + 1, -1 do
+      objects_list[i]:remove()
+      objects_list[i] = nil
+    end
     TagAgitator.graffiti.clear_all()
   end
 end
