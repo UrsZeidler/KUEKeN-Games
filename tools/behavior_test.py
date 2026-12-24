@@ -5195,11 +5195,12 @@ do
     check("Cmd: leerer Parameter zeigt Benutzung",
       ok7 == false and tostring(msg7):find("Benutzung", 1, true) ~= nil,
       tostring(ok7) .. " " .. tostring(msg7))
-    -- Malformed numerische Koordinaten (Review PR #65 P2): das Pattern
-    -- matcht (nur Ziffern+Punkte), tonumber schlaegt fehl. pcall faengt
+    -- Malformed numerische Koordinaten (Review PR #65 P2, Y-Achse aus
+    -- der Nachpruefung): das Pattern matcht (nur Ziffern+Punkte),
+    -- tonumber schlaegt fehl — Fälle fuer X-, Y- und Z-Achse. pcall faengt
     -- einen etwaigen Stub-Fehler ab, damit der Check sauber rot wird
     -- statt die Suite abzuerzen.
-    for _, bad in ipairs({"1.2.3 1 200", "1 2 3.4.5", "1..2 3 4"}) do
+    for _, bad in ipairs({"1.2.3 1 200", "1 2.3.4 200", "1 2 3.4.5", "1..2 3 4"}) do
       local n1 = #objects_list
       local res = {pcall(cmd.func, "urs", "spawn " .. bad)}
       check("Cmd: malformed Koordinate abgelehnt: " .. bad,
