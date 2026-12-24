@@ -24,6 +24,12 @@ local STATE = TagAgitator.police.STATE
 -- geladen, siehe init.lua).
 local pm = TagAgitator.police_move
 
+-- Wahrnehmung (Sicht/Gehoer) liegt in police_perception.lua (ebenfalls
+-- vor police.lua geladen). hear_sound bleibt oeffentlich unter
+-- TagAgitator.police.hear_sound (Aufrufer z. B. graffiti.lua).
+local perc = TagAgitator.police_perception
+TagAgitator.police.hear_sound = perc.hear_sound
+
 -- Verfolgungs-Buchhaltung: Spielername -> Anzahl Patrouillen, die ihn
 -- gerade jagen. Der ROT-Alarm im Spieler-HUD darf erst dann auf GRUEN
 -- zurueckgehen, wenn die LETZTE jagende Patrouille aufgegeben hat -
@@ -226,74 +232,7 @@ local function set_state(self, new_state)
 	end
 end
 
-local HEAR_TURN_TIME = 3.0
-
--- Laute Geraeusche (z. B. Dosenschuetteln): Patrouillen im Hör-Radius merken
--- sich die Richtung und drehen sich ueber face_towards dorthin (Blick bleibt
--- fuer HEAR_TURN_TIME Sekunden erhalten, bevor die Patrouille weitergeht).
--- Verfolgende (CHASE) Patrouillen werden nicht abgelenkt.
-function TagAgitator.police.hear_sound(pos)
-	local radius = cfg("police_hearing_radius", 12)
-	if radius <= 0 then
-		return 0
-	end
-	local turned = 0
-	for _, obj in ipairs(minetest.get_objects_inside_radius(pos, radius)) do
-		local ent = obj and obj:get_luaentity()
-		if ent and ent.name == "tag_agitator:police"
-			and (ent.state == STATE.PATROL or ent.state == STATE.RETURN) then
-			ent.look_target = vector.new(pos.x, pos.y, pos.z)
-			ent.look_timer = HEAR_TURN_TIME
-			turned = turned + 1
-		end
-	end
-	return turned
-end
-
 local STATUS_INTERVAL = 5.0
--- Sichtpruefung (Raycasts gegen alle Spieler) nur in diesem Intervall
--- pro Patrouille statt in jedem Serverstep; das Ergebnis wird bis zur
--- naechsten Pruefung gecacht (0,2 s Verzoegerung beim Sichtkontakt).
-local PERCEPTION_INTERVAL = 0.2
-
-local function find_visible_player(self)
-	local pos = self.object:get_pos()
-	local yaw = self.object:get_yaw()
-	local best, best_dist
-	for _, player in ipairs(minetest.get_connected_players()) do
-		-- Gefangene (Passanten-Tarnung) ignoriert die Polizei.
-		if player:get_hp() > 0
-				and not (TagAgitator.captured
-					and TagAgitator.captured.is_captured(player:get_player_name())) then
-			local ppos = player:get_pos()
-			if TagAgitator.detection.can_see(pos, yaw, ppos, player) then
-				local d = TagAgitator.detection.distance(pos, ppos)
-				if not best or d < best_dist then
-					best = player
-					best_dist = d
-				end
-			end
-		end
-	end
-	return best, best_dist
-end
-
-local function visible_player(self, dtime)
-	self.perceive_acc = (self.perceive_acc or 0) + dtime
-	local cached = self.perceived_player
-	if cached and not cached:get_pos() then
-		cached = nil
-		self.perceived_player = nil
-	end
-	if not self.perceive_checked
-		or self.perceive_acc >= PERCEPTION_INTERVAL then
-		self.perceive_acc = 0
-		self.perceive_checked = true
-		cached, self.perceived_dist = find_visible_player(self)
-		self.perceived_player = cached
-	end
-	return cached, self.perceived_dist
-end
 
 local function enter_patrol(self)
 	set_state(self, STATE.PATROL)
@@ -335,7 +274,7 @@ local function enter_return(self)
 end
 
 local function patrol_step(self, dtime)
-	local player = visible_player(self, dtime)
+	local player = perc.visible_player(self, dtime)
 	if player then
 		set_state(self, STATE.SUSPICIOUS)
 		self.suspicion_timer = 0
@@ -363,7 +302,7 @@ end
 
 local function suspicious_step(self, dtime)
 	set_animation(self, "stand", STAND_SPEED)
-	local player = visible_player(self, dtime)
+	local player = perc.visible_player(self, dtime)
 	if player then
 		self.suspicion_timer = self.suspicion_timer + dtime
 		self.lost_timer = 0
@@ -430,7 +369,7 @@ local function search_step(self, dtime)
 end
 
 local function chase_step(self, dtime)
-	local player = visible_player(self, dtime)
+	local player = perc.visible_player(self, dtime)
 	if player then
 		local name = player:get_player_name()
 		if self.chase_name ~= name then

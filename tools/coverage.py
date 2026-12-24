@@ -48,6 +48,7 @@ MOD_FILES = [
     'mods/tag_agitator/src/config.lua',
     'mods/tag_agitator/src/detection.lua',
     'mods/tag_agitator/src/police_move.lua',
+    'mods/tag_agitator/src/police_perception.lua',
     'mods/tag_agitator/src/police.lua',
     'mods/tag_agitator/src/graffiti.lua',
     'mods/tag_agitator/src/painter.lua',
