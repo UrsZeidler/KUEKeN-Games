@@ -13,11 +13,16 @@ minetest.register_chatcommand("tag_agitator", {
 		local args = param:sub(#sub + 1):match("^%s*(.-)%s*$")
 
 		if sub == "spawn" then
-			local x, y, z = args:match("^(-?[%d%.]+)%s+(-?[%d%.]+)%s+(-?[%d%.]+)$")
-			if not x then
+			local xs, ys, zs = args:match("^(-?[%d%.]+)%s+(-?[%d%.]+)%s+(-?[%d%.]+)$")
+			-- Das Pattern allein reicht nicht: "1.2.3" besteht nur aus
+			-- Ziffern und Punkten, ist aber keine Zahl — ohne tonumber-
+			-- Pruefung wuerde vector.new(nil, ...) stillschweigend eine
+			-- Patrouille an falscher Position spawnen (Review PR #65 P2).
+			local x, y, z = tonumber(xs), tonumber(ys), tonumber(zs)
+			if not x or not y or not z then
 				return false, S("Benutzung: /tag_agitator spawn <x> <y> <z>")
 			end
-			local pos = vector.new(tonumber(x), tonumber(y), tonumber(z))
+			local pos = vector.new(x, y, z)
 			local d = TagAgitator.config.patrol_rect_size or 10
 			local waypoints = {
 				vector.offset(pos, d, 0, 0),
