@@ -566,10 +566,10 @@ end
 -- Schleifen um den Punkt (zufaellige Ziele im Umkreis), bis die
 -- Suche aufgegeben wird (lost_timer >= CHASE_LOST_TIME).
 local function search_step(self, dtime)
+	-- anchor = self.last_known ist hier garantiert gesetzt: einziger
+	-- Aufrufer ist chase_step, das ohne target/last_known vorher in
+	-- enter_patrol zurueckkehrt (Dead-Code-Bereinigung).
 	local anchor = self.last_known
-	if not anchor then
-		return
-	end
 	self.search_repick = (self.search_repick or 0) - dtime
 	local target = self.search_target
 	if not target or self.search_repick <= 0 then
