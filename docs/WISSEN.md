@@ -11,8 +11,9 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
 - Mods unter `mods/`: agitator_core, agitator_mapgen, agitator_nodes,
   agitator_npcs, tag_agitator. tag_agitator-Module unter
   `mods/tag_agitator/src/`: config, detection, police_move (Bewegung/
-  Pfadpruefung der Patrouillen, aus police.lua ausgelagert), police,
-  graffiti, **painter**, hud, sprint, captured, commands.
+  Pfadpruefung) und police_perception (Sicht/Gehoer) — beide aus
+  police.lua ausgelagert —, police (Zustandsmaschine), graffiti,
+  **painter**, hud, sprint, captured, commands.
 - Luanti 5.18.1 (Snap); die User-Kopie liegt unter
   `/home/urs/snap/luanti/common/.minetest/games/k_agitator/` – der User zieht
   selbst per pull und testet im Spiel.
