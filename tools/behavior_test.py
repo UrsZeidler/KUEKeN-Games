@@ -5456,6 +5456,199 @@ do
 end
 
 do
+  -- Coverage Batch 2a: Polizei-Ausweichen (rotate_left, police.lua:376,
+  -- wurde nie aufgerufen). Der Detour-Mechanismus lenkt nach dem ersten
+  -- Ausweichen um, deshalb Feuern Folgeschritte nicht mehr — hier mit
+  -- explizitem avoid_side und mit Allseitig-blockiert-Szenario.
+  -- Eigene kleine Testwelt OHNE Boden: der Stub hat keinen liquidtype-
+  -- Default ("none" wie in echt Luanti), ueber Boden waere jede Zelle
+  -- "blocked" (below_def.liquidtype == nil ~= "none"). Wände auf Fuss-
+  -- und Kopfhoehe blockieren korrekt. vm_last wird ersetzt; der
+  -- nachfolgende Init-Block liest keine Nodes.
+  local police_def = registered_entities["tag_agitator:police"]
+  local cobble
+  for id, n in pairs(cid_name) do
+    if n == "agitator_nodes:cobble" then cobble = id end
+  end
+  local vm = minetest.get_voxel_manip({x=0, y=0, z=0}, {x=12, y=5, z=12})
+  local emin, emax = vm:get_emerged_area()
+  local data = vm:get_data()
+  local W, H = emax.x - emin.x + 1, emax.y - emin.y + 1
+  local function set_cid(x, y, z, cid)
+    data[(z - emin.z) * W * H + (y - emin.y) * W + (x - emin.x) + 1] = cid
+  end
+  local function wall(x, z)
+    set_cid(x, 1, z, cobble)
+    set_cid(x, 2, z, cobble)
+  end
+  vm:set_data(data)
+  vm:write_to_map()
+
+  local saved_players = players_list
+  players_list = {}  -- keine Spieler: keine Sichtung, reine Bewegung
+  TagAgitator.graffiti.clear_all()
+  local patrol_speed = TagAgitator.config.police_patrol_speed or 2.0
+
+  -- F1: avoid_side "left" -> Ausweichen nach links (rotate_left feuert).
+  wall(5, 6)  -- Wand vor dem Cop (Ziel +Z); links (4,5) bleibt frei
+  local o1 = minetest.add_entity({x=5, y=1, z=5}, "tag_agitator:police")
+  local e1 = o1 and o1:get_luaentity()
+  if e1 then
+    e1.waypoints = {vector.new(5, 1, 9)}
+    e1.waypoint_index = 1
+    e1.state = "PATROL"
+    e1.avoid_side = "left"
+    police_def.on_step(e1, 0.2)
+    local vel = o1.vel or {x=0, y=0, z=0}
+    check("Avoidance: avoid_side left laeuft nach links (rotate_left)",
+      math.abs(vel.x + patrol_speed) < 0.01 and math.abs(vel.z) < 0.01
+        and e1.detour ~= nil and e1.detour.x < 5,
+      string.format("vel=%.2f,%.2f detour=%s speed=%.2f", vel.x, vel.z,
+        tostring(e1.detour and (e1.detour.x .. "," .. e1.detour.z) or "keiner"),
+        patrol_speed))
+    o1:remove()
+  else
+    check("Avoidance: avoid_side left laeuft nach links (rotate_left)",
+      false, "kein Entity")
+  end
+
+  -- F2: allseitig versperrt -> stehen bleiben (rotate_left in der Suche,
+  -- keine Umgehung moeglich).
+  wall(6, 5)  -- +X
+  wall(5, 4)  -- -Z
+  wall(4, 5)  -- -X (Wand +Z aus F1 steht noch)
+  local o2 = minetest.add_entity({x=5, y=1, z=5}, "tag_agitator:police")
+  local e2 = o2 and o2:get_luaentity()
+  if e2 then
+    e2.waypoints = {vector.new(5, 1, 9)}
+    e2.waypoint_index = 1
+    e2.state = "PATROL"
+    police_def.on_step(e2, 0.2)
+    local vel2 = o2.vel or {x=0, y=0, z=0}
+    check("Avoidance: allseitig versperrt steht der Cop still",
+      math.abs(vel2.x) < 0.01 and math.abs(vel2.z) < 0.01
+        and e2.detour == nil,
+      string.format("vel=%.2f,%.2f detour=%s", vel2.x, vel2.z,
+        tostring(e2.detour)))
+    o2:remove()
+  else
+    check("Avoidance: allseitig versperrt steht der Cop still",
+      false, "kein Entity")
+  end
+  players_list = saved_players
+end
+
+do
+  -- Coverage Batch 2b: RETURN-Zustand (return_step, police.lua:684, wurde
+  -- nie aufgerufen). Gleiche Testwelt wie Batch 2a (vm_last steht noch).
+  local police_def = registered_entities["tag_agitator:police"]
+  local saved_players = players_list
+  local saved_objects_n = #objects_list
+  TagAgitator.graffiti.clear_all()
+  local patrol_speed = TagAgitator.config.police_patrol_speed or 2.0
+
+  -- G1: Verhaftung im Chase -> enter_return -> RETURN; der naechste
+  -- on_step laeuft return_step und bewegt mit Patrouillen-Tempo.
+  local vic = make_player("returnvic", {x=5, y=1, z=6})
+  vic:set_hp(20)
+  players_list = {vic}
+  players_by_name["returnvic"] = vic
+  local old_spawn = TagAgitator.config.spawn_pos
+  TagAgitator.config.spawn_pos = {x=2, y=1, z=2}
+  local o1 = minetest.add_entity({x=5, y=1, z=5}, "tag_agitator:police")
+  local e1 = o1 and o1:get_luaentity()
+  if e1 then
+    e1.waypoints = {vector.new(9, 1, 9)}
+    e1.waypoint_index = 1
+    e1.state = "CHASE"
+    e1.target = vic
+    e1.last_known = vic:get_pos()
+    police_def.on_step(e1, 0.2)  -- Sicht + Distanz < 1.5 -> Verhaftung
+    check("Return: Verhaftung im Chase schaltet auf RETURN",
+      TagAgitator.captured.is_captured("returnvic") and e1.state == "RETURN",
+      string.format("captured=%s state=%s",
+        tostring(TagAgitator.captured.is_captured("returnvic")),
+        tostring(e1.state)))
+    police_def.on_step(e1, 0.2)  -- return_step: Rueckweg zum Wegpunkt
+    local vel = o1.vel or {x=0, y=0, z=0}
+    local mag = math.sqrt(vel.x ^ 2 + vel.z ^ 2)
+    check("Return: return_step laeuft mit Patrouillen-Tempo zum Wegpunkt",
+      e1.state == "RETURN" and math.abs(mag - patrol_speed) < 0.01
+        and vel.x > 0 and vel.z > 0,
+      string.format("state=%s vel=%.2f,%.2f mag=%.2f speed=%.2f",
+        tostring(e1.state), vel.x, vel.z, mag, patrol_speed))
+    o1:remove()
+  else
+    check("Return: Verhaftung im Chase schaltet auf RETURN", false, "kein Entity")
+    check("Return: return_step laeuft mit Patrouillen-Tempo zum Wegpunkt",
+      false, "kein Entity")
+  end
+  TagAgitator.captured.release(vic, "time")
+  TagAgitator.config.spawn_pos = old_spawn
+  players_list = {}
+  players_by_name["returnvic"] = nil
+
+  -- G2: Wegpunkt erreicht (Distanz < 1.0) -> zurueck zu PATROL.
+  local o2 = minetest.add_entity({x=5, y=1, z=8.6}, "tag_agitator:police")
+  local e2 = o2 and o2:get_luaentity()
+  if e2 then
+    e2.waypoints = {vector.new(5, 1, 9)}
+    e2.waypoint_index = 1
+    e2.state = "RETURN"
+    police_def.on_step(e2, 0.2)
+    check("Return: Wegpunkt erreicht -> zurueck zu PATROL",
+      e2.state == "PATROL", tostring(e2.state))
+    o2:remove()
+  else
+    check("Return: Wegpunkt erreicht -> zurueck zu PATROL", false, "kein Entity")
+  end
+  players_list = saved_players
+  for i = #objects_list, saved_objects_n + 1, -1 do
+    objects_list[i]:remove()
+    objects_list[i] = nil
+  end
+end
+
+do
+  -- Coverage Batch 2c: agitator_npcs remove_near (Z391) und get_staticdata
+  -- (Z197) wurden nie aufgerufen. remove_near hat aktuell keinen
+  -- Produktions-Aufrufer (Level-Cleanup nutzt andere Pfade) — der Test
+  -- pinkt das Verhalten, die Dead-Code-Frage ist im PR-Body vermerkt.
+  local saved_objects_n = #objects_list
+  local p1 = minetest.add_entity({x=2, y=1, z=2}, "agitator_npcs:passant")
+  local p2 = minetest.add_entity({x=3, y=1, z=2}, "agitator_npcs:passant")
+  local p3 = minetest.add_entity({x=10, y=1, z=10}, "agitator_npcs:passant")
+  local cop = minetest.add_entity({x=2, y=1, z=3}, "tag_agitator:police")
+  local removed = agitator_npcs.remove_near({x=2, y=1, z=2}, 5)
+  check("NPC: remove_near entfernt nur Passanten im Radius",
+    removed == 2 and p1.removed == true and p2.removed == true
+      and p3.removed ~= true and cop.removed ~= true,
+    string.format("removed=%d p1=%s p2=%s p3=%s cop=%s", removed,
+      tostring(p1.removed), tostring(p2.removed),
+      tostring(p3.removed), tostring(cop.removed)))
+  -- get_staticdata-Roundtrip: Format "x,y,z", on_activate parst zurueck.
+  -- Entity-Callbacks haengt der Stub nicht an das Entity, sondern ruft
+  -- sie ueber die registrierte Def auf (wie on_step in den Tests oben).
+  local passant_def = registered_entities["agitator_npcs:passant"]
+  local e3 = p3 and p3:get_luaentity()
+  local sd = e3 and passant_def and passant_def.get_staticdata
+    and passant_def.get_staticdata(e3)
+  check("NPC: get_staticdata liefert Format x,y,z", sd == "10,1,10",
+    tostring(sd))
+  local p4 = minetest.add_entity({x=9, y=1, z=9}, "agitator_npcs:passant", sd)
+  local e4 = p4 and p4:get_luaentity()
+  check("NPC: on_activate stellt home_origin aus Staticdata wieder her",
+    e4 ~= nil and e4.home_origin ~= nil and e4.home_origin.x == 10
+      and e4.home_origin.z == 10,
+    tostring(e4 and e4.home_origin
+      and (e4.home_origin.x .. "," .. e4.home_origin.z) or "keiner"))
+  for i = #objects_list, saved_objects_n + 1, -1 do
+    objects_list[i]:remove()
+    objects_list[i] = nil
+  end
+end
+
+do
   -- Coverage Batch 1e: tag_agitator/init.lua (Einstiegspunkt) — Load-Kette,
   -- graffiti.load beim Start und persist ueber on_shutdown waren ungesichert.
   -- ALS LETZTER Testblock: das Nachladen registriert Globalsteps doppelt,
