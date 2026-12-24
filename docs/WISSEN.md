@@ -31,14 +31,21 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 551/551 Behavior-Checks und 7/7 Generator-Tests grün.
+  Stand: 551/551 Behavior-Checks und 13/13 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
   Zeilen (Line-Hook, Maske per `KUEKEN_COVERAGE_MASK` umstellbar).
-  Stand nach Batch 3: Funktionen 273/273 (100 %), Zeilen
-  3820/4718 (81 %, Approximation: Definitionszeilen ausgenommen,
-  Mehrzeilen-Statements je Zeile). "Aufgerufen/ausgefuehrt" ist ein
+  Stand nach Batch 3 inkl. Review-Fix PR #67 P1: Funktionen
+  273/273 (100 %), Zeilen 3931/4159 (95 %). Der Zeilen-Nenner kommt
+  aus Luas activelines (debug.getinfo "L"), die der Hook am
+  Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
+  Zeilen (else, end, Klammern, Fortsetzungen) sind so per
+  Konstruktion ausgeschlossen (vorher textbasierter Nenner: 898
+  Missing-Eintraege, davon 661 Artefakte). Einschraenkung: Nie
+  aufgerufene Funktionen liefern keine Activelines (siehe
+  Funktions-Report). Probe-Tests in tools/test_coverage_lines.py
+  pinnen die Metrik-Semantik. "Aufgerufen/ausgefuehrt" ist ein
   Gap-Indikator, kein Verhaltensbeweis — Batch 3 hat die
   Branch-Tiefe in den refactoring-kritischen Modulen erhoeht
   (Police-Zustandsmaschine, check_path, Config-Fallbacks).
