@@ -22,20 +22,43 @@ if COVERAGE:
     lua.execute(r'''
 _G.__cov = {}
 _G.__covlines = {}
+_G.__covactive = {}
+_G.__covseen = {}
 local function __covhook(ev, line)
-  local info = debug.getinfo(2, "S")
-  if not (info and info.source and info.source:sub(1, 6) == "@mods/") then
-    return
-  end
-  local src = info.source:sub(2)
   if ev == "call" or ev == "tail call" then
     -- "tail call" (Lua 5.4+): bei return foo(...) feuert kein "call"-
     -- Event — ohne diesen Zweig fehlen tail-aufgerufene Funktionen.
+    local info = debug.getinfo(2, "SLf")
+    if not (info and info.source and info.source:sub(1, 6) == "@mods/") then
+      return
+    end
+    local src = info.source:sub(2)
     local ln = info.linedefined or -1
     local t = _G.__cov[src]
     if not t then t = {}; _G.__cov[src] = t end
     t[ln] = true
+    -- Nenner der Zeilen-Coverage: activelines der aufgerufenen Funktion,
+    -- einmal pro Funktion. Lua 5.5 hat kein debug.getproto, deshalb sind
+    -- verschachtelte Funktionen statisch nicht erreichbar — der Nenner
+    -- kommt hier aus dem Laufzeit-Call. Strukturelle Zeilen (else, end,
+    -- schliessende Klammern, Fortsetzungszeilen) sind in activelines per
+    -- Konstruktion nicht enthalten (Review PR #67 P1).
+    local fn = info.func
+    if fn and not _G.__covseen[fn] then
+      _G.__covseen[fn] = true
+      local al = info.activelines
+      if al then
+        local a = _G.__covactive[src]
+        if not a then a = {}; _G.__covactive[src] = a end
+        for l in pairs(al) do a[l] = true end
+      end
+    end
   elseif ev == "line" and line and line > 0 then
+    local info = debug.getinfo(2, "S")
+    if not (info and info.source and info.source:sub(1, 6) == "@mods/") then
+      return
+    end
+    local src = info.source:sub(2)
     local t = _G.__covlines[src]
     if not t then t = {}; _G.__covlines[src] = t end
     t[line] = true
@@ -6474,6 +6497,8 @@ if COVERAGE:
                                                 "coverage_calls.txt")
     lua.globals().cov_lines_out_path = os.environ.get(
         "KUEKEN_COVERAGE_LINES_OUT", "coverage_lines.txt")
+    lua.globals().cov_active_out_path = os.environ.get(
+        "KUEKEN_COVERAGE_ACTIVE_OUT", "coverage_active.txt")
     lua.execute(r'''
 local out = io.open(cov_out_path, "w")
 for src, lines in pairs(_G.__cov) do
@@ -6495,4 +6520,14 @@ for src, lines in pairs(_G.__covlines) do
   out2:write(src .. " " .. table.concat(strs, ",") .. "\n")
 end
 out2:close()
+local out3 = io.open(cov_active_out_path, "w")
+for src, lines in pairs(_G.__covactive) do
+  local lns = {}
+  for ln in pairs(lines) do lns[#lns+1] = tonumber(ln) end
+  table.sort(lns)
+  local strs = {}
+  for _, ln in ipairs(lns) do strs[#strs+1] = tostring(ln) end
+  out3:write(src .. " " .. table.concat(strs, ",") .. "\n")
+end
+out3:close()
 ''')
