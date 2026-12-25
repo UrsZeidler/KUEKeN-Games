@@ -8,7 +8,8 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
 
 - Repo: `github.com/UrsZeidler/KUEKeN-Games`; das Spiel liegt im
   **Repo-Root**. Neue Task-Branches vom aktuellen `main` ableiten.
-- Mods unter `mods/`: agitator_core, agitator_mapgen, agitator_nodes,
+- Mods unter `mods/`: agitator_core (init.lua + minimap.lua +
+  **hud.lua** — HUD-Helper ausgelagert), agitator_mapgen, agitator_nodes,
   agitator_npcs (init.lua + **wander.lua** — Bewegung/Wandern aus
   init.lua ausgelagert), tag_agitator. tag_agitator-Module unter
   `mods/tag_agitator/src/`: config, detection, police_move (Bewegung/
@@ -43,7 +44,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Zeilen (Line-Hook, Maske per `KUEKEN_COVERAGE_MASK` umstellbar).
   Stand nach Coverage-Batch 6+7, Npcs-Wander-Refactoring und
   Dead-Code-Cleanup:
-  Funktionen 274/274 (100 %), Zeilen 4147/4185 (99 %). Der Zeilen-Nenner kommt
+  Funktionen 274/274 (100 %), Zeilen 4160/4198 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -101,6 +102,10 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   mutations-unempfindliche is_captured-Bedingungen aufdeckten
   (gefangene Spieler werden nicht als Opfer gesehen; Alarm
   eines gefangenen Opfers bleibt beim Chase-Ende erhalten).
+  Refactoring core/hud.lua (init.lua 984 -> 933 Zeilen):
+  HUD-Helper (level_hud_def/hud_for/update_hud/clear_hud samt
+  hud_state) ausgelagert, init.lua greift ueber Aliase zu —
+  alle 10 Aufrufstellen byte-identisch, hud.lua 48/48 (100 %).
   Bekannte Stub-Fidelitaetsluecke: register_node hat keinen
   liquidtype-Default ("none" wie in echt Luanti) — Tests mit Boden
   muessen das beachten (Batch-2-Testwelt bewusst ohne Boden).
