@@ -18,6 +18,7 @@ dofile(modpath .. "/src/painter_path.lua")
 dofile(modpath .. "/src/painter.lua")
 dofile(modpath .. "/src/hud.lua")
 dofile(modpath .. "/src/sprint.lua")
+dofile(modpath .. "/src/cop_ai.lua")
 dofile(modpath .. "/src/captured.lua")
 dofile(modpath .. "/src/commands.lua")
 

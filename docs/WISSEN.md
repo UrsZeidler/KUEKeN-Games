@@ -15,7 +15,8 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Pfadpruefung) und police_perception (Sicht/Gehoer) — beide aus
   police.lua ausgelagert —, police (Zustandsmaschine), graffiti,
   **painter_path** (Maler-Wegfindung, aus painter.lua ausgelagert),
-  **painter**, hud, sprint, captured, commands.
+  **painter**, hud, sprint, **cop_ai** (Spieler-Cop-KI + Bewegungs-
+  Helper, aus captured.lua ausgelagert), captured, commands.
 - Luanti 5.18.1 (Snap); die User-Kopie liegt unter
   `/home/urs/snap/luanti/common/.minetest/games/k_agitator/` – der User zieht
   selbst per pull und testet im Spiel.
@@ -35,14 +36,14 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 643/643 Behavior-Checks und 13/13 Unittests grün.
+  Stand: 644/644 Behavior-Checks und 13/13 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
   Zeilen (Line-Hook, Maske per `KUEKEN_COVERAGE_MASK` umstellbar).
   Stand nach Coverage-Batch 6+7, Npcs-Wander-Refactoring und
   Dead-Code-Cleanup:
-  Funktionen 274/274 (100 %), Zeilen 4131/4169 (99 %). Der Zeilen-Nenner kommt
+  Funktionen 274/274 (100 %), Zeilen 4147/4185 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -92,7 +93,13 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   agitator_nodes, tag_agitator/init; verbleibende 38 Zeilen
   sind Load-Zeit-Fallbacks (Dateien vorhanden), der durch
   #15 blockierte Sound-Pfad, defensive Guards oder Hook-
-  Artefakte — Begruendung im zugehoerigen PR.
+  Artefakte — Begruendung im zugehoerigen PR).
+  Refactoring cop_ai.lua (captured.lua 794 -> 436 Zeilen):
+  Cop-KI-Block samt geteilter Bewegungs-Helper ausgelagert,
+  captured.lua greift ueber Aliase zu; zusaetzlich ein Check
+  (643 -> 644), der waehrend der Proben eine vorher
+  mutations-unempfindliche Victim-Bedingung aufdeckte
+  (gefangene Spieler werden nicht als Opfer gesehen).
   Bekannte Stub-Fidelitaetsluecke: register_node hat keinen
   liquidtype-Default ("none" wie in echt Luanti) — Tests mit Boden
   muessen das beachten (Batch-2-Testwelt bewusst ohne Boden).
@@ -284,7 +291,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   3,2-Nodes-Repro aus Review PR #31 werden korrigiert), und die
   Verhaftung snappt sofort nach dem Spawn-Teleport. Engine-Semantik
   sorgfaeltig pruefen, bevor Entity-Positionierung (Anker = Fuesse) auf
-  Spieler uebertragen wird. Testzahl: 643/643.
+  Spieler uebertragen wird. Testzahl: 644/644.
 - **Movement-Anticheat ist aus** (`movement_anticheat = false` als
   Game-Default): Sprühen/Gefangenschaft setzen physiks speed=0, die
   Engine-Anticheat hat dabei null Toleranz und loeste im Spiel 2026-12-19

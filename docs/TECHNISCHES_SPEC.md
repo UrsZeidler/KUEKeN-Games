@@ -22,7 +22,8 @@ src/painter_path.lua – Maler-Wegfindung: free_spot, find_path (BFS), find_spaw
 src/painter.lua   – Maler-Entity: Anfahrt, Übertünchen und Rückweg
 src/hud.lua       – Alarm-, Sprüh-, Sprint- und Captured-HUD
 src/sprint.lua    – Sprint-Geschwindigkeit, Ausdauer und Erholung
-src/captured.lua  – Passanten-Tarnung, Cop-Modus mit Cop-KI (#16), Wandern und Freilassung
+src/cop_ai.lua    – Spieler-Cop-KI (#16) + Bewegungs-Helper, aus captured.lua ausgelagert
+src/captured.lua  – Passanten-Tarnung, Cop-Modus (#16), Wandern und Freilassung
 src/commands.lua  – Chatcommand /tag_agitator (spawn, cleargraffiti, ...)
 mods/tag_agitator/tools/generate_police_b3d.py – Erzeugt models/police.b3d aus models/police.obj
 mods/agitator_npcs/wander.lua – Passanten-Bewegung/Wandern (aus agitator_npcs/init.lua ausgelagert)
