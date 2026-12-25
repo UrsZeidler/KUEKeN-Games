@@ -6961,6 +6961,558 @@ do
 end
 
 do
+  -- Coverage Batch 5a: agitator_core/init.lua — Chatcommands
+  -- (start/restart/status/Usage-Fallthrough), Level-Menue (Nicht-Level-
+  -- Guard, sel-Reset, Daemmerung-Label, Mindestspieler-Label,
+  -- Fallthrough), Gender-Dialog-Guard, reset_player_anim-Guard und
+  -- update_hud-Guard. Weisse Box fuer level.running/current_level/
+  -- LEVELS-Eintraege/start_level; alles wird restauriert.
+  -- Nicht abgedeckt (dokumentiert im PR): spawn_cops-Routenfallback
+  -- (Z242-248, nur via kompletter Levelbau mit unberechenbarer Route)
+  -- und play_win_sound ohne Kandidaten (Z371, Load-Zeit-Zustand).
+  -- update_hud-Guard (Z73) ist defensiv unerreichbar: Der Core-
+  -- Globalstep returnt bei stehendem Level VOR dem update_hud-
+  -- Aufruf (Z470), Build-Callback und Join pruefen running vorab.
+  local cmd = registered_chatcommands["agitator"]
+  local saved_running = agitator.level.running
+  local saved_level = agitator.current_level
+  local saved_symbols = agitator.level.symbols
+  local saved_time_left = agitator.level.time_left
+  local saved_lang = player_lang["urs"]
+  local saved_plist_n = #players_list
+
+  -- 1) Chatcommand start ohne Zahl (Z904-906)
+  local ok1, msg1 = cmd.func("urs", "start xyz")
+  check("Core Chatcommand: start ohne Zahl -> Benutzung",
+    ok1 == false and msg1:find("Benutzung", 1, true) ~= nil, tostring(msg1))
+
+  -- 3) start mit Zahl (Z908-909) + restart (Z912-914), start_level gestubbt
+  local old_start = agitator.start_level
+  local started = {}
+  agitator.start_level = function(n)
+    started[#started + 1] = n
+    return true
+  end
+  local ok2, msg2 = cmd.func("urs", "start 2")
+  local ok3, msg3 = cmd.func("urs", "restart")
+  agitator.start_level = old_start
+  check("Core Chatcommand: start 2 ruft start_level(2) + Baumeldung",
+    ok2 == true and started[1] == 2
+      and msg2:find("Level 2 wird gebaut", 1, true) ~= nil,
+    string.format("ok=%s n=%s msg=%s", tostring(ok2), tostring(started[1]),
+      tostring(msg2)))
+  check("Core Chatcommand: restart baut aktuelles Level neu",
+    ok3 == true and started[2] == (saved_level or 1)
+      and msg3:find("neu gebaut", 1, true) ~= nil,
+    string.format("ok=%s n=%s msg=%s", tostring(ok3), tostring(started[2]),
+      tostring(msg3)))
+
+  -- 4) status ohne laufendes Level (Z956-961) inkl. Client-Sprache
+  agitator.level.running = false
+  player_lang["urs"] = "fr"
+  local ok4, msg4 = cmd.func("urs", "status")
+  agitator.level.running = saved_running
+  player_lang["urs"] = saved_lang
+  check("Core Chatcommand: status ohne Level + Client-Sprache",
+    ok4 == true and msg4:find("Kein Level aktiv", 1, true) ~= nil
+      and msg4:find("Client-Sprache: fr", 1, true) ~= nil, tostring(msg4))
+
+  -- 5) status mit laufendem Level (Z963-966)
+  agitator.level.running = true
+  agitator.current_level = 2
+  agitator.level.symbols = 7
+  agitator.level.time_left = 95
+  local ok5, msg5 = cmd.func("urs", "status")
+  agitator.level.running = saved_running
+  agitator.current_level = saved_level
+  agitator.level.symbols = saved_symbols
+  agitator.level.time_left = saved_time_left
+  check("Core Chatcommand: status mit Level (Symbole/Zeit/Sprache)",
+    ok5 == true and msg5:find("Symbole 7", 1, true) ~= nil
+      and msg5:find("Zeit 95s", 1, true) ~= nil
+      and msg5:find("Client-Sprache", 1, true) ~= nil, tostring(msg5))
+
+  -- 6) unbekannter Subcommand -> Usage (Z968)
+  local ok6, msg6 = cmd.func("urs", "quark")
+  check("Core Chatcommand: unbekannter Sub -> Benutzung",
+    ok6 == false and msg6:find("Benutzung", 1, true) ~= nil, tostring(msg6))
+
+  -- 7) Level-Menue ohne Level (Z798)
+  local old_levels = agitator_mapgen.LEVELS
+  agitator_mapgen.LEVELS = {}
+  local menu_none = agitator.show_level_menu("menu5")
+  agitator_mapgen.LEVELS = old_levels
+  check("Core Level-Menue: ohne Level false", menu_none == false,
+    tostring(menu_none))
+
+  -- 8) sel-Reset (Z802) + Daemmerung-Label (Z781) + Mindestspieler-Label
+  -- (Z791-792) am Level-Menue
+  local p_menu = make_player("menu5b", {x=71, y=1, z=71})
+  players_by_name["menu5b"] = p_menu
+  agitator.current_level = 99
+  shown_formspecs = {}
+  agitator.show_level_menu("menu5b")
+  local spec_reset = shown_formspecs[#shown_formspecs]
+  agitator.current_level = 1
+  local cfg1 = agitator_mapgen.LEVELS[1]
+  local saved_tageszeit = cfg1.tageszeit
+  local saved_pmax = cfg1.players_max
+  cfg1.tageszeit = 0.25
+  cfg1.players_max = 0
+  shown_formspecs = {}
+  agitator.show_level_menu("menu5b")
+  local spec_labels = shown_formspecs[#shown_formspecs]
+  cfg1.tageszeit = saved_tageszeit
+  cfg1.players_max = saved_pmax
+  agitator.current_level = saved_level
+  players_by_name["menu5b"] = nil
+  check("Core Level-Menue: sel ausserhalb Range -> Level 1",
+    spec_reset ~= nil
+      and spec_reset.spec:find("minimap_level1", 1, true) ~= nil,
+    tostring(spec_reset and spec_reset.spec:sub(1, 160)))
+  check("Core Level-Menue: Daemmerung-Label (tageszeit 0.25)",
+    spec_labels ~= nil
+      and spec_labels.spec:find("Tageszeit: Daemmerung", 1, true) ~= nil,
+    tostring(spec_labels and spec_labels.spec:sub(1, 160)))
+  check("Core Level-Menue: players_max 0 -> Mindestspieler-Label",
+    spec_labels ~= nil
+      and spec_labels.spec:find("mindestens", 1, true) ~= nil,
+    tostring(spec_labels and spec_labels.spec:sub(1, 160)))
+
+  -- 9) Gender-Dialog ohne Geschlechtsfeld (Z632)
+  local p_g = make_player("gender5", {x=70, y=1, z=70})
+  players_by_name["gender5"] = p_g
+  local any_true = false
+  for _, f in ipairs(registered_on_receive) do
+    if f(p_g, "agitator:gender", {}) == true then any_true = true end
+  end
+  players_by_name["gender5"] = nil
+  check("Core Gender-Dialog: ohne Geschlecht frueher Return, kein Meta",
+    any_true and p_g:get_meta():get_string("agitator_gender") == "",
+    string.format("ret=%s meta=%s", tostring(any_true),
+      p_g:get_meta():get_string("agitator_gender")))
+
+  -- 10) Level-Menue Fallthrough bei leeren Feldern (Z878)
+  local p_m2 = make_player("menu5c", {x=71, y=1, z=71})
+  players_by_name["menu5c"] = p_m2
+  local any_true2 = false
+  for _, f in ipairs(registered_on_receive) do
+    if f(p_m2, "agitator:levels", {}) == true then any_true2 = true end
+  end
+  players_by_name["menu5c"] = nil
+  check("Core Level-Menue: leere Felder -> Fallthrough return true",
+    any_true2, tostring(any_true2))
+
+  -- 11) reset_player_anim-Guard (Z564)
+  local ok_anim1 = pcall(function() agitator.reset_player_anim(nil) end)
+  local ok_anim2 = pcall(function()
+    agitator.reset_player_anim({is_player = function() return false end})
+  end)
+  check("Core reset_player_anim: Guard ohne Spieler", ok_anim1 and ok_anim2,
+    string.format("%s/%s", tostring(ok_anim1), tostring(ok_anim2)))
+
+  -- Sicherheitsrestore
+  agitator.level.running = saved_running
+  agitator.current_level = saved_level
+  agitator.level.symbols = saved_symbols
+  agitator.level.time_left = saved_time_left
+  player_lang["urs"] = saved_lang
+  while #players_list > saved_plist_n do
+    players_list[#players_list] = nil
+  end
+end
+
+do
+  -- Coverage Batch 5b: captured.lua — Config-Defaults (captured_time/
+  -- symbol_radius/wander_speed bei 0), start/release/reapply-Guards,
+  -- reapply-Meta-Clear, near_symbol bei Storage nil, Symbol-Frei-
+  -- schaltung mit Default-Radius, Wander-Schritt mit Default-Speed
+  -- und Cop-KI: Suspicion-Lost-Ruecksetzung (Z506-514), Chase ohne
+  -- Ziel (Z538-539), airborne-blockiert-Schritt (Z334).
+  -- Eigene VM-Welt weit abseits (x/z 1950..2050), players_list wird
+  -- fuer die Dauer des Blocks isoliert; alles wird restauriert.
+  -- Nicht abgedeckt (dokumentiert im PR): wander_step dir<0.01 (Z221,
+  -- unerreichbar: Ziel <0.6 wird ersetzt, pick_target >= 3 entfernt),
+  -- cop_sound ohne Datei (Z269, alle vier Sounddateien vorhanden),
+  -- cop_set_target gleicher Name (Z398, alle drei Aufrufstellen
+  -- pruefen die Ungleichheit vorab).
+  local cap = TagAgitator.captured
+  local saved_plist = players_list
+  local saved_vm = vm_last
+  local saved_ct = TagAgitator.config.captured_time
+  local saved_cr = TagAgitator.config.captured_symbol_radius
+  local saved_cs = TagAgitator.config.captured_speed
+  players_list = {}
+
+  local cobble
+  for id, n in pairs(cid_name) do
+    if n == "agitator_nodes:cobble" then cobble = id end
+  end
+
+  -- Welt mit Boden y=0 und optional zusaetzlichen Zellen {x,y,z}
+  local function build_world(x0, z0, x1, z1, cells)
+    local vm = minetest.get_voxel_manip({x=x0, y=0, z=z0}, {x=x1, y=5, z=z1})
+    local emin, emax = vm:get_emerged_area()
+    local data = vm:get_data()
+    local W, H = emax.x - emin.x + 1, emax.y - emin.y + 1
+    local function set_cid(x, y, z, cid)
+      data[(z - emin.z) * W * H + (y - emin.y) * W + (x - emin.x) + 1] = cid
+    end
+    for x = x0, x1 do
+      for z = z0, z1 do
+        set_cid(x, 0, z, cobble)
+      end
+    end
+    for _, c in ipairs(cells or {}) do
+      set_cid(c[1], c[2], c[3], cobble)
+    end
+    vm:set_data(data)
+    vm:write_to_map()
+  end
+
+  local function add_player(name, x, y, z)
+    local pl = make_player(name, {x=x, y=y, z=z})
+    players_by_name[name] = pl
+    players_list[#players_list + 1] = pl
+    return pl
+  end
+
+  local function run_steps(n, dtime)
+    for _ = 1, n do
+      for _, gs in ipairs(registered_globalsteps) do gs(dtime) end
+    end
+  end
+
+  build_world(1950, 1950, 2050, 2050)
+
+  -- 1) start-Guards (Z580/584) + release-Guards (Z641)
+  local r_nil = cap.start(nil)
+  local p5g = add_player("cap5g", 2000, 1, 2000)
+  local r_first = cap.start(p5g)
+  local r_second = cap.start(p5g)
+  local rel_nil = cap.release(nil)
+  local rel_ok = cap.release(p5g)
+  check("Captured start/release: Guards (nil, doppelt, release nil)",
+    r_nil == false and r_first == true and r_second == false
+      and rel_nil == false and rel_ok == true,
+    string.format("%s/%s/%s/%s/%s", tostring(r_nil), tostring(r_first),
+      tostring(r_second), tostring(rel_nil), tostring(rel_ok)))
+  players_by_name["cap5g"] = nil
+  players_list[#players_list] = nil
+
+  -- 2) captured_time-Default (Z56): Config 0 -> 180 s
+  TagAgitator.config.captured_time = 0
+  local p5t = add_player("cap5t", 2000, 1, 2000)
+  cap.start(p5t)
+  local dur5t = cap.debug_state("cap5t")
+  TagAgitator.config.captured_time = saved_ct
+  check("Captured Config: captured_time 0 -> Default 180 s",
+    dur5t ~= nil and dur5t.duration == 180,
+    tostring(dur5t and dur5t.duration))
+  cap.release(p5t)
+  players_by_name["cap5t"] = nil
+  players_list[#players_list] = nil
+
+  -- 3) reapply-Guard (Z691) + Meta-Clear (Z727-728)
+  local ok_reapply = pcall(function() cap.reapply(nil) end)
+  local p5r = add_player("cap5r", 2000, 1, 2000)
+  p5r:get_meta():set_string("tag_agitator_captured", "999")
+  p5r:get_meta():set_string("tag_agitator_captured_mode", "passant")
+  cap.reapply(p5r)
+  local meta_raw = p5r:get_meta():get_string("tag_agitator_captured")
+  local meta_mode = p5r:get_meta():get_string("tag_agitator_captured_mode")
+  check("Captured reapply: Guard nil + Meta-Clear ohne Zustand",
+    ok_reapply and meta_raw == "" and meta_mode == "",
+    string.format("ok=%s raw=%s mode=%s", tostring(ok_reapply),
+      tostring(meta_raw), tostring(meta_mode)))
+  players_by_name["cap5r"] = nil
+  players_list[#players_list] = nil
+
+  -- 4) near_symbol bei Storage nil (Z141): kein Release, kein Fehler.
+  -- Weisse Box: storage ist in Produktion nie nil (graffiti.load()
+  -- haelt die Initial-{} auch bei Lesefehlern), der Guard ist
+  -- Defensiv. respawn_all iteriert unguarded ueber storage und wuerde
+  -- im selben Globalstep-Rundlauf crashen - waehrend des Fensters
+  -- gestubbt (im PR dokumentiert).
+  local p5n = add_player("cap5n", 2000, 1, 2000)
+  cap.start(p5n)
+  local saved_storage = TagAgitator.graffiti.storage
+  local old_respawn = TagAgitator.graffiti.respawn_all
+  TagAgitator.graffiti.respawn_all = function() end
+  TagAgitator.graffiti.storage = nil
+  local ok_storage = pcall(function() run_steps(8, 0.1) end)
+  TagAgitator.graffiti.storage = saved_storage
+  TagAgitator.graffiti.respawn_all = old_respawn
+  local still5n = cap.is_captured("cap5n")
+  check("Captured near_symbol: Storage nil -> kein Release, kein Fehler",
+    ok_storage and still5n == true,
+    string.format("ok=%s captured=%s", tostring(ok_storage), tostring(still5n)))
+  cap.release(p5n)
+  players_by_name["cap5n"] = nil
+  players_list[#players_list] = nil
+
+  -- 5) symbol_radius-Default (Z64): Config 0 -> 3.0, Symbol bei 2.5
+  -- befreit den Passanten
+  TagAgitator.graffiti.clear_all()
+  TagAgitator.graffiti.storage["k5s"] = {
+    pos = {x = 2002.5, y = 0.5, z = 2000},
+    dir = {x = 1, y = 0, z = 0},
+  }
+  TagAgitator.config.captured_symbol_radius = 0
+  local p5s = add_player("cap5s", 2000, 1, 2000)
+  cap.start(p5s)
+  run_steps(10, 0.1)
+  TagAgitator.config.captured_symbol_radius = saved_cr
+  local freed5s = cap.is_captured("cap5s") == false
+  check("Captured Config: symbol_radius 0 -> Default 3.0 (Symbol bei 2.5 befreit)",
+    freed5s, tostring(cap.is_captured("cap5s")))
+  TagAgitator.graffiti.clear_all()
+  players_by_name["cap5s"] = nil
+  players_list[#players_list] = nil
+
+  -- 6) wander_speed-Default (Z72): Config 0 -> 1.2, Schritt 0.12
+  TagAgitator.config.captured_speed = 0
+  local p5w = add_player("cap5w", 2000, 1, 2000)
+  cap.start(p5w)
+  local st5w = cap.debug_state("cap5w")
+  st5w.target = {x = 2005, y = 0.5, z = 2000}
+  st5w.target_age = 0
+  local wx0 = p5w:get_pos().x
+  run_steps(1, 0.1)
+  local moved5w = math.abs(p5w:get_pos().x - wx0)
+  TagAgitator.config.captured_speed = saved_cs
+  check("Captured Config: captured_speed 0 -> Default 1.2 (Schritt 0.12)",
+    math.abs(moved5w - 0.12) < 0.001, string.format("moved=%.4f", moved5w))
+  cap.release(p5w)
+  players_by_name["cap5w"] = nil
+  players_list[#players_list] = nil
+
+  -- 7) Cop-KI Suspicion-Lost (Z506-514): Opfer sichtbar -> Verdacht,
+  -- dann hinter den Cop teleportiert -> nach 2 s zurueck zu Patrol
+  local c5s = add_player("cop5s", 2000, 1, 2000)
+  local v5s = add_player("vic5s", 2000, 1, 2004)
+  v5s:set_hp(20)
+  cap.start(c5s, nil, "cop")
+  run_steps(6, 0.1)
+  local ai5s = cap.debug_state("cop5s").ai
+  local state_susp = ai5s and ai5s.state
+  v5s:set_pos({x = 2000, y = 0.5, z = 1996})
+  run_steps(25, 0.1)
+  local ai5s_nach = cap.debug_state("cop5s").ai
+  check("Cop-KI: Verdacht verloren -> Patrol, Ziel aufgeloest (Z506-514)",
+    state_susp == "suspicious" and ai5s_nach ~= nil
+      and ai5s_nach.state == "patrol" and ai5s_nach.target_name == nil,
+    string.format("vorher=%s nachher=%s target=%s", tostring(state_susp),
+      tostring(ai5s_nach and ai5s_nach.state),
+      tostring(ai5s_nach and ai5s_nach.target_name)))
+  cap.release(c5s)
+  players_by_name["cop5s"] = nil
+  players_by_name["vic5s"] = nil
+  players_list = {}
+
+  -- 8) Cop-KI Chase ohne Ziel (Z538-539): last_known nil -> end_chase
+  local c5c = add_player("cop5c", 2000, 1, 2000)
+  cap.start(c5c, nil, "cop")
+  local st5c = cap.debug_state("cop5c")
+  st5c.ai = {state = "chase", target_name = "ghost5c", last_known = nil,
+    lost_timer = 0, suspicion_timer = 0, yaw = 0}
+  run_steps(1, 0.1)
+  local ai5c = cap.debug_state("cop5c").ai
+  check("Cop-KI: Chase ohne Ziel -> end_chase (Z538-539)",
+    ai5c ~= nil and ai5c.state == "patrol" and ai5c.target_name == nil,
+    string.format("state=%s target=%s", tostring(ai5c and ai5c.state),
+      tostring(ai5c and ai5c.target_name)))
+  cap.release(c5c)
+  players_by_name["cop5c"] = nil
+  players_list = {}
+
+  -- 9) Cop-KI airborne + blockiert (Z334): Sprunghoehe y=2.5, Wandzelle
+  -- auf y=3 im Zielschritt -> Position bleibt stehen
+  build_world(1950, 1950, 2050, 2050, {{2010, 3, 2010}})
+  local c5a = add_player("cop5a", 2009.7, 1, 2010)
+  cap.start(c5a, nil, "cop")
+  c5a:set_pos({x = 2009.7, y = 2.5, z = 2010})
+  c5a:set_controls({jump = true})
+  local st5a = cap.debug_state("cop5a")
+  st5a.ai = {state = "chase", target_name = "ghost5a",
+    last_known = {x = 2015, y = 2.5, z = 2010},
+    lost_timer = 0, suspicion_timer = 0, yaw = 0}
+  run_steps(1, 0.1)
+  local px5a = c5a:get_pos().x
+  check("Cop-KI: airborne + Wand im Schritt -> Position haelt (Z334)",
+    math.abs(px5a - 2009.7) < 0.001, string.format("x=%.4f", px5a))
+  cap.release(c5a)
+  players_by_name["cop5a"] = nil
+  players_list = {}
+
+  -- Restore
+  players_list = saved_plist
+  vm_last = saved_vm
+  TagAgitator.config.captured_time = saved_ct
+  TagAgitator.config.captured_symbol_radius = saved_cr
+  TagAgitator.config.captured_speed = saved_cs
+  TagAgitator.graffiti.clear_all()
+end
+
+do
+  -- Coverage Batch 5c: hud.lua — Guards der HUD-Funktionen (enable_hud,
+  -- Nicht-Spieler, fehlender State/Lookup), Debug-Log in show_progress,
+  -- Progress-Callback nach hide_progress (Z277) und hud.clear (ohne
+  -- State Z445, entfernt Progress-/Stamina-IDs Z448-466).
+  -- Config enable_hud/debug wird restauriert; Testspieler werden aus
+  -- players_by_name entfernt, damit spaeter laufende pending-Callbacks
+  -- ueber den pl-nil-Guard sicher abbrechen.
+  local hud = TagAgitator.hud
+  local saved_hud = TagAgitator.config.enable_hud
+  local saved_debug = TagAgitator.config.debug
+
+  local function log_contains(needle, from)
+    for i = (from or 1), #log_lines do
+      if log_lines[i]:find(needle, 1, true) then return true end
+    end
+    return false
+  end
+
+  local fake5 = {is_player = function() return false end}
+
+  -- 1) set_alarm-Guards (Z217/220)
+  local p5a = make_player("hud5a", {x=71, y=1, z=71})
+  players_by_name["hud5a"] = p5a
+  TagAgitator.config.enable_hud = false
+  hud.set_alarm(p5a, "X", 0xffffff)
+  local off_ok = p5a.hud_n == nil
+  TagAgitator.config.enable_hud = saved_hud
+  local ok_fake1 = pcall(function() hud.set_alarm(fake5, "X", 0xffffff) end)
+  check("HUD set_alarm: Guards enable_hud/aus + Nicht-Spieler",
+    off_ok and ok_fake1 and p5a.hud_n == nil,
+    string.format("off=%s fake=%s hud_n=%s", tostring(off_ok),
+      tostring(ok_fake1), tostring(p5a.hud_n)))
+  players_by_name["hud5a"] = nil
+
+  -- 2) show_progress-Guards (Z243/246)
+  local p5b = make_player("hud5b", {x=71, y=1, z=71})
+  players_by_name["hud5b"] = p5b
+  TagAgitator.config.enable_hud = false
+  hud.show_progress(p5b, 1, "X")
+  local off2 = p5b.hud_n == nil
+  TagAgitator.config.enable_hud = saved_hud
+  local ok_fake2 = pcall(function() hud.show_progress(fake5, 1, "X") end)
+  check("HUD show_progress: Guards enable_hud/aus + Nicht-Spieler",
+    off2 and ok_fake2 and p5b.hud_n == nil,
+    string.format("off=%s fake=%s", tostring(off2), tostring(ok_fake2)))
+  players_by_name["hud5b"] = nil
+
+  -- 3) show_progress ohne Spieler-Lookup (Z258): get_player_by_name nil
+  local p5c = make_player("hud5c", {x=71, y=1, z=71})
+  hud.show_progress(p5c, 1, "X")
+  check("HUD show_progress: Spieler-Lookup nil -> kein hud_add (Z258)",
+    p5c.hud_n == nil, tostring(p5c.hud_n))
+
+  -- 4) show_progress Debug-Log (Z266-267)
+  local p5d = make_player("hud5d", {x=71, y=1, z=71})
+  players_by_name["hud5d"] = p5d
+  TagAgitator.config.debug = true
+  local nlog5d = #log_lines
+  hud.show_progress(p5d, 1, "Phase")
+  TagAgitator.config.debug = saved_debug
+  local log5d = log_contains("HUD-Fortschritt", nlog5d + 1)
+  check("HUD show_progress: Debug-Log (Z266-267)", log5d and p5d.hud_n ~= nil,
+    string.format("log=%s hud_n=%s", tostring(log5d), tostring(p5d.hud_n)))
+  hud.hide_progress(p5d)
+  players_by_name["hud5d"] = nil
+
+  -- 5) Progress-Callback mit weggebrochenem Spieler-Lookup (Z277):
+  -- hide_progress erhoeht progress_gen (dann faengt Z273 ab), daher
+  -- hier der pl-nil-Zweig: Spieler aus players_by_name entfernen,
+  -- bevor die geplanten Callbacks laufen. Observable: die Scale des
+  -- Fortschrittsbalkens darf sich nicht aendern.
+  local p5e = make_player("hud5e", {x=71, y=1, z=71})
+  players_by_name["hud5e"] = p5e
+  local n0 = #pending
+  hud.show_progress(p5e, 1, "C")
+  local fg5e = p5e["hud2"]
+  local scale_vor = fg5e and fg5e.scale
+  players_by_name["hud5e"] = nil
+  local ok_cb = pcall(function()
+    for i = n0 + 1, #pending do
+      pending[i].f()
+    end
+  end)
+  local scale_nach = fg5e and fg5e.scale
+  check("HUD Progress-Callback: Lookup weg -> Abbruch, Scale unveraendert (Z277)",
+    ok_cb and p5e.hud_n == 3 and scale_nach == scale_vor,
+    string.format("ok=%s hud_n=%s scale=%s/%s", tostring(ok_cb),
+      tostring(p5e.hud_n), tostring(scale_vor), tostring(scale_nach)))
+
+  -- 6) show_stamina-Guards (Z325/328)
+  local p5f = make_player("hud5f", {x=71, y=1, z=71})
+  players_by_name["hud5f"] = p5f
+  TagAgitator.config.enable_hud = false
+  hud.show_stamina(p5f, 0.5, "S")
+  local off6 = p5f.hud_n == nil
+  TagAgitator.config.enable_hud = saved_hud
+  local ok_fake6 = pcall(function() hud.show_stamina(fake5, 0.5, "S") end)
+  check("HUD show_stamina: Guards enable_hud/aus + Nicht-Spieler",
+    off6 and ok_fake6 and p5f.hud_n == nil,
+    string.format("off=%s fake=%s", tostring(off6), tostring(ok_fake6)))
+  players_by_name["hud5f"] = nil
+
+  -- 7) hide_stamina-Guard (Z367)
+  local ok_fake7 = pcall(function() hud.hide_stamina(fake5) end)
+  check("HUD hide_stamina: Nicht-Spieler-Guard (Z367)", ok_fake7,
+    tostring(ok_fake7))
+
+  -- 8) show_captured-Guards (Z393/396)
+  local p5h = make_player("hud5h", {x=71, y=1, z=71})
+  players_by_name["hud5h"] = p5h
+  TagAgitator.config.enable_hud = false
+  hud.show_captured(p5h, 0.5, "C")
+  local off8 = p5h.hud_n == nil
+  TagAgitator.config.enable_hud = saved_hud
+  local ok_fake8 = pcall(function() hud.show_captured(fake5, 0.5, "C") end)
+  check("HUD show_captured: Guards enable_hud/aus + Nicht-Spieler",
+    off8 and ok_fake8 and p5h.hud_n == nil,
+    string.format("off=%s fake=%s", tostring(off8), tostring(ok_fake8)))
+  players_by_name["hud5h"] = nil
+
+  -- 9) hide_captured-Guard (Z417)
+  local ok_fake9 = pcall(function() hud.hide_captured(fake5) end)
+  check("HUD hide_captured: Nicht-Spieler-Guard (Z417)", ok_fake9,
+    tostring(ok_fake9))
+
+  -- 10) hud.clear ohne State (Z445)
+  local p5i = make_player("hud5i", {x=71, y=1, z=71})
+  local ok_clear = pcall(function() hud.clear(p5i) end)
+  check("HUD clear: ohne State frueher Return (Z445)", ok_clear,
+    tostring(ok_clear))
+
+  -- 11) hud.clear entfernt Progress-/Stamina-/Alarm-/Captured-IDs
+  -- (Z448-466)
+  local p5j = make_player("hud5j", {x=71, y=1, z=71})
+  players_by_name["hud5j"] = p5j
+  hud.show_progress(p5j, 1, "P")
+  hud.show_stamina(p5j, 0.5, "S")
+  hud.set_alarm(p5j, "Alarm", 0xffffff)
+  hud.show_captured(p5j, 0.5, "C")
+  local n_ids = p5j.hud_n or 0
+  hud.clear(p5j)
+  local all_gone = n_ids > 0
+  for i = 1, n_ids do
+    if p5j["hud" .. i] ~= nil then all_gone = false end
+  end
+  check("HUD clear: entfernt alle gesetzten IDs (Z448-466)",
+    all_gone, string.format("ids=%d gone=%s", n_ids, tostring(all_gone)))
+  hud.hide_progress(p5j)
+  hud.hide_stamina(p5j)
+  hud.hide_captured(p5j)
+  players_by_name["hud5j"] = nil
+
+  -- Restore
+  TagAgitator.config.enable_hud = saved_hud
+  TagAgitator.config.debug = saved_debug
+end
+
+do
   -- Coverage Batch 1e: tag_agitator/init.lua (Einstiegspunkt) — Load-Kette,
   -- graffiti.load beim Start und persist ueber on_shutdown waren ungesichert.
   -- ALS LETZTER Testblock: das Nachladen registriert Globalsteps doppelt,
