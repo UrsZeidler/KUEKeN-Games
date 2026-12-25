@@ -437,7 +437,8 @@ MODS = [
         p('mods/tag_agitator/src/painter.lua'),
         p('mods/tag_agitator/src/hud.lua'),
         p('mods/tag_agitator/src/sprint.lua'),
-        p('mods/tag_agitator/src/captured.lua'),
+        p('mods/tag_agitator/src/cop_ai.lua'),
+    p('mods/tag_agitator/src/captured.lua'),
         p('mods/tag_agitator/src/commands.lua'),
     ]),
     ('agitator_nodes', [p('mods/agitator_nodes/init.lua')]),
@@ -2352,6 +2353,7 @@ for _, domain in ipairs({
     "mods/tag_agitator/src/painter.lua",
     "mods/tag_agitator/src/hud.lua",
     "mods/tag_agitator/src/sprint.lua",
+    "mods/tag_agitator/src/cop_ai.lua",
     "mods/tag_agitator/src/captured.lua",
     "mods/tag_agitator/src/commands.lua",
   } },
@@ -2914,6 +2916,7 @@ local files = {
   "mods/tag_agitator/src/police_move.lua",
   "mods/tag_agitator/src/police_perception.lua",
   "mods/tag_agitator/src/police.lua", "mods/tag_agitator/src/hud.lua",
+  "mods/tag_agitator/src/cop_ai.lua",
   "mods/tag_agitator/src/captured.lua", "mods/tag_agitator/src/painter_path.lua",
   "mods/tag_agitator/src/painter.lua",
   "mods/tag_agitator/src/sprint.lua",
@@ -8379,6 +8382,112 @@ do
     ok15 and healed7 and r15 ~= nil,
     string.format("ok=%s healed=%s r=%s", tostring(ok15), tostring(healed7),
       tostring(r15)))
+end
+
+do
+  -- Cop-KI: Gefangene Spieler zaehlen nicht als Opfer. Waehrend des
+  -- cop_ai.lua-Refactorings aufgedeckt (Probe B): die Victim-Bedingung
+  -- in cop_visible_victim (frueher "not captured[oname]", jetzt
+  -- is_captured-Swap) war ohne diesen Check mutations-unempfindlich.
+  -- Zweiteilig wie Batch 6c: Kontrolle mit freiem Opfer (muss gesehen
+  -- werden), dann gefangenes Opfer (muss ignoriert werden). Direktaufruf
+  -- von cop_ai.ai_step statt Globalstep-Lotterie; 10 x 0.1 s = 1 s,
+  -- unter COP_SUSPICION_TIME (1.5 s), damit es nur um Verdacht geht.
+  local saved_players = players_list
+  local saved_cn = players_by_name["copx17"]
+  local saved_vn = players_by_name["victimx17"]
+  local copx = make_player("copx17", {x=-288, y=1, z=12})
+  local victimx = make_player("victimx17", {x=-288, y=1, z=16})
+  players_list = {copx, victimx}
+  players_by_name["copx17"] = copx
+  players_by_name["victimx17"] = victimx
+  copx.look_yaw = 0  -- Blick +Z, Opfer 4 Nodes davor
+  TagAgitator.captured.start(copx, 60, "cop")
+  local ai_step = TagAgitator.cop_ai.ai_step
+  local stx = TagAgitator.captured.debug_state("copx17")
+  -- Kontrolle: freies Opfer im Sichtkegel -> Verdacht
+  for _ = 1, 10 do ai_step(copx, stx, 0.1) end
+  local ctrl_state = stx.ai and stx.ai.state
+  -- Test: Opfer gefangen (Passanten-Modus) -> ignoriert
+  TagAgitator.captured.start(victimx, 60)
+  stx.ai = nil
+  copx:set_pos({x=-288, y=1, z=12})
+  for _ = 1, 10 do ai_step(copx, stx, 0.1) end
+  local cap_state = stx.ai and stx.ai.state
+  check("Cop-KI: gefangene Spieler werden nicht als Opfer gesehen",
+    ctrl_state ~= nil and ctrl_state ~= "patrol" and cap_state == "patrol",
+    string.format("kontrolle=%s gefangen=%s",
+      tostring(ctrl_state), tostring(cap_state)))
+  TagAgitator.captured.release(copx, "test")
+  TagAgitator.captured.release(victimx, "test")
+  players_list = saved_players
+  players_by_name["copx17"] = saved_cn
+  players_by_name["victimx17"] = saved_vn
+  TagAgitator.hud.clear(copx)
+  TagAgitator.hud.clear(victimx)
+end
+
+do
+  -- Cop-KI: Der Alarm eines bereits gefangenen Opfers bleibt beim
+  -- Chase-Ende erhalten (Review PR #79 P2). Die Guard-Bedingung in
+  -- cop_reset_victim_alarm (is_captured-Swap) war ohne diesen Check
+  -- mutations-unempfindlich. Zweiteilig: Kontrolle mit freiem Opfer
+  -- (Chase-Ende setzt den ROT-Alarm zurueck -> Reset-Pfad laeuft),
+  -- dann gefangenes Opfer mit NPC-Alarm (muss unveraendert bleiben).
+  local saved_players = players_list
+  local saved_cn = players_by_name["copx18"]
+  local saved_vn = players_by_name["victimx18"]
+  local copx = make_player("copx18", {x=-288, y=1, z=12})
+  local victimx = make_player("victimx18", {x=-288, y=1, z=16})
+  players_list = {copx, victimx}
+  players_by_name["copx18"] = copx
+  players_by_name["victimx18"] = victimx
+  copx.look_yaw = 0
+  TagAgitator.captured.start(copx, 60, "cop")
+  local stx = TagAgitator.captured.debug_state("copx18")
+  local ai_step = TagAgitator.cop_ai.ai_step
+
+  local function alarm_text(pl)
+    for k, v in pairs(pl) do
+      if type(k) == "string" and k:sub(1, 3) == "hud"
+          and type(v) == "table" and v.name == "tag_agitator_alarm" then
+        return v.text
+      end
+    end
+    return nil
+  end
+
+  -- Kontrolle: freies Opfer -> Verfolgung (ROT), Chase-Ende setzt
+  -- den Alarm zurueck (Reset-Pfad laeuft nachweisbar).
+  for _ = 1, 20 do ai_step(copx, stx, 0.1) end  -- 2 s: Verdacht -> Chase
+  local rot_alarm = alarm_text(victimx)
+  TagAgitator.cop_ai.end_chase(stx.ai)
+  local ctrl_alarm = alarm_text(victimx)
+
+  -- Test: Opfer verhaftet (NPC-Alarm + gefangen), Chase-Ende darf den
+  -- Alarm nicht antasten. AI-Zustand white-box wie in Batch 5b.
+  TagAgitator.police.arrest_player(victimx)
+  local npc_alarm = alarm_text(victimx)
+  stx.ai = { state = "chase", target_name = "victimx18", lost_timer = 0,
+    suspicion_timer = 0, wp_index = 1, yaw = 0 }
+  TagAgitator.cop_ai.end_chase(stx.ai)
+  local cap_alarm = alarm_text(victimx)
+
+  check("Cop-KI: Alarm eines gefangenen Opfers bleibt beim Chase-Ende erhalten",
+    rot_alarm ~= nil and rot_alarm:find("ROT", 1, true) ~= nil
+      and ctrl_alarm ~= nil and ctrl_alarm ~= rot_alarm
+      and npc_alarm ~= nil and npc_alarm:find("NPC", 1, true) ~= nil
+      and cap_alarm == npc_alarm,
+    string.format("rot=%s ctrl=%s npc=%s cap=%s",
+      tostring(rot_alarm), tostring(ctrl_alarm),
+      tostring(npc_alarm), tostring(cap_alarm)))
+  TagAgitator.captured.release(copx, "test")
+  TagAgitator.captured.release(victimx, "test")
+  players_list = saved_players
+  players_by_name["copx18"] = saved_cn
+  players_by_name["victimx18"] = saved_vn
+  TagAgitator.hud.clear(copx)
+  TagAgitator.hud.clear(victimx)
 end
 
 do

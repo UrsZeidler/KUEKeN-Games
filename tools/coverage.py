@@ -55,6 +55,7 @@ MOD_FILES = [
     'mods/tag_agitator/src/painter.lua',
     'mods/tag_agitator/src/hud.lua',
     'mods/tag_agitator/src/sprint.lua',
+    'mods/tag_agitator/src/cop_ai.lua',
     'mods/tag_agitator/src/captured.lua',
     'mods/tag_agitator/src/commands.lua',
     'mods/tag_agitator/init.lua',
