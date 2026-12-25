@@ -658,8 +658,13 @@ minetest.register_on_punchplayer(function(victim, hitter)
 	if captured.is_captured(hitter:get_player_name()) then
 		return
 	end
+	-- Review PR #96 P3: Geschlecht des Opfers mitgeben, damit
+	-- weibliche Spieler-Cops die _w-Variante hören (wie self.female
+	-- beim NPC-Pendant); Fallback auf den Basis-Sound bleibt.
+	local female = agitator and agitator.player_gender
+		and agitator.player_gender(victim) == "f"
 	play_state_sound("police_punch_sound", "wiederstand_staatsgewalt",
-		victim:get_pos(), nil)
+		victim:get_pos(), female)
 	if captured.start then
 		captured.start(hitter, PUNCH_EXTRA_TIME, "cop")
 	end

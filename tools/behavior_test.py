@@ -9468,6 +9468,23 @@ do
     string.format("npc_captured=%s snd=%d/%d",
       tostring(cap.is_captured("npc84")), snd6, widerstand_count()))
 
+  -- T7 (Review PR #96 P3): weibliches Opfer hoert die _w-Variante
+  -- des Widerstands-Sounds (wie self.female beim NPC-Pendant).
+  local v7 = mkplayer("v84g", 5160, 5100)
+  local h7 = mkplayer("h84g", 5162, 5100)
+  v7:get_meta():set_string("agitator_gender", "f")
+  cap.start(v7, 0, "cop")
+  local snd7 = #played_sounds
+  punch(v7, h7)
+  local last_sound = played_sounds[#played_sounds]
+  check("Issue #84 Review P3: Weibliches Opfer hoert _w-Sound",
+    #played_sounds == snd7 + 1 and last_sound ~= nil
+      and last_sound.name == "wiederstand_staatsgewalt_w"
+      and cap.is_cop("h84g"),
+    string.format("sound=%s neu=%d hitter_cop=%s",
+      tostring(last_sound and last_sound.name),
+      #played_sounds - snd7, tostring(cap.is_cop("h84g"))))
+
   -- Epilog: alle Testspieler freigeben und austragen.
   for _, name in ipairs(names_84) do
     local pl = players_by_name[name]

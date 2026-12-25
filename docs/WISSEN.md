@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 691/691 Behavior-Checks und 14/14 Unittests grün.
+  Stand: 692/692 Behavior-Checks und 14/14 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -48,8 +48,8 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Dead-Code-Cleanup, Core-Aufteilung Stufen 1-3, HUD-Umbau (#86)
   und Polizei-Lauflogik (#85, inkl. Review PR #94 P2) und
   Werbetafeln (#90, inkl. Review PR #95 P2) und Spieler-Cop-Regeln
-  (#84):
-  Funktionen 283/283 (100 %), Zeilen 4334/4373 (99 %). Der Zeilen-Nenner kommt
+  (#84, inkl. Review PR #96 P3):
+  Funktionen 283/283 (100 %), Zeilen 4336/4375 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -319,6 +319,14 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Funktionen 283/283 (+2: is_cop, Handler-Closure), Zeilen
   4334/4373 (99 %); captured.lua 289/289 (100 %), police.lua
   534/547 (13 bekannte Luecken, neue Zeilen alle abgedeckt).
+  Review PR #96 P3 (691 -> 692 Checks): weibliche Spieler-Cops
+  hoerten den maennlichen Punch-Sound (Handler uebergab nil statt
+  des Geschlechts). Fix: agitator.player_gender(victim) == "f" als
+  viertes Argument an play_state_sound (wie self.female beim NPC);
+  Fallback auf den Basis-Sound bleibt. Neuer Check T7 (weibliches
+  Opfer per Meta agitator_gender=f -> _w-Variante, Schlager wird
+  trotzdem Cop). Gegenprobe: Fix revertiert -> genau 1 FAIL
+  (sound=wiederstand_staatsgewalt statt _w — der Reviewer-Befund).
   Bekannte Stub-Fidelitaetsluecke: register_node hat keinen
   liquidtype-Default ("none" wie in echt Luanti) — Tests mit Boden
   muessen das beachten (Batch-2-Testwelt bewusst ohne Boden).
@@ -511,7 +519,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   3,2-Nodes-Repro aus Review PR #31 werden korrigiert), und die
   Verhaftung snappt sofort nach dem Spawn-Teleport. Engine-Semantik
   sorgfaeltig pruefen, bevor Entity-Positionierung (Anker = Fuesse) auf
-  Spieler uebertragen wird. Testzahl: 691/691.
+  Spieler uebertragen wird. Testzahl: 692/692.
 - **Movement-Anticheat ist aus** (`movement_anticheat = false` als
   Game-Default): Sprühen/Gefangenschaft setzen physiks speed=0, die
   Engine-Anticheat hat dabei null Toleranz und loeste im Spiel 2026-12-19
