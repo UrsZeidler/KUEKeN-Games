@@ -3,6 +3,8 @@
 -- Passanten spawnen, Zeitlimit und Symbol-Ziel ueberwachen, HUD-Anzeige,
 -- Sieg und Niederlage. Nutzt tag_agitator (Dose, Graffiti, Polizei) und
 -- agitator_mapgen (Level-Inseln).
+-- HUD-Helper ausgelagert nach hud.lua (Refactoring, Muster wie
+-- cop_ai.lua/wander.lua).
 
 agitator = { level = {} }
 
@@ -26,6 +28,16 @@ agitator.level.start_seq = 0
 local modpath = minetest.get_modpath("agitator_core")
 local S = minetest.get_translator("agitator_core")
 
+-- HUD-Helper ausgelagert nach hud.lua (Refactoring, Muster wie
+-- cop_ai.lua/wander.lua); das dofile laedt vor den Aliasen, die
+-- Aliase halten alle Aufrufstellen unveraendert.
+dofile(modpath .. "/hud.lua")
+local core_hud = agitator.core_hud
+local level_hud_def = core_hud.level_hud_def
+local hud_for = core_hud.hud_for
+local update_hud = core_hud.update_hud
+local clear_hud = core_hud.clear_hud
+
 -- Tageszeit: 0.5 = Mittag (Engine-Skala 0..1). Die Zeit steht still
 -- (time_speed = 0, siehe minetest.conf), damit das Blocklicht
 -- konstant bleibt - sonst "zieht" das Licht unter dem konstanten
@@ -35,68 +47,6 @@ agitator.DAY_TIME = 0.5
 
 local function log(msg)
 	minetest.log("action", "[agitator] " .. msg)
-end
-
--- ---------------------------------------------------------------------------
--- HUD: Level-Zeile unter dem Alarm-Status (Eigenes text-Element pro Spieler).
--- ---------------------------------------------------------------------------
-
-local LEVEL_HUD_COLOR = 0xffffff
-local hud_state = {}
-
-local function level_hud_def(text)
-	return {
-		type = "text",
-		name = "agitator_level",
-		position = { x = 0, y = 0 },
-		offset = { x = 20, y = 44 },
-		alignment = { x = 1, y = 1 },
-		size = { x = 2, y = 2 },
-		number = LEVEL_HUD_COLOR,
-		text = text or "",
-		z_index = 0,
-	}
-end
-
-local function hud_for(player)
-	local name = player:get_player_name()
-	local st = hud_state[name]
-	if not st then
-		st = {}
-		hud_state[name] = st
-	end
-	return st
-end
-
-local function update_hud(player)
-	local cfg = agitator_mapgen.LEVELS[agitator.current_level]
-	local minutes = math.floor(agitator.level.time_left / 60)
-	local seconds = math.floor(agitator.level.time_left % 60)
-	-- HUD-Texte uebersetzt der Client nicht (siehe tag_agitator/hud.lua):
-	-- serverseitig in der Client-Sprache aufloesen.
-	local name = player:get_player_name()
-	local info = minetest.get_player_information(name)
-	local lang = info and info.lang_code or ""
-	local text = S("Level @1 | Symbole @2/@3 | Zeit @4:@5",
-		agitator.current_level, agitator.level.symbols,
-		cfg.required_symbols, minutes, string.format("%02d", seconds))
-	if minetest.get_translated_string then
-		text = minetest.get_translated_string(lang, text)
-	end
-	-- Text-Element bei Aenderung neu anlegen statt hud_change("text"):
-	-- das aktualisierte die Anzeige im Spiel nicht zuverlaessig
-	-- (Playtest 2026-12-18, Issue #38; Helper in tag_agitator/hud.lua).
-	TagAgitator.hud.set_text(player, hud_for(player), "level",
-		level_hud_def(text))
-end
-
-local function clear_hud(player)
-	local name = player:get_player_name()
-	local st = hud_state[name]
-	if st and st.level_id then
-		player:hud_remove(st.level_id)
-	end
-	hud_state[name] = nil
 end
 
 -- ---------------------------------------------------------------------------
