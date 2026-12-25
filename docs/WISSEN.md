@@ -39,14 +39,15 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 670/670 Behavior-Checks und 14/14 Unittests grün.
+  Stand: 677/677 Behavior-Checks und 14/14 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
   Zeilen (Line-Hook, Maske per `KUEKEN_COVERAGE_MASK` umstellbar).
   Stand nach Coverage-Batch 6+7, Npcs-Wander-Refactoring,
-  Dead-Code-Cleanup, Core-Aufteilung Stufen 1-3 und HUD-Umbau (#86):
-  Funktionen 280/280 (100 %), Zeilen 4275/4313 (99 %). Der Zeilen-Nenner kommt
+  Dead-Code-Cleanup, Core-Aufteilung Stufen 1-3, HUD-Umbau (#86)
+  und Polizei-Lauflogik (#85):
+  Funktionen 282/282 (100 %), Zeilen 4318/4357 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -164,6 +165,46 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   8d2d901 gruen bei entferntem Filter) -- jetzt geschlossen. Beide
   Fixes und der Filter je mit genau 1 FAIL gegenprobe-verifiziert;
   police_perception.lua 56/56 und captured.lua 285/285 (100 %).
+  Polizei-Lauflogik (Issue #85, 670 -> 677 Checks): Cops pendelten
+  vor Hindernissen, statt eine neue Richtung einzuschlagen. Repro
+  (60-s-Simulation im Harness mit emulierter Engine-Integration:
+  pos += vel*dtime, Kollision stoppt; Cop vor langer Wand, Wegpunkt
+  dahinter): Alt-Code erreichte den Wegpunkt nie (70 Richtungs-
+  wechsel, Pendelradius ~10 Nodes), neuer Code umrundet die Wand
+  und erreicht das Ziel. Drei Fixes: F1 Ausweich-Suche waehlt die
+  freie Richtung mit dem kleinsten Ausschlag (90° vor 180°,
+  avoid_side nur noch Tie-Break) — die alte Suche probierte erst
+  drei Drehungen auf der bevorzugten Seite, dadurch gewann an
+  Ecken das Umdrehen (180°) gegen das Entlanglaufen (90°).
+  F2 Wandfolgen: endet ein Detour bei weiter blockierter
+  Direktlinie, laeuft der Cop in gespeicherter detour_dir weiter,
+  statt kopf-on erneut anzulaufen (Pendel-Ursache). F3 Bei
+  Festhaengen aktive Richtungswahl (pm.reorient) statt nur
+  Wegpunkt-Skip; STUCK_SKIP_TIME 1.5 -> 1.0 s. reorient tastet
+  bewusst nur die vier kardinalen Richtungen ab (Blickrichtung
+  per dot >= 0.5 ausgeschlossen, senkrecht vor rueckwaerts): die
+  0.7-Sonde rundet bei Diagonalen in die eigene Zelle und meldete
+  dort faelschlich "frei" (von Check F aufgedeckt). 7 neue Checks
+  in einem Block vor dem Batch-1e-Anker (kein math.random-
+  Verbrauch), davon ein Integrationscheck mit emulierter Engine-
+  Integration. Gegenproben je Fix mit exakt vorhergesagten FAILs:
+  F1 revertiert -> Wand-Check + 90°-Check (vel=-0.00,-2.00);
+  F2 revertiert -> Wand-Check + Fortsetzungs-Check (detour=4.0,4.0
+  statt -4); reorient-Aufruf in patrol_step entfernt ->
+  Richtungswahl-Check (detour=false) + Wand-Check; STUCK_SKIP_
+  TIME zurueck auf 1.5 -> beide Skip-Checks (index=1, stuck=1.20);
+  reorient-Aufruf in return_step entfernt -> RETURN-Check
+  (detour=false). Nebenbei gehaertet: der Cop-KI-Suspicion-Lost-
+  Check teleportierte das Opfer nur 4 Nodes hinter den Cop —
+  drehte sich der Cop durch eine verschobene Zufallsfolge um, sah
+  er es wieder und der Check kippte; jetzt 20 Nodes hinter den Cop
+  (ausserhalb Sichtweite 15, Blickrichtung egal). Defensiv-Guard
+  dokumentiert statt Schein-Check: der reorient-pos-nil-Guard
+  (police_move.lua Z235) ist unerreichbar — einzige Aufrufer
+  patrol_step/return_step laufen unter dem pos-Guard von on_step,
+  und der Stub-get_pos liefert nie nil. Coverage: police_move.lua
+  150/151 (nur Z235), police.lua 519/532 (Rest sind bekannte
+  Load-Time-/Defensiv-Klassen).
   Bekannte Stub-Fidelitaetsluecke: register_node hat keinen
   liquidtype-Default ("none" wie in echt Luanti) — Tests mit Boden
   muessen das beachten (Batch-2-Testwelt bewusst ohne Boden).
@@ -356,7 +397,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   3,2-Nodes-Repro aus Review PR #31 werden korrigiert), und die
   Verhaftung snappt sofort nach dem Spawn-Teleport. Engine-Semantik
   sorgfaeltig pruefen, bevor Entity-Positionierung (Anker = Fuesse) auf
-  Spieler uebertragen wird. Testzahl: 670/670.
+  Spieler uebertragen wird. Testzahl: 677/677.
 - **Movement-Anticheat ist aus** (`movement_anticheat = false` als
   Game-Default): Sprühen/Gefangenschaft setzen physiks speed=0, die
   Engine-Anticheat hat dabei null Toleranz und loeste im Spiel 2026-12-19

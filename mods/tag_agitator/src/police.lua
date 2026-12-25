@@ -89,7 +89,8 @@ local CHASE_LOST_TIME = 5.0
 local ARREST_DIST = 1.5
 local ARREST_MIN_HP = 5
 local WAYPOINT_REACH_DIST = 1.0
-local STUCK_SKIP_TIME = 1.5
+-- Issue #85: frueher umdisponieren (1.0 s statt 1.5 s)
+local STUCK_SKIP_TIME = 1.0
 local DEBUG_INTERVAL = 0.5
 local SOUND_MAX_HEAR_DISTANCE = 25
 local PUNCH_EXTRA_TIME = 60
@@ -292,7 +293,12 @@ local function patrol_step(self, dtime)
 		if d < WAYPOINT_REACH_DIST
 			or (self.stuck_timer or 0) > STUCK_SKIP_TIME then
 			-- Wegpunkt erreicht oder festhaengend (z. B. an einer
-			-- Laterne): weiter zum naechsten Wegpunkt.
+			-- Laterne): weiter zum naechsten Wegpunkt. Bei Festhaengen
+			-- zusaetzlich aktiv eine freie Richtung einschlagen
+			-- (Issue #85), statt nach dem Skip stehen zu bleiben.
+			if d >= WAYPOINT_REACH_DIST then
+				pm.reorient(self)
+			end
 			self.stuck_timer = 0
 			self.waypoint_index = (self.waypoint_index % #self.waypoints) + 1
 		end
@@ -455,7 +461,12 @@ local function return_step(self, dtime)
 	end
 	local d = pm.move_towards(self, wp, cfg("police_patrol_speed", 2.0), dtime)
 	if d < WAYPOINT_REACH_DIST or (self.stuck_timer or 0) > STUCK_SKIP_TIME then
-		-- zurueck am Wegpunkt oder festhaengend: Patrouille fortsetzen
+		-- zurueck am Wegpunkt oder festhaengend: Patrouille fortsetzen;
+		-- bei Festhaengen vorher aktiv eine freie Richtung waehlen
+		-- (Issue #85).
+		if d >= WAYPOINT_REACH_DIST then
+			pm.reorient(self)
+		end
 		enter_patrol(self)
 	end
 end

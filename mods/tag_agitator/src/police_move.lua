@@ -111,7 +111,30 @@ local function move_towards(self, target_pos, speed, dtime)
 			vector.new(self.detour.x, 0, self.detour.z))
 		self.detour_time = (self.detour_time or 0) + dtime
 		if ddist < 0.8 or self.detour_time > DETOUR_MAX_TIME then
-			self.detour = nil
+			-- Issue #85 (Wandfolgen): Endet die Umgehung und ist die
+			-- Direktlinie zum eigentlichen Ziel immer noch versperrt,
+			-- in bisheriger Ausweichrichtung weiterlaufen, statt kopf-on
+			-- erneut anzulaufen — das war die Pendel-Ursache an langen
+			-- Wänden. Nur wenn auch die Fortsetzungsrichtung frei ist.
+			local direct = vector.subtract(target_pos, pos)
+			direct.y = 0
+			local cont = nil
+			if self.detour_dir and vector.length(direct) > 0.01 then
+				direct = vector.normalize(direct)
+				if check_path(pos, direct) == "blocked"
+					and check_path(pos, self.detour_dir) ~= "blocked" then
+					cont = vector.add(pos,
+						vector.multiply(self.detour_dir, 4))
+				end
+			end
+			if cont then
+				self.detour = cont
+				self.detour_time = 0
+				target = cont
+			else
+				self.detour = nil
+				self.detour_dir = nil
+			end
 		else
 			target = self.detour
 		end
@@ -141,23 +164,30 @@ local function move_towards(self, target_pos, speed, dtime)
 	end
 	self.blocked_cool = math.max((self.blocked_cool or 0) - dtime, 0)
 	if status == "blocked" then
-		local sides = { self.avoid_side or "right",
-			self.avoid_side == "left" and "right" or "left" }
-		for _, side in ipairs(sides) do
-			move_dir = dir
-			for _ = 1, 3 do
-				move_dir = side == "left" and rotate_left(move_dir)
-					or rotate_right(move_dir)
-				status = check_path(pos, move_dir)
-				if status ~= "blocked" then
-					break
-				end
-			end
-			if status ~= "blocked" then
+		-- Issue #85: Freie Richtung mit dem KLEINSTEN Ausschlag von der
+		-- Wunschrichtung waehlen (90° vor 180°). Die alte Suche probierte
+		-- erst drei Drehungen auf der bevorzugten Seite, bevor die andere
+		-- Seite dran war — dadurch gewann an Ecken eine 180°-Richtung
+		-- (umdrehen) gegen eine freie 90°-Richtung (an der Wand entlang),
+		-- und der Cop pendelte vor Hindernissen hin und her. avoid_side
+		-- entscheidet nur noch bei Gleichstand (beide 90°-Richtungen frei).
+		local preferred = self.avoid_side or "right"
+		local other = preferred == "left" and "right" or "left"
+		local function rotated(d, side)
+			return side == "left" and rotate_left(d) or rotate_right(d)
+		end
+		local candidates = {
+			rotated(dir, preferred), rotated(dir, other),
+			rotate_right(rotate_right(dir)),
+		}
+		move_dir = nil
+		for _, cand in ipairs(candidates) do
+			if check_path(pos, cand) ~= "blocked" then
+				move_dir = cand
 				break
 			end
 		end
-		if status == "blocked" then
+		if not move_dir then
 			-- allseitig versperrt: stehenbleiben
 			self.object:set_velocity(vector.new(0, math.max(vel.y, -1), 0))
 			return dist
@@ -167,6 +197,7 @@ local function move_towards(self, target_pos, speed, dtime)
 		if not self.detour then
 			self.detour = vector.add(pos, vector.multiply(move_dir, 4))
 			self.detour_time = 0
+			self.detour_dir = vector.new(move_dir.x, 0, move_dir.z)
 		end
 	end
 
@@ -189,7 +220,45 @@ local function move_towards(self, target_pos, speed, dtime)
 	return dist
 end
 
+-- Issue #85: Festgehangen obwohl die Sonde "frei" meldet (z. B. klemmt
+-- die Kollisionsbox einer Laterne zwischen den Sondenzellen): aktiv eine
+-- freie Richtung waehlen und als Umgehung setzen, statt nur den Wegpunkt
+-- zu ueberspringen und stehen zu bleiben. Abgetastet werden die vier
+-- Himmelsrichtungen — nur kardinal, denn die 0.7-Sonde rundet bei
+-- Diagonalen in die eigene Zelle und meldete dort faelschlich "frei".
+-- Die Blickrichtung selbst wird ausgelassen (dot >= 0.5: die Sonde
+-- meldet sie ja als frei, klemmt aber in Wahrheit); senkrechte
+-- Richtungen haben Vorrang vor der Rueckwaertsrichtung.
+local function reorient(self)
+	local pos = self.object:get_pos()
+	if not pos then
+		return false
+	end
+	local yaw = self.object:get_yaw()
+	local fwd = vector.new(-math.sin(yaw), 0, math.cos(yaw))
+	local best, best_score = nil, nil
+	for _, d in ipairs({ vector.new(1, 0, 0), vector.new(-1, 0, 0),
+		vector.new(0, 0, 1), vector.new(0, 0, -1) }) do
+		local dot = d.x * fwd.x + d.z * fwd.z
+		if dot < 0.5 and check_path(pos, d) ~= "blocked" then
+			local score = math.abs(dot)
+			if not best_score or score < best_score then
+				best, best_score = d, score
+			end
+		end
+	end
+	if best then
+		self.detour = vector.add(pos, vector.multiply(best, 3))
+		self.detour_dir = vector.new(best.x, 0, best.z)
+		self.detour_time = 0
+		self.stuck_timer = 0
+		return true
+	end
+	return false
+end
+
 TagAgitator.police_move = {
 	face_towards = face_towards,
 	move_towards = move_towards,
+	reorient = reorient,
 }
