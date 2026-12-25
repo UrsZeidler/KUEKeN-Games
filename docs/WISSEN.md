@@ -35,7 +35,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 624/624 Behavior-Checks und 13/13 Unittests grün.
+  Stand: 628/628 Behavior-Checks und 13/13 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -65,6 +65,10 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   haelt die Coverage: wander.lua 107/107 (100 %), init.lua
   141/154 — die 13 Restzeilen sind dieselben wie zuvor
   (Sound-Pfad durch #15 blockiert, Load-Zeit-/pos-nil-Zweige).
+  Vier Review-Checks zu PR #76 schliessen danach die
+  Verdrahtungs-Luecken (Anim-Wiring, Spawn-Fallback bei
+  beidseitig blockiert, 25-%-Retargeting, Log-Throttle-Decay)
+  — je mit Mutationsprobe, 624 -> 628 Checks.
   Bekannte Stub-Fidelitaetsluecke: register_node hat keinen
   liquidtype-Default ("none" wie in echt Luanti) — Tests mit Boden
   muessen das beachten (Batch-2-Testwelt bewusst ohne Boden).
@@ -256,7 +260,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   3,2-Nodes-Repro aus Review PR #31 werden korrigiert), und die
   Verhaftung snappt sofort nach dem Spawn-Teleport. Engine-Semantik
   sorgfaeltig pruefen, bevor Entity-Positionierung (Anker = Fuesse) auf
-  Spieler uebertragen wird. Testzahl: 624/624.
+  Spieler uebertragen wird. Testzahl: 628/628.
 - **Movement-Anticheat ist aus** (`movement_anticheat = false` als
   Game-Default): Sprühen/Gefangenschaft setzen physiks speed=0, die
   Engine-Anticheat hat dabei null Toleranz und loeste im Spiel 2026-12-19
