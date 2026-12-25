@@ -200,6 +200,15 @@ function TagAgitator.captured.is_captured(name)
 	return captured[name] ~= nil
 end
 
+-- Issue #84: Ist der Spieler ein Spieler-Polizist (Cop-Modus aus
+-- Issue #16)? Nur der Cop-Modus loest die Schlag-Regel aus (Schlag
+-- auf einen Spieler-Cop macht den Schlager selbst zum Cop), der
+-- Passanten-Modus (Verhaftung) nicht.
+function TagAgitator.captured.is_cop(name)
+	local st = captured[name]
+	return st ~= nil and st.mode == "cop"
+end
+
 -- Interner Zustand fuer Debug/Tests (z. B. Absitzzeit vorspulen).
 function TagAgitator.captured.debug_state(name)
 	return captured[name]

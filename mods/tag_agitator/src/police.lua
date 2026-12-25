@@ -636,6 +636,35 @@ minetest.register_entity("tag_agitator:police", {
 	end,
 })
 
+-- Issue #84: Schlaegt ein Spieler einen SPIELER-Polizisten (Cop-Modus
+-- aus Issue #16), wird der Schlager ebenfalls zum Polizisten - analog
+-- zum on_punch der NPC-Polizisten oben. Spieler-Cops sind Spieler-
+-- Entities; ihr Schlag laeuft ueber register_on_punchplayer statt ueber
+-- Entity-on_punch. Nur der Cop-Modus des Opfers loest aus (Passanten-
+-- Modus = Verhaftung nicht), bereits Gefangene Schlager sind wie beim
+-- NPC-Pendant ausgeschlossen. Schaden und Rueckgabe bleiben unveraendert
+-- (Symmetrie zum NPC, der den Schlag ebenfalls einsteckt); der
+-- Widerstands-Sound ertoent am Opfer.
+minetest.register_on_punchplayer(function(victim, hitter)
+	if not victim or not victim:is_player()
+		or not hitter or not hitter:is_player() then
+		return
+	end
+	local captured = TagAgitator.captured
+	if not captured or not captured.is_cop
+		or not captured.is_cop(victim:get_player_name()) then
+		return
+	end
+	if captured.is_captured(hitter:get_player_name()) then
+		return
+	end
+	play_state_sound("police_punch_sound", "wiederstand_staatsgewalt",
+		victim:get_pos(), nil)
+	if captured.start then
+		captured.start(hitter, PUNCH_EXTRA_TIME, "cop")
+	end
+end)
+
 -- extra_time: verlaengert die Absitzzeit des Gefangenzustands (Sekunden).
 -- Verstaerkungs-/Alarm-Ruf: Patrouillen im Radius brechen auf und laufen
 -- zur letzten bekannten Position ("aus allen Ecken"). Bereits Verfolgende

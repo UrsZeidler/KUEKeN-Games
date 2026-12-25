@@ -57,7 +57,11 @@ Formspecs, i18n): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.m
   Schläger selbst zum Polizisten (`police.b3d`-Optik, HUD-Alarm
   „Cop-Modus" (Icon + Kurzztext unten links, Issue #86), Countdown
   „Dienst M:SS", Dauer `captured_time` + 60 s, Sound
-  `wiederstand_staatsgewalt`). Eine Cop-KI führt den Charakter:
+  `wiederstand_staatsgewalt`). **Issue #84:** dasselbe gilt beim Schlag
+  auf einen **Spieler**-Polizisten (`register_on_punchplayer` in
+  `police.lua`, Opfer-Prüfung über `captured.is_cop`) — Schläger, die
+  selbst schon gefangen/Cop sind, sind wie beim NPC-Pendant
+  ausgeschlossen. Eine Cop-KI führt den Charakter:
   Patrouille, Verdacht (Alarm „Verdacht", gelb) → Verfolgung
   (Alarm „Verfolgung!", rot, pulsierend) → Verhaftung
   bei Kontakt; entkommt das Opfer, gibt die KI auf und ruft Verstärkung.

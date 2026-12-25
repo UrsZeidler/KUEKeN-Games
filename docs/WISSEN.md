@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 682/682 Behavior-Checks und 14/14 Unittests grün.
+  Stand: 691/691 Behavior-Checks und 14/14 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -47,8 +47,9 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Stand nach Coverage-Batch 6+7, Npcs-Wander-Refactoring,
   Dead-Code-Cleanup, Core-Aufteilung Stufen 1-3, HUD-Umbau (#86)
   und Polizei-Lauflogik (#85, inkl. Review PR #94 P2) und
-  Werbetafeln (#90, inkl. Review PR #95 P2):
-  Funktionen 281/281 (100 %), Zeilen 4315/4354 (99 %). Der Zeilen-Nenner kommt
+  Werbetafeln (#90, inkl. Review PR #95 P2) und Spieler-Cop-Regeln
+  (#84):
+  Funktionen 283/283 (100 %), Zeilen 4334/4373 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -289,6 +290,35 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   1 FAIL (legacy=billboard_wall_zn_regierung, boden=sidewalk).
   G2 (Mapgen alt) mit Clear an Bord erneut verifiziert: unveraendert
   2 FAILs mit identischer Attribution.
+  Spieler-Cop-Regeln (Issue #84, 682 -> 691 Checks): Spieler-
+  Polizisten (Cop-Modus aus #16) unterliegen denselben Regeln wie
+  NPC-Polizisten. Regel-Pruefung des Issues: Wahrnehmung durch
+  NPC-Cops (police_perception filtert is_captured, Z55/Z82 — durch
+  den Capture-Bugfix PR #93 gehärtet), Verhaftung durch NPCs und
+  Spieler-Cop-KI (cop_visible_victim filtert is_captured), Sprühen
+  als Cop (graffiti blockt is_captured) und Schlag Cop -> NPC-Cop
+  (on_punch-Guard) waren bereits abgedeckt — is_captured gilt fuer
+  beide Modi. Einzige Luecke war die Kernregel: Schlag auf einen
+  SPIELER-Cop macht den Schlager zum Cop. Fix: neuer Export
+  captured.is_cop(name) (nur mode == "cop", nicht Passant) und
+  minetest.register_on_punchplayer in police.lua direkt neben dem
+  NPC-on_punch (teilt PUNCH_EXTRA_TIME + play_state_sound):
+  Opfer muss is_cop sein, Schlager darf nicht is_captured sein,
+  Widerstands-Sound am Opfer, Schaden/Rueckgabe unveraendert
+  (Symmetrie zum NPC). Stub um register_on_punchplayer ergaenzt.
+  9 Checks in einem Block AM SUITE-ENDE (play_state_sound und
+  Passanten-Starts konsumieren math.random): Kernregel (Modus,
+  Dauer == Referenz + 60 s, Opfer unveraendert, Sound), Passanten-
+  und Normalos-Opfer loesen nichts aus, gefangener/Cop-Schlager
+  ausgeschlossen (kein Refresh), Nicht-Spieler ignoriert.
+  Gegenproben: Opfer-Guard entfernt -> 2 FAILs (Passanten-/Normalos-
+  Opfer); Schlager-Guard entfernt -> 2 FAILs (Gefangener/Cop-
+  Schlager, Sound feuert); start-Aufruf entfernt -> 2 FAILs (Modus/
+  Dauer, Sound bleibt); is_cop auf "passant" gebrochen -> 5 FAILs
+  (Kernregel-Kaskade + Passanten-Opfer loest aus). Coverage:
+  Funktionen 283/283 (+2: is_cop, Handler-Closure), Zeilen
+  4334/4373 (99 %); captured.lua 289/289 (100 %), police.lua
+  534/547 (13 bekannte Luecken, neue Zeilen alle abgedeckt).
   Bekannte Stub-Fidelitaetsluecke: register_node hat keinen
   liquidtype-Default ("none" wie in echt Luanti) — Tests mit Boden
   muessen das beachten (Batch-2-Testwelt bewusst ohne Boden).
@@ -481,7 +511,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   3,2-Nodes-Repro aus Review PR #31 werden korrigiert), und die
   Verhaftung snappt sofort nach dem Spawn-Teleport. Engine-Semantik
   sorgfaeltig pruefen, bevor Entity-Positionierung (Anker = Fuesse) auf
-  Spieler uebertragen wird. Testzahl: 682/682.
+  Spieler uebertragen wird. Testzahl: 691/691.
 - **Movement-Anticheat ist aus** (`movement_anticheat = false` als
   Game-Default): Sprühen/Gefangenschaft setzen physiks speed=0, die
   Engine-Anticheat hat dabei null Toleranz und loeste im Spiel 2026-12-19
