@@ -36,7 +36,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 644/644 Behavior-Checks und 13/13 Unittests grün.
+  Stand: 645/645 Behavior-Checks und 13/13 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -96,10 +96,11 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Artefakte — Begruendung im zugehoerigen PR).
   Refactoring cop_ai.lua (captured.lua 794 -> 436 Zeilen):
   Cop-KI-Block samt geteilter Bewegungs-Helper ausgelagert,
-  captured.lua greift ueber Aliase zu; zusaetzlich ein Check
-  (643 -> 644), der waehrend der Proben eine vorher
-  mutations-unempfindliche Victim-Bedingung aufdeckte
-  (gefangene Spieler werden nicht als Opfer gesehen).
+  captured.lua greift ueber Aliase zu; zusaetzlich zwei Checks
+  (643 -> 645), die waehrend der Proben zwei vorher
+  mutations-unempfindliche is_captured-Bedingungen aufdeckten
+  (gefangene Spieler werden nicht als Opfer gesehen; Alarm
+  eines gefangenen Opfers bleibt beim Chase-Ende erhalten).
   Bekannte Stub-Fidelitaetsluecke: register_node hat keinen
   liquidtype-Default ("none" wie in echt Luanti) — Tests mit Boden
   muessen das beachten (Batch-2-Testwelt bewusst ohne Boden).
@@ -291,7 +292,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   3,2-Nodes-Repro aus Review PR #31 werden korrigiert), und die
   Verhaftung snappt sofort nach dem Spawn-Teleport. Engine-Semantik
   sorgfaeltig pruefen, bevor Entity-Positionierung (Anker = Fuesse) auf
-  Spieler uebertragen wird. Testzahl: 644/644.
+  Spieler uebertragen wird. Testzahl: 645/645.
 - **Movement-Anticheat ist aus** (`movement_anticheat = false` als
   Game-Default): Sprühen/Gefangenschaft setzen physiks speed=0, die
   Engine-Anticheat hat dabei null Toleranz und loeste im Spiel 2026-12-19
