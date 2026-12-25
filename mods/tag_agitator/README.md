@@ -47,7 +47,8 @@ Formspecs, i18n): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.m
   `police_skin_f.png` (50/50 beim Spawn).
 - **Sprint:** `E` gedrückt halten – 1,6× Tempo, aber nur 50 Blöcke Ausdauer am
   Stück (danach 15 s Erholung, Anzeige als Balken im HUD).
-- **Festnahme:** Teleport zum Spawn (`spawn_pos`), HP auf 5, NPC-Alarm im HUD.
+- **Festnahme:** Teleport zum Spawn (`spawn_pos`), HP auf 5, Alarm "Getarnt"
+  (Key `npc`) im HUD.
   Der Spieler wird für `captured_time` (Standard 180 s) zum **Passanten**:
   die Tarn-KI führt ihn durch die Straßen (Passantentempo 1,2, eigene
   Bewegung gesperrt). **Befreiung:** ein Mitspieler sprüht ein Symbol

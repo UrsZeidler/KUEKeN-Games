@@ -18,8 +18,11 @@ Herzstück des Spiels K-Agitator: verwaltet den Level-Ablauf über allen anderen
 - **Symbol-Abstand:** Wrapper um `place_graffiti` — ein Symbol zählt nur in den
   Score, wenn kein gezähltes Symbol im Umkreis des Level-Metas `! abstand`
   liegt (alle Level: 20 Nodes); zu nah gesprühte Symbole geben eine Chat-Meldung.
-- **HUD:** gemeinsamer Fortschritt (Symbole X/Y, Restzeit), serverseitig in der
-  Client-Sprache übersetzt (`minetest.get_translated_string`).
+- **HUD:** Info-Zeile unten links (Issue #86) — Dose-/Uhr-Icon plus Zahlen
+  (Symbole X/Y, Restzeit M:SS, Level N) in festen Slots ueber der Alarm-Zeile;
+  die Zahlen sind sprachneutral, nur das Level-Label wird serverseitig in der
+  Client-Sprache aufgeloest (`minetest.get_translated_string`). API:
+  `agitator.core_hud` (`ensure_info_hud`/`update_hud`/`clear_hud`, `hud.lua`).
 - **Sieg/Niederlage:** Zeit abgelaufen oder Ziel erreicht → gemeinsame Meldung,
   Sieg-Jingle (`sounds/win_theme*.ogg`). Bei normalen Levelsiegen und
   Niederlagen kehren alle Spieler in die Lobby zurück; nach dem finalen Sieg
