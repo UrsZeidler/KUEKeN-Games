@@ -2039,41 +2039,174 @@ end
 check("Werbetafeln an Hauswaenden platziert", bb_placed >= 1,
   "nur " .. tostring(bb_placed))
 
--- Regression: kein Poster ueber einem Fenster. Das Paneel haengt auf
--- 2,5-3,5 m und ragt damit ins Fensterband hh = 3 (3-4 m) hinein;
--- der Mapgen muss Wandzellen mit Fenster dort ausschliessen. Die
--- Wandseite steht im Node-Namen (zn/zp/xn/xp).
-local bb_found, bb_win_hits = 0, 0
-for _, vm in ipairs(vm_all) do
-  for idx, v in ipairs(vm.data) do
-    local name = cid_name[v]
-    if name and name:find("billboard_wall_", 1, true) then
-      bb_found = bb_found + 1
-      local side = name:match("billboard_wall_(%a+)_")
-      local W, H = vm.W, vm.H
-      local xo = idx - 1 - math.floor((idx - 1) / W) * W
-      local rem = math.floor((idx - 1 - xo) / W)
-      local yo = rem - math.floor(rem / H) * H
-      local x = vm.emin.x + xo
-      local z = vm.emin.z + math.floor((rem - yo) / H)
-      local dx, dz = 0, 0
-      if side == "zn" then dz = -1
-      elseif side == "zp" then dz = 1
-      elseif side == "xn" then dx = -1
-      else dx = 1 end
-      local wy = agitator_mapgen.GROUND_Y + 3
-      local wi = ((z + dz - vm.emin.z) * H + (wy - vm.emin.y)) * W
-        + (x + dx - vm.emin.x) + 1
-      local wn = cid_name[vm.data[wi]] or ""
-      if wn:find("window", 1, true) then
-        bb_win_hits = bb_win_hits + 1
+do
+  -- Issue #90: Werbetafeln sind jetzt volle Bloecke IN der Hauswand
+  -- (ersetzen die Fassadenzelle auf ground_y + 2, Poster zur Strasse).
+  -- Die Seite im Node-Namen (zn/zp/xn/xp) bezeichnet die STRASSENSEITE.
+  -- Die folgenden Checks scannen vm_all (alle bisher geschriebenen
+  -- VoxelManips); idx -> (x, y, z) dekodiert wie der Mapgen schreibt
+  -- (x fastest, dann y, dann z).
+  local function bb_decode(vm, idx)
+    local W, H = vm.W, vm.H
+    local xo = (idx - 1) % W
+    local rem = math.floor((idx - 1 - xo) / W)
+    local yo = rem % H
+    return vm.emin.x + xo, vm.emin.y + yo, vm.emin.z + math.floor(rem / H)
+  end
+  local function bb_probe(vm, x, y, z)
+    -- Node-Name an (x,y,z); nil ausserhalb der VM. Unbekannte IDs
+  -- (inkl. 0 = ungeschrieben) zaehlen wie der Stub-get_node als "air".
+    local W, H = vm.W, vm.H
+    local xo, yo, zo = x - vm.emin.x, y - vm.emin.y, z - vm.emin.z
+    if xo < 0 or yo < 0 or zo < 0 or xo >= W or yo >= H then
+      return nil
+    end
+    local wi = (zo * H + yo) * W + xo + 1
+    if wi < 1 or wi > #vm.data then
+      return nil
+    end
+    return cid_name[vm.data[wi]] or "air"
+  end
+  local BB_STREET = { zp = { 0, 1 }, zn = { 0, -1 }, xp = { 1, 0 }, xn = { -1, 0 } }
+
+  -- 1) Node-Definition: voller Wuerfel (kein Nodebox-Paneel mehr),
+  -- begehbar wie die Fassade, Poster-Tile auf der Strassenseite,
+  -- Rahmen auf den uebrigen (im Wandverband unsichtbaren) Flaechen.
+  local bb_def_bad = {}
+  for _, side in ipairs({ "zp", "zn", "xp", "xn" }) do
+    local n = "agitator_nodes:billboard_wall_" .. side .. "_regierung"
+    local def = minetest.registered_nodes[n]
+    local face = ({ zp = 5, zn = 6, xp = 3, xn = 4 })[side]
+    local ok = def and (def.drawtype == nil or def.drawtype == "normal")
+      and def.node_box == nil and def.walkable ~= false
+      and def.tiles and def.tiles[face]
+      and def.tiles[face].name == "agitator_billboard_regierung.png"
+      and def.tiles[1] and def.tiles[1].name == "agitator_billboard_frame.png"
+    if not ok then
+      bb_def_bad[#bb_def_bad + 1] = side
+    end
+  end
+  check("Werbetafel: voller Block, Poster auf Strassenseite (Node-Def)",
+    #bb_def_bad == 0, "fehlerhaft: " .. table.concat(bb_def_bad, ","))
+
+  -- 2) Geometrie: jede Werbetafel sitzt auf ground_y + 2 IN der Wand
+  -- (Zelle darunter solid), die Strassenzelle davor ist frei (air) —
+  -- genau das macht pointed_thing.under beim Anvisieren zur
+  -- Poster-Zelle statt zur Luftzelle davor.
+  local bb_geo_found, bb_geo_bad, bb_list = 0, {}, {}
+  for _, vm in ipairs(vm_all) do
+    for idx, v in ipairs(vm.data) do
+      local name = cid_name[v]
+      if name and name:find("billboard_wall_", 1, true) then
+        local x, y, z = bb_decode(vm, idx)
+        local side = name:match("billboard_wall_(%a+)_")
+        local st = BB_STREET[side]
+        bb_geo_found = bb_geo_found + 1
+        local why = nil
+        if y ~= agitator_mapgen.GROUND_Y + 2 then
+          why = "y=" .. y
+        else
+          local ahead = bb_probe(vm, x + st[1], y, z + st[2])
+          local below = bb_probe(vm, x, y - 1, z)
+          if ahead and ahead ~= "air" then
+            why = "davor=" .. ahead
+          elseif below == "air" then
+            why = "darunter luft"
+          end
+        end
+        bb_list[#bb_list + 1] = { vm = vm, x = x, y = y, z = z,
+          dx = st[1], dz = st[2] }
+        if why then
+          bb_geo_bad[#bb_geo_bad + 1] = string.format("%s@%d,%d,%d(%s)",
+            side, x, y, z, why)
+        end
       end
     end
   end
+  do
+    local shown = {}
+    for i = 1, math.min(5, #bb_geo_bad) do
+      shown[#shown + 1] = bb_geo_bad[i]
+    end
+    check("Werbetafeln: Block in der Wand, Strasse davor frei",
+      bb_geo_found >= 1 and #bb_geo_bad == 0,
+      string.format("gefunden=%d fehler=%d%s", bb_geo_found, #bb_geo_bad,
+        #bb_geo_bad > 0 and (" : " .. table.concat(shown, " ")) or ""))
+  end
+
+  -- 3) Regression: kein Poster direkt unter einem Fenster. Das Poster
+  -- besetzt hh = 2, Fenster beginnen im Band hh = 3 — der Mapgen
+  -- schliesst Fenster-Spalten (along % 3 == 1) aus, sonst staende das
+  -- Poster direkt unter einem Fenster.
+  local bb_win_hits = 0
+  for _, vm in ipairs(vm_all) do
+    for idx, v in ipairs(vm.data) do
+      local name = cid_name[v]
+      if name and name:find("billboard_wall_", 1, true) then
+        local x, y, z = bb_decode(vm, idx)
+        local above = bb_probe(vm, x, y + 1, z) or ""
+        if above:find("window", 1, true) then
+          bb_win_hits = bb_win_hits + 1
+        end
+      end
+    end
+  end
+  check("Werbetafeln gefunden", bb_geo_found >= 1, "nur " .. tostring(bb_geo_found))
+  check("Werbetafeln nicht unter Fenstern", bb_win_hits == 0,
+    bb_win_hits .. " Treffer")
+
+  -- 4) End-to-End (Issue #90-Kern): Sprühen auf eine gefundene
+  -- Werbetafel legt das Decal auf die Poster-Fläche (Poster-Zelle +
+  -- Strassenrichtung * DECAL_OFFSET 0.51), nicht in die Zellenmitte
+  -- davor. Das Decal liegt in der freien Strassenzelle, die Zelle
+  -- hinter ihm ist das Poster. Auf dem Alt-Stand (Paneel in der
+  -- Luftzelle) läge das Decal in der Wand bzw. die Zelle dahinter
+  -- waere kein Poster — der Check ist damit mutationssensitiv.
+  local bb_spray_msg = "keine Werbetafel mit freiem Speicherplatz"
+  local bb_spray_ok = false
+  for _, b in ipairs(bb_list) do
+    local g = TagAgitator.graffiti
+    local pos = { x = b.x, y = b.y, z = b.z }
+    local key = minetest.pos_to_string(pos)
+    if not g.storage[key] then
+      local dir = vector.new(b.dx, 0, b.dz)
+      local ok = g.place_graffiti(pos, dir, nil)
+      local obj = ok and g.objects[key] or nil
+      local dpos = obj and obj:get_pos() or nil
+      local function cell_of(px, py, pz)
+        return { math.floor(px + 0.5), math.floor(py + 0.5),
+          math.floor(pz + 0.5) }
+      end
+      local ok_pos = dpos
+        and math.abs(dpos.x - (b.x + b.dx * 0.51)) < 0.001
+        and math.abs(dpos.y - b.y) < 0.001
+        and math.abs(dpos.z - (b.z + b.dz * 0.51)) < 0.001
+      local decal_cell, behind_name = nil, nil
+      if dpos then
+        local dc = cell_of(dpos.x, dpos.y, dpos.z)
+        decal_cell = bb_probe(b.vm, dc[1], dc[2], dc[3])
+        local bh = cell_of(dpos.x - b.dx, dpos.y, dpos.z - b.dz)
+        behind_name = bb_probe(b.vm, bh[1], bh[2], bh[3])
+      end
+      bb_spray_ok = ok == true and ok_pos == true
+        and decal_cell == "air"
+        and behind_name ~= nil
+        and behind_name:find("billboard_wall_", 1, true) ~= nil
+      bb_spray_msg = string.format("ok=%s dpos=%s decalzelle=%s hinter=%s",
+        tostring(ok),
+        dpos and string.format("%.2f,%.2f,%.2f", dpos.x, dpos.y, dpos.z)
+          or "nil",
+        tostring(decal_cell), tostring(behind_name))
+      if ok then
+        g.remove_entry(key)
+        g.persist()
+      end
+      break
+    end
+  end
+  check("Werbetafel: Spruehen landet auf der Poster-Flaeche",
+    bb_spray_ok, bb_spray_msg)
 end
-check("Werbetafeln gefunden", bb_found >= 1, "nur " .. tostring(bb_found))
-check("Werbetafeln nicht ueber Fenstern", bb_win_hits == 0,
-  bb_win_hits .. " Treffer")
 
 -- Spielerzahl-Hinweis: Karten notieren Min/Max (spieler_min/spieler_max)
 check("Level-Meta spieler_min/max gelesen",

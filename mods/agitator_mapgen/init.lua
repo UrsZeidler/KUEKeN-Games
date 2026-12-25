@@ -614,13 +614,16 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 				place_tree(cx, cz)
 			end
 
-			-- Werbetafeln: Propaganda-Poster an Aussenwaenden. Kandidaten
-			-- sind Wandzellen mit begehbarem Feld davor; das Paneel
-			-- haengt bündig an der Wandseite dieses Feldes (Node auf
-			-- ground_y + 2, Paneel 2,5-3,5 m). Wandzellen mit Fenster
-			-- im Band hh = 3 (das Paneel ragt bis 3,5 m hinauf) werden
-			-- ausgeschlossen, das Poster verdeckt kein Fenster. Jedes
-			-- Haus mit Zugang bekommt mindestens eine, weitere zufaellig.
+			-- Werbetafeln (Issue #90): Propaganda-Poster als voller
+			-- Block IN der Aussenwand — ersetzt die Fassadenzelle auf
+			-- ground_y + 2, Poster-Fläche zur Strasse (side = o).
+			-- Kandidaten sind Wandzellen mit begehbarem Feld davor;
+			-- Wandzellen in Fenster-Spalten (along % 3 == 1, Fenster-
+			-- band ab hh = 3 direkt ueber dem Poster) werden
+			-- ausgeschlossen. Jedes Haus mit Zugang bekommt mindestens
+			-- eine, weitere zufaellig. Die r()-Aufrufreihe folgt exakt
+			-- der alten (gleiche Anzahl, gleiche Reihenfolge), damit
+			-- die deterministische Zufallsfolge der Suite stabil bleibt.
 			local bb_cand = {}
 			for _, c in ipairs(cells) do
 				if is_wall[key(c[1], c[2])] then
@@ -631,20 +634,20 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 								{ 0, -1 }, { 0, 1 } }) do
 							local ec = grid_char(map, c[1] + o[1], c[2] + o[2])
 							if ec == "." or ec == "," then
-								-- o zeigt von der Wand weg: Gegenrichtung
-								-- ist die Wandseite der Billboard-Zelle.
+								-- o zeigt von der Wand zur Strasse und
+								-- ist zugleich die Poster-Seite.
 								local side
 								if o[2] == 1 then
-									side = "zn"
-								elseif o[2] == -1 then
 									side = "zp"
+								elseif o[2] == -1 then
+									side = "zn"
 								elseif o[1] == -1 then
-									side = "xp"
-								else
 									side = "xn"
+								else
+									side = "xp"
 								end
 								bb_cand[#bb_cand + 1] = {
-									x = c[1] + o[1], z = c[2] + o[2],
+									x = c[1], z = c[2],
 									side = side,
 								}
 							end
