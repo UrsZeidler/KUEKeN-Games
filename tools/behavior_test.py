@@ -8251,13 +8251,13 @@ do
   --     (marker_spawns iteriert inkl. Rand), patrol_route findet mit
   --     start ausserhalb [1,w-2]x[1,h-2] und ohne weitere Strassenzellen
   --     kein "best" -> nil -> Fallback.
-  --     State-Isolierung (Review PR #78 P2): start_level hat viele
-  --     Seiteneffekte. Waehrend des Aufrufs: current_level = nil (dann
-  --     frueh-return in remove_old_level_entities), get_connected_players
-  --     auf einen Wegwerf-Spieler umgebogen (echte Spieler bleiben
-  --     unberuehrt) und reset_chases/clear_all/release_all gestubbt.
-  --     Danach werden agitator.level (komplette Tabelle), current_level,
-  --     config.spawn_pos und vm_last restauriert.
+  --     State-Isolierung (Review PR #78 P2 + Re-Review P3): start_level
+  --     hat viele Seiteneffekte. Waehrend des Aufrufs: current_level =
+  --     nil (dann frueh-return in remove_old_level_entities),
+  --     get_connected_players leer (keine Teleport-/HUD-Schleife, kein
+  --     hud_state-Eintrag) und reset_chases/clear_all/release_all
+  --     gestubbt. Danach werden agitator.level (komplette Tabelle),
+  --     current_level, config.spawn_pos und vm_last restauriert.
   local saved_cl10 = agitator.current_level
   local saved_vm10 = vm_last
   local saved_csp10 = TagAgitator.config.spawn_pos
@@ -8268,9 +8268,11 @@ do
   local old_clear10 = TagAgitator.graffiti.clear_all
   local old_release10 = TagAgitator.captured
     and TagAgitator.captured.release_all
-  local fake10 = make_player("b7level", {x=0, y=20, z=0})
   agitator.current_level = nil
-  minetest.get_connected_players = function() return { fake10 } end
+  -- Leerer Spieler-List (Review PR #78 Re-Review P3): dann laufen weder
+  -- die Teleport-/HUD-Schleife noch update_hud, und es bleibt kein
+  -- hud_state-Eintrag fuer einen Wegwerf-Spieler zurueck.
+  minetest.get_connected_players = function() return {} end
   TagAgitator.police.reset_chases = function() end
   TagAgitator.graffiti.clear_all = function() return 0 end
   if TagAgitator.captured then
@@ -8278,7 +8280,7 @@ do
   end
   agitator_mapgen.LEVELS[98] = {
     time_limit = 60, required_symbols = 1, cops = 1, civilians = 0,
-    symbol_abstand = 0, players_min = 1, players_max = 0,
+    symbol_abstand = 0, players_min = 0, players_max = 0,
     map = {w=5, h=5, rows={"C....", ".....", ".....", ".....", "....."}, meta={}},
   }
   local n10 = #objects_list
