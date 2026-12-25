@@ -9,7 +9,8 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
 - Repo: `github.com/UrsZeidler/KUEKeN-Games`; das Spiel liegt im
   **Repo-Root**. Neue Task-Branches vom aktuellen `main` ableiten.
 - Mods unter `mods/`: agitator_core, agitator_mapgen, agitator_nodes,
-  agitator_npcs, tag_agitator. tag_agitator-Module unter
+  agitator_npcs (init.lua + **wander.lua** — Bewegung/Wandern aus
+  init.lua ausgelagert), tag_agitator. tag_agitator-Module unter
   `mods/tag_agitator/src/`: config, detection, police_move (Bewegung/
   Pfadpruefung) und police_perception (Sicht/Gehoer) — beide aus
   police.lua ausgelagert —, police (Zustandsmaschine), graffiti,
@@ -39,8 +40,8 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
   Zeilen (Line-Hook, Maske per `KUEKEN_COVERAGE_MASK` umstellbar).
-  Stand nach Coverage-Batch 6 (Mapgen/Graffiti/Police):
-  Funktionen 271/271 (100 %), Zeilen 4099/4166 (98 %). Der Zeilen-Nenner kommt
+  Stand nach Coverage-Batch 6 und Npcs-Wander-Refactoring:
+  Funktionen 274/274 (100 %), Zeilen 4116/4183 (98 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -59,7 +60,11 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Rest-Luecken mit mutations-geprueften Checks geschlossen
   (agitator_mapgen 654/660, graffiti.lua 312/316, police.lua
   514/528; die Restzeilen sind Load-Zeit-Pfade oder nachweislich
-  unerreichbar, Begruendung im zugehoerigen PR).
+  unerreichbar, Begruendung im zugehoerigen PR). Das
+  Npcs-Wander-Refactoring (wander.lua aus init.lua ausgelagert)
+  haelt die Coverage: wander.lua 107/107 (100 %), init.lua
+  141/154 — die 13 Restzeilen sind dieselben wie zuvor
+  (Sound-Pfad durch #15 blockiert, Load-Zeit-/pos-nil-Zweige).
   Bekannte Stub-Fidelitaetsluecke: register_node hat keinen
   liquidtype-Default ("none" wie in echt Luanti) — Tests mit Boden
   muessen das beachten (Batch-2-Testwelt bewusst ohne Boden).

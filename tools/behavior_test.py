@@ -2906,6 +2906,7 @@ local missing = {}
 local files = {
   "mods/agitator_core/init.lua", "mods/agitator_nodes/init.lua",
   "mods/agitator_mapgen/init.lua", "mods/agitator_npcs/init.lua",
+  "mods/agitator_npcs/wander.lua",
   "mods/tag_agitator/init.lua", "mods/tag_agitator/src/graffiti.lua",
   "mods/tag_agitator/src/police_move.lua",
   "mods/tag_agitator/src/police_perception.lua",
