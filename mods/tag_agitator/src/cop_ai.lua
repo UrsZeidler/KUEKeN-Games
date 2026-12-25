@@ -276,7 +276,7 @@ local function cop_ai_step(player, st, dtime)
 		if victim then
 			ai.state = "suspicious"
 			cop_set_target(ai, victim)
-			TagAgitator.hud.set_alarm(victim, S("GELB – Verdacht"), 0xffaa00)
+			TagAgitator.hud.set_alarm(victim, "verdacht")
 			cop_sound("was_ist_da", pos)
 			return
 		end
@@ -307,7 +307,7 @@ local function cop_ai_step(player, st, dtime)
 			-- wechseln (alter Alarm weg, Verdachtszeit neu starten).
 			if ai.target_name ~= victim:get_player_name() then
 				cop_set_target(ai, victim)
-				TagAgitator.hud.set_alarm(victim, S("GELB – Verdacht"), 0xffaa00)
+				TagAgitator.hud.set_alarm(victim, "verdacht")
 			end
 			ai.suspicion_timer = ai.suspicion_timer + dtime
 			ai.lost_timer = 0
@@ -318,7 +318,7 @@ local function cop_ai_step(player, st, dtime)
 			if ai.suspicion_timer >= COP_SUSPICION_TIME then
 				ai.state = "chase"
 				ai.lost_timer = 0
-				TagAgitator.hud.set_alarm(victim, S("ROT – Verfolgung!"), 0xff5555)
+				TagAgitator.hud.set_alarm(victim, "verfolgung")
 				cop_chase_register(ai, ai.target_name)
 				cop_sound("halt_stehen_bleiben", pos)
 			end
@@ -343,8 +343,7 @@ local function cop_ai_step(player, st, dtime)
 				-- und Alarm aufraeumen (cop_set_target), neues Opfer
 				-- bekommt ROT und eine eigene Registrierung.
 				cop_set_target(ai, target_player)
-				TagAgitator.hud.set_alarm(target_player,
-					S("ROT – Verfolgung!"), 0xff5555)
+				TagAgitator.hud.set_alarm(target_player, "verfolgung")
 				cop_chase_register(ai, ai.target_name)
 			end
 			ai.lost_timer = 0

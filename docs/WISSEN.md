@@ -39,14 +39,14 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 646/646 Behavior-Checks und 13/13 Unittests grün.
+  Stand: 652/652 Behavior-Checks und 13/13 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
   Zeilen (Line-Hook, Maske per `KUEKEN_COVERAGE_MASK` umstellbar).
   Stand nach Coverage-Batch 6+7, Npcs-Wander-Refactoring,
-  Dead-Code-Cleanup und Core-Aufteilung Stufen 1-3:
-  Funktionen 274/274 (100 %), Zeilen 4173/4211 (99 %). Der Zeilen-Nenner kommt
+  Dead-Code-Cleanup, Core-Aufteilung Stufen 1-3 und HUD-Umbau (#86):
+  Funktionen 280/280 (100 %), Zeilen 4266/4304 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -123,6 +123,21 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   ein neuer Check 645 -> 646: "Esc vergisst Dropdown-Auswahl" — nach
   quit zeigt das Menue wieder current_level statt der gemerkten Auswahl;
   menu.lua 73/73 (100 %).
+  HUD-Umbau (Issue #86, 646 -> 652 Checks): Alarm-Anzeige von der
+  Textzeile oben links auf Icon + Kurzztext unten links umgestellt.
+  `TagAgitator.hud.set_alarm(player, key)` mit Schluesseln
+  sicher/verdacht/verfolgung/cop/npc (statt Text+Farbe); Icons als
+  SVG-Quellen in textures/, PNG-Exporte fuer das Engine-HUD (Luanti-
+  HUD-Bilder brauchen PNG, Alignment {x=1,y=-1} an position {0,1} =
+  unten links, aus lua_api.md verifiziert). Die Verfolgungs-Anzeige
+  pulsiert zwischen zwei Frames (globalstep, 0,5 s, ueber
+  TagAgitator.hud.pulse_step auch direkt testbar). Die Core-Info-Zeile
+  (agitator_core/hud.lua) zeigt jetzt Dose/Uhr-Icon plus Zahlen
+  (Symbole/Zeit/Level) in festen Slots ueber der Alarm-Zeile;
+  ensure_info_hud/update_hud/clear_hud ersetzen level_hud_def/hud_for.
+  Beide hud.lua-Dateien 100 % Zeilen-Coverage; 6 neue Checks
+  (Icon-Position, Icon-Wechsel, Puls x3, unbekannter Key No-op), alle
+  mutations-geprueft.
   Bekannte Stub-Fidelitaetsluecke: register_node hat keinen
   liquidtype-Default ("none" wie in echt Luanti) — Tests mit Boden
   muessen das beachten (Batch-2-Testwelt bewusst ohne Boden).
@@ -186,7 +201,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   L3 10/28 (`mods/agitator_mapgen/levels/level*.txt`).
 - **Cop-Modus (Issue #16):** Schlag auf einen Polizisten macht den
   Spieler selbst zum Polizisten (statt Festnahme): `police.b3d`-Optik
-  mit `police_skin[_f].png`, HUD-Alarm „Cop - auf der Suche ...",
+  mit `police_skin[_f].png`, HUD-Alarm „Cop-Modus" (Issue #86),
   Countdown als „Dienst @1:@2". Dauer captured_time + 60 s, Ende nur
   nach Zeit oder Level-Reset — User-Entscheid: keine Symbol-Befreiung,
   kein Festnahme-Teleport. **Cop-KI (User-Entscheid):** Ab dem naechsten
@@ -314,7 +329,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   3,2-Nodes-Repro aus Review PR #31 werden korrigiert), und die
   Verhaftung snappt sofort nach dem Spawn-Teleport. Engine-Semantik
   sorgfaeltig pruefen, bevor Entity-Positionierung (Anker = Fuesse) auf
-  Spieler uebertragen wird. Testzahl: 646/646.
+  Spieler uebertragen wird. Testzahl: 652/652.
 - **Movement-Anticheat ist aus** (`movement_anticheat = false` als
   Game-Default): Sprühen/Gefangenschaft setzen physiks speed=0, die
   Engine-Anticheat hat dabei null Toleranz und loeste im Spiel 2026-12-19
