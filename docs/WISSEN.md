@@ -229,11 +229,11 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   nicht (agitator.level.time_locked). Level 3 spielt bei Nacht (0.95) -
   Laternen (light 14) und erleuchtete Fenster (6) tragen die Beleuchtung.
   `/agitator lightdebug` liefert Licht-Werte an der Blickposition.
-  **Arbeits-Hypothese** zur Ursache des alten 'Beleuchtung spinnt'
-  (Issue #29): Tag/Nacht-Zyklus unter konstantem plain-Himmel. Die Stubs
-  der Verhaltenstests pruefen nur set_timeofday-Aufrufe, keine echte
-  Lichtberechnung - die Hypothese ist erst mit Vorher/Nachher-Werten
-  (lightdebug) aus einer Spielrunde bestaetigt, dann Issue #29 schliessen.
+  **Issue #29 erledigt (PR #30, geschlossen 2026-12-21):** Die Zeit wird
+  pro Level stillgestellt (time_locked), Level 3 spielt bei Nacht (0.95).
+  Die alte Arbeits-Hypothese ('Beleuchtung spinnt' durch Tag/Nacht-Zyklus
+  unter plain-Himmel) ist damit gegenstandslos; `/agitator lightdebug`
+  liefert weiterhin Licht-Werte an der Blickposition zur Diagnose.
 - **Gefangenen-Wandern nutzt die Spieler-Anker-Hoehe** (#27): Die Engine
   verankert SPIELER-Positionen einen halben Node unter den visuellen
   Fuessen (lightdebug 2026-12-21: stehender Spieler auf vollem
@@ -301,6 +301,9 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Dateien `ich_ruf_die_polizei.ogg` bzw. `ich_ruf_die_polizei_w.ogg` in
   `mods/tag_agitator/sounds/` (User-Lieferung) – bis dahin bleibt der
   Schlag stumm, der Alarm loest trotzdem aus.
+- **#42 (I18n Chat Server-/Client-Sprache): vom User verworfen**
+  (invalide Prämisse, „lassen wir aus") — das GitHub-Issue bleibt offen,
+  wird aber nicht bearbeitet; nicht als nächstes Issue aufgreifen.
 - Optional von mir vorgeschlagen, vom User noch nicht entschieden:
   Augenlider/Brauen für traurige Passanten; Maler-Anfahrtsradius als
   Settings; Verhaftung doch Score-senkend (falls User es will).
