@@ -9,19 +9,25 @@ zweites Mal debuggen zu müssen.
 ## 1. Architektur im Überblick
 
 ```
-init.lua          – Ladeorder: config -> detection -> police -> graffiti -> painter
-                    -> hud -> sprint -> captured -> commands
+init.lua          – Ladeorder: config -> detection -> police_move ->
+                    police_perception -> police -> graffiti -> painter_path ->
+                    painter -> hud -> sprint -> captured -> commands
 src/config.lua    – Alle Settings (minetest.settings) in TagAgitator.config
 src/detection.lua – Sichtkegel: in_fov, distance, has_line_of_sight, can_see
-src/police.lua    – Patrouillen-Entity: PATROL -> SUSPICIOUS -> CHASE -> RETURN
+src/police_move.lua – Bewegung/Pfadpruefung der Patrouille (aus police.lua ausgelagert, PR #69)
+src/police_perception.lua – Sicht/Gehoer der Patrouille (aus police.lua ausgelagert, PR #70)
+src/police.lua    – Patrouillen-Entity: Zustandsmaschine PATROL -> SUSPICIOUS -> CHASE -> RETURN
 src/graffiti.lua  – Sprühdose (Schüttel-Phase + Sprüh-Phase), Decal-Entities, Persistenz
+src/painter_path.lua – Maler-Wegfindung: free_spot, find_path (BFS), find_spawn_pos (PR #72)
 src/painter.lua   – Maler-Entity: Anfahrt, Übertünchen und Rückweg
 src/hud.lua       – Alarm-, Sprüh-, Sprint- und Captured-HUD
 src/sprint.lua    – Sprint-Geschwindigkeit, Ausdauer und Erholung
 src/captured.lua  – Passanten-Tarnung, Cop-Modus mit Cop-KI (#16), Wandern und Freilassung
 src/commands.lua  – Chatcommand /tag_agitator (spawn, cleargraffiti, ...)
-tools/generate_police_b3d.py – Erzeugt models/police.b3d aus models/police.obj
-tests/detection.lua – 12 Unit-Tests für die Detection (lauffähig über Lupa)
+mods/tag_agitator/tools/generate_police_b3d.py – Erzeugt models/police.b3d aus models/police.obj
+tools/behavior_test.py – Lupa-Verhaltenstests (Mechaniken + Asset-/Meta-Checks; Stand siehe WISSEN.md)
+tools/coverage.py – Coverage-Messung (Funktionen + Zeilen je Moduldatei)
+tools/test_*.py   – Unittests (Generatoren, PNG-Decoder, Coverage-Metrik; Stand siehe WISSEN.md)
 ```
 
 Globaler Namespace: `TagAgitator` (nicht mehr `Lunati` – siehe Abschnitt 8).
@@ -334,8 +340,10 @@ Fallstricke:
    Namens-Schreibweise doppelt prüfen.
 5. Neue Entity-Eigenschaft? → an `static_save`, Persistenz-Storage und
    `respawn_all` denken.
-6. Tests: detection.lua (lupa) grün; für neue Logik einen Minimal-Stub-Test
-   ergänzen statt „sieht ok aus".
+6. Tests: `python3 tools/behavior_test.py` und
+   `python3 -m unittest discover -s tools -p "test_*.py"` grün
+   (aktueller Check-Stand siehe WISSEN.md); für neue Logik Checks in
+   behavior_test.py ergänzen statt „sieht ok aus".
 
 ---
 
@@ -821,9 +829,10 @@ lief zuerst verdeckt schief und steht jetzt in `register_on_mods_loaded`
 ## 18. Polizei-Verhalten: Wahrnehmung (Sehen und Hoeren)
 
 Quellen: `mods/tag_agitator/src/detection.lua`, `police.lua`,
-Settings in `config.lua`. Die dort geladenen Werte sind per Settings
-aenderbar; zusätzliche Schwellwerte sind lokale Konstanten in `police.lua`
-(siehe Abschnitt 18.3).
+`police_perception.lua` (find_visible_player/visible_player/hear_sound,
+PR #70), Settings in `config.lua`. Die dort geladenen Werte sind per
+Settings aenderbar; zusätzliche Schwellwerte sind lokale Konstanten in
+`police.lua` bzw. `police_perception.lua` (siehe Abschnitt 18.3).
 
 ### 18.1 Sehen
 
@@ -880,7 +889,10 @@ die Polizeirufe hoeren – nicht, was die Polizei hoert).
 ### 18.3 Zustandsmaschine und Zeitwerte
 
 `PATROL -> SUSPICIOUS -> CHASE -> RETURN -> PATROL`.
-Alle Schwellwerte sind lokale Konstanten in `police.lua`:
+Die Schwellwerte der Zustandsmaschine sind lokale Konstanten in
+`police.lua`; Bewegungs-Konstanten (TURN_SPEED, Detour) liegen in
+`police_move.lua` (PR #69), Wahrnehmungs-Konstanten (PERCEPTION_INTERVAL,
+HEAR_TURN_TIME) in `police_perception.lua` (PR #70):
 
 - **Weg-Algorithmus:** Sonden in der Koerper-Basiszelle wie bei den
   Passanten (`floor(pos.y + 0.6)`, Ruhehoehe 0,5) – mit der alten
