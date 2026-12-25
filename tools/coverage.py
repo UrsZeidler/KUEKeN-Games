@@ -66,6 +66,7 @@ MOD_FILES = [
     'mods/agitator_core/init.lua',
     'mods/agitator_core/hud.lua',
     'mods/agitator_core/players.lua',
+    'mods/agitator_core/menu.lua',
     'mods/agitator_core/minimap.lua',
 ]
 
