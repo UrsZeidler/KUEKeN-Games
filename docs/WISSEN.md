@@ -319,6 +319,11 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Funktionen 283/283 (+2: is_cop, Handler-Closure), Zeilen
   4334/4373 (99 %); captured.lua 289/289 (100 %), police.lua
   534/547 (13 bekannte Luecken, neue Zeilen alle abgedeckt).
+  Review PR #96 Doku-Audit (nur Doku, keine Checks): SPEC 14.1 um den
+  Ausloeser Spieler-gegen-Spieler ergaenzt (register_on_punchplayer,
+  is_cop, Schlager-Guard, unveraendertes Opfer/Schaden, +60 s), SPEC-
+  Sound-Abschnitt um player_gender bei Spieler-Cops inkl. Fallback,
+  Root-README und police_punch_sound-Setting um Spieler-Cop-Opfer.
   Review PR #96 P3 (691 -> 692 Checks): weibliche Spieler-Cops
   hoerten den maennlichen Punch-Sound (Handler uebergab nil statt
   des Geschlechts). Fix: agitator.player_gender(victim) == "f" als

@@ -145,9 +145,10 @@ Mitspieler sprühen also gezielt ein Symbol in seine Nähe, um ihn sofort
 freizupumpen. Sonst endet die Absitzzeit von selbst
 (`tag_agitator.captured_time`, Default 3 Minuten).
 
-**Polizist geschlagen = selbst Cop:** Wer eine Patrouille schlägt, wird
-nicht festgenommen, sondern selbst zum Polizisten (Cop-Optik, „Dienst"-
-Countdown, Dauer Absitzzeit + 60 s). Eine Cop-KI führt den Charakter dann:
+**Polizist geschlagen = selbst Cop:** Wer eine Patrouille **oder einen
+Spieler-Polizisten** schlägt (Issue #84), wird nicht festgenommen,
+sondern selbst zum Polizisten (Cop-Optik, „Dienst"-Countdown, Dauer
+Absitzzeit + 60 s). Eine Cop-KI führt den Charakter dann:
 Sie patrouilliert, wird bei Sichtkontakt verdächtig (GELB), verfolgt (ROT)
 und verhaftet bei Kontakt; entkommt das Opfer, ruft sie Verstärkung. Eigene
 Bewegung ist in der Zeit gesperrt (die KI dreht auch den Blick, Springen

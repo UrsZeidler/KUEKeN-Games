@@ -160,7 +160,12 @@ Graffiti-Decals sind `upright_sprite`-Entities. Fallstricke:
   weiblichen Entities (`luaentity.female`, Spawn 50/50) diese Liste, sonst die
   normale. Fehlt eine weibliche Variante, faellt der Sound auf die normale
   Stimme zurueck. `alarm_at` spielt die weibliche Variante, wenn eine der
-  gerufenen Patrouillen weiblich ist.
+  gerufenen Patrouillen weiblich ist. Bei **Spieler**-Polizisten (Cop-
+  Modus) kommt das Geschlecht nicht aus `luaentity.female`, sondern aus
+  `agitator.player_gender(victim)` (Meta `agitator_gender`, Issue #84,
+  Review PR #96 P3) — z. B. beim Widerstands-Sound nach einem Schlag auf
+  einen Spieler-Cop; der Fallback auf die Basis-Stimme bei fehlender
+  `_w`-Variante gilt auch dort.
 - **Sieg-Jingle**: `agitator.win_level()` spielt einen zufaelligen Theme-Song
   (`win_theme`, `win_theme_1`, `win_theme_2`, Kopien der `menu/theme*.ogg` in
   `mods/agitator_core/sounds/` – Luanti laedt Mod-Sounds nur aus `sounds/`,
@@ -619,6 +624,18 @@ Schlaegt ein Spieler eine Patrouille (`police.lua` `on_punch`), wird er
 nicht festgenommen, sondern selbst zum Polizisten
 (`captured.start(puncher, 60, "cop")`):
 
+- **Ausloeser Spieler-gegen-Spieler (Issue #84):** derselbe Effekt beim
+  Schlag auf einen **Spieler**-Polizisten — `minetest.register_on_
+  punchplayer` in `police.lua` (direkt neben dem NPC-`on_punch`, teilt
+  `PUNCH_EXTRA_TIME` + `play_state_sound`). Das Opfer muss
+  `captured.is_cop(name)` sein (nur Cop-Modus, nicht Passanten-Modus),
+  der Schlager darf nicht `captured.is_captured` sein (wie beim NPC-
+  Pendent ausgeschlossen, kein Refresh fuer Cop-Schlager). Der
+  Widerstands-Sound ertoent am Opfer (weibliche Opfer: `_w`-Variante
+  via `agitator.player_gender(victim)`, siehe Sound-Abschnitt),
+  Schaden/Rueckgabe und das Opfer selbst bleiben unveraendert.
+  Umwandlung identisch: `captured.start(hitter, 60, "cop")` — Dauer
+  `captured_time` + 60 s, Start am Schlagort.
 - **Optik/HUD:** `police.b3d` + `police_skin[_f].png`, Alarm
   „Cop-Modus" (Icon + Kurzztext unten links, Issue #86), Countdown
   „Dienst M:SS" statt „Gefangen".
