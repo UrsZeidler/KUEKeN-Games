@@ -176,15 +176,28 @@ local function move_towards(self, target_pos, speed, dtime)
 		local function rotated(d, side)
 			return side == "left" and rotate_left(d) or rotate_right(d)
 		end
+		-- Review PR #94 P2: zusaetzlich die vier Himmelsrichtungen als
+		-- Kandidaten. Bei diagonalen Anfluegen liegt die wandparallele
+		-- Richtung zwischen den 90°-Drehungen — ohne die Kardinalen wich
+		-- der Cop diagonal von der Wand ab und pendelte zwischen Wand
+		-- und offenem Feld. Gewaehlt wird der freie Kandidat mit dem
+		-- groessten dot (= kleinster Winkel) zur Wunschrichtung; bei
+		-- Gleichstand gewinnt die Listenreihenfolge (bevorzugte Seite
+		-- zuerst). Nur kardinale Zusatzkandidaten, weil die 0.7-Sonde
+		-- bei Diagonalen in die eigene Zelle rundet.
 		local candidates = {
 			rotated(dir, preferred), rotated(dir, other),
 			rotate_right(rotate_right(dir)),
+			vector.new(1, 0, 0), vector.new(-1, 0, 0),
+			vector.new(0, 0, 1), vector.new(0, 0, -1),
 		}
 		move_dir = nil
+		local best_dot = -2
 		for _, cand in ipairs(candidates) do
-			if check_path(pos, cand) ~= "blocked" then
+			local dot = cand.x * dir.x + cand.z * dir.z
+			if dot > best_dot and check_path(pos, cand) ~= "blocked" then
 				move_dir = cand
-				break
+				best_dot = dot
 			end
 		end
 		if not move_dir then

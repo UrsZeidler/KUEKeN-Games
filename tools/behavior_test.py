@@ -9054,6 +9054,85 @@ do
 end
 
 do
+  -- Review PR #94 P2: Anflug-Matrix als Regressionstest. Beide
+  -- Ausweichseiten x Startreihen z=-10..10 (42 Laeufe), Cop (2,1,z),
+  -- Wegpunkt (9,1,z) hinter der langen Wand x=5, Engine-Integration
+  -- emuliert. Auf dem Stand vor dem P2-Fix scheiterten 4 Laeufe
+  -- (right/z1, right/z5, left/z-5, left/z-1 — diagonaler Anflug:
+  -- die wandparallele Richtung liegt zwischen den 90°-Kandidaten,
+  -- der Cop pendelte zwischen Wand und offenem Feld). Der Fix
+  -- nimmt die vier Himmelsrichtungen als zusaetzliche Kandidaten
+  -- auf (max-dot-Scoring, Details in police_move.lua).
+  local police_def = registered_entities["tag_agitator:police"]
+  local cobble
+  for id, n in pairs(cid_name) do
+    if n == "agitator_nodes:cobble" then cobble = id end
+  end
+  local vm = minetest.get_voxel_manip({x=-20, y=0, z=-20}, {x=20, y=5, z=20})
+  local emin, emax = vm:get_emerged_area()
+  local data = vm:get_data()
+  local W, H = emax.x - emin.x + 1, emax.y - emin.y + 1
+  local function set_cid(x, y, z, cid)
+    data[(z - emin.z) * W * H + (y - emin.y) * W + (x - emin.x) + 1] = cid
+  end
+  for z = -10, 10 do
+    set_cid(5, 1, z, cobble)
+    set_cid(5, 2, z, cobble)
+  end
+  vm:set_data(data)
+  vm:write_to_map()
+  local saved_players = players_list
+  players_list = {}
+  TagAgitator.graffiti.clear_all()
+  local function cell_walkable(x, y, z)
+    local d = minetest.registered_nodes[minetest.get_node({x=x, y=y, z=z}).name]
+    return d and d.walkable
+  end
+  local runs, failures, fail_msg = 0, 0, ""
+  for _, side in ipairs({"right", "left"}) do
+    for z = -10, 10 do
+      runs = runs + 1
+      local o = minetest.add_entity({x=2, y=1, z=z}, "tag_agitator:police")
+      local e = o and o:get_luaentity()
+      if e then
+        e.state = "PATROL"
+        e.avoid_side = side
+        e.waypoints = {vector.new(9, 1, z)}
+        e.waypoint_index = 1
+        local reached = false
+        for i = 1, 300 do
+          police_def.on_step(e, 0.2)
+          local p = o:get_pos()
+          local v = o:get_velocity()
+          local np = {x = p.x + v.x * 0.2, y = p.y + v.y * 0.2, z = p.z + v.z * 0.2}
+          if not cell_walkable(math.floor(np.x), 1, math.floor(np.z)) then
+            o:set_pos(np)
+          end
+          if vector.distance(o:get_pos(), vector.new(9, 1, z)) < 1.0 then
+            reached = true
+            break
+          end
+        end
+        if not reached then
+          failures = failures + 1
+          local q = o:get_pos()
+          fail_msg = fail_msg .. string.format(" %s/z%d=(%.1f,%.1f)",
+            side, z, q.x, q.z)
+        end
+        o:remove()
+      else
+        failures = failures + 1
+        fail_msg = fail_msg .. string.format(" %s/z%d=keinEntity", side, z)
+      end
+    end
+  end
+  check("Issue #85 Review P2: Anflug-Matrix erreicht Ziel (42 Laeufe)",
+    runs == 42 and failures == 0,
+    string.format("runs=%d failures=%d%s", runs, failures, fail_msg))
+  players_list = saved_players
+end
+
+do
   -- Coverage Batch 1e: tag_agitator/init.lua (Einstiegspunkt) — Load-Kette,
   -- graffiti.load beim Start und persist ueber on_shutdown waren ungesichert.
   -- ALS LETZTER Testblock: das Nachladen registriert Globalsteps doppelt,
