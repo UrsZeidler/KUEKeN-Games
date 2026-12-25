@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 692/692 Behavior-Checks und 14/14 Unittests grün.
+  Stand: 698/698 Behavior-Checks und 14/14 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -48,8 +48,9 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Dead-Code-Cleanup, Core-Aufteilung Stufen 1-3, HUD-Umbau (#86)
   und Polizei-Lauflogik (#85, inkl. Review PR #94 P2) und
   Werbetafeln (#90, inkl. Review PR #95 P2) und Spieler-Cop-Regeln
-  (#84, inkl. Review PR #96 P3):
-  Funktionen 283/283 (100 %), Zeilen 4336/4375 (99 %). Der Zeilen-Nenner kommt
+  (#84, inkl. Review PR #96 P3) und Polizei-Tempo als Level-Parameter
+  (#91):
+  Funktionen 284/284 (100 %), Zeilen 4340/4379 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -524,7 +525,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   3,2-Nodes-Repro aus Review PR #31 werden korrigiert), und die
   Verhaftung snappt sofort nach dem Spawn-Teleport. Engine-Semantik
   sorgfaeltig pruefen, bevor Entity-Positionierung (Anker = Fuesse) auf
-  Spieler uebertragen wird. Testzahl: 692/692.
+  Spieler uebertragen wird. Testzahl: 698/698.
 - **Movement-Anticheat ist aus** (`movement_anticheat = false` als
   Game-Default): Sprühen/Gefangenschaft setzen physiks speed=0, die
   Engine-Anticheat hat dabei null Toleranz und loeste im Spiel 2026-12-19
@@ -695,3 +696,29 @@ und senkt den Score; > 20 -> PATROL;
 nach 5,0 s blind bei freiem Cooldown zunächst Verstärkungsruf und
 `lost_timer = -10`; danach erneute Abbruchprüfung) -> RETURN -> PATROL. Zeitwerte sind lokale Konstanten in
 police.lua, Sicht-/Hoerwerte Settings.
+
+## Polizei-Tempo als Level-Parameter (Issue #91)
+
+`! polizei_tempo: <nodes/s>` in der Level-Datei setzt das Patrouillen-
+Tempo fuer dieses Level (Level 3/Nachtlevel: 2,6). Kette: Mapgen parst
+das Meta nach `LEVELS[i].police_speed` (nil = kein Override),
+`agitator_core.spawn_cops` reicht es als drittes Argument an
+`TagAgitator.police.spawn` durch, das es als `luaentity.patrol_speed`
+am Cop setzt; `patrol_step`/`search_step`/`return_step` lesen ueber
+`current_patrol_speed(self)` — Feld schlaegt globale Config
+`police_patrol_speed`, diese schlaegt Default 2,0. Bewusst pro Entity
+statt modul-global: White-Box-Cops (add_entity) und der
+`/tag_agitator spawn`-Befehl behalten die Config-Fallback-Kette,
+Bestands-Checks bleiben unveraendert. Chase-Tempo bleibt bewusst
+global (Issue #91: "erstmal nur Patrol-Tempo"). Level-Dateien sind
+generiert (tools/gen_level_maps.py, Reproduzierbarkeits-Unittest):
+das Meta gehoert in deren META-Tabelle, nicht von Hand in die .txt.
+Tests: 6 Checks (Meta geparst/nil, Feld-Config-Default-Dreistufigung
+in PATROL + RETURN-Zweig, spawn-Feld, start_level-Integration mit
+echter Level-3-Karte bei Config 5,0 -> Feld 3,0 und v~3,0 in
+Luft-Welt). Gegenproben mit exakter Attribution: Mapgen-Parsing
+raus -> nur Meta-Check FAIL (nil); Helper ignoriert Feld ->
+PATROL-/RETURN-/Integrations-Check FAIL (jeweils v=5,0 statt 3,0);
+spawn setzt Feld nicht -> Spawn- + Integrations-Check FAIL
+(feld=nil); Core reicht nicht durch -> nur Integrations-Check FAIL
+(feld=nil, v=5,0). Testzahl: 698/698.

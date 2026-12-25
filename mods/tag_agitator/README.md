@@ -77,7 +77,7 @@ Formspecs, i18n): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.m
 | `tag_agitator.police_sight_range` | int | 15 | Max. Sichtweite in Nodes |
 | `tag_agitator.police_sneak_range_factor` | float | 0.4 | Sichtweite gegen geduckte Spieler (Faktor) |
 | `tag_agitator.police_fov_deg` | int | 140 | Voller Sichtkegel-Winkel in Grad |
-| `tag_agitator.police_patrol_speed` | float | 2.0 | Nodes/s beim Patrouillieren |
+| `tag_agitator.police_patrol_speed` | float | 2.0 | Nodes/s beim Patrouillieren; pro Level via `! polizei_tempo` in der Level-Datei ueberschreibbar (Issue #91) |
 | `tag_agitator.police_chase_speed` | float | 3.5 | Nodes/s beim Verfolgen |
 | `tag_agitator.spray_duration` | float | 3.0 | Sekunden Sprühzeit (Risiko) |
 | `tag_agitator.spray_shake_duration` | float | 3.0 | Sekunden Schütteln vor dem Sprühen |

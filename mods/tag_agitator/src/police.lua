@@ -108,6 +108,13 @@ local function cfg(key, default)
 	return value
 end
 
+-- Patrouillen-Tempo am Cop (Issue #91): Das Level-Meta ! polizei_tempo
+-- reicht agitator_core beim Spawn als luaentity.patrol_speed durch und
+-- hat Vorrang vor der globalen Config; ohne beides gilt Default 2.0.
+local function current_patrol_speed(self)
+	return self.patrol_speed or cfg("police_patrol_speed", 2.0)
+end
+
 -- Verfuegbare Sounds: Nur .ogg-Dateien im Ordner sounds/ werden von Luanti geladen.
 TagAgitator.police.sound_available = {}
 -- Weibliche Varianten je Sound-Schluessel (Dateiname <name>_w.ogg).
@@ -289,7 +296,7 @@ local function patrol_step(self, dtime)
 	end
 	local wp = self.waypoints and self.waypoints[self.waypoint_index]
 	if wp then
-		local d = pm.move_towards(self, wp, cfg("police_patrol_speed", 2.0), dtime)
+		local d = pm.move_towards(self, wp, current_patrol_speed(self), dtime)
 		if d < WAYPOINT_REACH_DIST
 			or (self.stuck_timer or 0) > STUCK_SKIP_TIME then
 			-- Wegpunkt erreicht oder festhaengend (z. B. an einer
@@ -351,7 +358,7 @@ local function search_step(self, dtime)
 		self.search_target = target
 		self.search_repick = SEARCH_REPICK_TIME
 	end
-	pm.move_towards(self, target, cfg("police_patrol_speed", 2.0), dtime)
+	pm.move_towards(self, target, current_patrol_speed(self), dtime)
 	set_animation(self, "walk", WALK_SPEED_PATROL)
 	local pos = self.object:get_pos()
 	local moved = self.search_anchor
@@ -459,7 +466,7 @@ local function return_step(self, dtime)
 		enter_patrol(self)
 		return
 	end
-	local d = pm.move_towards(self, wp, cfg("police_patrol_speed", 2.0), dtime)
+	local d = pm.move_towards(self, wp, current_patrol_speed(self), dtime)
 	if d < WAYPOINT_REACH_DIST or (self.stuck_timer or 0) > STUCK_SKIP_TIME then
 		-- zurueck am Wegpunkt oder festhaengend: Patrouille fortsetzen;
 		-- bei Festhaengen vorher aktiv eine freie Richtung waehlen
@@ -798,7 +805,7 @@ function TagAgitator.police.reset_chases()
 	end
 end
 
-function TagAgitator.police.spawn(pos, waypoints)
+function TagAgitator.police.spawn(pos, waypoints, patrol_speed)
 	waypoints = waypoints or {}
 	if #waypoints == 0 then
 		minetest.log("warning", "[tag_agitator] spawn(): keine Wegpunkte uebergeben – " ..
@@ -812,6 +819,8 @@ function TagAgitator.police.spawn(pos, waypoints)
 	local luaentity = obj:get_luaentity()
 	luaentity.waypoints = waypoints
 	luaentity.waypoint_index = 1
+	-- Level-Tempo (Issue #91): vom Levelstart uebergeben, nil = Config.
+	luaentity.patrol_speed = patrol_speed
 	-- Geschlecht 50/50: Polizistinnen tragen die _f-Skin-Variante.
 	luaentity.female = math.random() < 0.5
 	if has_model then
