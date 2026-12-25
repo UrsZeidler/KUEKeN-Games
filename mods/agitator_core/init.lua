@@ -193,7 +193,9 @@ local function spawn_cops(level_index, cfg)
 				pos,
 			}
 		end
-		TagAgitator.police.spawn(pos, waypoints)
+		-- Level-Tempo (Issue #91): ! polizei_tempo aus dem Level-Meta,
+		-- nil = am Cop gilt die globale Config.
+		TagAgitator.police.spawn(pos, waypoints, cfg.police_speed)
 	end
 end
 

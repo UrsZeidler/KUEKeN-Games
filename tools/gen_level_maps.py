@@ -20,7 +20,7 @@ META = {
         "abstand": 20, "spieler_min": 1, "spieler_max": 4},
     3: {"zeit": 420, "symbole": 6, "cops": 10, "passanten": 28,
         "abstand": 20, "spieler_min": 3, "spieler_max": 8,
-        "tageszeit": 0.95},
+        "tageszeit": 0.95, "polizei_tempo": 2.6},
 }
 SPAWN = (75, 76)  # im zentralen Platz
 
@@ -149,6 +149,9 @@ def make_level(index):
     if "tageszeit" in meta:
         # Level-eigene Tageszeit (Issue #29): 0.5 = Mittag, 0/1 = Mitternacht
         lines.append(f"! tageszeit: {meta['tageszeit']}")
+    if "polizei_tempo" in meta:
+        # Level-eigenes Patrouillen-Tempo (Issue #91) in Nodes/s
+        lines.append(f"! polizei_tempo: {meta['polizei_tempo']}")
     lines.append("")
     lines += ["".join(row) for row in g]
     return "\n".join(lines) + "\n"

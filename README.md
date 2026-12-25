@@ -101,7 +101,9 @@ beschreibt die Sicht von oben (1 Zeichen = 1 Node, Legende siehe Kopf von
 `mods/agitator_mapgen/init.lua`). Zeitlimit, Symbole, Cops, Passanten, die
 Spielzahl, für die die Karte ausgelegt ist (`! spieler_min` / `! spieler_max`),
 und die Tageszeit des Levels (`! tageszeit`, 0–1, 0.5 = Mittag; Level 3
-spielt bei Nacht) stehen als `!-Zeilen` im Kopf der Datei. **Neues Level anfügen = neue Datei
+spielt bei Nacht) sowie das Patrouillen-Tempo der Polizei
+(`! polizei_tempo`, Nodes/s; Level 3 fährt mit 2,6 statt der globalen
+Config-Vorgabe) stehen als `!-Zeilen` im Kopf der Datei. **Neues Level anfügen = neue Datei
 `level<N>.txt`**, mehr ist nicht nötig. Die drei Startlevel (je 128×128 Nodes,
 umgeben von einer unüberwindbaren Perimeter-Mauer: Strassengitter mit breiten
 Boulevards, Häuserblocks mit Kopfsteinpflaster-Gassen, 2–4 Stockwerke hohe

@@ -9497,6 +9497,126 @@ do
 end
 
 do
+  -- Issue #91: Polizei-Patrouillen-Tempo als Level-Parameter
+  -- (! polizei_tempo in der Level-Datei). Kette: Mapgen parst das Meta
+  -- nach LEVELS[i].police_speed (nil = kein Override), agitator_core
+  -- reicht es in spawn_cops als drittes Argument an police.spawn durch,
+  -- das es als luaentity.patrol_speed am Cop setzt; patrol_step,
+  -- search_step und return_step lesen ueber current_patrol_speed(self)
+  -- (Feld schlaegt globale Config, Config schlaegt Default 2.0).
+  -- Bewegung in Luft-Welt (vm_last = nil) wie Batch 6c: ueber Boden
+  -- waere jede Zelle im Stub "blocked" (liquidtype-Stub-Luecke).
+  local police_def = registered_entities["tag_agitator:police"]
+  local saved_plist = players_list
+  local saved_vm = vm_last
+  local saved_patrol = TagAgitator.config.police_patrol_speed
+  players_list = {}
+  vm_last = nil
+  TagAgitator.graffiti.clear_all()
+
+  -- A) Mapgen: Meta geparst (Level 3 hat ! polizei_tempo: 2.6),
+  -- ohne Angabe nil (Level 1) — kein Override.
+  check("Issue #91: Level-Meta polizei_tempo geparst (Level 3 = 2.6)",
+    agitator_mapgen.LEVELS[3].police_speed == 2.6,
+    tostring(agitator_mapgen.LEVELS[3].police_speed))
+  check("Issue #91: Level ohne Tempo ohne Override (Level 1 = nil)",
+    agitator_mapgen.LEVELS[1].police_speed == nil,
+    tostring(agitator_mapgen.LEVELS[1].police_speed))
+
+  -- B) Weiss-Box am Cop (Luft): Feld schlaegt Config, Config schlaegt
+  -- Default — dreistufig in PATROL, zusaetzlich der RETURN-Zweig.
+  local function cop_vel_z91(state, speed_field, speed_cfg)
+    TagAgitator.config.police_patrol_speed = speed_cfg
+    local o = minetest.add_entity({x=5100, y=1, z=5100}, "tag_agitator:police")
+    local e = o and o:get_luaentity()
+    if not e then return nil end
+    e.patrol_speed = speed_field
+    e.waypoints = { vector.new(5100, 1, 5110) }
+    e.waypoint_index = 1
+    e.state = state
+    police_def.on_step(e, 0.2)
+    local v = o:get_velocity()
+    o:remove()
+    return v.z
+  end
+  local vz_feld = cop_vel_z91("PATROL", 3.0, 5.0)
+  local vz_cfg = cop_vel_z91("PATROL", nil, 5.0)
+  local vz_def = cop_vel_z91("PATROL", nil, nil)
+  check("Issue #91: Cop-Feld schlaegt Config, Config schlaegt Default",
+    vz_feld ~= nil and math.abs(vz_feld - 3.0) < 0.01
+      and vz_cfg ~= nil and math.abs(vz_cfg - 5.0) < 0.01
+      and vz_def ~= nil and math.abs(vz_def - 2.0) < 0.01,
+    string.format("feld=%s config=%s default=%s",
+      tostring(vz_feld), tostring(vz_cfg), tostring(vz_def)))
+  local vz_ret = cop_vel_z91("RETURN", 3.0, 5.0)
+  check("Issue #91: Level-Tempo gilt auch im RETURN-Zweig",
+    vz_ret ~= nil and math.abs(vz_ret - 3.0) < 0.01,
+    tostring(vz_ret))
+
+  -- C) police.spawn reicht das Tempo als Feld am Cop durch
+  -- (direkter Aufruf mit drittem Argument).
+  local ok_c, o91 = pcall(TagAgitator.police.spawn, {x=5120, y=1, z=5120},
+    { vector.new(5120, 1, 5130) }, 3.0)
+  local e91 = ok_c and o91 and o91:get_luaentity() or nil
+  check("Issue #91: police.spawn setzt patrol_speed am Cop",
+    e91 ~= nil and e91.patrol_speed == 3.0,
+    string.format("ok=%s feld=%s", tostring(ok_c),
+      tostring(e91 and e91.patrol_speed)))
+  if ok_c and o91 then o91:remove() end
+
+  -- D) Integration ueber start_level: fake LEVELS[97] mit der echten
+  -- Level-3-Karte, aber police_speed=3.0 und cops=1; die globale Config
+  -- steht auf 5.0. Der gespawnte Cop muss das Level-Tempo tragen
+  -- (Feld 3.0) und in der Luft-Welt damit laufen (v ~ 3.0, nicht 5.0).
+  TagAgitator.config.police_patrol_speed = 5.0
+  agitator_mapgen.LEVELS[97] = {
+    time_limit = 60, required_symbols = 1, cops = 1, civilians = 0,
+    symbol_abstand = 0, players_min = 1, players_max = 0,
+    police_speed = 3.0,
+    map = agitator_mapgen.LEVELS[3].map,
+  }
+  agitator.level.running = false
+  local ok91, started91 = pcall(agitator.start_level, 97)
+  local ent91 = nil
+  for _, obj in ipairs(objects_list) do
+    local ent = obj:get_luaentity()
+    local pos = obj:get_pos()
+    if not obj.removed and ent and ent.name == "tag_agitator:police"
+        and pos and pos.x >= 28800 and pos.x < 28928 then
+      ent91 = ent
+      break
+    end
+  end
+  local feld91, vel91 = nil, nil
+  if ent91 then
+    feld91 = ent91.patrol_speed
+    local p91 = ent91.object:get_pos()
+    ent91.waypoints = { vector.new(p91.x, p91.y, p91.z + 10) }
+    ent91.waypoint_index = 1
+    ent91.state = "PATROL"
+    vm_last = nil  -- Luft-Welt fuer die Bewegung (liquidtype-Luecke)
+    police_def.on_step(ent91, 0.2)
+    vel91 = ent91.object:get_velocity().z
+  end
+  check("Issue #91: Levelstart gibt Tempo an Cop durch (Feld 3.0, v~3.0)",
+    ok91 and started91 == true and feld91 == 3.0
+      and vel91 ~= nil and math.abs(vel91 - 3.0) < 0.01,
+    string.format("ok=%s feld=%s v=%s",
+      tostring(started91), tostring(feld91), tostring(vel91)))
+
+  -- Epilog: aufraeumen.
+  agitator_mapgen.LEVELS[97] = nil
+  agitator.current_level = nil
+  agitator.level.running = false
+  TagAgitator.config.police_patrol_speed = saved_patrol
+  players_list = saved_plist
+  vm_last = saved_vm
+  if ent91 and ent91.object and not ent91.object.removed then
+    ent91.object:remove()
+  end
+end
+
+do
   -- Coverage Batch 1e: tag_agitator/init.lua (Einstiegspunkt) — Load-Kette,
   -- graffiti.load beim Start und persist ueber on_shutdown waren ungesichert.
   -- ALS LETZTER Testblock: das Nachladen registriert Globalsteps doppelt,

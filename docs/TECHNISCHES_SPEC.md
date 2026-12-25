@@ -491,12 +491,21 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
 
 - 1 Zeichen = 1 Node, Draufsicht; Meta-Zeilen als `! schluessel: wert`
   (zeit, symbole, cops, passanten, abstand, spieler_min, spieler_max,
-  tageszeit).
+  tageszeit, polizei_tempo).
   Neue Level = neue Datei `levels/level<N>.txt`.
 - `spieler_min` (Default 1) / `spieler_max` (Default 0 = keine
   Obergrenze): Notiz, fuer wie viele Spieler die Karte ausgelegt ist.
   Beim Levelstart Info-Zeile; liegt die anwesende Spielerzahl
   daneben, zusaetzlich eine Warnung (kein Abbruch).
+- `polizei_tempo` (Issue #91, ohne Angabe kein Override): Patrouillen-
+  Tempo der Polizei in Nodes/s fuer dieses Level. `agitator_core.
+  spawn_cops` reicht den Wert als drittes Argument an
+  `TagAgitator.police.spawn` durch, das ihn als `luaentity.patrol_speed`
+  am Cop setzt; `patrol_step`/`search_step`/`return_step` lesen ueber
+  `current_patrol_speed(self)` — Feld schlaegt die globale Config
+  `police_patrol_speed`, diese schlaegt den Default 2,0. Level 3
+  (Nachtlevel) setzt `! polizei_tempo: 2.6` (Generator:
+  `tools/gen_level_maps.py` META-Tabelle).
 - `H`-Regionen werden zu Gebäuden (Sockel/Fenster/Gesims/Mansard-Dach/Hof),
   Bordsteine setzt der Generator automatisch an Straßenkanten.
 - Patrouillen-Routen: Breitensuche über `-`- sowie die als Straße
@@ -923,7 +932,9 @@ HEAR_TURN_TIME) in `police_perception.lua` (PR #70):
   gibt er zusaetzlich auf, wenn er 1,5 s feststeckt und den Spieler
   nicht sieht.
 
-- **PATROL** (Tempo `police_patrol_speed`, Default 2,0): Wegpunkte der
+- **PATROL** (Tempo `current_patrol_speed(self)` — Level-Meta `! polizei_tempo`
+  am Cop (Issue #91), sonst Config `police_patrol_speed`, Default 2,0):
+  Wegpunkte der
   BFS-Patrouillenroute (`agitator_mapgen.patrol_route`). Spieler
   gesehen -> SUSPICIOUS (HUD-Alarm gelb "Verdacht", Verdachts-Ruf).
   Festhaengen: nach 1,5 s Stuck-Timer wird der Wegpunkt uebersprungen
@@ -1014,7 +1025,7 @@ HEAR_TURN_TIME) in `police_perception.lua` (PR #70):
 | `tag_agitator.police_sneak_range_factor` | 0,4 | Sichtweite-Faktor bei Sneak (~6 Nodes) |
 | `tag_agitator.police_fov_deg` | 140 | horizontaler Sichtkegel |
 | `tag_agitator.police_hearing_radius` | 12 | Hoerradius fuer Dosen-Schuetteln |
-| `police_patrol_speed` | 2,0 | Patrouillen-Tempo (Nodes/s) |
+| `police_patrol_speed` | 2,0 | Patrouillen-Tempo (Nodes/s); pro Level via `! polizei_tempo` ueberschreibbar (Issue #91) |
 | `police_chase_speed` | 3,5 | Verfolgungs-Tempo |
 | `SUSPICION_TIME` | 1,5 s | Sichtdauer bis zur Verfolgung |
 | `SUSPICION_LOST_TIME` | 2,0 s | Sicht-Verlust bis Patrouille weitergeht |

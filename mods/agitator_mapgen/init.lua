@@ -26,6 +26,8 @@
 --   ! abstand: 20      Mindestabstand gezaehlter Symbole in Nodes (0 = aus)
 --   ! spieler_min: 1   Karte fuer mindestens so viele Spieler ausgelegt
 --   ! spieler_max: 4   Obergrenze (0 = keine)
+--   ! polizei_tempo: 2.0  Patrouillen-Tempo in Nodes/s (ohne Angabe:
+--                      globale Config tag_agitator.police_patrol_speed)
 
 agitator_mapgen = {}
 
@@ -202,6 +204,10 @@ local function load_levels()
 			-- 0/1 = Mitternacht). agitator_core setzt sie beim
 			-- Levelstart per set_timeofday; Default Mittag.
 			tageszeit = math.max(0, math.min(1, num("tageszeit", 0.5))),
+			-- Patrouillen-Tempo der Polizei in Nodes/s (Issue #91).
+			-- Fehlt die Angabe (nil), gilt am Cop die globale Config
+			-- tag_agitator.police_patrol_speed, dann Default 2.0.
+			police_speed = num("polizei_tempo", nil),
 			map = parsed,
 		}
 	end
