@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 681/681 Behavior-Checks und 14/14 Unittests grün.
+  Stand: 682/682 Behavior-Checks und 14/14 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -47,8 +47,8 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Stand nach Coverage-Batch 6+7, Npcs-Wander-Refactoring,
   Dead-Code-Cleanup, Core-Aufteilung Stufen 1-3, HUD-Umbau (#86)
   und Polizei-Lauflogik (#85, inkl. Review PR #94 P2) und
-  Werbetafeln (#90):
-  Funktionen 281/281 (100 %), Zeilen 4307/4346 (99 %). Der Zeilen-Nenner kommt
+  Werbetafeln (#90, inkl. Review PR #95 P2):
+  Funktionen 281/281 (100 %), Zeilen 4315/4354 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -268,7 +268,27 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Collateral (Wall-Loop ohne r()-Aufrufe). Coverage: Funktionen
   281/281 (billboard_tiles entfiel), Zeilen 4307/4346 (99 %);
   agitator_nodes/init.lua 81/81 (100 %), Mapgen-Luecken
-  unveraendert die bekannten Z163/Z371/Z602.
+  unveraendert die bekannten Z163/Z371/Z602 (durch den Clear-Loop
+  zeilenverschoben).
+  Review PR #95 P2 (681 -> 682 Checks): Legacy-Paneele in den
+  frueheren Strassenzellen blieben bei einem Rebuild auf
+  persistenter Map stehen — mit der neuen Full-Cube-Definition als
+  schwebende solide Bloecke (der Mapgen schreibt nur Zellen, die er
+  baut, und leerte das Bau-Volumen nie). Fix: build_level zieht vor
+  dem Bau das ganze Bau-Volumen min..max auf Luft (nicht die
+  16-er-alignte Emerge-Area, damit Nachbarlevel unangetastet
+  bleiben; min..max liegt per Engine-Vertrag in emin..emax).
+  Regressionstest am Suite-Ende vor dem Batch-1e-Anker: Persistenz
+  simuliert durch vorbefuelltes VM-data (Stub-get_voxel_manip
+  liefert sonst frische Daten pro Aufruf) mit alter Billboard-Node
+  in einer offenen Strassenzelle auf ground_y+2 — nach dem Build
+  muss die Zelle luft sein, waehrend der Boden darunter gebaut ist
+  (Build-Nachweis gegen Vakuum-Gruen). build_level nutzt rng_for
+  (eigener LCG), kein math.random — keine Folgen-Verschiebung;
+  vm_last wird restauriert. Gegenprobe: Clear entfernt -> genau
+  1 FAIL (legacy=billboard_wall_zn_regierung, boden=sidewalk).
+  G2 (Mapgen alt) mit Clear an Bord erneut verifiziert: unveraendert
+  2 FAILs mit identischer Attribution.
   Bekannte Stub-Fidelitaetsluecke: register_node hat keinen
   liquidtype-Default ("none" wie in echt Luanti) — Tests mit Boden
   muessen das beachten (Batch-2-Testwelt bewusst ohne Boden).
@@ -461,7 +481,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   3,2-Nodes-Repro aus Review PR #31 werden korrigiert), und die
   Verhaftung snappt sofort nach dem Spawn-Teleport. Engine-Semantik
   sorgfaeltig pruefen, bevor Entity-Positionierung (Anker = Fuesse) auf
-  Spieler uebertragen wird. Testzahl: 681/681.
+  Spieler uebertragen wird. Testzahl: 682/682.
 - **Movement-Anticheat ist aus** (`movement_anticheat = false` als
   Game-Default): Sprühen/Gefangenschaft setzen physiks speed=0, die
   Engine-Anticheat hat dabei null Toleranz und loeste im Spiel 2026-12-19

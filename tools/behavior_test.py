@@ -9266,6 +9266,74 @@ do
 end
 
 do
+  -- Review PR #95 P2: Rebuild auf persistenter Map muss Legacy-Nodes
+  -- im Bau-Volumen entfernen (Issue-#90-Folge: alte Werbetafel-Paneele
+  -- in Strassenzellen wuerden mit der neuen Full-Cube-Definition als
+  -- schwebende solide Bloecke haengen bleiben). Der Stub-get_voxel_
+  -- manip liefert pro Aufruf frische Daten — Persistenz wird durch
+  -- ein vorbefuelltes data-Array simuliert: eine alte Billboard-Node
+  -- in einer offenen Strassenzelle auf ground_y + 2, die der Build
+  -- nicht ueberschreibt. Nach dem Fix muss die Zelle luft sein.
+  -- Faellt der Testblock ans Suite-Ende, weil build_level vm_last/
+  -- vm_all schreibt (vm_last wird restauriert); build_level nutzt
+  -- rng_for (eigener LCG), kein math.random — keine Folgen-Verschiebung.
+  local fake = 97
+  local saved_level = agitator_mapgen.LEVELS[fake]
+  local cfg = {}
+  for k, v in pairs(agitator_mapgen.LEVELS[1]) do
+    cfg[k] = v
+  end
+  cfg.map = { w = 8, h = 8, rows = {
+    "........", "........", "........", "........",
+    "........", "........", "........", "........" } }
+  agitator_mapgen.LEVELS[fake] = cfg
+  local saved_vm_last = vm_last
+  local saved_gvm = minetest.get_voxel_manip
+  local legacy_cid = minetest.get_content_id(
+    "agitator_nodes:billboard_wall_zn_regierung")
+  local origin = agitator_mapgen.level_origin(fake)
+  local gy = agitator_mapgen.GROUND_Y
+  local lx0, lz0 = origin.x + 4, origin.z + 4
+  local seeded = false
+  minetest.get_voxel_manip = function(p1, p2)
+    local vm = saved_gvm(p1, p2)
+    if not seeded then
+      seeded = true
+      local emin, emax = vm:get_emerged_area()
+      local W = emax.x - emin.x + 1
+      local H = emax.y - emin.y + 1
+      local d = vm:get_data()
+      local idx = (lz0 - emin.z) * H * W + (gy + 2 - emin.y) * W
+        + (lx0 - emin.x) + 1
+      d[idx] = legacy_cid
+    end
+    return vm
+  end
+  local built = agitator_mapgen.build_level(fake, function() end, nil)
+  minetest.get_voxel_manip = saved_gvm
+  agitator_mapgen.LEVELS[fake] = saved_level
+  local rec = vm_all[#vm_all]
+  local function name_at(x, y, z)
+    local W = rec.emax.x - rec.emin.x + 1
+    local H = rec.emax.y - rec.emin.y + 1
+    local idx = (z - rec.emin.z) * H * W + (y - rec.emin.y) * W
+      + (x - rec.emin.x) + 1
+    if idx < 1 or idx > #rec.data then
+      return nil
+    end
+    return cid_name[rec.data[idx]] or "air"
+  end
+  local legacy_now = name_at(lx0, gy + 2, lz0)
+  local ground_now = name_at(lx0, gy, lz0)
+  vm_last = saved_vm_last
+  check("Review #95 P2: Rebuild raeumt Legacy-Nodes aus dem Bau-Volumen",
+    built == true and legacy_now == "air" and ground_now ~= nil
+      and ground_now ~= "air",
+    string.format("built=%s legacy=%s boden=%s", tostring(built),
+      tostring(legacy_now), tostring(ground_now)))
+end
+
+do
   -- Coverage Batch 1e: tag_agitator/init.lua (Einstiegspunkt) — Load-Kette,
   -- graffiti.load beim Start und persist ueber on_shutdown waren ungesichert.
   -- ALS LETZTER Testblock: das Nachladen registriert Globalsteps doppelt,

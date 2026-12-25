@@ -357,6 +357,28 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 		cid.palettes = { cid.wall_cream, cid.wall_ochre, cid.wall_terra,
 			cid.wall_slate, cid.facade, cid.facade2 }
 
+		-- Review PR #95 P2 (Folge aus Issue #90): Vor dem Bau das ganze
+		-- Bau-Volumen auf Luft ziehen. Ohne diesen Clear bleiben bei
+		-- einem Rebuild auf persistenter Map alte Nodes stehen — etwa
+		-- die frueheren Werbetafel-Paneele in den Strassenzellen, die
+		-- mit der neuen Full-Cube-Definition als schwebende solide
+		-- Bloecke haengen blieben (Issue-#90-Geometrie bliebe auf
+		-- Bestandswelten erhalten). Gecleared wird genau min..max,
+		-- nicht die 16-er-alignte Emerge-Area, damit Nachbarlevel
+		-- unangetastet bleiben. min..max liegt per Engine-Vertrag
+		-- vollstaendig in emin..emax.
+		local VW = emax.x - emin.x + 1
+		local VH = emax.y - emin.y + 1
+		for z = min.z, max.z do
+			for y = min.y, max.y do
+				local row = (z - emin.z) * VH * VW
+					+ (y - emin.y) * VW + 1 - emin.x
+				for x = min.x, max.x do
+					data[row + x] = cid.air
+				end
+			end
+		end
+
 		-- Wie VoxelArea:index: 1-basiert (+1), sonst landet jeder Node
 		-- 1 Node nach links (Karte gegenueber Spawn/Levelgrenzen verschoben).
 		local pos_index = function(x, y, z)
