@@ -301,6 +301,9 @@ end
 -- Als globalstep registriert; ueber TagAgitator.hud.pulse_step auch
 -- direkt aufrufbar (Tests).
 local function pulse_step(dtime)
+	if not TagAgitator.config.enable_hud then
+		return
+	end
 	pulse_acc = pulse_acc + dtime
 	if pulse_acc < PULSE_INTERVAL then
 		return

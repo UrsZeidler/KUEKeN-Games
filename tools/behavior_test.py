@@ -1896,6 +1896,34 @@ do
   check("Alarm: unbekannter Key ist No-op",
     ok_q == true and icon_tex(pp) == s0,
     string.format("ok=%s tex=%s", tostring(ok_q), tostring(icon_tex(pp))))
+
+  -- Review PR #93 P2: wiederholter gleicher Key darf das Icon nicht
+  -- neu anlegen (sonst wuerde jede AI-Bestaetigung die Pulse
+  -- zuruecksetzen).
+  TagAgitator.hud.set_alarm(pp, "verfolgung")
+  local r0k, r0 = icon_entry(pp)
+  TagAgitator.hud.set_alarm(pp, "verfolgung")
+  TagAgitator.hud.set_alarm(pp, "verfolgung")
+  local r1k, r1 = icon_entry(pp)
+  check("Alarm-Icon: gleicher Key legt Icon nicht neu an (Review PR #93)",
+    r0k ~= nil and r1k == r0k and r1 ~= nil and r0 ~= nil
+      and r1.text == r0.text,
+    string.format("%s/%s -> %s/%s", tostring(r0k), tostring(r0 and r0.text),
+      tostring(r1k), tostring(r1 and r1.text)))
+
+  -- Review PR #93 P2: bei deaktiviertem HUD pulsiert nichts (Guard in
+  -- pulse_step, wie bei set_alarm und den anderen HUD-Funktionen).
+  local d0k, d0 = icon_entry(pp)
+  local saved_hud8 = TagAgitator.config.enable_hud
+  TagAgitator.config.enable_hud = false
+  TagAgitator.hud.pulse_step(0.5)
+  TagAgitator.config.enable_hud = saved_hud8
+  local d1k, d1 = icon_entry(pp)
+  check("Alarm-Puls: bei deaktiviertem HUD kein Frame-Wechsel (Review PR #93)",
+    d0k ~= nil and d1k == d0k and d1 ~= nil and d0 ~= nil
+      and d1.text == d0.text,
+    string.format("%s/%s -> %s/%s", tostring(d0k), tostring(d0 and d0.text),
+      tostring(d1k), tostring(d1 and d1.text)))
   players_by_name["puls8"] = nil
 end
 
@@ -4182,6 +4210,44 @@ do
       and count_hud(hp, "agitator_hud_time") == 1
       and tv3.text == "1:01",
     tostring(lk1) .. "/" .. tostring(lk3) .. " " .. tostring(tv3 and tv3.text))
+
+  -- Review PR #93 P2: Dose-/Uhr-Icon muessen mit den intended
+  -- Definitionen angelegt werden.
+  do
+    local dk, dv = find_hud(hp, "agitator_hud_dose_icon")
+    local uk, uv = find_hud(hp, "agitator_hud_uhr_icon")
+    check("HUD-Info: Dose-/Uhr-Icon angelegt (Review PR #93)", dk ~= nil
+      and dv.text == "agitator_hud_dose.png"
+      and dv.position.x == 0 and dv.position.y == 1 and dv.alignment.y == -1
+      and uk ~= nil and uv.text == "agitator_hud_uhr.png"
+      and uv.position.x == 0 and uv.position.y == 1 and uv.alignment.y == -1,
+      string.format("dose=%s uhr=%s", tostring(dv and dv.text),
+        tostring(uv and uv.text)))
+  end
+
+  -- Review PR #93 P2: clear_hud muss alle fuenf Info-Elemente
+  -- entfernen (Icons und Texte).
+  do
+    local cp = make_player("clear8", {x=71, y=1, z=71})
+    players_by_name["clear8"] = cp
+    agitator.core_hud.ensure_info_hud(cp)
+    local names = { "agitator_hud_dose_icon", "agitator_hud_uhr_icon",
+      "agitator_hud_symbols", "agitator_hud_time", "agitator_level" }
+    local function count_names()
+      local n = 0
+      for _, nm in ipairs(names) do
+        if find_hud(cp, nm) ~= nil then n = n + 1 end
+      end
+      return n
+    end
+    local before = count_names()
+    agitator.core_hud.clear_hud(cp)
+    local after = count_names()
+    check("HUD-Info: clear_hud entfernt alle fuenf Elemente (Review PR #93)",
+      before == 5 and after == 0,
+      string.format("before=%d after=%d", before, after))
+    players_by_name["clear8"] = nil
+  end
 
   -- Gefangen-Countdown (show_captured).
   TagAgitator.hud.show_captured(hp, 0.5, "Gefangen 2:41")

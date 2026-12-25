@@ -625,7 +625,8 @@ nicht festgenommen, sondern selbst zum Polizisten
 (`captured.start(puncher, 60, "cop")`):
 
 - **Optik/HUD:** `police.b3d` + `police_skin[_f].png`, Alarm
-  „Cop - auf der Suche ...", Countdown „Dienst M:SS" statt „Gefangen".
+  „Cop-Modus" (Icon + Kurzztext unten links, Issue #86), Countdown
+  „Dienst M:SS" statt „Gefangen".
   Dauer `captured_time` + 60 s, Start am Schlagort (kein Teleport).
 - **Ende:** nur nach Zeit oder Level-Reset (`release_all`) — keine
   Symbol-Befreiung (User-Entscheid). Rejoin ueber Meta
@@ -634,14 +635,15 @@ nicht festgenommen, sondern selbst zum Polizisten
   Spiegelung von `police.lua` `chase_step`, vereinfacht um Stuck-
   Erkennung/Suchschleifen. Zustaende `patrol` (Level-Route via
   `agitator_mapgen.patrol_route`, sonst Zufallsziele), `suspicious`
-  (Sichtkegel via `detection.can_see`, GELB-Alarm + Sound, 1,5 s) ->
-  `chase` (ROT-Alarm, `police_chase_speed` 3,5). Verhaftung bei Kontakt
+  (Sichtkegel via `detection.can_see`, Alarm „Verdacht" (Key "verdacht",
+  gelb) + Sound, 1,5 s) -> `chase` (Alarm „Verfolgung!" (Key "verfolgung",
+  rot, pulsierend), `police_chase_speed` 3,5). Verhaftung bei Kontakt
   (dist < 1,5) via `police.arrest_player`, nur bei Sichtkontakt; ohne
   Sicht laeuft die KI zur letzten bekannten Position. Nach 5 s ohne
   Sicht: Aufgabe + `call_reinforcements(letzte Position)`.
 - **Zielwechsel:** `cop_set_target` meldet das alte Opfer ab (Alarm-Reset,
   Timer-Reset) und initialisiert das neue — keine verwaisten
-  GELB/ROT-Daueralarme.
+  Verdacht-/Verfolgungs-Daueralarme.
 - **Bewegung:** `set_pos`-Schritte auf begehbarem Boden; die KI haelt die
   Hoehe bei Jump-Control, positiver Vertikal-Geschwindigkeit oder
   spuerbarer Luftlage (der Absprung hebt ~0,585 Nodes/Schritt und laege
@@ -974,9 +976,10 @@ HEAR_TURN_TIME) in `police_perception.lua` (PR #70):
   Maler (alarm_at, alle Patrouillen im Umkreis 60 brechen auf) steht
   ebenfalls dort.
 - **Festnahme-Alarm:** ab der Verhaftung zeigt der HUD-Alarm blau
-  "NPC - Sicher" (`hud.npc_alarm`, Rejoin macht das in
-  `captured.reapply` nach); nach der Freilassung zurueck auf GRUEN
-  (`hud.reset_alarm`). Der rote Verfolgungs-Alarm bleibt sonst
+  "Getarnt" (Key "npc", `hud.npc_alarm`, Rejoin macht das in
+  `captured.reapply` nach); nach der Freilassung zurueck auf "Sicher"
+  (Key "sicher", `hud.reset_alarm`). Der rote, pulsierende
+  Verfolgungs-Alarm („Verfolgung!", Key "verfolgung") bleibt sonst
   haengen.
 - **Geteilte Verfolgungs-Buchhaltung (PR #64):** `chase_begin`/
   `chase_end`/`is_chased` (oeffentlich in `police.lua`) zaehlen auf
@@ -989,7 +992,7 @@ HEAR_TURN_TIME) in `police_perception.lua` (PR #70):
   `captured.reset_cop_chases()` auf — noetig, weil `start_level()`
   synchron resetet, `release_all()` aber erst im asynchronen
   Build-Callback laeuft; ohne den Abgleich jagte ein Spieler-Cop im
-  Fenster ohne Registry-Eintrag und bei GRUEN-Alarm weiter.
+  Fenster ohne Registry-Eintrag und bei "Sicher"-Alarm weiter.
 
 ### 18.4 Einstellungen im Ueberblick
 
