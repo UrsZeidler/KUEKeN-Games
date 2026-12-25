@@ -357,6 +357,28 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 		cid.palettes = { cid.wall_cream, cid.wall_ochre, cid.wall_terra,
 			cid.wall_slate, cid.facade, cid.facade2 }
 
+		-- Review PR #95 P2 (Folge aus Issue #90): Vor dem Bau das ganze
+		-- Bau-Volumen auf Luft ziehen. Ohne diesen Clear bleiben bei
+		-- einem Rebuild auf persistenter Map alte Nodes stehen — etwa
+		-- die frueheren Werbetafel-Paneele in den Strassenzellen, die
+		-- mit der neuen Full-Cube-Definition als schwebende solide
+		-- Bloecke haengen blieben (Issue-#90-Geometrie bliebe auf
+		-- Bestandswelten erhalten). Gecleared wird genau min..max,
+		-- nicht die 16-er-alignte Emerge-Area, damit Nachbarlevel
+		-- unangetastet bleiben. min..max liegt per Engine-Vertrag
+		-- vollstaendig in emin..emax.
+		local VW = emax.x - emin.x + 1
+		local VH = emax.y - emin.y + 1
+		for z = min.z, max.z do
+			for y = min.y, max.y do
+				local row = (z - emin.z) * VH * VW
+					+ (y - emin.y) * VW + 1 - emin.x
+				for x = min.x, max.x do
+					data[row + x] = cid.air
+				end
+			end
+		end
+
 		-- Wie VoxelArea:index: 1-basiert (+1), sonst landet jeder Node
 		-- 1 Node nach links (Karte gegenueber Spawn/Levelgrenzen verschoben).
 		local pos_index = function(x, y, z)
@@ -614,13 +636,16 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 				place_tree(cx, cz)
 			end
 
-			-- Werbetafeln: Propaganda-Poster an Aussenwaenden. Kandidaten
-			-- sind Wandzellen mit begehbarem Feld davor; das Paneel
-			-- haengt bündig an der Wandseite dieses Feldes (Node auf
-			-- ground_y + 2, Paneel 2,5-3,5 m). Wandzellen mit Fenster
-			-- im Band hh = 3 (das Paneel ragt bis 3,5 m hinauf) werden
-			-- ausgeschlossen, das Poster verdeckt kein Fenster. Jedes
-			-- Haus mit Zugang bekommt mindestens eine, weitere zufaellig.
+			-- Werbetafeln (Issue #90): Propaganda-Poster als voller
+			-- Block IN der Aussenwand — ersetzt die Fassadenzelle auf
+			-- ground_y + 2, Poster-Fläche zur Strasse (side = o).
+			-- Kandidaten sind Wandzellen mit begehbarem Feld davor;
+			-- Wandzellen in Fenster-Spalten (along % 3 == 1, Fenster-
+			-- band ab hh = 3 direkt ueber dem Poster) werden
+			-- ausgeschlossen. Jedes Haus mit Zugang bekommt mindestens
+			-- eine, weitere zufaellig. Die r()-Aufrufreihe folgt exakt
+			-- der alten (gleiche Anzahl, gleiche Reihenfolge), damit
+			-- die deterministische Zufallsfolge der Suite stabil bleibt.
 			local bb_cand = {}
 			for _, c in ipairs(cells) do
 				if is_wall[key(c[1], c[2])] then
@@ -631,20 +656,20 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 								{ 0, -1 }, { 0, 1 } }) do
 							local ec = grid_char(map, c[1] + o[1], c[2] + o[2])
 							if ec == "." or ec == "," then
-								-- o zeigt von der Wand weg: Gegenrichtung
-								-- ist die Wandseite der Billboard-Zelle.
+								-- o zeigt von der Wand zur Strasse und
+								-- ist zugleich die Poster-Seite.
 								local side
 								if o[2] == 1 then
-									side = "zn"
-								elseif o[2] == -1 then
 									side = "zp"
+								elseif o[2] == -1 then
+									side = "zn"
 								elseif o[1] == -1 then
-									side = "xp"
-								else
 									side = "xn"
+								else
+									side = "xp"
 								end
 								bb_cand[#bb_cand + 1] = {
-									x = c[1] + o[1], z = c[2] + o[2],
+									x = c[1], z = c[2],
 									side = side,
 								}
 							end

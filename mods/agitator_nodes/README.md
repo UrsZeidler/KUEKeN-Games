@@ -10,11 +10,13 @@ Laternen, Bäume, Rasen.
   — einheitliche Registrierung inkl. deutscher Beschreibung per `S()`.
 - **Laternen:** `lantern_post` (Mast, begehbar, schmale Node-Box gegen Tunneling)
   und `lantern_on` (`light_source = 14` — einzelne Laterne leuchtet weit).
-- **Werbetafeln:** drei staatliche Propaganda-Poster (Regierung, Meldung,
-  Sprühwarnung) als doppelseitige Nodeboxen. `gen_billboards.py` erzeugt
-  ihre Texturen; der Mapgen platziert die Nodes zufällig an Hauswänden.
-  Die Nodebox-UV-Falle (Poster steht kopf) ist im Quelltext dokumentiert —
-  Paneel vertikal zentriert im Node.
+- **Werbetafeln (Issue #90):** drei staatliche Propaganda-Poster
+  (Regierung, Meldung, Sprühwarnung) als **volle Blöcke in der Hauswand** —
+  der Mapgen ersetzt damit die Fassadenzelle auf `ground_y + 2`, die
+  Poster-Fläche zeigt zur Straße (Node-Name-Suffix = Straßenseite).
+  `gen_billboards.py` erzeugt die Texturen. Sprühen verhält sich wie auf
+  jeder Wand: `pointed_thing.under` ist die Poster-Zelle, das Decal landet
+  1 cm vor der Poster-Fläche.
 
 ## Texturen
 

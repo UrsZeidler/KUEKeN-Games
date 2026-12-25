@@ -39,15 +39,16 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 678/678 Behavior-Checks und 14/14 Unittests grün.
+  Stand: 682/682 Behavior-Checks und 14/14 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
   Zeilen (Line-Hook, Maske per `KUEKEN_COVERAGE_MASK` umstellbar).
   Stand nach Coverage-Batch 6+7, Npcs-Wander-Refactoring,
   Dead-Code-Cleanup, Core-Aufteilung Stufen 1-3, HUD-Umbau (#86)
-  und Polizei-Lauflogik (#85, inkl. Review PR #94 P2):
-  Funktionen 282/282 (100 %), Zeilen 4322/4361 (99 %). Der Zeilen-Nenner kommt
+  und Polizei-Lauflogik (#85, inkl. Review PR #94 P2) und
+  Werbetafeln (#90, inkl. Review PR #95 P2):
+  Funktionen 281/281 (100 %), Zeilen 4315/4354 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -234,6 +235,60 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   dem finalen Check-Set drei Checks rot (beide Skip-Checks +
   RETURN-Check), nicht zwei — die erste Probe lief vor
   Einfuehrung des RETURN-Checks.
+  Werbetafeln (Issue #90, 678 -> 681 Checks): Gespruehtes Symbol
+  landete auf dem Block vor dem Plakat statt auf dem Poster.
+  Ursache: das Wand-Paneel war ein duennes Nodebox-Panel in der
+  Luftzelle VOR der Wand — pointed_thing.under war beim Anvisieren
+  die Luftzelle, und place_graffiti setzte das Decal in deren
+  Mitte + DECAL_OFFSET statt auf die Poster-Flaeche. Fix nach
+  User-Votum: Poster als voller Block IN der Wand — der Mapgen
+  ersetzt die Fassadenzelle auf ground_y + 2 (Suffix im Node-Namen
+  = Strassenseite, Poster-Tile auf deren Face, uebrige Faces
+  Rahmen-Look, Gruppen wie die Fassade). pointed_thing.under ist
+  damit die Poster-Zelle und das Decal landet 1 cm vor der
+  Poster-Flaeche wie auf jeder anderen Wand. Die r()-Aufruf-
+  reihenfolge des Mapgen blieb exakt gleich (deterministische
+  Suite-Folge stabil, Suite sofort gruen). Checks im do-Block
+  (200-Local-Limit!): Node-Def (Wuerfel statt Nodebox, begehbar,
+  Poster auf Strassen-Face), Geometrie-Scan ueber vm_all (Poster
+  auf ground_y+2, Strassenzelle davor air, Zelle darunter solid),
+  Fenster-Regression umgeschrieben (Zelle DIREKT UEBER dem Poster
+  ist kein Fenster — der alte Check probierte mit alter
+  Seiten-Semantik in die Strassenzelle und waere nach dem Fix
+  vakuum-gruen geworden), End-to-End-Spruehcheck (place_graffiti
+  auf gefundene Poster-Zelle: Decal auf Poster + dir*0.51,
+  Decal-Zelle air, Zelle dahinter das Poster). Stolperstein: der
+  Stub mappt unbekannte Content-IDs (0 = ungeschrieben) wie
+  get_node zu "air" — der VM-Probe muss diese Konvention folgen.
+  Gegenproben: Node-Def alt -> genau 1 FAIL (Node-Def-Check,
+  zp/zn/xp/xn); Mapgen-Platzierung alt -> 2 FAILs (Geometrie
+  166/166 "davor=<Wandnode>", Spruehcheck mit eigener Assertion
+  decalzelle=wall_cream — das ist der Issue-Bug); Fenster-Spalten
+  invertiert -> genau 1 FAIL (Fenster-Check, 166 Treffer), kein
+  Collateral (Wall-Loop ohne r()-Aufrufe). Coverage: Funktionen
+  281/281 (billboard_tiles entfiel), Zeilen 4307/4346 (99 %);
+  agitator_nodes/init.lua 81/81 (100 %), Mapgen-Luecken
+  unveraendert die bekannten Z163/Z371/Z602 (durch den Clear-Loop
+  zeilenverschoben).
+  Review PR #95 P2 (681 -> 682 Checks): Legacy-Paneele in den
+  frueheren Strassenzellen blieben bei einem Rebuild auf
+  persistenter Map stehen — mit der neuen Full-Cube-Definition als
+  schwebende solide Bloecke (der Mapgen schreibt nur Zellen, die er
+  baut, und leerte das Bau-Volumen nie). Fix: build_level zieht vor
+  dem Bau das ganze Bau-Volumen min..max auf Luft (nicht die
+  16-er-alignte Emerge-Area, damit Nachbarlevel unangetastet
+  bleiben; min..max liegt per Engine-Vertrag in emin..emax).
+  Regressionstest am Suite-Ende vor dem Batch-1e-Anker: Persistenz
+  simuliert durch vorbefuelltes VM-data (Stub-get_voxel_manip
+  liefert sonst frische Daten pro Aufruf) mit alter Billboard-Node
+  in einer offenen Strassenzelle auf ground_y+2 — nach dem Build
+  muss die Zelle luft sein, waehrend der Boden darunter gebaut ist
+  (Build-Nachweis gegen Vakuum-Gruen). build_level nutzt rng_for
+  (eigener LCG), kein math.random — keine Folgen-Verschiebung;
+  vm_last wird restauriert. Gegenprobe: Clear entfernt -> genau
+  1 FAIL (legacy=billboard_wall_zn_regierung, boden=sidewalk).
+  G2 (Mapgen alt) mit Clear an Bord erneut verifiziert: unveraendert
+  2 FAILs mit identischer Attribution.
   Bekannte Stub-Fidelitaetsluecke: register_node hat keinen
   liquidtype-Default ("none" wie in echt Luanti) — Tests mit Boden
   muessen das beachten (Batch-2-Testwelt bewusst ohne Boden).
@@ -426,7 +481,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   3,2-Nodes-Repro aus Review PR #31 werden korrigiert), und die
   Verhaftung snappt sofort nach dem Spawn-Teleport. Engine-Semantik
   sorgfaeltig pruefen, bevor Entity-Positionierung (Anker = Fuesse) auf
-  Spieler uebertragen wird. Testzahl: 678/678.
+  Spieler uebertragen wird. Testzahl: 682/682.
 - **Movement-Anticheat ist aus** (`movement_anticheat = false` als
   Game-Default): Sprühen/Gefangenschaft setzen physiks speed=0, die
   Engine-Anticheat hat dabei null Toleranz und loeste im Spiel 2026-12-19

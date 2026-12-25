@@ -563,17 +563,12 @@ Ergänzend zu Abschnitt 11:
 11. Neues Deko-Node mit Text? → Poster-Textur mit PIL generieren
     (`tools/gen_billboards.py` als Muster: Amtsstil, `fit_font` gegen
     Abschneidung). Wandmontage ohne Karten-Zeichen: der Mapgen sucht pro
-    Haus Wandzellen mit begehbarem Feld davor und setzt zufaellig
-    `billboard_wall_{zn,zp,xn,xp}_*` (4 Wandseiten statt facedir), das
-    Paneel liegt 1 cm vor der Wandflaeche; Wandzellen mit Fenster im
-    verdeckten Band (hh = 3) werden ausgeschlossen. **Nodebox-UV-Falle
-    (5.8):** die Textur-Fenster werden aus Box + Node-Position im Mesh
-    gebaut (V = 1 - (nodeY + boxY + 0.5), `align_style` wirkt nicht
-    darauf) - eine Box ueber die volle Node-Hoehe schneidet das Bild in
-    der Mitte durch und vertauscht die Haelften ("Poster steht auf dem
-    Kopf"). Deko-Paneel deshalb vertikal ZENTRIERT im Node spannen
-    (y -0.5..0.5) und in den Tiles `align_style = "node"` setzen.
-    Freihaengende Paneele: `collision_box` leer + `walkable = false`.
+    Haus Wandzellen mit begehbarem Feld davor und ersetzt die
+    Fassadenzelle auf ground_y + 2 zufaellig durch
+    `billboard_wall_{zn,zp,xn,xp}_*` (Suffix = Strassenseite, Poster als
+    voller Block in der Wand, Issue #90); Wandzellen in Fenster-Spalten
+    (along % 3 == 1, Fensterband ab hh = 3 direkt ueber dem Poster)
+    werden ausgeschlossen.
 
 ## 14. Gefangenenzustand (Passanten-Tarnung)
 
