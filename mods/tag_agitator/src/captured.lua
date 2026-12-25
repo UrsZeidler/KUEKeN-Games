@@ -413,6 +413,17 @@ minetest.register_globalstep(function(dtime)
 							string.format("%02d", remaining % 60))
 					end
 					TagAgitator.hud.show_captured(player, fraction, label)
+					-- Bug PR #93: Capture-Alarm periodisch bestaetigen.
+					-- Er wurde nur einmal bei Verhaftung/Start gesetzt
+					-- und konnte von Cops ueberschrieben werden (siehe
+					-- police_perception.visible_player). Damit gilt die
+					-- Invariante "waehrend der Capture zeigt der Alarm
+					-- den Capture-Zustand" ueber die ganze Absitzzeit.
+					if st.mode == "cop" then
+						TagAgitator.hud.set_alarm(player, "cop")
+					else
+						TagAgitator.hud.npc_alarm(player)
+					end
 				end
 			end
 		elseif now >= st.until_ts then

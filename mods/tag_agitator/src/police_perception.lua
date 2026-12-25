@@ -73,6 +73,16 @@ local function visible_player(self, dtime)
 		cached = nil
 		self.perceived_player = nil
 	end
+	-- Bug PR #93 (User-Screenshot): Der Cache lieferte den gerade
+	-- Verhafteten bis zu PERCEPTION_INTERVAL weiter; patrouillierende
+	-- Cops ueberschrieben dessen Capture-Alarm mit "Verdacht".
+	-- Gefangene sofort aus dem Cache werfen (der frische Check in
+	-- find_visible_player filtert sie ohnehin).
+	if cached and TagAgitator.captured
+			and TagAgitator.captured.is_captured(cached:get_player_name()) then
+		cached = nil
+		self.perceived_player = nil
+	end
 	if not self.perceive_checked
 		or self.perceive_acc >= PERCEPTION_INTERVAL then
 		self.perceive_acc = 0

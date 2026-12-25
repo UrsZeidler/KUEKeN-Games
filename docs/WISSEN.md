@@ -39,14 +39,14 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 656/656 Behavior-Checks und 14/14 Unittests grün.
+  Stand: 670/670 Behavior-Checks und 14/14 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
   Zeilen (Line-Hook, Maske per `KUEKEN_COVERAGE_MASK` umstellbar).
   Stand nach Coverage-Batch 6+7, Npcs-Wander-Refactoring,
   Dead-Code-Cleanup, Core-Aufteilung Stufen 1-3 und HUD-Umbau (#86):
-  Funktionen 280/280 (100 %), Zeilen 4268/4306 (99 %). Der Zeilen-Nenner kommt
+  Funktionen 280/280 (100 %), Zeilen 4275/4313 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -123,7 +123,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   ein neuer Check 645 -> 646: "Esc vergisst Dropdown-Auswahl" — nach
   quit zeigt das Menue wieder current_level statt der gemerkten Auswahl;
   menu.lua 73/73 (100 %).
-  HUD-Umbau (Issue #86, 646 -> 656 Checks): Alarm-Anzeige von der
+  HUD-Umbau (Issue #86, 646 -> 670 Checks): Alarm-Anzeige von der
   Textzeile oben links auf Icon + Kurzztext unten links umgestellt.
   `TagAgitator.hud.set_alarm(player, key)` mit Schluesseln
   sicher/verdacht/verfolgung/cop/npc (statt Text+Farbe); Icons als
@@ -145,6 +145,25 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   gen_textures.py) mit Byte-Reproduzierbarkeitstest in
   test_generators.py (14 Unittests); Alarm-Doku in README/SPEC auf
   die neuen Keys/Labels umgestellt.
+  Bugfix PR #93 (User-Screenshot): Gefangene zeigten kurz "Getarnt",
+  dann dauerhaft "Verdacht". Ursache: der Wahrnehmungs-Cache in
+  police_perception.visible_player lieferte den gerade Verhafteten
+  bis zu PERCEPTION_INTERVAL weiter, patrouillierende Cops
+  ueberschrieben den Capture-Alarm mit "Verdacht" -- und der
+  Capture-Alarm wurde nur einmal bei der Verhaftung gesetzt. Fixes:
+  Cache validiert is_captured erneut; Capture-Globalstep bestaetigt
+  den Modus-Alarm alle CHECK_INTERVAL (0,5 s) periodisch. 14 neue
+  Checks (656 -> 670) in einem hermetischen Block AM SUITE-ENDE vor
+  dem Batch-1e-Anker (Captures konsumieren zwangsläufig math.random
+  -- Skin-Wahl, Wander-Ziele -- und der Harness seedet mit
+  randomseed(12345); ein Block mitten in der Suite verschiebt die
+  Folge fuer spaetere positionsabhaengige Checks). Darin auch ein
+  zweiphasiger NPC-Filter-Check (Kontrolle freies Opfer / gefangenes
+  Opfer, Assertion sofort nach dem Cop-Schritt): der is_captured-
+  Filter in find_visible_player war praexistent ungetestet (auch auf
+  8d2d901 gruen bei entferntem Filter) -- jetzt geschlossen. Beide
+  Fixes und der Filter je mit genau 1 FAIL gegenprobe-verifiziert;
+  police_perception.lua 56/56 und captured.lua 285/285 (100 %).
   Bekannte Stub-Fidelitaetsluecke: register_node hat keinen
   liquidtype-Default ("none" wie in echt Luanti) — Tests mit Boden
   muessen das beachten (Batch-2-Testwelt bewusst ohne Boden).
@@ -337,7 +356,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   3,2-Nodes-Repro aus Review PR #31 werden korrigiert), und die
   Verhaftung snappt sofort nach dem Spawn-Teleport. Engine-Semantik
   sorgfaeltig pruefen, bevor Entity-Positionierung (Anker = Fuesse) auf
-  Spieler uebertragen wird. Testzahl: 656/656.
+  Spieler uebertragen wird. Testzahl: 670/670.
 - **Movement-Anticheat ist aus** (`movement_anticheat = false` als
   Game-Default): Sprühen/Gefangenschaft setzen physiks speed=0, die
   Engine-Anticheat hat dabei null Toleranz und loeste im Spiel 2026-12-19
