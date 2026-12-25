@@ -5,7 +5,7 @@
 -- Table), apply_player_visual/reset_player_anim, Gender-Formspec und
 -- die Join/Leave/Newplayer-Handler samt Anim-Globalstep.
 -- Load-Reihenfolge: dofile in init.lua an der Stelle der alten Sektion
--- (nach hud.lua oben, vor dem Level-Menue, das fs_text ueber
+-- (nach hud.lua oben, direkt vor menu.lua, das fs_text ueber
 -- agitator.core_players.fs_text weiter unveraendert nutzt).
 -- Referenzen nach aussen: Globals (agitator.*, agitator_mapgen,
 -- TagAgitator.*, minetest), agitator.core_hud (per Alias, beim Laden

@@ -2099,6 +2099,26 @@ end
 check("Esc schliesst Menue ohne Neu-Anzeige", #shown_formspecs == 0
   and agitator.current_level == 2)
 
+-- Esc raeumt auch die Dropdown-Merkliste (menu_sel) auf: nach quit ist
+-- die Auswahl vergessen, das naechste Menue zeigt wieder current_level
+-- (hier 2) statt der zuletzt gewaehlten Level 3. Gegenprobe: quit-Guard
+-- auf false mutiert -> dieser Check schlaegt fehl (Dropdown zeigt ;3]).
+do
+  shown_formspecs = {}
+  for _, f in ipairs(registered_on_receive) do
+    f(urs, "agitator:levels", { level_sel = "Level 3" })
+  end
+  for _, f in ipairs(registered_on_receive) do
+    f(urs, "agitator:levels", { quit = "true" })
+  end
+  shown_formspecs = {}
+  agitator.show_level_menu("urs")
+  local last3 = shown_formspecs[#shown_formspecs]
+  check("Esc vergisst Dropdown-Auswahl (menu_sel aufgeraeumt)", last3 ~= nil
+    and last3.spec:find("level_sel;Level 1,Level 2,Level 3;2]", 1, true) ~= nil,
+    tostring(last3 and last3.spec:sub(1, 200)))
+end
+
 -- Verstaerkungs-Ruf: verliert ein Verfolger den Spieler aus den Augen,
 -- ruft er Kollegen im Umkreis zur letzten bekannten Position. Der Ruf
 -- selbst bleibt im CHASE und sucht dort weiter.
@@ -2339,7 +2359,7 @@ local function read_tr_keys(path)
   return keys
 end
 for _, domain in ipairs({
-  { "agitator_core", { "mods/agitator_core/init.lua", "mods/agitator_core/hud.lua", "mods/agitator_core/players.lua" } },
+  { "agitator_core", { "mods/agitator_core/init.lua", "mods/agitator_core/hud.lua", "mods/agitator_core/players.lua", "mods/agitator_core/menu.lua" } },
   { "agitator_nodes", { "mods/agitator_nodes/init.lua" } },
   { "tag_agitator", {
     "mods/tag_agitator/init.lua",
@@ -2910,7 +2930,7 @@ end
 local missing = {}
 local files = {
   "mods/agitator_core/init.lua", "mods/agitator_core/hud.lua",
-  "mods/agitator_core/players.lua",
+  "mods/agitator_core/players.lua", "mods/agitator_core/menu.lua",
   "mods/agitator_nodes/init.lua",
   "mods/agitator_mapgen/init.lua", "mods/agitator_npcs/init.lua",
   "mods/agitator_npcs/wander.lua",

@@ -9,8 +9,9 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
 - Repo: `github.com/UrsZeidler/KUEKeN-Games`; das Spiel liegt im
   **Repo-Root**. Neue Task-Branches vom aktuellen `main` ableiten.
 - Mods unter `mods/`: agitator_core (init.lua + minimap.lua +
-  **hud.lua** (HUD-Helper) + **players.lua** (Spieler-Verwaltung) —
-  beide aus init.lua ausgelagert), agitator_mapgen, agitator_nodes,
+  **hud.lua** (HUD-Helper) + **players.lua** (Spieler-Verwaltung) +
+  **menu.lua** (Level-Menue) — alle drei aus init.lua ausgelagert),
+  agitator_mapgen, agitator_nodes,
   agitator_npcs (init.lua + **wander.lua** — Bewegung/Wandern aus
   init.lua ausgelagert), tag_agitator. tag_agitator-Module unter
   `mods/tag_agitator/src/`: config, detection, police_move (Bewegung/
@@ -38,14 +39,14 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 645/645 Behavior-Checks und 13/13 Unittests grün.
+  Stand: 646/646 Behavior-Checks und 13/13 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
   Zeilen (Line-Hook, Maske per `KUEKEN_COVERAGE_MASK` umstellbar).
   Stand nach Coverage-Batch 6+7, Npcs-Wander-Refactoring,
-  Dead-Code-Cleanup und Core-Aufteilung Stufen 1+2:
-  Funktionen 274/274 (100 %), Zeilen 4171/4209 (99 %). Der Zeilen-Nenner kommt
+  Dead-Code-Cleanup und Core-Aufteilung Stufen 1-3:
+  Funktionen 274/274 (100 %), Zeilen 4173/4211 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -113,6 +114,15 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   agitator.core_players { fs_text } fuer das Level-Menue; einziger
   inhaltlicher Swap in_level_area -> agitator.in_level_area
   (oeffentliche API), players.lua 173/173 (100 %).
+  Refactoring core/menu.lua Stufe 3 (init.lua 668 -> 558 Zeilen):
+  Level-Menue (show_level_menu, receive_fields-Handler, menu_sel,
+  Labels) verbatim ausgelagert — keine inhaltlichen Swaps; menu.lua
+  holt fs_text ueber agitator.core_players.fs_text, der init.lua-Alias
+  dafuer entfiel (einziger Nutzer war das Menue). Die Quit-Probe war
+  zuerst vakuum-gruen (kein Check sah das menu_sel-Aufräumen), daher
+  ein neuer Check 645 -> 646: "Esc vergisst Dropdown-Auswahl" — nach
+  quit zeigt das Menue wieder current_level statt der gemerkten Auswahl;
+  menu.lua 73/73 (100 %).
   Bekannte Stub-Fidelitaetsluecke: register_node hat keinen
   liquidtype-Default ("none" wie in echt Luanti) — Tests mit Boden
   muessen das beachten (Batch-2-Testwelt bewusst ohne Boden).
@@ -304,7 +314,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   3,2-Nodes-Repro aus Review PR #31 werden korrigiert), und die
   Verhaftung snappt sofort nach dem Spawn-Teleport. Engine-Semantik
   sorgfaeltig pruefen, bevor Entity-Positionierung (Anker = Fuesse) auf
-  Spieler uebertragen wird. Testzahl: 645/645.
+  Spieler uebertragen wird. Testzahl: 646/646.
 - **Movement-Anticheat ist aus** (`movement_anticheat = false` als
   Game-Default): Sprühen/Gefangenschaft setzen physiks speed=0, die
   Engine-Anticheat hat dabei null Toleranz und loeste im Spiel 2026-12-19
