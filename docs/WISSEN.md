@@ -9,7 +9,8 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
 - Repo: `github.com/UrsZeidler/KUEKeN-Games`; das Spiel liegt im
   **Repo-Root**. Neue Task-Branches vom aktuellen `main` ableiten.
 - Mods unter `mods/`: agitator_core, agitator_mapgen, agitator_nodes,
-  agitator_npcs, tag_agitator. tag_agitator-Module unter
+  agitator_npcs (init.lua + **wander.lua** — Bewegung/Wandern aus
+  init.lua ausgelagert), tag_agitator. tag_agitator-Module unter
   `mods/tag_agitator/src/`: config, detection, police_move (Bewegung/
   Pfadpruefung) und police_perception (Sicht/Gehoer) — beide aus
   police.lua ausgelagert —, police (Zustandsmaschine), graffiti,
@@ -34,13 +35,13 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 624/624 Behavior-Checks und 13/13 Unittests grün.
+  Stand: 628/628 Behavior-Checks und 13/13 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
   Zeilen (Line-Hook, Maske per `KUEKEN_COVERAGE_MASK` umstellbar).
-  Stand nach Coverage-Batch 6 (Mapgen/Graffiti/Police):
-  Funktionen 271/271 (100 %), Zeilen 4099/4166 (98 %). Der Zeilen-Nenner kommt
+  Stand nach Coverage-Batch 6 und Npcs-Wander-Refactoring:
+  Funktionen 274/274 (100 %), Zeilen 4116/4183 (98 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -59,7 +60,15 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Rest-Luecken mit mutations-geprueften Checks geschlossen
   (agitator_mapgen 654/660, graffiti.lua 312/316, police.lua
   514/528; die Restzeilen sind Load-Zeit-Pfade oder nachweislich
-  unerreichbar, Begruendung im zugehoerigen PR).
+  unerreichbar, Begruendung im zugehoerigen PR). Das
+  Npcs-Wander-Refactoring (wander.lua aus init.lua ausgelagert)
+  haelt die Coverage: wander.lua 107/107 (100 %), init.lua
+  141/154 — die 13 Restzeilen sind dieselben wie zuvor
+  (Sound-Pfad durch #15 blockiert, Load-Zeit-/pos-nil-Zweige).
+  Vier Review-Checks zu PR #76 schliessen danach die
+  Verdrahtungs-Luecken (Anim-Wiring, Spawn-Fallback bei
+  beidseitig blockiert, 25-%-Retargeting, Log-Throttle-Decay)
+  — je mit Mutationsprobe, 624 -> 628 Checks.
   Bekannte Stub-Fidelitaetsluecke: register_node hat keinen
   liquidtype-Default ("none" wie in echt Luanti) — Tests mit Boden
   muessen das beachten (Batch-2-Testwelt bewusst ohne Boden).
@@ -251,7 +260,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   3,2-Nodes-Repro aus Review PR #31 werden korrigiert), und die
   Verhaftung snappt sofort nach dem Spawn-Teleport. Engine-Semantik
   sorgfaeltig pruefen, bevor Entity-Positionierung (Anker = Fuesse) auf
-  Spieler uebertragen wird. Testzahl: 624/624.
+  Spieler uebertragen wird. Testzahl: 628/628.
 - **Movement-Anticheat ist aus** (`movement_anticheat = false` als
   Game-Default): Sprühen/Gefangenschaft setzen physiks speed=0, die
   Engine-Anticheat hat dabei null Toleranz und loeste im Spiel 2026-12-19

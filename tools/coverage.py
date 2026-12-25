@@ -61,6 +61,7 @@ MOD_FILES = [
     'mods/agitator_nodes/init.lua',
     'mods/agitator_mapgen/init.lua',
     'mods/agitator_npcs/init.lua',
+    'mods/agitator_npcs/wander.lua',
     'mods/agitator_core/init.lua',
     'mods/agitator_core/minimap.lua',
 ]
