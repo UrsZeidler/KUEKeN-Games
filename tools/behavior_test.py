@@ -1820,28 +1820,116 @@ local function alarm_entry(p)
   end
   return nil, nil
 end
-TagAgitator.hud.set_alarm(urs, "ROT - Verfolgung!", 0xff5555)
+TagAgitator.hud.set_alarm(urs, "verfolgung")
 local ak1, ah1 = alarm_entry(urs)
 check("Alarm: Text bei Verfolgung aktualisiert", ah1 ~= nil
-  and ah1.text == "ROT - Verfolgung!" and ah1.number == 0xff5555,
+  and ah1.text == "Verfolgung!" and ah1.number == 0xff5555,
   tostring(ah1 and ah1.text))
-TagAgitator.hud.set_alarm(urs, "GRUEN - Sicher", 0x55ff55)
+TagAgitator.hud.set_alarm(urs, "sicher")
 local ak2, ah2 = alarm_entry(urs)
 check("Alarm: Wechsel zurueck auf GRUEN", ah2 ~= nil
-  and ah2.text == "GRUEN - Sicher" and ah2.number == 0x55ff55,
+  and ah2.text == "Sicher" and ah2.number == 0x55ff55,
   tostring(ah2 and ah2.text))
 check("Alarm: alt entfernt, nur ein Element",
   ak1 == nil or urs[ak1] == nil, tostring(ak1) .. "/" .. tostring(ak2))
 local ak3 = alarm_entry(urs)
-TagAgitator.hud.set_alarm(urs, "GRUEN - Sicher", 0x55ff55)
+TagAgitator.hud.set_alarm(urs, "sicher")
 local ak4 = alarm_entry(urs)
 check("Alarm: gleicher Wert legt nicht neu an", ak3 == ak4,
   tostring(ak3) .. "/" .. tostring(ak4))
 end
 
+-- Issue #86: Alarm-Icon (PNG-Export der SVG-Quelle) unten links,
+-- Puls der Verfolgungs-Anzeige zwischen zwei Frames.
+do
+  local function icon_entry(p)
+    for k, h in pairs(p) do
+      if type(k) == "string" and k:sub(1, 3) == "hud"
+          and type(h) == "table" and h.name == "tag_agitator_alarm_icon" then
+        return k, h
+      end
+    end
+    return nil, nil
+  end
+  local function icon_tex(p)
+    local k, h = icon_entry(p)
+    return h and h.text or nil
+  end
+  TagAgitator.hud.set_alarm(urs, "verfolgung")
+  local ik1, ih1 = icon_entry(urs)
+  check("Alarm-Icon: Verfolgung unten links angelegt", ih1 ~= nil
+    and ih1.text:match("^agitator_hud_verfolgung_[12]%.png$") ~= nil
+    and ih1.position.x == 0 and ih1.position.y == 1
+    and ih1.alignment.x == 1 and ih1.alignment.y == -1,
+    tostring(ih1 and ih1.text))
+  TagAgitator.hud.set_alarm(urs, "sicher")
+  local ik2, ih2 = icon_entry(urs)
+  check("Alarm-Icon: Wechsel auf Sicher, altes Icon entfernt", ih2 ~= nil
+    and ih2.text == "agitator_hud_sicher.png"
+    and ik1 ~= nil and urs[ik1] == nil,
+    tostring(ih2 and ih2.text))
+
+  local pp = make_player("puls8", {x=71, y=1, z=71})
+  players_by_name["puls8"] = pp
+  TagAgitator.hud.set_alarm(pp, "verfolgung")
+  local t0 = icon_tex(pp)
+  TagAgitator.hud.pulse_step(0.5)
+  local t1 = icon_tex(pp)
+  TagAgitator.hud.pulse_step(0.5)
+  local t2 = icon_tex(pp)
+  check("Alarm-Puls: zwei Frames im Wechsel und zurueck",
+    t0 ~= nil and t0:match("^agitator_hud_verfolgung_[12]%.png$") ~= nil
+      and t1 ~= nil and t1 ~= t0
+      and t1:match("^agitator_hud_verfolgung_[12]%.png$") ~= nil
+      and t2 == t0,
+    string.format("%s/%s/%s", tostring(t0), tostring(t1), tostring(t2)))
+  TagAgitator.hud.pulse_step(0.1)
+  check("Alarm-Puls: unter dem Intervall kein Wechsel",
+    icon_tex(pp) == t2, tostring(icon_tex(pp)))
+  TagAgitator.hud.set_alarm(pp, "sicher")
+  local s0 = icon_tex(pp)
+  TagAgitator.hud.pulse_step(0.5)
+  check("Alarm-Puls: sicher-Icon pulsiert nicht",
+    s0 == "agitator_hud_sicher.png" and icon_tex(pp) == s0,
+    tostring(icon_tex(pp)))
+  local ok_q = pcall(function() TagAgitator.hud.set_alarm(pp, "quark") end)
+  check("Alarm: unbekannter Key ist No-op",
+    ok_q == true and icon_tex(pp) == s0,
+    string.format("ok=%s tex=%s", tostring(ok_q), tostring(icon_tex(pp))))
+
+  -- Review PR #93 P2: wiederholter gleicher Key darf das Icon nicht
+  -- neu anlegen (sonst wuerde jede AI-Bestaetigung die Pulse
+  -- zuruecksetzen).
+  TagAgitator.hud.set_alarm(pp, "verfolgung")
+  local r0k, r0 = icon_entry(pp)
+  TagAgitator.hud.set_alarm(pp, "verfolgung")
+  TagAgitator.hud.set_alarm(pp, "verfolgung")
+  local r1k, r1 = icon_entry(pp)
+  check("Alarm-Icon: gleicher Key legt Icon nicht neu an (Review PR #93)",
+    r0k ~= nil and r1k == r0k and r1 ~= nil and r0 ~= nil
+      and r1.text == r0.text,
+    string.format("%s/%s -> %s/%s", tostring(r0k), tostring(r0 and r0.text),
+      tostring(r1k), tostring(r1 and r1.text)))
+
+  -- Review PR #93 P2: bei deaktiviertem HUD pulsiert nichts (Guard in
+  -- pulse_step, wie bei set_alarm und den anderen HUD-Funktionen).
+  local d0k, d0 = icon_entry(pp)
+  local saved_hud8 = TagAgitator.config.enable_hud
+  TagAgitator.config.enable_hud = false
+  TagAgitator.hud.pulse_step(0.5)
+  TagAgitator.config.enable_hud = saved_hud8
+  local d1k, d1 = icon_entry(pp)
+  check("Alarm-Puls: bei deaktiviertem HUD kein Frame-Wechsel (Review PR #93)",
+    d0k ~= nil and d1k == d0k and d1 ~= nil and d0 ~= nil
+      and d1.text == d0.text,
+    string.format("%s/%s -> %s/%s", tostring(d0k), tostring(d0 and d0.text),
+      tostring(d1k), tostring(d1 and d1.text)))
+  players_by_name["puls8"] = nil
+end
+
 -- Festnahme raeumt den roten Alarm weg (HUD zeigt wieder GRUEN).
 urs:set_hp(20)
-TagAgitator.hud.set_alarm(urs, "ROT - Verfolgung!", 0xff5555)
+TagAgitator.hud.set_alarm(urs, "verfolgung")
 TagAgitator.police.arrest_player(urs)
 local alarm_after = nil
 for k, h in pairs(urs) do
@@ -1851,7 +1939,7 @@ for k, h in pairs(urs) do
   end
 end
 check("Festnahme: Alarm zeigt blauen NPC-Status",
-  alarm_after == "NPC - Sicher", tostring(alarm_after))
+  alarm_after == "Getarnt", tostring(alarm_after))
 TagAgitator.captured.release(urs, "time")
 urs:set_hp(20)
 TagAgitator.hud.hide_captured(urs)
@@ -1865,7 +1953,7 @@ for k, h in pairs(urs) do
   end
 end
 check("Freilassung: Alarm zurueck auf GRUEN",
-  alarm_released == "GRUEN – Sicher", tostring(alarm_released))
+  alarm_released == "Sicher", tostring(alarm_released))
 
 -- Schlag auf den Polizisten (Issue #16): der Schlager wird selbst zum
 -- Polizisten (Cop-Modus) statt festgenommen zu werden - am Schlagort
@@ -2583,9 +2671,9 @@ if esc then
     end
   end
   check("Eskalation: ROT-Alarm im HUD",
-    alarm_txt ~= nil and alarm_txt:find("ROT", 1, true) ~= nil,
+    alarm_txt ~= nil and alarm_txt:find("Verfolgung", 1, true) ~= nil,
     tostring(alarm_txt))
-  TagAgitator.hud.set_alarm(urs, "GRUEN - Sicher", 0x55ff55)
+  TagAgitator.hud.set_alarm(urs, "sicher")
 end
 end
 
@@ -2623,7 +2711,7 @@ end
 TagAgitator.hud.reset_alarm(hud_p)
 local el = alarm_element(hud_p)
 check("Alarm: Start GRUEN", el ~= nil
-  and el.text:find("GRUEN", 1, true) ~= nil and el.number == 0x55ff55,
+  and el.text:find("Sicher", 1, true) ~= nil and el.number == 0x55ff55,
   tostring(el and el.text))
 
 local cop_o = minetest.add_entity({x=2500, y=1, z=0}, "tag_agitator:police")
@@ -2638,7 +2726,7 @@ if cop then
   police_def.on_step(cop, 0.2)
   el = alarm_element(hud_p)
   check("Alarm: GELB bei Verdacht", cop.state == "SUSPICIOUS"
-    and el ~= nil and el.text:find("GELB", 1, true) ~= nil
+    and el ~= nil and el.text:find("Verdacht", 1, true) ~= nil
     and el.number == 0xffaa00, tostring(el and el.text))
   check("Alarm: kein doppeltes Element bei GELB", alarm_count(hud_p) == 1)
 
@@ -2647,7 +2735,7 @@ if cop then
   police_def.on_step(cop, 1.0)
   el = alarm_element(hud_p)
   check("Alarm: ROT bei Verfolgung", cop.state == "CHASE"
-    and el ~= nil and el.text:find("ROT", 1, true) ~= nil
+    and el ~= nil and el.text:find("Verfolgung", 1, true) ~= nil
     and el.number == 0xff5555, tostring(el and el.text))
   check("Alarm: kein doppeltes Element bei ROT", alarm_count(hud_p) == 1)
 
@@ -2659,7 +2747,7 @@ if cop then
     cop.state == "PATROL", tostring(cop.state))
   el = alarm_element(hud_p)
   check("Alarm: GRUEN nach Entkommen", el ~= nil
-    and el.text:find("GRUEN", 1, true) ~= nil and el.number == 0x55ff55,
+    and el.text:find("Sicher", 1, true) ~= nil and el.number == 0x55ff55,
     tostring(el and el.text))
   check("Alarm: kein doppeltes Element nach Entkommen",
     alarm_count(hud_p) == 1)
@@ -2687,7 +2775,7 @@ if cop then
       tostring(cop.state) .. "/" .. tostring(cop2.state))
     el = alarm_element(hud_p)
     check("Alarm: ROT bei zwei Verfolgern", el ~= nil
-      and el.text:find("ROT", 1, true) ~= nil, tostring(el and el.text))
+      and el.text:find("Verfolgung", 1, true) ~= nil, tostring(el and el.text))
 
     -- nur die zweite Patrouille verliert den Spieler: ROT bleibt
     hud_p:set_pos({x=2500, y=1, z=120})
@@ -2696,20 +2784,20 @@ if cop then
       cop2.state == "PATROL", tostring(cop2.state))
     el = alarm_element(hud_p)
     check("Alarm: ROT bleibt solange die erste jagt", el ~= nil
-      and el.text:find("ROT", 1, true) ~= nil, tostring(el and el.text))
+      and el.text:find("Verfolgung", 1, true) ~= nil, tostring(el and el.text))
 
     -- jetzt gibt auch die erste auf: GRUEN
     for _ = 1, 24 do police_def.on_step(cop, 1.0) end
     el = alarm_element(hud_p)
     check("Alarm: GRUEN nachdem die letzte aufgibt", el ~= nil
-      and el.text:find("GRUEN", 1, true) ~= nil, tostring(el and el.text))
+      and el.text:find("Sicher", 1, true) ~= nil, tostring(el and el.text))
   end
 
   -- Verhaftung (echter Pfad ueber arrest_player): NPC-Status (blau)
   TagAgitator.police.arrest_player(hud_p)
   el = alarm_element(hud_p)
   check("Alarm: NPC-Status gefangen", el ~= nil
-    and el.text:find("NPC", 1, true) ~= nil and el.number == 0x5599ff,
+    and el.text:find("Getarnt", 1, true) ~= nil and el.number == 0x5599ff,
     tostring(el and el.text))
   check("Alarm: Gefangener hat NPC statt GRUEN",
     TagAgitator.captured.is_captured("hud_alarm") == true)
@@ -2721,7 +2809,7 @@ if cop then
   for _, cb in ipairs(registered_on_join) do cb(hud_p) end
   el = alarm_element(hud_p)
   check("Alarm: nach Rejoin wieder GRUEN angelegt", el ~= nil
-    and el.text:find("GRUEN", 1, true) ~= nil,
+    and el.text:find("Sicher", 1, true) ~= nil,
     tostring(el and el.text))
 end
 end
@@ -3631,7 +3719,7 @@ do
   local alarm = review_alarm_text(p)
   check("Alarm: SUSPICIOUS-Ende ueberschreibt fremdes ROT nicht",
     c1.state == "CHASE" and c2.state == "PATROL"
-      and alarm ~= nil and alarm:find("ROT", 1, true) ~= nil,
+      and alarm ~= nil and alarm:find("Verfolgung", 1, true) ~= nil,
     tostring(c1.state) .. "/" .. tostring(c2.state) .. "/" .. tostring(alarm))
   c1o:remove()
   c2o:remove()
@@ -3654,7 +3742,7 @@ do
   local alarm = review_alarm_text(p)
   check("Alarm: im CHASE erworbenes Ziel wird registriert",
     cop.chase_name == "alarm_acquired" and alarm ~= nil
-      and alarm:find("ROT", 1, true) ~= nil,
+      and alarm:find("Verfolgung", 1, true) ~= nil,
     tostring(cop.chase_name) .. "/" .. tostring(alarm))
   p:set_pos(vector.new(6700, 1, 120))
   cop.lost_timer = 6
@@ -3662,7 +3750,7 @@ do
   alarm = review_alarm_text(p)
   check("Alarm: registrierter Verfolger wird beim Aufgeben abgezogen",
     cop.state == "PATROL" and cop.chase_name == nil and alarm ~= nil
-      and alarm:find("GRUEN", 1, true) ~= nil,
+      and alarm:find("Sicher", 1, true) ~= nil,
     tostring(cop.state) .. "/" .. tostring(cop.chase_name) .. "/" .. tostring(alarm))
   obj:remove()
 end
@@ -4097,22 +4185,69 @@ do
   pending = {}
   for _, f in ipairs(registered_on_join) do f(hp) end
   local lk1, lv1 = find_hud(hp, "agitator_level")
-  check("HUD-Text: Level-Zeile angelegt (#38)",
+  local tk1, tv1 = find_hud(hp, "agitator_hud_time")
+  local sk1, sv1 = find_hud(hp, "agitator_hud_symbols")
+  check("HUD-Text: Info-Zeile angelegt (#38, Issue #86)",
     lk1 ~= nil and lv1.text:find("Level 1", 1, true) ~= nil
-    and lv1.text:find("1:40", 1, true) ~= nil,
-    tostring(lv1 and lv1.text))
+    and tk1 ~= nil and tv1.text == "1:40"
+    and sk1 ~= nil
+    and sv1.text == "0/" .. agitator_mapgen.LEVELS[1].required_symbols,
+    tostring(lv1 and lv1.text) .. "|" .. tostring(tv1 and tv1.text)
+      .. "|" .. tostring(sv1 and sv1.text))
   for _, f in ipairs(registered_on_join) do f(hp) end
   local lk2 = find_hud(hp, "agitator_level")
-  check("HUD-Text: Level-Zeile bei gleichem Text unveraendert (#38)",
-    lk2 == lk1 and count_hud(hp, "agitator_level") == 1,
+  local tk2 = find_hud(hp, "agitator_hud_time")
+  check("HUD-Text: Info-Zeile bei gleichem Text unveraendert (#38)",
+    lk2 == lk1 and tk2 == tk1 and count_hud(hp, "agitator_level") == 1
+      and count_hud(hp, "agitator_hud_time") == 1,
     tostring(lk1) .. "/" .. tostring(lk2))
   agitator.level.time_left = 61
   for _, f in ipairs(registered_on_join) do f(hp) end
-  local lk3, lv3 = find_hud(hp, "agitator_level")
-  check("HUD-Text: Level-Zeile bei Aenderung neu angelegt (#38)",
-    lk3 ~= nil and lk3 ~= lk1 and count_hud(hp, "agitator_level") == 1
-    and lv3.text:find("1:01", 1, true) ~= nil,
-    tostring(lk1) .. "/" .. tostring(lk3) .. " " .. tostring(lv3 and lv3.text))
+  local lk3 = find_hud(hp, "agitator_level")
+  local tk3, tv3 = find_hud(hp, "agitator_hud_time")
+  check("HUD-Text: Zeit neu angelegt, Level bleibt (#38, Issue #86)",
+    lk3 == lk1 and tk3 ~= nil and tk3 ~= tk1
+      and count_hud(hp, "agitator_hud_time") == 1
+      and tv3.text == "1:01",
+    tostring(lk1) .. "/" .. tostring(lk3) .. " " .. tostring(tv3 and tv3.text))
+
+  -- Review PR #93 P2: Dose-/Uhr-Icon muessen mit den intended
+  -- Definitionen angelegt werden.
+  do
+    local dk, dv = find_hud(hp, "agitator_hud_dose_icon")
+    local uk, uv = find_hud(hp, "agitator_hud_uhr_icon")
+    check("HUD-Info: Dose-/Uhr-Icon angelegt (Review PR #93)", dk ~= nil
+      and dv.text == "agitator_hud_dose.png"
+      and dv.position.x == 0 and dv.position.y == 1 and dv.alignment.y == -1
+      and uk ~= nil and uv.text == "agitator_hud_uhr.png"
+      and uv.position.x == 0 and uv.position.y == 1 and uv.alignment.y == -1,
+      string.format("dose=%s uhr=%s", tostring(dv and dv.text),
+        tostring(uv and uv.text)))
+  end
+
+  -- Review PR #93 P2: clear_hud muss alle fuenf Info-Elemente
+  -- entfernen (Icons und Texte).
+  do
+    local cp = make_player("clear8", {x=71, y=1, z=71})
+    players_by_name["clear8"] = cp
+    agitator.core_hud.ensure_info_hud(cp)
+    local names = { "agitator_hud_dose_icon", "agitator_hud_uhr_icon",
+      "agitator_hud_symbols", "agitator_hud_time", "agitator_level" }
+    local function count_names()
+      local n = 0
+      for _, nm in ipairs(names) do
+        if find_hud(cp, nm) ~= nil then n = n + 1 end
+      end
+      return n
+    end
+    local before = count_names()
+    agitator.core_hud.clear_hud(cp)
+    local after = count_names()
+    check("HUD-Info: clear_hud entfernt alle fuenf Elemente (Review PR #93)",
+      before == 5 and after == 0,
+      string.format("before=%d after=%d", before, after))
+    players_by_name["clear8"] = nil
+  end
 
   -- Gefangen-Countdown (show_captured).
   TagAgitator.hud.show_captured(hp, 0.5, "Gefangen 2:41")
@@ -4627,7 +4762,7 @@ do
       and st_chase.ai.state == "chase",
     tostring(st_chase and st_chase.ai and st_chase.ai.state))
   check("Cop-KI: Opfer-Alarm zeigt ROT (#16)",
-    v_alarm ~= nil and v_alarm:find("ROT", 1, true) ~= nil,
+    v_alarm ~= nil and v_alarm:find("Verfolgung", 1, true) ~= nil,
     tostring(v_alarm))
   for _ = 1, 40 do
     for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
@@ -4741,7 +4876,7 @@ do
       and st.ai.target_name == "vicA16",
     tostring(st and st.ai and st.ai.target_name))
   check("Cop-KI: A traegt GELB (#16, Review P1)",
-    (alarm_of(vicA) or ""):find("GELB", 1, true) ~= nil,
+    (alarm_of(vicA) or ""):find("Verdacht", 1, true) ~= nil,
     tostring(alarm_of(vicA)))
 
   -- B naeher teleportieren (dist 3 < 4): naechster Schritt muss auf
@@ -4754,11 +4889,11 @@ do
     st ~= nil and st.ai ~= nil and st.ai.target_name == "vicB16",
     tostring(st and st.ai and st.ai.target_name))
   check("Cop-KI: kein verwaister Alarm bei A (#16, Review P1)",
-    (alarm_of(vicA) or ""):find("GELB", 1, true) == nil
-      and (alarm_of(vicA) or ""):find("ROT", 1, true) == nil,
+    (alarm_of(vicA) or ""):find("Verdacht", 1, true) == nil
+      and (alarm_of(vicA) or ""):find("Verfolgung", 1, true) == nil,
     tostring(alarm_of(vicA)))
   check("Cop-KI: B traegt GELB nach Wechsel (#16, Review P1)",
-    (alarm_of(vicB) or ""):find("GELB", 1, true) ~= nil,
+    (alarm_of(vicB) or ""):find("Verdacht", 1, true) ~= nil,
     tostring(alarm_of(vicB)))
 
   -- Verdachtszeit lief seit Wechsel neu (1,5 s): nach 18 weiteren
@@ -4774,9 +4909,9 @@ do
       and st.ai.target_name == "vicB16",
     tostring(st and st.ai and st.ai.state))
   check("Cop-KI: B traegt ROT, A weiter sauber (#16, Review P1)",
-    (alarm_of(vicB) or ""):find("ROT", 1, true) ~= nil
-      and (alarm_of(vicA) or ""):find("ROT", 1, true) == nil
-      and (alarm_of(vicA) or ""):find("GELB", 1, true) == nil,
+    (alarm_of(vicB) or ""):find("Verfolgung", 1, true) ~= nil
+      and (alarm_of(vicA) or ""):find("Verfolgung", 1, true) == nil
+      and (alarm_of(vicA) or ""):find("Verdacht", 1, true) == nil,
     string.format("A=%s B=%s", tostring(alarm_of(vicA)),
       tostring(alarm_of(vicB))))
 
@@ -4940,8 +5075,8 @@ do
     state1 == "chase"
       and not TagAgitator.captured.is_captured(cop1:get_player_name())
       and not TagAgitator.captured.is_captured(vic1:get_player_name())
-      and (before1 or ""):find("ROT", 1, true) ~= nil
-      and (review_alarm_text(vic1) or ""):find("GRUEN", 1, true) ~= nil,
+      and (before1 or ""):find("Verfolgung", 1, true) ~= nil
+      and (review_alarm_text(vic1) or ""):find("Sicher", 1, true) ~= nil,
     string.format("state=%s before=%s after=%s", tostring(state1),
       tostring(before1), tostring(review_alarm_text(vic1))))
 
@@ -4954,8 +5089,8 @@ do
   check("Cop-KI: Offline-Expiry raeumt Opfer-Alarm auf (#16, Review P1)",
     state2 == "chase"
       and not TagAgitator.captured.is_captured(cop2:get_player_name())
-      and (before2 or ""):find("ROT", 1, true) ~= nil
-      and (review_alarm_text(vic2) or ""):find("GRUEN", 1, true) ~= nil,
+      and (before2 or ""):find("Verfolgung", 1, true) ~= nil
+      and (review_alarm_text(vic2) or ""):find("Sicher", 1, true) ~= nil,
     string.format("state=%s before=%s after=%s", tostring(state2),
       tostring(before2), tostring(review_alarm_text(vic2))))
 
@@ -4965,8 +5100,8 @@ do
   check("Cop-KI: Rejoin raeumt Opfer-Alarm auf (#16, Review P1)",
     state3 == "chase"
       and TagAgitator.captured.is_captured(cop3:get_player_name())
-      and (before3 or ""):find("ROT", 1, true) ~= nil
-      and (review_alarm_text(vic3) or ""):find("GRUEN", 1, true) ~= nil,
+      and (before3 or ""):find("Verfolgung", 1, true) ~= nil
+      and (review_alarm_text(vic3) or ""):find("Sicher", 1, true) ~= nil,
     string.format("state=%s before=%s after=%s", tostring(state3),
       tostring(before3), tostring(review_alarm_text(vic3))))
   TagAgitator.captured.release(cop3, "time")
@@ -4979,8 +5114,8 @@ do
   check("Cop-KI: Release_all raeumt Opfer-Alarm auf (#16, Review P1)",
     state4 == "chase"
       and not TagAgitator.captured.is_captured(cop4:get_player_name())
-      and (before4 or ""):find("ROT", 1, true) ~= nil
-      and (review_alarm_text(vic4) or ""):find("GRUEN", 1, true) ~= nil,
+      and (before4 or ""):find("Verfolgung", 1, true) ~= nil
+      and (review_alarm_text(vic4) or ""):find("Sicher", 1, true) ~= nil,
     string.format("state=%s before=%s after=%s", tostring(state4),
       tostring(before4), tostring(review_alarm_text(vic4))))
 
@@ -5043,7 +5178,7 @@ do
   end
   check("Cop-KI: Aufgeben respektiert NPC-Verfolgung (#16, Review P2)",
     api_ok and state1 == "chase"
-      and (review_alarm_text(vic1) or ""):find("ROT", 1, true) ~= nil,
+      and (review_alarm_text(vic1) or ""):find("Verfolgung", 1, true) ~= nil,
     string.format("api=%s state=%s alarm=%s", tostring(api_ok),
       tostring(state1), tostring(review_alarm_text(vic1))))
   if api_ok then
@@ -5068,8 +5203,8 @@ do
   for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
   check("Cop-KI: Wechsel respektiert NPC-Verfolgung (#16, Review P2)",
     api_ok and state2 == "chase"
-      and (review_alarm_text(vicA) or ""):find("ROT", 1, true) ~= nil
-      and (review_alarm_text(vicB) or ""):find("ROT", 1, true) ~= nil,
+      and (review_alarm_text(vicA) or ""):find("Verfolgung", 1, true) ~= nil
+      and (review_alarm_text(vicB) or ""):find("Verfolgung", 1, true) ~= nil,
     string.format("api=%s A=%s B=%s", tostring(api_ok),
       tostring(review_alarm_text(vicA)), tostring(review_alarm_text(vicB))))
   if api_ok then
@@ -5143,11 +5278,11 @@ do
   -- gesetzter Chase ist registriert und der Alarm ROT.
   check("Cop-KI: Level-Reset synchronisiert Chase (#16, Review P2)",
     api_ok and state_before == "chase" and chased_before
-      and (alarm_before or ""):find("ROT", 1, true) ~= nil
-      and (alarm_reset or ""):find("GRUEN", 1, true) ~= nil
+      and (alarm_before or ""):find("Verfolgung", 1, true) ~= nil
+      and (alarm_reset or ""):find("Sicher", 1, true) ~= nil
       and not chased_reset
       and (state_after ~= "chase"
-        or (chased_after and (alarm_after or ""):find("ROT", 1, true) ~= nil)),
+        or (chased_after and (alarm_after or ""):find("Verfolgung", 1, true) ~= nil)),
     string.format("before=%s/%s reset=%s/%s after=%s target=%s chased=%s alarm=%s",
       tostring(state_before), tostring(alarm_before),
       tostring(alarm_reset), tostring(chased_reset),
@@ -7408,10 +7543,10 @@ do
   local p5a = make_player("hud5a", {x=71, y=1, z=71})
   players_by_name["hud5a"] = p5a
   TagAgitator.config.enable_hud = false
-  hud.set_alarm(p5a, "X", 0xffffff)
+  hud.set_alarm(p5a, "sicher")
   local off_ok = p5a.hud_n == nil
   TagAgitator.config.enable_hud = saved_hud
-  local ok_fake1 = pcall(function() hud.set_alarm(fake5, "X", 0xffffff) end)
+  local ok_fake1 = pcall(function() hud.set_alarm(fake5, "sicher") end)
   check("HUD set_alarm: Guards enable_hud/aus + Nicht-Spieler",
     off_ok and ok_fake1 and p5a.hud_n == nil,
     string.format("off=%s fake=%s hud_n=%s", tostring(off_ok),
@@ -7521,7 +7656,7 @@ do
   players_by_name["hud5j"] = p5j
   hud.show_progress(p5j, 1, "P")
   hud.show_stamina(p5j, 0.5, "S")
-  hud.set_alarm(p5j, "Alarm", 0xffffff)
+  hud.set_alarm(p5j, "sicher")
   hud.show_captured(p5j, 0.5, "C")
   local n_ids = p5j.hud_n or 0
   hud.clear(p5j)
@@ -8496,9 +8631,9 @@ do
   local cap_alarm = alarm_text(victimx)
 
   check("Cop-KI: Alarm eines gefangenen Opfers bleibt beim Chase-Ende erhalten",
-    rot_alarm ~= nil and rot_alarm:find("ROT", 1, true) ~= nil
+    rot_alarm ~= nil and rot_alarm:find("Verfolgung", 1, true) ~= nil
       and ctrl_alarm ~= nil and ctrl_alarm ~= rot_alarm
-      and npc_alarm ~= nil and npc_alarm:find("NPC", 1, true) ~= nil
+      and npc_alarm ~= nil and npc_alarm:find("Getarnt", 1, true) ~= nil
       and cap_alarm == npc_alarm,
     string.format("rot=%s ctrl=%s npc=%s cap=%s",
       tostring(rot_alarm), tostring(ctrl_alarm),
@@ -8511,6 +8646,210 @@ do
   TagAgitator.hud.clear(copx)
   TagAgitator.hud.clear(victimx)
 end
+
+-- Bug PR #93 (User-Report mit Screenshot): Gefangener zeigte kurz
+-- "Getarnt", dann dauerhaft "Verdacht". Ursache: der Wahrnehmungs-
+-- Cache lieferte den gerade Verhafteten noch an Cops, die den
+-- Capture-Alarm ueberschrieben -- und niemand bestaetigte den
+-- Capture-Alarm erneut. Fixes: Cache validiert is_captured erneut
+-- (police_perception.visible_player), Capture-Globalstep bestaetigt
+-- den Modus-Alarm periodisch (captured.lua). Der Block prueft beides
+-- und den HUD-Wechsel ueber ALLE Spieler-Zustaende.
+do
+  -- Hermetisch (Block steht am Suite-Ende): eigene Spielerliste, HUD an,
+  -- kein laufendes Level; alles danach restaurieren.
+  local saved_players = players_list
+  players_list = {}
+  local saved_eh = TagAgitator.config.enable_hud
+  TagAgitator.config.enable_hud = true
+  local saved_running = agitator.level.running
+  agitator.level.running = false
+  local function alarm_label(p)
+    for k, h in pairs(p) do
+      if type(k) == "string" and k:sub(1, 3) == "hud"
+          and type(h) == "table" and h.name == "tag_agitator_alarm" then
+        return h.text
+      end
+    end
+    return nil
+  end
+  local function alarm_icon_tex(p)
+    for k, h in pairs(p) do
+      if type(k) == "string" and k:sub(1, 3) == "hud"
+          and type(h) == "table" and h.name == "tag_agitator_alarm_icon" then
+        return h.text
+      end
+    end
+    return nil
+  end
+
+  -- 1) Root Cause: Cache haelt den gerade Verhafteten -- der Cop darf
+  -- daraus keinen Verdacht mehr ableiten und den Capture-Alarm nicht
+  -- ueberschreiben.
+  local vc = make_player("capcache", {x=3300, y=1, z=8})
+  players_list[#players_list+1] = vc
+  players_by_name["capcache"] = vc
+  local copc_o = minetest.add_entity({x=3300, y=1, z=0}, "tag_agitator:police")
+  local copc = copc_o:get_luaentity()
+  copc.waypoints = nil
+  copc.state = "PATROL"
+  copc.object:set_yaw(0)
+  -- Cache white-box primaeren (Muster wie andere Cop-Tests): der Cop
+  -- hat den Spieler kurz VOR der Verhaftung gesehen.
+  copc.perceived_player = vc
+  copc.perceived_dist = 8
+  copc.perceive_checked = true
+  copc.perceive_acc = 0
+  TagAgitator.police.arrest_player(vc)
+  check("Capture-Bug: Verhaftung setzt Getarnt-Alarm",
+    alarm_label(vc) == "Getarnt"
+      and alarm_icon_tex(vc) == "agitator_hud_npc.png",
+    tostring(alarm_label(vc)))
+  -- Cop-Schritt INNERHALB des Cache-Intervalls (0,1 s < 0,2 s):
+  police_def.on_step(copc, 0.1)
+  check("Capture-Bug: Cache liefert Verhafteten nicht mehr an Cops",
+    alarm_label(vc) == "Getarnt" and copc.state == "PATROL",
+    string.format("alarm=%s state=%s", tostring(alarm_label(vc)),
+      tostring(copc.state)))
+  copc_o:remove()
+
+  -- 1b) Frische Wahrnehmung (ohne Cache): der is_captured-Filter in
+  -- find_visible_player (NPC-Pfad) muss greifen -- zweiphasig wie PR #79,
+  -- aber fuer die NPC-Patrouille: Kontrolle mit freiem Opfer (muss
+  -- gesehen werden), dann gefangenes Opfer (muss ignoriert werden).
+  -- Assertion sofort nach dem Cop-Schritt, damit der periodische
+  -- Re-Assert (Fix B) nicht maskieren kann. Nach der Verhaftung wird
+  -- das Opfer wieder vor den Cop gesetzt (arrest_player teleportiert
+  -- zum Spawn), damit nur der Filter ueber Sicht entschieden kann.
+  local fc = make_player("capfilter", {x=3600, y=1, z=8})
+  players_list[#players_list+1] = fc
+  players_by_name["capfilter"] = fc
+  fc:set_hp(20)
+  local fcop_o = minetest.add_entity({x=3600, y=1, z=0}, "tag_agitator:police")
+  local fcop = fcop_o:get_luaentity()
+  fcop.waypoints = nil
+  fcop.state = "PATROL"
+  fcop.object:set_yaw(0)
+  police_def.on_step(fcop, 0.2)
+  local ctrl_state = fcop.state
+  local ctrl_alarm = alarm_label(fc)
+  TagAgitator.police.arrest_player(fc)
+  fc:set_pos({x=3600, y=1, z=8})
+  fcop.perceived_player = nil
+  fcop.perceive_checked = false
+  fcop.perceive_acc = 0
+  fcop.state = "PATROL"
+  fcop.suspicion_timer = 0
+  fcop.lost_timer = 0
+  police_def.on_step(fcop, 0.2)
+  check("Capture-Bug: frische Wahrnehmung filtert Gefangene (NPC-Pfad)",
+    ctrl_state == "SUSPICIOUS" and ctrl_alarm == "Verdacht"
+      and fcop.state == "PATROL" and alarm_label(fc) == "Getarnt",
+    string.format("kontrolle=%s/%s gefangen=%s/%s",
+      tostring(ctrl_state), tostring(ctrl_alarm),
+      tostring(fcop.state), tostring(alarm_label(fc))))
+  fcop_o:remove()
+  TagAgitator.captured.release(fc, "time")
+  players_by_name["capfilter"] = nil
+
+  -- 2) Invariante: der Capture-Globalstep bestaetigt den Modus-Alarm --
+  -- selbst ein (fehlerhafter) Fremdeintrag wird innerhalb eines
+  -- CHECK_INTERVAL korrigiert.
+  TagAgitator.hud.set_alarm(vc, "verdacht")  -- simulierter Fremdeintrag
+  check("Capture-Bug: Test-Voraussetzung Fremdeintrag steht",
+    alarm_label(vc) == "Verdacht", tostring(alarm_label(vc)))
+  for _, gs in ipairs(registered_globalsteps) do gs(0.5) end
+  check("Capture-Bug: Globalstep stellt Capture-Alarm wieder her",
+    alarm_label(vc) == "Getarnt"
+      and alarm_icon_tex(vc) == "agitator_hud_npc.png",
+    tostring(alarm_label(vc)))
+  TagAgitator.captured.release(vc, "time")
+
+  -- 3) HUD-Wechsel ueber alle Spieler-Zustaende (User-Wunsch):
+  -- sicher -> verdacht -> verfolgung -> getarnt (stabil) -> sicher,
+  -- plus Cop-Modus (stabil) -> sicher.
+  local ws = make_player("statewalk", {x=3400, y=1, z=8})
+  players_list[#players_list+1] = ws
+  players_by_name["statewalk"] = ws
+  for _, cb in ipairs(registered_on_join) do cb(ws) end
+  check("Zustandswechsel: Join zeigt Sicher",
+    alarm_label(ws) == "Sicher"
+      and alarm_icon_tex(ws) == "agitator_hud_sicher.png",
+    tostring(alarm_label(ws)))
+  local wsc_o = minetest.add_entity({x=3400, y=1, z=0}, "tag_agitator:police")
+  local wsc = wsc_o:get_luaentity()
+  wsc.waypoints = nil
+  wsc.state = "PATROL"
+  wsc.object:set_yaw(0)
+  police_def.on_step(wsc, 0.2)
+  check("Zustandswechsel: Sichtkontakt zeigt Verdacht",
+    wsc.state == "SUSPICIOUS" and alarm_label(ws) == "Verdacht"
+      and alarm_icon_tex(ws) == "agitator_hud_verdacht.png",
+    string.format("%s/%s", tostring(wsc.state), tostring(alarm_label(ws))))
+  police_def.on_step(wsc, 1.0)
+  police_def.on_step(wsc, 1.0)
+  check("Zustandswechsel: Eskalation zeigt Verfolgung (pulsierend)",
+    wsc.state == "CHASE" and alarm_label(ws) == "Verfolgung!"
+      and (alarm_icon_tex(ws) or ""):match("^agitator_hud_verfolgung_[12]%.png$") ~= nil,
+    string.format("%s/%s", tostring(wsc.state), tostring(alarm_label(ws))))
+  TagAgitator.police.arrest_player(ws)
+  check("Zustandswechsel: Verhaftung zeigt Getarnt",
+    alarm_label(ws) == "Getarnt"
+      and alarm_icon_tex(ws) == "agitator_hud_npc.png",
+    tostring(alarm_label(ws)))
+  -- Stabilitaet: weitere Cop- und Globalsteps duerfen den
+  -- Capture-Alarm nicht mehr veraendern (der User-Bug).
+  for _ = 1, 10 do
+    police_def.on_step(wsc, 0.2)
+    for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+  end
+  check("Zustandswechsel: Getarnt bleibt ueber viele Steps stabil",
+    alarm_label(ws) == "Getarnt"
+      and alarm_icon_tex(ws) == "agitator_hud_npc.png",
+    tostring(alarm_label(ws)))
+  TagAgitator.captured.release(ws, "time")
+  check("Zustandswechsel: Freilassung zeigt wieder Sicher",
+    alarm_label(ws) == "Sicher"
+      and alarm_icon_tex(ws) == "agitator_hud_sicher.png",
+    tostring(alarm_label(ws)))
+  wsc_o:remove()
+
+  -- Cop-Modus: Schlag auf eine Patrouille -> "Cop-Modus", stabil,
+  -- Dienst-Ende -> "Sicher".
+  local wc = make_player("statecop", {x=3500, y=1, z=8})
+  players_list[#players_list+1] = wc
+  players_by_name["statecop"] = wc
+  for _, cb in ipairs(registered_on_join) do cb(wc) end
+  local punch_o = minetest.add_entity({x=3500, y=1, z=7}, "tag_agitator:police")
+  local punch_cop = punch_o:get_luaentity()
+  police_def.on_punch(punch_cop, wc)
+  check("Zustandswechsel: Schlag auf Cop zeigt Cop-Modus",
+    TagAgitator.captured.is_captured("statecop")
+      and alarm_label(wc) == "Cop-Modus"
+      and alarm_icon_tex(wc) == "agitator_hud_cop.png",
+    tostring(alarm_label(wc)))
+  for _ = 1, 10 do
+    for _, gs in ipairs(registered_globalsteps) do gs(0.1) end
+  end
+  check("Zustandswechsel: Cop-Modus bleibt stabil",
+    alarm_label(wc) == "Cop-Modus"
+      and alarm_icon_tex(wc) == "agitator_hud_cop.png",
+    tostring(alarm_label(wc)))
+  TagAgitator.captured.release(wc, "time")
+  check("Zustandswechsel: Dienst-Ende zeigt wieder Sicher",
+    alarm_label(wc) == "Sicher"
+      and alarm_icon_tex(wc) == "agitator_hud_sicher.png",
+    tostring(alarm_label(wc)))
+  punch_o:remove()
+
+  players_by_name["capcache"] = nil
+  players_by_name["statewalk"] = nil
+  players_by_name["statecop"] = nil
+  players_list = saved_players
+  TagAgitator.config.enable_hud = saved_eh
+  agitator.level.running = saved_running
+end
+
 
 do
   -- Coverage Batch 1e: tag_agitator/init.lua (Einstiegspunkt) — Load-Kette,

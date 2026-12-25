@@ -39,14 +39,14 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 646/646 Behavior-Checks und 13/13 Unittests grün.
+  Stand: 670/670 Behavior-Checks und 14/14 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
   Zeilen (Line-Hook, Maske per `KUEKEN_COVERAGE_MASK` umstellbar).
   Stand nach Coverage-Batch 6+7, Npcs-Wander-Refactoring,
-  Dead-Code-Cleanup und Core-Aufteilung Stufen 1-3:
-  Funktionen 274/274 (100 %), Zeilen 4173/4211 (99 %). Der Zeilen-Nenner kommt
+  Dead-Code-Cleanup, Core-Aufteilung Stufen 1-3 und HUD-Umbau (#86):
+  Funktionen 280/280 (100 %), Zeilen 4275/4313 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -123,6 +123,47 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   ein neuer Check 645 -> 646: "Esc vergisst Dropdown-Auswahl" — nach
   quit zeigt das Menue wieder current_level statt der gemerkten Auswahl;
   menu.lua 73/73 (100 %).
+  HUD-Umbau (Issue #86, 646 -> 670 Checks): Alarm-Anzeige von der
+  Textzeile oben links auf Icon + Kurzztext unten links umgestellt.
+  `TagAgitator.hud.set_alarm(player, key)` mit Schluesseln
+  sicher/verdacht/verfolgung/cop/npc (statt Text+Farbe); Icons als
+  SVG-Quellen in textures/, PNG-Exporte fuer das Engine-HUD (Luanti-
+  HUD-Bilder brauchen PNG, Alignment {x=1,y=-1} an position {0,1} =
+  unten links, aus lua_api.md verifiziert). Die Verfolgungs-Anzeige
+  pulsiert zwischen zwei Frames (globalstep, 0,5 s, ueber
+  TagAgitator.hud.pulse_step auch direkt testbar). Die Core-Info-Zeile
+  (agitator_core/hud.lua) zeigt jetzt Dose/Uhr-Icon plus Zahlen
+  (Symbole/Zeit/Level) in festen Slots ueber der Alarm-Zeile;
+  ensure_info_hud/update_hud/clear_hud ersetzen level_hud_def/hud_for.
+  Beide hud.lua-Dateien 100 % Zeilen-Coverage; 10 neue Checks
+  (Icon-Position, Icon-Wechsel, Puls x3, unbekannter Key No-op,
+  Review PR #93: Puls bei deaktiviertem HUD, gleicher Key erhaelt
+  Icon, Dosis-/Uhr-Icon-Definitionen, clear_hud entfernt alle fuenf
+  Info-Elemente), alle mutations-geprueft. Review PR #93 ausserdem:
+  Puls-Globalstep mit enable_hud-Guard; Icon-Generator als
+  tools/make_hud_icons.py committed (ohne PIL, write_png aus
+  gen_textures.py) mit Byte-Reproduzierbarkeitstest in
+  test_generators.py (14 Unittests); Alarm-Doku in README/SPEC auf
+  die neuen Keys/Labels umgestellt.
+  Bugfix PR #93 (User-Screenshot): Gefangene zeigten kurz "Getarnt",
+  dann dauerhaft "Verdacht". Ursache: der Wahrnehmungs-Cache in
+  police_perception.visible_player lieferte den gerade Verhafteten
+  bis zu PERCEPTION_INTERVAL weiter, patrouillierende Cops
+  ueberschrieben den Capture-Alarm mit "Verdacht" -- und der
+  Capture-Alarm wurde nur einmal bei der Verhaftung gesetzt. Fixes:
+  Cache validiert is_captured erneut; Capture-Globalstep bestaetigt
+  den Modus-Alarm alle CHECK_INTERVAL (0,5 s) periodisch. 14 neue
+  Checks (656 -> 670) in einem hermetischen Block AM SUITE-ENDE vor
+  dem Batch-1e-Anker (Captures konsumieren zwangsläufig math.random
+  -- Skin-Wahl, Wander-Ziele -- und der Harness seedet mit
+  randomseed(12345); ein Block mitten in der Suite verschiebt die
+  Folge fuer spaetere positionsabhaengige Checks). Darin auch ein
+  zweiphasiger NPC-Filter-Check (Kontrolle freies Opfer / gefangenes
+  Opfer, Assertion sofort nach dem Cop-Schritt): der is_captured-
+  Filter in find_visible_player war praexistent ungetestet (auch auf
+  8d2d901 gruen bei entferntem Filter) -- jetzt geschlossen. Beide
+  Fixes und der Filter je mit genau 1 FAIL gegenprobe-verifiziert;
+  police_perception.lua 56/56 und captured.lua 285/285 (100 %).
   Bekannte Stub-Fidelitaetsluecke: register_node hat keinen
   liquidtype-Default ("none" wie in echt Luanti) — Tests mit Boden
   muessen das beachten (Batch-2-Testwelt bewusst ohne Boden).
@@ -186,7 +227,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   L3 10/28 (`mods/agitator_mapgen/levels/level*.txt`).
 - **Cop-Modus (Issue #16):** Schlag auf einen Polizisten macht den
   Spieler selbst zum Polizisten (statt Festnahme): `police.b3d`-Optik
-  mit `police_skin[_f].png`, HUD-Alarm „Cop - auf der Suche ...",
+  mit `police_skin[_f].png`, HUD-Alarm „Cop-Modus" (Issue #86),
   Countdown als „Dienst @1:@2". Dauer captured_time + 60 s, Ende nur
   nach Zeit oder Level-Reset — User-Entscheid: keine Symbol-Befreiung,
   kein Festnahme-Teleport. **Cop-KI (User-Entscheid):** Ab dem naechsten
@@ -194,7 +235,8 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   police.lua chase_step, vereinfacht um Stuck-Erkennung/Suchschleifen):
   Patrouille (Level-Route via agitator_mapgen.patrol_route, ausserhalb
   von Leveln Zufallsziele wie beim Wandern), Sichtkegel-Verdacht
-  (GELB-Alarm + Sound, 1,5 s) -> Verfolgung (ROT-Alarm, Chase 3,5/s),
+  (Alarm „Verdacht" + Sound, 1,5 s) -> Verfolgung (Alarm „Verfolgung!",
+  pulsierend, Chase 3,5/s),
   Verhaftung bei Kontakt (dist < 1,5, via TagAgitator.police.arrest_player),
   bei verlorenem Opfer nach 5 s Aufgeben + call_reinforcements an der
   letzten bekannten Position. Verhaftet wird nur bei Sichtkontakt,
@@ -203,7 +245,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   naechste sichtbare Opfer, wird wie bei NPC-Cops (end_chase/add_chase)
   der Alarm des alten Opfers zurueckgesetzt und Alarm/Timer fuer das
   neue Opfer initialisiert (cop_set_target) - keine verwaisten
-  GELB/ROT-Daueralarme. Der besitzende Spieler hat keine eigene
+  Verdacht-/Verfolgungs-Daueralarme. Der besitzende Spieler hat keine eigene
   Bewegung (speed 0); die KI bewegt den Charakter per set_pos-Schritte
   auf begehbarem Boden und dreht ihn inkl. Blick — set_yaw ist bei
   Spieler-Charakteren die Kamera-Yaw, wie bei der Passanten-Tarnung
@@ -230,7 +272,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   zusaetzlich captured.reset_cop_chases() auf - start_level() resetet
   synchron, release_all() erst im asynchronen Build-Callback; ohne den
   Abgleich jagte ein Spieler-Cop im Fenster mit altem Ziel ohne
-  Registry-Eintrag und bei GRUEN-Alarm weiter. Der Modus zaehlt als
+  Registry-Eintrag und bei "Sicher"-Alarm weiter. Der Modus zaehlt als
   `is_captured` (Wahrnehmung ignoriert ihn, kein Sprühen/Sprinten/
   Alarm-Auslösen, nicht verhaftbar) und ueberlebt Rejoin via Meta
   `tag_agitator_captured_mode`. Der Widerstands-Sound beim Schlag
@@ -314,7 +356,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   3,2-Nodes-Repro aus Review PR #31 werden korrigiert), und die
   Verhaftung snappt sofort nach dem Spawn-Teleport. Engine-Semantik
   sorgfaeltig pruefen, bevor Entity-Positionierung (Anker = Fuesse) auf
-  Spieler uebertragen wird. Testzahl: 646/646.
+  Spieler uebertragen wird. Testzahl: 670/670.
 - **Movement-Anticheat ist aus** (`movement_anticheat = false` als
   Game-Default): Sprühen/Gefangenschaft setzen physiks speed=0, die
   Engine-Anticheat hat dabei null Toleranz und loeste im Spiel 2026-12-19

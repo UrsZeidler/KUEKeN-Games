@@ -24,7 +24,8 @@ Formspecs, i18n): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.m
   Drehen um mehr als 30°, losgelassene Maustaste, Ausloggen, Verhaftung sowie
   Levelstart, -neustart und -ende brechen den Sprühvorgang ab.
 - **Sicht:** Patrouillen sehen im 140°-Sichtkegel bis 15 Nodes weit (Sichtlinie
-  auf Augenhöhe). Erst Verdacht (GELB), nach 1,5 s Verfolgung (ROT). Geduckte
+  auf Augenhöhe). Erst Verdacht (Alarm „Verdacht", gelb), nach 1,5 s
+  Verfolgung (Alarm „Verfolgung!", rot, pulsierend). Geduckte
   (Sneak) Spieler werden nur mit 40 % der Sichtweite erkannt. Das Dosenschütteln
   ist zu hören: Patrouillen im Umkreis von 12 Nodes (Standard) drehen sich in
   die Richtung des Sprühers.
@@ -46,16 +47,19 @@ Formspecs, i18n): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.m
   `police_skin_f.png` (50/50 beim Spawn).
 - **Sprint:** `E` gedrückt halten – 1,6× Tempo, aber nur 50 Blöcke Ausdauer am
   Stück (danach 15 s Erholung, Anzeige als Balken im HUD).
-- **Festnahme:** Teleport zum Spawn (`spawn_pos`), HP auf 5, NPC-Alarm im HUD.
+- **Festnahme:** Teleport zum Spawn (`spawn_pos`), HP auf 5, Alarm "Getarnt"
+  (Key `npc`) im HUD.
   Der Spieler wird für `captured_time` (Standard 180 s) zum **Passanten**:
   die Tarn-KI führt ihn durch die Straßen (Passantentempo 1,2, eigene
   Bewegung gesperrt). **Befreiung:** ein Mitspieler sprüht ein Symbol
   im Umkreis von 3 Nodes neben ihn – dann ist er sofort frei.
 - **Cop-Modus (Schlag auf eine Patrouille):** statt einer Festnahme wird der
   Schläger selbst zum Polizisten (`police.b3d`-Optik, HUD-Alarm
-  „Cop - auf der Suche ...", Countdown „Dienst M:SS", Dauer `captured_time`
-  + 60 s, Sound `wiederstand_staatsgewalt`). Eine Cop-KI führt den Charakter:
-  Patrouille, Verdacht (GELB-Alarm) → Verfolgung (ROT-Alarm) → Verhaftung
+  „Cop-Modus" (Icon + Kurzztext unten links, Issue #86), Countdown
+  „Dienst M:SS", Dauer `captured_time` + 60 s, Sound
+  `wiederstand_staatsgewalt`). Eine Cop-KI führt den Charakter:
+  Patrouille, Verdacht (Alarm „Verdacht", gelb) → Verfolgung
+  (Alarm „Verfolgung!", rot, pulsierend) → Verhaftung
   bei Kontakt; entkommt das Opfer, gibt die KI auf und ruft Verstärkung.
   Eigene Bewegung ist gesperrt, die KI dreht den Charakter inkl. Blick,
   Springen bleibt möglich. Ende nur nach Zeit oder Level-Reset
@@ -178,7 +182,8 @@ Die spielübergreifenden Verhaltenstests laufen über `tools/behavior_test.py`
 - `src/painter.lua` – Entity `tag_agitator:painter`, läuft zum Graffiti und
   übermalt es
 - `src/sprint.lua` – Sprint mit Ausdauer (`E`), HUD-Balken
-- `src/hud.lua` – Alarm-Statuszeile (GRUEN/GELB/ROT/NPC) und Sprüh-/Absitz-Balken
+- `src/hud.lua` – Alarm-Anzeige als Icon + Kurzztext unten links (Keys
+  sicher/verdacht/verfolgung/cop/npc, Issue #86) und Sprüh-/Absitz-Balken
 - `src/commands.lua` – `/tag_agitator`-Subcommands
 
 ## Textures & Modell

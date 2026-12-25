@@ -355,7 +355,7 @@ Ergebnisse aus dem Bau des eigentlichen Spiels im Repo-Root (Level aus
 Textkarten, HUD-Übersichtskarte, Spieler-Figur, Hauptmenü-Assets). Alle
 Punkte sind im Spiel aufgetreten und repariert worden.
 
-### 12.1 PNG-Generierung ohne PIL (tools/gen_textures.py, tools/gen_minimap.py)
+### 12.1 PNG-Generierung ohne PIL (tools/gen_textures.py, tools/gen_minimap.py, tools/make_hud_icons.py)
 
 Die Sandbox hat kein PIL bzw. das Spiel will keinen Build-Schritt – die Texturen
 werden mit einem Hand-Writer (struct + zlib) erzeugt. Zwei Stolperfallen, die sich
@@ -625,7 +625,8 @@ nicht festgenommen, sondern selbst zum Polizisten
 (`captured.start(puncher, 60, "cop")`):
 
 - **Optik/HUD:** `police.b3d` + `police_skin[_f].png`, Alarm
-  „Cop - auf der Suche ...", Countdown „Dienst M:SS" statt „Gefangen".
+  „Cop-Modus" (Icon + Kurzztext unten links, Issue #86), Countdown
+  „Dienst M:SS" statt „Gefangen".
   Dauer `captured_time` + 60 s, Start am Schlagort (kein Teleport).
 - **Ende:** nur nach Zeit oder Level-Reset (`release_all`) — keine
   Symbol-Befreiung (User-Entscheid). Rejoin ueber Meta
@@ -634,14 +635,15 @@ nicht festgenommen, sondern selbst zum Polizisten
   Spiegelung von `police.lua` `chase_step`, vereinfacht um Stuck-
   Erkennung/Suchschleifen. Zustaende `patrol` (Level-Route via
   `agitator_mapgen.patrol_route`, sonst Zufallsziele), `suspicious`
-  (Sichtkegel via `detection.can_see`, GELB-Alarm + Sound, 1,5 s) ->
-  `chase` (ROT-Alarm, `police_chase_speed` 3,5). Verhaftung bei Kontakt
+  (Sichtkegel via `detection.can_see`, Alarm „Verdacht" (Key "verdacht",
+  gelb) + Sound, 1,5 s) -> `chase` (Alarm „Verfolgung!" (Key "verfolgung",
+  rot, pulsierend), `police_chase_speed` 3,5). Verhaftung bei Kontakt
   (dist < 1,5) via `police.arrest_player`, nur bei Sichtkontakt; ohne
   Sicht laeuft die KI zur letzten bekannten Position. Nach 5 s ohne
   Sicht: Aufgabe + `call_reinforcements(letzte Position)`.
 - **Zielwechsel:** `cop_set_target` meldet das alte Opfer ab (Alarm-Reset,
   Timer-Reset) und initialisiert das neue — keine verwaisten
-  GELB/ROT-Daueralarme.
+  Verdacht-/Verfolgungs-Daueralarme.
 - **Bewegung:** `set_pos`-Schritte auf begehbarem Boden; die KI haelt die
   Hoehe bei Jump-Control, positiver Vertikal-Geschwindigkeit oder
   spuerbarer Luftlage (der Absprung hebt ~0,585 Nodes/Schritt und laege
@@ -974,9 +976,10 @@ HEAR_TURN_TIME) in `police_perception.lua` (PR #70):
   Maler (alarm_at, alle Patrouillen im Umkreis 60 brechen auf) steht
   ebenfalls dort.
 - **Festnahme-Alarm:** ab der Verhaftung zeigt der HUD-Alarm blau
-  "NPC - Sicher" (`hud.npc_alarm`, Rejoin macht das in
-  `captured.reapply` nach); nach der Freilassung zurueck auf GRUEN
-  (`hud.reset_alarm`). Der rote Verfolgungs-Alarm bleibt sonst
+  "Getarnt" (Key "npc", `hud.npc_alarm`, Rejoin macht das in
+  `captured.reapply` nach); nach der Freilassung zurueck auf "Sicher"
+  (Key "sicher", `hud.reset_alarm`). Der rote, pulsierende
+  Verfolgungs-Alarm („Verfolgung!", Key "verfolgung") bleibt sonst
   haengen.
 - **Geteilte Verfolgungs-Buchhaltung (PR #64):** `chase_begin`/
   `chase_end`/`is_chased` (oeffentlich in `police.lua`) zaehlen auf
@@ -989,7 +992,7 @@ HEAR_TURN_TIME) in `police_perception.lua` (PR #70):
   `captured.reset_cop_chases()` auf — noetig, weil `start_level()`
   synchron resetet, `release_all()` aber erst im asynchronen
   Build-Callback laeuft; ohne den Abgleich jagte ein Spieler-Cop im
-  Fenster ohne Registry-Eintrag und bei GRUEN-Alarm weiter.
+  Fenster ohne Registry-Eintrag und bei "Sicher"-Alarm weiter.
 
 ### 18.4 Einstellungen im Ueberblick
 
@@ -1010,6 +1013,46 @@ HEAR_TURN_TIME) in `police_perception.lua` (PR #70):
 | `tag_agitator.police_call_sound` | ich_rufe_meine_kollegen | Ruf-Sound bei Sicht-Verlust |
 | `ARREST_DIST` | 1,5 | Verhaftungs-Abstand |
 | `max_hear_distance` (Rufe) | 25 | wie weit SPIELER Polizeirufe hoeren |
+
+### 18.5 Alarm-HUD und Info-Zeile (Issue #86, Bugfix PR #93)
+
+Die Alarm-Anzeige ist seit Issue #86 **Icon + Kurzztext unten links** statt
+Textzeile oben links (die von Chat-Nachrichten ueberlaufen wurde):
+
+| Key (`hud.set_alarm(player, key)`) | Label | Farbe | Icon (SVG-Quelle + PNG-Export in `textures/`) |
+| --- | --- | --- | --- |
+| `sicher` | "Sicher" | gruen 0x55ff55 | `agitator_hud_sicher.png` (Schild) |
+| `verdacht` | "Verdacht" | gelb 0xffaa00 | `agitator_hud_verdacht.png` (Auge) |
+| `verfolgung` | "Verfolgung!" | rot 0xff5555 | `agitator_hud_verfolgung_1/2.png` (Ausrufezeichen, 2 Puls-Frames) |
+| `cop` | "Cop-Modus" | blau 0x66aaff | `agitator_hud_cop.png` (Polizeimuetze) |
+| `npc` | "Getarnt" | blau 0x5599ff | `agitator_hud_npc.png` (Sturmhaube) |
+
+- **Position:** Icon 32x32 bei `position {x=0, y=1}`, `alignment {x=1, y=-1}`
+  (linke Unterkante verankert, waechst nach rechts/oben — Semantik aus
+  `lua_api.md` verifiziert); Label rechts daneben, vertikal zentriert.
+  Unbekannte Keys sind ein No-op. `hud.reset_alarm` = Key `sicher`,
+  `hud.npc_alarm` = Key `npc`.
+- **Puls:** Die Verfolgungs-Anzeige wechselt alle 0,5 s zwischen den zwei
+  Frames (Globalstep `pulse_step`, mit `enable_hud`-Guard; ueber
+  `TagAgitator.hud.pulse_step` direkt testbar). `set_alarm` laesst das Icon
+  bei unveraendertem Key unangetastet, damit der Puls nicht zurueckgesetzt
+  wird.
+- **Capture-Invariante (Bugfix PR #93, User-Screenshot):** Waehrend einer
+  Capture zeigt der Alarm immer den Capture-Zustand. Zwei Maßnahmen:
+  der Wahrnehmungs-Cache (`police_perception.visible_player`) validiert
+  `is_captured` am gecachten Player erneut (sonst ueberschrieb ein Cop den
+  Alarm bis zu PERCEPTION_INTERVAL = 0,2 s lang mit "Verdacht"), und der
+  Capture-Globalstep bestaetigt den Modus-Alarm alle CHECK_INTERVAL = 0,5 s
+  periodisch (selbstheilend gegen jeden ueberschreibenden Schreiber).
+- **Info-Zeile (`agitator_core/hud.lua`):** Dose-/Uhr-Icon (24x24) plus
+  Zahlen (Symbole n/m, Zeit M:SS, Level N) in festen Slots ueber der
+  Alarm-Zeile; `ensure_info_hud`/`update_hud`/`clear_hud` ueber
+  `agitator.core_hud`. Zahlen sind sprachneutral, nur das Level-Label
+  wird uebersetzt.
+- **Icons:** SVG-Quellen + PNG-Exporte aus einer gemeinsamen Shape-Liste,
+  Generator `tools/make_hud_icons.py` (ohne PIL, `write_png` aus
+  `gen_textures.py`; Byte-Reproduzierbarkeit in `test_generators.py`).
+  Luanti-HUD-Bilder brauchen PNG — SVG nur als bearbeitbare Quelle.
 
 ## 19. Mehrsprachigkeit (i18n)
 

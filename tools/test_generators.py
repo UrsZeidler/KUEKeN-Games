@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_level2
 import gen_level_maps
 import gen_textures
+import make_hud_icons
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LEVELS = os.path.join(ROOT, "mods", "agitator_mapgen", "levels")
@@ -44,6 +45,29 @@ class LevelGeneratorTests(unittest.TestCase):
                 expected = fh.read()
             with open(os.path.join(tmp, "level2.txt")) as fh:
                 self.assertEqual(fh.read(), expected)
+
+
+class HudIconGeneratorTests(unittest.TestCase):
+    def test_committed_hud_icons_are_reproducible(self):
+        # Issue #86 / Review PR #93 P3: PNG- und SVG-Exporte muessen aus
+        # den committed Quellen byte-genau reproduzierbar sein.
+        old_tag = make_hud_icons.TAG_DIR
+        old_core = make_hud_icons.CORE_DIR
+        self.addCleanup(setattr, make_hud_icons, "TAG_DIR", old_tag)
+        self.addCleanup(setattr, make_hud_icons, "CORE_DIR", old_core)
+        with tempfile.TemporaryDirectory() as tmp:
+            make_hud_icons.TAG_DIR = tmp
+            make_hud_icons.CORE_DIR = tmp
+            with contextlib.redirect_stdout(io.StringIO()):
+                make_hud_icons.main()
+            for name, (size, shapes, kind) in make_hud_icons.ICONS.items():
+                committed = old_tag if kind == "tag" else old_core
+                for ext in (".png", ".svg"):
+                    with open(os.path.join(committed, name + ext),
+                              "rb") as fh:
+                        expected = fh.read()
+                    with open(os.path.join(tmp, name + ext), "rb") as fh:
+                        self.assertEqual(fh.read(), expected, name + ext)
 
 
 class PngDecoderTests(unittest.TestCase):

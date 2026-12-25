@@ -56,8 +56,6 @@ local PASSANT_TEXTURES_F = {
 local COP_MESH = "police.b3d"
 local COP_TEXTURE_M = "police_skin.png"
 local COP_TEXTURE_F = "police_skin_f.png"
-local COP_ALARM_COLOR = 0x66aaff
-local COP_ALARM_TEXT = S("Cop - auf der Suche ...")
 
 local function captured_time()
 	local value = TagAgitator.config.captured_time
@@ -251,7 +249,7 @@ function TagAgitator.captured.start(player, extra_seconds, mode)
 		-- Issue #16: Start am Schlagort (kein Festnahme-Teleport,
 		-- User-Entscheid); die Cop-KI uebernimmt ab dem naechsten
 		-- Globalstep die Bewegung, der Spieler ist nur Zuschauer.
-		TagAgitator.hud.set_alarm(player, COP_ALARM_TEXT, COP_ALARM_COLOR)
+		TagAgitator.hud.set_alarm(player, "cop")
 		minetest.chat_send_player(name, minetest.colorize("#66aaff",
 			S("Du bist jetzt Polizist! Keine eigene Bewegung – die Dienst-KI führt dich inkl. Blick, Springen bleibt möglich – Dienst endet in @1:@2 Minuten.",
 				math.floor(duration / 60),
@@ -351,7 +349,7 @@ function TagAgitator.captured.reapply(player)
 			check_acc = 0, hud_acc = 0, mode = mode }
 		if mode == "cop" then
 			apply_cop_look(player)
-			TagAgitator.hud.set_alarm(player, COP_ALARM_TEXT, COP_ALARM_COLOR)
+			TagAgitator.hud.set_alarm(player, "cop")
 		else
 			apply_passant_look(player)
 			TagAgitator.hud.npc_alarm(player)
@@ -415,6 +413,17 @@ minetest.register_globalstep(function(dtime)
 							string.format("%02d", remaining % 60))
 					end
 					TagAgitator.hud.show_captured(player, fraction, label)
+					-- Bug PR #93: Capture-Alarm periodisch bestaetigen.
+					-- Er wurde nur einmal bei Verhaftung/Start gesetzt
+					-- und konnte von Cops ueberschrieben werden (siehe
+					-- police_perception.visible_player). Damit gilt die
+					-- Invariante "waehrend der Capture zeigt der Alarm
+					-- den Capture-Zustand" ueber die ganze Absitzzeit.
+					if st.mode == "cop" then
+						TagAgitator.hud.set_alarm(player, "cop")
+					else
+						TagAgitator.hud.npc_alarm(player)
+					end
 				end
 			end
 		elseif now >= st.until_ts then

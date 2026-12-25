@@ -15,8 +15,7 @@
 local S = minetest.get_translator("agitator_core")
 
 local core_hud = agitator.core_hud
-local level_hud_def = core_hud.level_hud_def
-local hud_for = core_hud.hud_for
+local ensure_info_hud = core_hud.ensure_info_hud
 local update_hud = core_hud.update_hud
 local clear_hud = core_hud.clear_hud
 
@@ -251,12 +250,9 @@ minetest.register_on_joinplayer(function(player)
 	if not agitator.level.time_locked then
 		minetest.set_timeofday(agitator.DAY_TIME)
 	end
-	-- Level-Zeile beim Join anlegen, falls noch keine existiert (leer;
+	-- Info-Zeile beim Join anlegen, falls noch keine existiert (leer;
 	-- update_hud fuellt sie bei laufendem Level) - wie bisher.
-	local lst = hud_for(player)
-	if not lst.level_id then
-		TagAgitator.hud.set_text(player, lst, "level", level_hud_def(""))
-	end
+	ensure_info_hud(player)
 	-- Dose nachreichen, wenn sie verloren ging (gedroppt/despawnt):
 	-- ohne Dose kann der Spieler bis zum naechsten Levelstart nicht
 	-- mitsprühen (Issue #45). contains_item verhindert Duplikate.

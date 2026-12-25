@@ -34,8 +34,6 @@ local S = minetest.get_translator("agitator_core")
 -- Aliase halten alle Aufrufstellen unveraendert.
 dofile(modpath .. "/hud.lua")
 local core_hud = agitator.core_hud
-local level_hud_def = core_hud.level_hud_def
-local hud_for = core_hud.hud_for
 local update_hud = core_hud.update_hud
 local clear_hud = core_hud.clear_hud
 

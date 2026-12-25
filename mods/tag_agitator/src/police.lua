@@ -281,7 +281,7 @@ local function patrol_step(self, dtime)
 		self.lost_timer = 0
 		self.target = player
 		self.last_known = player:get_pos()
-		TagAgitator.hud.set_alarm(player, S("GELB – Verdacht"), 0xffaa00)
+		TagAgitator.hud.set_alarm(player, "verdacht")
 		play_state_sound("police_suspicion_sound", "was_ist_da",
 			self.object:get_pos(), self.female)
 		return
@@ -313,7 +313,7 @@ local function suspicious_step(self, dtime)
 			set_state(self, STATE.CHASE)
 			self.lost_timer = 0
 			add_chase(self, player)
-			TagAgitator.hud.set_alarm(player, S("ROT – Verfolgung!"), 0xff5555)
+			TagAgitator.hud.set_alarm(player, "verfolgung")
 			play_state_sound("police_chase_sound", "halt_stehen_bleiben",
 				self.object:get_pos(), self.female)
 		end
@@ -375,7 +375,7 @@ local function chase_step(self, dtime)
 		if self.chase_name ~= name then
 			end_chase(self)
 			add_chase(self, player)
-			TagAgitator.hud.set_alarm(player, S("ROT – Verfolgung!"), 0xff5555)
+			TagAgitator.hud.set_alarm(player, "verfolgung")
 		end
 		self.lost_timer = 0
 		self.target = player

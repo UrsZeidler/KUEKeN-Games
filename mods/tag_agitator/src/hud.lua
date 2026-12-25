@@ -1,27 +1,60 @@
 -- TagAgitator – HUD
--- Alarm-Statuszeile und Fortschrittsbalken waehrend des Spruehens.
+-- Alarm-Status (Icon + Kurzztext unten links, Issue #86) und
+-- Fortschrittsbalken waehrend des Spruehens. Icons: SVG-Quellen in
+-- textures/, PNG-Exporte fuer das Engine-HUD (Luanti braucht PNG).
 
 local S = minetest.get_translator("tag_agitator")
 TagAgitator.hud = {}
 
 local players = {}
 
-local ALARM_DEFAULT_TEXT = S("GRUEN – Sicher")
-local ALARM_DEFAULT_COLOR = 0x55ff55
-local ALARM_NPC_TEXT = S("NPC - Sicher")
-local ALARM_NPC_COLOR = 0x5599ff
+-- Alarm-Zustaende: Icon (PNG-Export aus der SVG-Quelle in textures/),
+-- Textfarbe und Kurzztext. "verfolgung" pulsiert zwischen zwei Frames.
+local ALARM_STATES = {
+	sicher = { icon = "agitator_hud_sicher.png",
+		color = 0x55ff55, label = S("Sicher") },
+	verdacht = { icon = "agitator_hud_verdacht.png",
+		color = 0xffaa00, label = S("Verdacht") },
+	verfolgung = { icon = "agitator_hud_verfolgung_1.png",
+		color = 0xff5555, label = S("Verfolgung!") },
+	cop = { icon = "agitator_hud_cop.png",
+		color = 0x66aaff, label = S("Cop-Modus") },
+	npc = { icon = "agitator_hud_npc.png",
+		color = 0x5599ff, label = S("Getarnt") },
+}
+local PULSE_ICONS = { "agitator_hud_verfolgung_1.png",
+	"agitator_hud_verfolgung_2.png" }
+local PULSE_INTERVAL = 0.5
+local pulse_acc = 0
+local pulse_frame = 1
 
+-- Icon unten links (32x32): linke Unterkante an position+offset
+-- verankert (alignment x=1: waechst nach rechts, y=-1: nach oben).
+local function alarm_icon_def(tex)
+	return {
+		type = "image",
+		name = "tag_agitator_alarm_icon",
+		position = { x = 0, y = 1 },
+		offset = { x = 20, y = -20 },
+		alignment = { x = 1, y = -1 },
+		scale = { x = 1, y = 1 },
+		text = tex,
+		z_index = 100,
+	}
+end
+
+-- Kurzztext rechts neben dem Icon, vertikal zu ihm zentriert.
 local function alarm_def(text, color)
 	return {
 		type = "text",
 		name = "tag_agitator_alarm",
-		position = { x = 0, y = 0 },
-		offset = { x = 20, y = 20 },
-		alignment = { x = 1, y = 1 },
+		position = { x = 0, y = 1 },
+		offset = { x = 60, y = -36 },
+		alignment = { x = 1, y = 0 },
 		size = { x = 2, y = 2 },
 		number = color,
 		text = text,
-		z_index = 0,
+		z_index = 100,
 	}
 end
 
@@ -200,43 +233,96 @@ function TagAgitator.hud.set_text(player, state, key, def)
 	return state[id_key]
 end
 
--- Alarm zurueck auf den sicheren Zustand (z. B. nach der Freilassung,
--- damit der rote Verfolgungs-Alarm nicht haengen bleibt).
-function TagAgitator.hud.reset_alarm(player)
-	TagAgitator.hud.set_alarm(player, ALARM_DEFAULT_TEXT, ALARM_DEFAULT_COLOR)
+-- Icon neu anlegen statt hud_change (Issue #38). Wird nur bei
+-- Zustandswechsel oder Puls-Framewechsel aufgerufen (die Aufrufer
+-- pruefen das; die Textur unterscheidet sich dann immer), daher
+-- immer neu anlegen - der State traegt nur "alarm_icon_id".
+local function set_alarm_icon(player, state, tex)
+	if state.alarm_icon_id then
+		player:hud_remove(state.alarm_icon_id)
+	end
+	state.alarm_icon_id = player:hud_add(alarm_icon_def(tex))
+	return state.alarm_icon_id
 end
 
--- Gefangener Spieler (Passanten-Tarnung): blauer NPC-Status, damit die
--- Zustaende GRUEN (frei) und NPC (gefangen) klar getrennt sind.
-function TagAgitator.hud.npc_alarm(player)
-	TagAgitator.hud.set_alarm(player, ALARM_NPC_TEXT, ALARM_NPC_COLOR)
-end
-
-function TagAgitator.hud.set_alarm(player, text, color)
+-- Alarm auf einen Zustandsschluessel setzen (sicher/verdacht/
+-- verfolgung/cop/npc). Bei unveraendertem Zustand bleibt das Icon
+-- unangetastet, damit eine laufende Verfolgungs-Pulse nicht
+-- zurueckgesetzt wird.
+function TagAgitator.hud.set_alarm(player, key)
 	if not TagAgitator.config.enable_hud then
 		return
 	end
 	if not player or not player:is_player() then
 		return
 	end
+	local def = ALARM_STATES[key]
+	if not def then
+		return
+	end
 	local name = player:get_player_name()
 	local state = get_state(name)
-	-- HUD-Texte uebersetzt der Client nicht (wie Formspec-Labels, siehe
-	-- PR "Formspec-Uebersetzung") – serverseitig in der Client-Sprache
-	-- aufloesen, damit kein Markup beim Spieler ankommt.
+	-- HUD-Texte uebersetzt der Client nicht (wie Formspec-Labels) –
+	-- serverseitig in der Client-Sprache aufloesen.
 	local info = minetest.get_player_information(name)
 	local lang = info and info.lang_code or ""
-	local shown = text
+	local shown = def.label
 	if minetest.get_translated_string then
-		shown = minetest.get_translated_string(lang, text)
+		shown = minetest.get_translated_string(lang, def.label)
 	end
-	-- Bei Aenderung neu anlegen (Helper set_text, Issue #38): hud_change
-	-- auf den Text aktualisierte die Anzeige im Spiel nicht zuverlaessig
-	-- (Test 2026-12-18: nur der NPC-Status erschien). Unveraenderte Werte
-	-- fuehren zu keinem hud_add (kein Spam aus suspicious_step).
+	-- Bei Aenderung neu anlegen (Helper set_text, Issue #38).
+	-- Unveraenderte Werte fuehren zu keinem hud_add (kein Spam).
 	TagAgitator.hud.set_text(player, state, "alarm",
-		alarm_def(shown, color))
+		alarm_def(shown, def.color))
+	if state.alarm_key ~= key or not state.alarm_icon_id then
+		local icon = def.icon
+		if key == "verfolgung" then
+			icon = PULSE_ICONS[pulse_frame]
+		end
+		set_alarm_icon(player, state, icon)
+	end
+	state.alarm_key = key
 end
+
+-- Alarm zurueck auf den sicheren Zustand (z. B. nach der Freilassung,
+-- damit der rote Verfolgungs-Alarm nicht haengen bleibt).
+function TagAgitator.hud.reset_alarm(player)
+	TagAgitator.hud.set_alarm(player, "sicher")
+end
+
+-- Gefangener Spieler (Passanten-Tarnung): blauer NPC-Status, damit die
+-- Zustaende sicher (frei) und npc (gefangen) klar getrennt sind.
+function TagAgitator.hud.npc_alarm(player)
+	TagAgitator.hud.set_alarm(player, "npc")
+end
+
+-- Puls der Verfolgungs-Anzeige: wechselt das rote Icon zwischen den
+-- beiden Frames, solange ein Spieler den Zustand "verfolgung" hat.
+-- Als globalstep registriert; ueber TagAgitator.hud.pulse_step auch
+-- direkt aufrufbar (Tests).
+local function pulse_step(dtime)
+	if not TagAgitator.config.enable_hud then
+		return
+	end
+	pulse_acc = pulse_acc + dtime
+	if pulse_acc < PULSE_INTERVAL then
+		return
+	end
+	pulse_acc = 0
+	pulse_frame = 3 - pulse_frame
+	local tex = PULSE_ICONS[pulse_frame]
+	for name, state in pairs(players) do
+		if state.alarm_key == "verfolgung" and state.alarm_icon_id then
+			local p = minetest.get_player_by_name(name)
+			if p then
+				set_alarm_icon(p, state, tex)
+			end
+		end
+	end
+end
+minetest.register_globalstep(pulse_step)
+TagAgitator.hud.pulse_step = pulse_step
+
 
 function TagAgitator.hud.show_progress(player, duration, label, color)
 	if not TagAgitator.config.enable_hud then
@@ -456,6 +542,9 @@ function TagAgitator.hud.clear(player)
 	if state.alarm_id then
 		player:hud_remove(state.alarm_id)
 	end
+	if state.alarm_icon_id then
+		player:hud_remove(state.alarm_icon_id)
+	end
 	if state.stamina_id then
 		player:hud_remove(state.stamina_id)
 	end
@@ -478,7 +567,7 @@ function TagAgitator.hud.clear(player)
 end
 
 minetest.register_on_joinplayer(function(player)
-	TagAgitator.hud.set_alarm(player, ALARM_DEFAULT_TEXT, ALARM_DEFAULT_COLOR)
+	TagAgitator.hud.set_alarm(player, "sicher")
 end)
 
 minetest.register_on_leaveplayer(function(player)
