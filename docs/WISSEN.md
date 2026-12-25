@@ -9,7 +9,8 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
 - Repo: `github.com/UrsZeidler/KUEKeN-Games`; das Spiel liegt im
   **Repo-Root**. Neue Task-Branches vom aktuellen `main` ableiten.
 - Mods unter `mods/`: agitator_core (init.lua + minimap.lua +
-  **hud.lua** — HUD-Helper ausgelagert), agitator_mapgen, agitator_nodes,
+  **hud.lua** (HUD-Helper) + **players.lua** (Spieler-Verwaltung) —
+  beide aus init.lua ausgelagert), agitator_mapgen, agitator_nodes,
   agitator_npcs (init.lua + **wander.lua** — Bewegung/Wandern aus
   init.lua ausgelagert), tag_agitator. tag_agitator-Module unter
   `mods/tag_agitator/src/`: config, detection, police_move (Bewegung/
@@ -42,9 +43,9 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
   Zeilen (Line-Hook, Maske per `KUEKEN_COVERAGE_MASK` umstellbar).
-  Stand nach Coverage-Batch 6+7, Npcs-Wander-Refactoring und
-  Dead-Code-Cleanup:
-  Funktionen 274/274 (100 %), Zeilen 4160/4198 (99 %). Der Zeilen-Nenner kommt
+  Stand nach Coverage-Batch 6+7, Npcs-Wander-Refactoring,
+  Dead-Code-Cleanup und Core-Aufteilung Stufen 1+2:
+  Funktionen 274/274 (100 %), Zeilen 4171/4209 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -102,10 +103,16 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   mutations-unempfindliche is_captured-Bedingungen aufdeckten
   (gefangene Spieler werden nicht als Opfer gesehen; Alarm
   eines gefangenen Opfers bleibt beim Chase-Ende erhalten).
-  Refactoring core/hud.lua (init.lua 984 -> 933 Zeilen):
+  Refactoring core/hud.lua Stufe 1 (init.lua 984 -> 933 Zeilen):
   HUD-Helper (level_hud_def/hud_for/update_hud/clear_hud samt
   hud_state) ausgelagert, init.lua greift ueber Aliase zu —
   alle 10 Aufrufstellen byte-identisch, hud.lua 48/48 (100 %).
+  Refactoring core/players.lua Stufe 2 (init.lua 933 -> 668 Zeilen):
+  Spieler-Verwaltung (Join/Leave/Newplayer-Handler, Gender-Formspec,
+  Anim-Globalstep, fs_text) ausgelagert, Export
+  agitator.core_players { fs_text } fuer das Level-Menue; einziger
+  inhaltlicher Swap in_level_area -> agitator.in_level_area
+  (oeffentliche API), players.lua 173/173 (100 %).
   Bekannte Stub-Fidelitaetsluecke: register_node hat keinen
   liquidtype-Default ("none" wie in echt Luanti) — Tests mit Boden
   muessen das beachten (Batch-2-Testwelt bewusst ohne Boden).

@@ -2339,7 +2339,7 @@ local function read_tr_keys(path)
   return keys
 end
 for _, domain in ipairs({
-  { "agitator_core", { "mods/agitator_core/init.lua", "mods/agitator_core/hud.lua" } },
+  { "agitator_core", { "mods/agitator_core/init.lua", "mods/agitator_core/hud.lua", "mods/agitator_core/players.lua" } },
   { "agitator_nodes", { "mods/agitator_nodes/init.lua" } },
   { "tag_agitator", {
     "mods/tag_agitator/init.lua",
@@ -2910,6 +2910,7 @@ end
 local missing = {}
 local files = {
   "mods/agitator_core/init.lua", "mods/agitator_core/hud.lua",
+  "mods/agitator_core/players.lua",
   "mods/agitator_nodes/init.lua",
   "mods/agitator_mapgen/init.lua", "mods/agitator_npcs/init.lua",
   "mods/agitator_npcs/wander.lua",
