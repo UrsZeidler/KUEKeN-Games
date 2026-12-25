@@ -102,9 +102,6 @@ local function find_path(from_pos, to_pos)
 	for i = 2, #corners do
 		route[#route + 1] = vector.new(corners[i][1], y, corners[i][2])
 	end
-	if #route == 0 then
-		return nil
-	end
 	return route
 end
 
@@ -121,7 +118,7 @@ local function find_spawn_pos(entry, caller_pos)
 		ys[#ys + 1] = base_y + d
 		ys[#ys + 1] = base_y - d
 	end
-	for _ = 1, 24 do
+	for _ = 1, SPAWN_TRIES do
 		local angle = math.random() * math.pi * 2
 		local dist = SPAWN_DIST_MIN
 			+ math.random() * (SPAWN_DIST_MAX - SPAWN_DIST_MIN)

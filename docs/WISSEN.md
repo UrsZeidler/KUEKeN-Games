@@ -40,8 +40,9 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
   Zeilen (Line-Hook, Maske per `KUEKEN_COVERAGE_MASK` umstellbar).
-  Stand nach Coverage-Batch 6 und Npcs-Wander-Refactoring:
-  Funktionen 274/274 (100 %), Zeilen 4116/4183 (98 %). Der Zeilen-Nenner kommt
+  Stand nach Coverage-Batch 6, Npcs-Wander-Refactoring und
+  Dead-Code-Cleanup:
+  Funktionen 274/274 (100 %), Zeilen 4109/4169 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -58,9 +59,9 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   82 -> 95 %), Batch 5 Core/Captured/HUD auf 99-100 %
   gehoben (hud.lua jetzt 100 %), Batch 6 die drei groessten
   Rest-Luecken mit mutations-geprueften Checks geschlossen
-  (agitator_mapgen 654/660, graffiti.lua 312/316, police.lua
-  514/528; die Restzeilen sind Load-Zeit-Pfade oder nachweislich
-  unerreichbar, Begruendung im zugehoerigen PR). Das
+  (agitator_mapgen 651/654, graffiti.lua 312/316, police.lua
+  514/528; die Restzeilen sind Load-Zeit-Pfade oder defensive
+  Guards, Begruendung im zugehoerigen PR). Das
   Npcs-Wander-Refactoring (wander.lua aus init.lua ausgelagert)
   haelt die Coverage: wander.lua 107/107 (100 %), init.lua
   141/154 — die 13 Restzeilen sind dieselben wie zuvor
@@ -69,6 +70,16 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Verdrahtungs-Luecken (Anim-Wiring, Spawn-Fallback bei
   beidseitig blockiert, 25-%-Retargeting, Log-Throttle-Decay)
   — je mit Mutationsprobe, 624 -> 628 Checks.
+  Das Dead-Code-Cleanup entfernte 7 nachweislich nie
+  ausgefuehrte Guard-Zeilen (mapgen patrol_route-Zielguard und
+  #route-Guard, street_points-Bounds, core update_hud-Running-
+  Guard, captured wander_step-dir-Guard und cop_set_target-
+  Gleichname-Guard, painter_path find_path-#route-Guard — je
+  mit Unerreichbarkeitsbeweis im zugehoerigen PR) und
+  verdrahtete das bisher ungenutzte SPAWN_TRIES: Zeilen
+  4116/4183 -> 4109/4169 (99 %), painter_path jetzt 100 %,
+  keine neue Missing-Zeile entstanden (Vorher/Nachher-Diff
+  der Missing-Listen geprueft).
   Bekannte Stub-Fidelitaetsluecke: register_node hat keinen
   liquidtype-Default ("none" wie in echt Luanti) — Tests mit Boden
   muessen das beachten (Batch-2-Testwelt bewusst ohne Boden).
