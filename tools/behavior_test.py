@@ -8251,12 +8251,30 @@ do
   --     (marker_spawns iteriert inkl. Rand), patrol_route findet mit
   --     start ausserhalb [1,w-2]x[1,h-2] und ohne weitere Strassenzellen
   --     kein "best" -> nil -> Fallback.
+  --     State-Isolierung (Review PR #78 P2): start_level hat viele
+  --     Seiteneffekte. Waehrend des Aufrufs: current_level = nil (dann
+  --     frueh-return in remove_old_level_entities), get_connected_players
+  --     auf einen Wegwerf-Spieler umgebogen (echte Spieler bleiben
+  --     unberuehrt) und reset_chases/clear_all/release_all gestubbt.
+  --     Danach werden agitator.level (komplette Tabelle), current_level,
+  --     config.spawn_pos und vm_last restauriert.
   local saved_cl10 = agitator.current_level
-  local saved_run10 = agitator.level.running
   local saved_vm10 = vm_last
-  agitator.level.running = false
-  if #players_list == 0 then
-    players_list[#players_list + 1] = make_player("b7level", {x=0, y=20, z=0})
+  local saved_csp10 = TagAgitator.config.spawn_pos
+  local saved_level10 = {}
+  for k, v in pairs(agitator.level) do saved_level10[k] = v end
+  local old_players10 = minetest.get_connected_players
+  local old_chases10 = TagAgitator.police.reset_chases
+  local old_clear10 = TagAgitator.graffiti.clear_all
+  local old_release10 = TagAgitator.captured
+    and TagAgitator.captured.release_all
+  local fake10 = make_player("b7level", {x=0, y=20, z=0})
+  agitator.current_level = nil
+  minetest.get_connected_players = function() return { fake10 } end
+  TagAgitator.police.reset_chases = function() end
+  TagAgitator.graffiti.clear_all = function() return 0 end
+  if TagAgitator.captured then
+    TagAgitator.captured.release_all = function() end
   end
   agitator_mapgen.LEVELS[98] = {
     time_limit = 60, required_symbols = 1, cops = 1, civilians = 0,
@@ -8276,6 +8294,8 @@ do
   local spawn10 = vector.new(origin98.x, 1, origin98.z)
   local fb10 = wps10 and #wps10 == 4
     and vector.distance(wps10[1], vector.offset(spawn10, 12, 0, 0)) < 1e-9
+    and vector.distance(wps10[2], vector.offset(spawn10, 12, 0, 12)) < 1e-9
+    and vector.distance(wps10[3], vector.offset(spawn10, 0, 0, 12)) < 1e-9
     and vector.distance(wps10[4], spawn10) < 1e-9
   check("Core: spawn_cops-Fallback-Quadrat bei unberechenbarer Route (Z239-245)",
     ok10 and fb10 == true,
@@ -8286,10 +8306,18 @@ do
     TagAgitator.police.active[cop10] = nil
   end
   trim_objects(n10)
-  agitator_mapgen.LEVELS[98] = nil
+  minetest.get_connected_players = old_players10
+  TagAgitator.police.reset_chases = old_chases10
+  TagAgitator.graffiti.clear_all = old_clear10
+  if TagAgitator.captured and old_release10 then
+    TagAgitator.captured.release_all = old_release10
+  end
+  for k in pairs(agitator.level) do agitator.level[k] = nil end
+  for k, v in pairs(saved_level10) do agitator.level[k] = v end
   agitator.current_level = saved_cl10
-  agitator.level.running = saved_run10
+  TagAgitator.config.spawn_pos = saved_csp10
   vm_last = saved_vm10
+  agitator_mapgen.LEVELS[98] = nil
 
   -- 11) commands: Spawn-Fehlermeldung (Z35). Der Stub-add_entity liefert
   --     nie nil, daher white-box auf schlagende Entity-Erzeugung.
