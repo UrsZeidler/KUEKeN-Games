@@ -217,9 +217,6 @@ local function wander_step(player, st, dtime)
 	st.target_age = (st.target_age or 0) + dtime
 	local dir = vector.subtract(
 		vector.new(target.x, 0, target.z), flat_pos)
-	if vector.length(dir) < 0.01 then
-		return
-	end
 	dir = vector.normalize(dir)
 	local step = wander_speed() * dtime
 	local new = vector.add(flat_pos, vector.multiply(dir, step))
@@ -394,9 +391,6 @@ end
 -- Verhindert verwaiste Dauer-Alarme (GELB/ROT) bei frueheren Opfern.
 local function cop_set_target(ai, player)
 	local name = player:get_player_name()
-	if ai.target_name == name then
-		return
-	end
 	local old_name = ai.target_name
 	cop_chase_unregister(ai)
 	cop_reset_victim_alarm(old_name)

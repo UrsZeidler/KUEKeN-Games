@@ -899,9 +899,6 @@ function agitator_mapgen.patrol_route(level_index, start, seed)
 		end
 	end
 	local target = (#candidates > 0) and candidates[r(#candidates) + 1] or far
-	if not target then
-		return nil
-	end
 
 	-- Pfad rueckverfolgen, umdrehen und auf Ecken kuerzen
 	local path = {}
@@ -934,9 +931,6 @@ function agitator_mapgen.patrol_route(level_index, start, seed)
 		local c = corners[i]
 		route[#route + 1] = vector.new(origin.x + c[1], wy, origin.z + c[2])
 	end
-	if #route < 2 then
-		return nil
-	end
 	return route
 end
 
@@ -953,9 +947,6 @@ function agitator_mapgen.street_points(level_index)
 	local w, h = map.w, map.h
 	local origin = agitator_mapgen.level_origin(level_index)
 	local function road(x, z)
-		if x < 2 or x > w - 3 or z < 2 or z > h - 3 then
-			return false
-		end
 		local c = grid_char(map, x, z)
 		return c == "-" or c == "C" or c == "N"
 	end

@@ -69,9 +69,6 @@ local function hud_for(player)
 end
 
 local function update_hud(player)
-	if not agitator.level.running then
-		return
-	end
 	local cfg = agitator_mapgen.LEVELS[agitator.current_level]
 	local minutes = math.floor(agitator.level.time_left / 60)
 	local seconds = math.floor(agitator.level.time_left % 60)
