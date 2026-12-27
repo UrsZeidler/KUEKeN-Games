@@ -9971,13 +9971,15 @@ do
       #points_actual, tostring(first_actual and minetest.pos_to_string(first_actual)),
       #mg.cop_spawns(1), #mg.civilian_spawns(1)))
 
-  check("Issue #103: Grosse Fabrikhalle ist 10 Nodes hoch",
-    nm_actual(64, 10, 60) == "agitator_nodes:factory_wall"
+  check("Issue #103: Grosse Fabrikhalle ist 10 Nodes hoch und hohl",
+    nm_actual(64, 10, 47) == "agitator_nodes:factory_wall"
+      and nm_actual(64, 10, 60) == "air"
+      and nm_actual(112, 7, 60) == "agitator_nodes:factory_wall"
       and nm_actual(64, 11, 60) == "agitator_nodes:roof_shed"
       and nm_actual(64, 12, 60) == "air",
-    string.format("y10=%s y11=%s y12=%s",
-      tostring(nm_actual(64, 10, 60)), tostring(nm_actual(64, 11, 60)),
-      tostring(nm_actual(64, 12, 60))))
+    string.format("wand=%s innen=%s dach=%s darueber=%s",
+      tostring(nm_actual(64, 10, 47)), tostring(nm_actual(64, 10, 60)),
+      tostring(nm_actual(64, 11, 60)), tostring(nm_actual(64, 12, 60))))
 
   check("Issue #103: Schornstein am echten Level bis Node 18",
     nm_actual(64, 16, 20) == "agitator_nodes:factory_wall"
@@ -10146,6 +10148,54 @@ do
     string.format("geo=%d/%d/%d route=%d/%d/%d",
       geometry2, geometry3, geometry4, route2, route3, route4))
   vm_last = saved_vm_seed
+end
+
+do
+  local mg = agitator_mapgen
+  local saved_vm_gates = vm_last
+  mg.build_level(1, function() end)
+  local origin_gates = mg.level_origin(1)
+  local function nm_gate(x, y, z)
+    return minetest.get_node(vector.new(
+      origin_gates.x + x, y, origin_gates.z + z)).name
+  end
+  local cases = {
+    { name = "Sued", sx = 64, sz = 74, ox = 0, oz = 1,
+      cells = { { 63, 74 }, { 62, 74 }, { 61, 74 } },
+      inward = { { 63, 73 }, { 62, 73 }, { 61, 73 } },
+      deep = { { 63, 72 }, { 62, 72 }, { 61, 72 } },
+      beyond = { 60, 74 } },
+    { name = "West", sx = 22, sz = 60, ox = 1, oz = 0,
+      cells = { { 22, 61 }, { 22, 62 }, { 22, 63 } },
+      inward = { { 21, 61 }, { 21, 62 }, { 21, 63 } },
+      deep = { { 20, 61 }, { 20, 62 }, { 20, 63 } },
+      beyond = { 22, 64 } },
+    { name = "Nord", sx = 80, sz = 47, ox = 0, oz = -1,
+      cells = { { 81, 47 }, { 82, 47 }, { 83, 47 } },
+      inward = { { 81, 48 }, { 82, 48 }, { 83, 48 } },
+      deep = { { 81, 49 }, { 82, 49 }, { 83, 49 } },
+      beyond = { 84, 47 } },
+  }
+  for _, case in ipairs(cases) do
+    local open = nm_gate(case.sx, 2, case.sz) == "agitator_nodes:gate_metal"
+      and nm_gate(case.sx + case.ox, 1, case.sz + case.oz) == "air"
+      and nm_gate(case.sx + case.ox, 2, case.sz + case.oz) == "air"
+      and nm_gate(case.beyond[1], 1, case.beyond[2]) ~= "air"
+    for index, cell in ipairs(case.cells) do
+      local inside = case.inward[index]
+      local deep = case.deep[index]
+      for y = 1, 4 do
+        open = open and nm_gate(cell[1], y, cell[2]) == "air"
+          and nm_gate(inside[1], y, inside[2]) == "air"
+          and nm_gate(deep[1], y, deep[2]) == "air"
+      end
+      open = open and nm_gate(cell[1], 0, cell[2]) == "agitator_nodes:concrete"
+        and nm_gate(cell[1], 5, cell[2]) ~= "air"
+    end
+    check("Review PR #106 P2: Hallentor " .. case.name .. " ist 3x4 begehbar",
+      open, case.name)
+  end
+  vm_last = saved_vm_gates
 end
 
 do

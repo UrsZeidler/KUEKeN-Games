@@ -147,6 +147,76 @@ def reachable(grid, start, allowed, banned=frozenset()):
     return seen
 
 
+GATE_DIRECTIONS = ((1, 0), (-1, 0), (0, 1), (0, -1))
+GATE_OPEN_CHARS = frozenset((".", ",", "X", "-", "G", "P", "C", "N"))
+
+
+def grid_char(grid, x, z):
+    if 0 <= z < len(grid) and 0 <= x < len(grid[z]):
+        return grid[z][x]
+    return "."
+
+
+def factory_walls(grid):
+    walls = set()
+    for z, row in enumerate(grid):
+        for x, char in enumerate(row):
+            if char != "F":
+                continue
+            if any(grid_char(grid, x + dx, z + dz) != "F"
+                   for dx, dz in GATE_DIRECTIONS):
+                walls.add((x, z))
+    return walls
+
+
+def gate_openings(grid):
+    openings = set()
+    for z, row in enumerate(grid):
+        for x, char in enumerate(row):
+            if char != "S":
+                continue
+            outward = [(dx, dz) for dx, dz in GATE_DIRECTIONS
+                       if grid_char(grid, x + dx, z + dz) in GATE_OPEN_CHARS]
+            if len(outward) != 1:
+                continue
+            ox, oz = outward[0]
+            ix, iz = -ox, -oz
+            perp_x, perp_z = -oz, ox
+            for side in (1, -1):
+                cells = []
+                valid = True
+                for step in (1, 2, 3):
+                    bx = x + perp_x * side * step
+                    bz = z + perp_z * side * step
+                    for depth in (0, 1):
+                        cell = (bx + ix * depth, bz + iz * depth)
+                        if grid_char(grid, *cell) != "F":
+                            valid = False
+                        cells.append(cell)
+                if valid:
+                    openings.update(cells)
+                    break
+    return openings
+
+
+def factory_hollow_cells(grid, openings):
+    hollow = set()
+    for start in sorted(openings):
+        if start in hollow:
+            continue
+        stack = [start]
+        region = set()
+        while stack:
+            x, z = stack.pop()
+            if (x, z) in region or grid_char(grid, x, z) != "F":
+                continue
+            region.add((x, z))
+            for dx, dz in GATE_DIRECTIONS:
+                stack.append((x + dx, z + dz))
+        hollow.update(region)
+    return hollow
+
+
 def validate(grid):
     assert len(grid) == SIZE
     assert all(len(row) == SIZE for row in grid)
@@ -173,14 +243,21 @@ def validate(grid):
             assert grid[z][x] == expected_char, ("Schornsteinpad", x, z)
     assert not (chimney_cells() & {(x, z) for x, z in COPS + PASSANTS})
 
-    blocked = set(chimney_cells())
+    gates = gate_openings(grid)
+    assert len(gates) == 18, ("Hallentor-Oeffnungen", len(gates))
+    hollow = factory_hollow_cells(grid, gates)
+    all_factory = {(x, z) for z in range(SIZE) for x in range(SIZE)
+                   if grid[z][x] == "F"}
+    blocked = (set(chimney_cells()) | (all_factory - hollow)
+               | (factory_walls(grid) - gates))
     for z in range(SIZE):
         for x in range(SIZE):
-            if grid[z][x] in "F#SL":
+            if grid[z][x] in "#SL":
                 blocked.add((x, z))
     walkable = {(x, z) for z in range(SIZE) for x in range(SIZE)
-                if grid[z][x] in ".,-GPCN" and (x, z) not in blocked}
-    seen = reachable(grid, SPAWN, set(".,-GPCN"), blocked)
+                if (grid[z][x] in ".,-GPCN" or grid[z][x] == "F")
+                and (x, z) not in blocked}
+    seen = reachable(grid, SPAWN, set(".,-GPCNF"), blocked)
     assert seen == walkable, ("Nicht erreichbare begehbare Zellen",
                               len(walkable - seen))
     for target in COPS + PASSANTS:
@@ -188,6 +265,8 @@ def validate(grid):
     for x, z in SPRAY_TARGETS:
         assert any((x + dx, z + dz) in seen
                    for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+    for cell in gates:
+        assert cell in seen, ("Hallentor nicht erreichbar", cell)
 
     road_cells = {(x, z) for z in range(SIZE) for x in range(SIZE)
                   if grid[z][x] in "-PCN"}

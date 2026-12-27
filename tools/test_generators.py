@@ -72,6 +72,23 @@ class IndustriebracheGeneratorTests(unittest.TestCase):
             self.assertEqual(sum(row.count(char) for row in grid), count, char)
         self.assertIn("! skin: industrie\n", gen_industriebrache.make_map())
 
+    def test_hallentore_haben_begehbare_oefnungen(self):
+        grid = gen_industriebrache.make_grid()
+        expected = {
+            (63, 74), (62, 74), (61, 74),
+            (63, 73), (62, 73), (61, 73),
+            (22, 61), (22, 62), (22, 63),
+            (21, 61), (21, 62), (21, 63),
+            (81, 47), (82, 47), (83, 47),
+            (81, 48), (82, 48), (83, 48),
+        }
+        self.assertEqual(gen_industriebrache.gate_openings(grid), expected)
+        self.assertEqual(len(gen_industriebrache.factory_walls(grid) & expected), 9)
+        hollow = gen_industriebrache.factory_hollow_cells(grid, expected)
+        self.assertIn((64, 60), hollow)
+        self.assertNotIn((112, 60), hollow)
+        gen_industriebrache.validate(grid)
+
     def test_validator_erkennt_isolierten_spawn(self):
         grid = gen_industriebrache.make_grid()
         x, z = gen_industriebrache.SPAWN

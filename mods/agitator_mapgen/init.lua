@@ -788,6 +788,52 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 			end
 		end
 
+		local factory_gate_cells, factory_gate_seeds = {}, {}
+		local gate_directions = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
+		local gate_open = { ["."] = true, [","] = true, ["X"] = true,
+			["-"] = true, ["G"] = true, ["P"] = true,
+			["C"] = true, ["N"] = true }
+		for z = 0, h - 1 do
+			for x = 0, w - 1 do
+				if grid_char(map, x, z) == "S" then
+					local outward = {}
+					for _, d in ipairs(gate_directions) do
+						if gate_open[grid_char(map, x + d[1], z + d[2])] then
+							outward[#outward + 1] = d
+						end
+					end
+					if #outward == 1 then
+						local out = outward[1]
+						local ix, iz = -out[1], -out[2]
+						local perp_x, perp_z = -out[2], out[1]
+						for _, side in ipairs({ 1, -1 }) do
+							local cells, valid = {}, true
+							for step = 1, 3 do
+								local bx = x + perp_x * side * step
+								local bz = z + perp_z * side * step
+								for d = 0, 1 do
+									local cx = bx + ix * d
+									local cz = bz + iz * d
+									if grid_char(map, cx, cz) ~= "F" then
+										valid = false
+									end
+									cells[#cells + 1] = { cx, cz }
+								end
+							end
+							if valid then
+								for _, cell in ipairs(cells) do
+									factory_gate_cells[#factory_gate_cells + 1] = cell
+								end
+								local seed = cells[2]
+								factory_gate_seeds[key(seed[1], seed[2])] = true
+								break
+							end
+						end
+					end
+				end
+			end
+		end
+
 		for _, cells in ipairs(find_regions("F")) do
 			local minx, minz = cells[1][1], cells[1][2]
 			local maxx, maxz = minx, minz
@@ -807,6 +853,13 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 					is_wall[key(x, z)] = true
 				end
 			end
+			local hollow = false
+			for _, c in ipairs(cells) do
+				if factory_gate_seeds[key(c[1], c[2])] then
+					hollow = true
+					break
+				end
+			end
 			local height = (cw >= 30 and cd >= 20) and 10 or 8
 			local wall = wall_ids[1]
 			for _, c in ipairs(cells) do
@@ -814,7 +867,7 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 				local boundary = is_wall[key(x, z)]
 				local along = (z == minz or z == maxz) and x or z
 				for hh = 1, height do
-					local node = wall
+					local node = (boundary or not hollow) and wall or cid.air
 					if boundary then
 						if hh == 1 then
 							node = cid[pal.sockel]
@@ -830,6 +883,12 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 				if (x - minx) % 8 < 2 then
 					set(lx(x), ground_y + height + 2, lz(z), cid[pal.roof])
 				end
+			end
+		end
+
+		for _, cell in ipairs(factory_gate_cells) do
+			for hh = 1, 4 do
+				set(lx(cell[1]), ground_y + hh, lz(cell[2]), cid.air)
 			end
 		end
 
