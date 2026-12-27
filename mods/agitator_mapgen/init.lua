@@ -12,9 +12,12 @@
 --   G  Gras
 --   H  Haus: zusammenhaengende Region wird zu einem Gebaeude (Mauern
 --      mit Sockel, Fensterraster, Gesims, Mansard-Dachrand, Hof innen)
+--   F  Fabrikhalle: solide Region mit Sockel, Fensterband und Sheddach
+--   R  Runder Schornstein: Radius 3, Band auf Node 17, Kranz auf Node 18
 --   S  Spruehwand: niedrige Fassade (4 Nodes hoch), gut spraybar
 --   T  Baum
 --   L  Laterne
+--   C  Polizist-Spawn / N  Passanten-Spawn (Boden wie Asphalt)
 --   (Werbetafeln haengt der Generator zufaellig an Hauswaende - kein
 --   Karten-Zeichen noetig)
 --   P  Spieler-Spawn

@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 705/705 Behavior-Checks und 21/21 Unittests grün.
+  Stand: 729/729 Behavior-Checks und 28/28 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -49,8 +49,8 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   und Polizei-Lauflogik (#85, inkl. Review PR #94 P2) und
   Werbetafeln (#90, inkl. Review PR #95 P2) und Spieler-Cop-Regeln
   (#84, inkl. Review PR #96 P3) und Polizei-Tempo als Level-Parameter
-  (#91) und Level-Skins (#104):
-  Funktionen 286/286 (100 %), Zeilen 4386/4425 (99 %). Der Zeilen-Nenner kommt
+  (#91), Level-Skins (#104) und Industriebrache als Level 1 (#103):
+  Funktionen 288/288 (100 %), Zeilen 4465/4504 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -505,11 +505,12 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Optionales Meta `! tageszeit` pro Level (Default 0.5, geclamped 0..1),
   gesetzt wird sie beim Levelstart, die Lobby-Rueckkehr stellt Mittag wieder
   her; Nachzuegler im laufenden Level und im Bau-Fenster aendern die Zeit
-  nicht (agitator.level.time_locked). Level 3 spielt bei Nacht (0.95) -
+  nicht (agitator.level.time_locked). Level 4 spielt bei Nacht (0.95) -
   Laternen (light 14) und erleuchtete Fenster (6) tragen die Beleuchtung.
   `/agitator lightdebug` liefert Licht-Werte an der Blickposition.
   **Issue #29 erledigt (PR #30, geschlossen 2026-12-21):** Die Zeit wird
-  pro Level stillgestellt (time_locked), Level 3 spielt bei Nacht (0.95).
+  pro Level stillgestellt (time_locked); ursprünglich spielte Level 3 bei
+  Nacht (0.95), seit dem Level-Shift in Issue #103 ist es Level 4.
   Die alte Arbeits-Hypothese ('Beleuchtung spinnt' durch Tag/Nacht-Zyklus
   unter plain-Himmel) ist damit gegenstandslos; `/agitator lightdebug`
   liefert weiterhin Licht-Werte an der Blickposition zur Diagnose.
@@ -637,7 +638,7 @@ Spiel neu nach `games/k_agitator` kopieren, Welten neu anlegen.
     Strähnen).
 16. `7e8f584` traurige Passanten mit echten hängenden Mundwinkeln.
 
-## Level 2: "Marktviertel" (neu designt, tools/gen_level2.py)
+## Level 3: "Marktviertel" (neu designt, tools/gen_level3.py)
 
 Groesster Umbau der Karte: zentraler Marktplatz (23x23 Asphalt, P im
 Zentrum, 4 Grasecken mit Baeumen), 8 Radialgassen (2 breit, abwechselnd
@@ -647,8 +648,9 @@ x/z = 30/31 und 92/93) und vier Gras-Innenhoefen. Passanten 16 -> 20
 (Meta im Level-File). Validiert: 55 5x5-Strassenzonen (vorher 29), alle
 per Patrouillen-BFS ab P erreichbar, 22 Haeuserregionen (kleinste Kante
 10), Rand/Start unveraendert. Minimap neu generiert (tools/gen_minimap.py).
-tools/gen_level_maps.py schreibt Level 1 und 3 als Strassengitter -
-Level 2 nur ueber tools/gen_level2.py neu erzeugen.
+tools/gen_level_maps.py schreibt Level 2 und 4 als Strassengitter -
+Level 3 nur ueber tools/gen_level3.py neu erzeugen; Level 1 kommt aus
+tools/gen_industriebrache.py.
 
 ## Spawn-Marker im Kartenformat (C / N)
 
@@ -656,19 +658,21 @@ Level-Dateien koennen Spawnpunkte direkt festlegen: `C` = Polizist,
 `N` = Passant (Boden wird wie Asphalt gebaut, zaehlt als Strasse fuer
 Patrouillen-BFS, 5x5-Spawnzonen und Bordsteine). API:
 `agitator_mapgen.cop_spawns(level)` / `.civilian_spawns(level)` –
-Marker-Punkte, sonst Fallback auf `street_points()` (Level 1/3
-funktionieren unveraendert). Level 2 nutzt 6 C-Marker (4 am Ring, je 1 in den
+Marker-Punkte, sonst Fallback auf `street_points()`. Level 1 nutzt
+3 C- und 6 N-Marker, Level 3 weiterhin 6 C-Marker (4 am Ring, je 1 in den
 Asphalt-Radialgassen Ost/West – User-Edit dde1312; statt vormals 2 am Marktplatz,
 4 am Ring) und 20 N-Marker (Platz-Kreuz, Radialgassen, Ring verteilt);
-gesetzt in tools/gen_level2.py (COP_SPAWNS/PASSANT_SPAWNS, nur auf
-Asphaltzellen, Laternen haben Vorrang). Verteilung: Cops/Passanten
+gesetzt in tools/gen_industriebrache.py bzw. tools/gen_level3.py
+(COPS/PASSANTS bzw. COP_SPAWNS/PASSANT_SPAWNS, nur auf
+Asphaltzellen, Laternen haben Vorrang). Level 2 und 4 haben keine C/N-Marker
+und verwenden die Streetpoint-Punkte. Verteilung: Cops/Passanten
 laufen die Punktliste zyklisch durch, mehr Marker als Entities ist
 sinnvoll. Minimap-Palette kennt C/N (Asphalt-Farbe).
 
 ## Symbol-Abstand (Level-Meta "! abstand")
 
 Ein Symbol zaehlt nur in den Score, wenn kein GEZAEHLTES Symbol im
-Umkreis liegt (alle drei Level: `! abstand: 20`, Default 0). Nur die
+Umkreis liegt (alle vier Level: `! abstand: 20`, Default 0). Nur die
 Zaehlung ist betroffen (Decal/Passanten/Maler/Befreiung unveraendert).
 Buchhaltung: `agitator.counted_symbols` in agitator_core, gefuellt im
 place_graffiti-Wrapper; `agitator.remove_symbol(pos)` senkt den Score
@@ -700,7 +704,8 @@ police.lua, Sicht-/Hoerwerte Settings.
 ## Polizei-Tempo als Level-Parameter (Issue #91)
 
 `! polizei_tempo: <nodes/s>` in der Level-Datei setzt das Patrouillen-
-Tempo fuer dieses Level (Level 3/Nachtlevel: 2,6). Kette: Mapgen parst
+Tempo fuer dieses Level (Level 1: 1,8; Level 4/Nachtlevel: 2,6). Kette:
+Mapgen parst
 das Meta nach `LEVELS[i].police_speed` (nil = kein Override),
 `agitator_core.spawn_cops` reicht es als drittes Argument an
 `TagAgitator.police.spawn` durch, das es als `luaentity.patrol_speed`
@@ -711,11 +716,12 @@ statt modul-global: White-Box-Cops (add_entity) und der
 `/tag_agitator spawn`-Befehl behalten die Config-Fallback-Kette,
 Bestands-Checks bleiben unveraendert. Chase-Tempo bleibt bewusst
 global (Issue #91: "erstmal nur Patrol-Tempo"). Level-Dateien sind
-generiert (tools/gen_level_maps.py, Reproduzierbarkeits-Unittest):
-das Meta gehoert in deren META-Tabelle, nicht von Hand in die .txt.
+generiert (Reproduzierbarkeits-Unittest): das Meta gehoert in die META-Tabelle
+von tools/gen_level_maps.py (Level 4) bzw. in META von
+tools/gen_industriebrache.py (Level 1), nicht von Hand in die .txt.
 Tests: 6 Checks (Meta geparst/nil, Feld-Config-Default-Dreistufigung
 in PATROL + RETURN-Zweig, spawn-Feld, start_level-Integration mit
-echter Level-3-Karte bei Config 5,0 -> Feld 3,0 und v~3,0 in
+echter Level-4-Karte bei Config 5,0 -> Feld 3,0 und v~3,0 in
 Luft-Welt). Gegenproben mit exakter Attribution: Mapgen-Parsing
 raus -> nur Meta-Check FAIL (nil); Helper ignoriert Feld ->
 PATROL-/RETURN-/Integrations-Check FAIL (jeweils v=5,0 statt 3,0);
@@ -737,8 +743,8 @@ und Dach (`pal.roof`) aus der Palette. Default-Skin = exakt das bisherige
 Mapping (Bestandslevel unveraendert, Regression-Check). Bewusst NICHT
 skin-gesteuert (Funktion, Follow-up): Bordsteine, Tuer-Pflasterweg,
 Innenhof-Gras, Werbetafeln, Fensterraster. Erste Skin `industrie`
-(Betonplatten/Schotter/Klinker/Hallentor/Sheddach) mit fuenf neuen Nodes
-in `agitator_nodes`; Texturen aus SVG-Quellen via
+(Betonplatten/Schotter/Klinker/Hallentor/Sheddach/Backstein-Perimeter)
+mit sechs neuen Nodes in `agitator_nodes`; Texturen aus SVG-Quellen via
 `tools/gen_industrie_texturen.py` (Reproduzierbarkeits-Unittest),
 Minimap-Farben pro Skin in `tools/gen_minimap.py` (`read_skin`/
 `palette_for`). Betonplatte abgeleitet aus "Concrete texture" von
@@ -801,3 +807,69 @@ mit 'industrie' != ''; Restores diff-verifiziert. Die toten Einzel-Regexe
 RECT/CIRCLE/ELLIPSE sind jetzt tatsaechlich entfernt; die Regeneration
 aller fuenf Industrie-PNGs blieb byteidentisch. Zaehler unveraendert:
 705/705 Behavior-Checks und 21/21 Unittests.
+
+## Industriebrache als produktives Level 1 (Issue #103)
+
+Der freigegebene 128x128-Entwurf ist produktiv integriert. Level 1 hat
+480 s, 3 Symbole, 3 Cops, 6 Passanten, 1-4 Spieler, `polizei_tempo: 1.8`
+und `skin: industrie`. `tools/gen_industriebrache.py` validiert Dimensionen,
+Marker, zusammenhaengende begehbare Flaechen, das Strassennetz und beide
+Umgehungsrouten. Die zentrale Halle `(38,47)-(89,74)` ist 10 Nodes hoch,
+West `(8,48)-(22,72)` und Ost `(105,48)-(119,72)` sind 8 Nodes hoch. Der
+runde Schornstein steht auf dem Betonpad `(60,16)-(68,24)` mit `R=(64,20)`;
+die drei Spruehziele des Levels sind `S=(64,74),(22,60),(80,47)`.
+
+Bestandslevel-Shift ohne inhaltliche Aenderung: alt Level 1 -> neu Level 2
+(Stadtviertel), alt Level 2 -> neu Level 3 (Marktviertel), alt Level 3 ->
+neu Level 4 (Nachtlevel). `tools/gen_level_maps.py` schreibt weiterhin
+`make_level(variant)` mit den Varianten 1 und 3, nur die Ausgaben sind 2 und
+4; `tools/gen_level2.py` wurde zu `tools/gen_level3.py` umbenannt. TXT-Hashes:
+alt 1 `f419638283884706a70c5b61faa94663ca6296a2daf010ad21c9eb0442b0249f`
+= neu 2, alt 2 `85d37ad77de46859651dbfec35ce5a7acbd90c1fcc352fd174fc0b4c13fb8f18`
+= neu 3, alt 3 `beae1b9ea77255f3b8d08cf2703e2952144a8bf49d5cb01d71ff1e1c4de6132c`
+= neu 4. Minimap-Hashes ebenfalls exakt verschoben:
+`264e5a43a9a7725fd639e2f6fb16cf8f60b905e8c2c78eb315373f3db811ebb2` -> Level 2,
+`1eca83f61ff2feabace4e516ec06299440433654946870e79b3dc572c9a2c9e4` -> Level 3,
+`0680568fd8451c78c45d04c60b4129040bee30b57e34e829474430d009f8548e` -> Level 4.
+
+`F` und `R` werden in `agitator_mapgen/init.lua` aus der Level-Palette gebaut
+und verbrauchen kein `math.random`; Geometrie und Materialien stehen in SPEC
+12.7. `tools/gen_minimap.py` kennt F-Farben sowie `R`/`R_rim` und zeichnet den
+Kranz mit Radius 4 und Zentrum `d2 <= 4`. `street_points()` verwendet zuerst
+`collect(4)` und nur bei leerem Ergebnis `collect(0)`; Bestandslevel mit
+vorhandenen Punkten bleiben unveraendert. Die Docs-Vorschau unter
+`docs/level-entwuerfe/industriebrache/` rendert direkt aus dem Produktiv-
+generator; Docs-TXT und produktives Level 1 sind byteidentisch.
+
+Testzahl: 705/705 und 21/21 zu Beginn, 706/706 und 23/23 nach den finalen
+Texturen, 712/712 nach F/R, 726/726 und 28/28 nach Level-Shift und End-to-end-
+Checks, aktuell 729/729 und 28/28. Final Coverage: Funktionen 288/288 (100 %),
+Zeilen 4465/4504 (99 %). Gegenueber dem Parent 432fe88 (712 Checks, 4459/4498)
+sind Nenner und abgedeckte Zeilen je um 6 gestiegen; die 39 bekannten
+Restzeilen sind unveraendert. Der Vergleich hatte zuerst echte Shift-
+Regressionen an Haus-Tuer, Maler-Seitenschritt und Cop-Wegpunktwechsel
+gezeigt; drei gezielte Checks schlossen sie.
+
+Gegenproben mit exakter Attribution und diff-verifizierten Restores:
+- Industrie-Perimeter auf alten Node -> genau 1 FAIL (`Industrie-Perimeter
+  nutzt Backsteinmauer`), Restore 706/706. Altes Main-Hallentor -> genau 2
+  Unittest-FAILs (Gate-Ecke/Warnstreifen + Embedded-Wrapper), Restore 23/23.
+- F-Hoehe 8 -> 7 -> genau 3 F-FAILs; R-Schaft `<= 9` -> `< 9` -> genau 3
+  R-FAILs; R-Kranz y18 -> y19 -> genau 3 R-FAILs; Restores 712/712.
+- Streetpoint-Fallback entfernt -> genau 2 FAILs (`Abstand Level 1:
+  Test-Punkte gefunden` und `Issue #103: Streetpoint-Fallback und Marker am
+  echten Level`); `draw_chimneys()` entfernt -> genau 2 Unittest-FAILs
+  (Committed-Minimaps + Render Factory/Schornstein); falscher Shift
+  `((1,1),(3,4))` -> genau 1 Unittest-FAIL (Committed-Levels); Restores
+  726/726 und 28/28.
+- Haus-Tuer `if door` -> `if false` -> genau 1 FAIL (Haus-Tuer/Pflasterweg,
+  tuer=rusticated/facade2); Maler `if pp.free_spot(alt)` -> `if false` ->
+  genau 1 FAIL (pos=6000.000,6000.000); Cop-Wegpunkt-Schwelle
+  `< COP_WAYPOINT_REACH` -> `< 0` -> genau 1 FAIL (index=1);
+  Restores jeweils 729/729.
+
+Deterministischer Komplettlauf ueber `gen_industriebrache.py`,
+`gen_level_maps.py`, `gen_level3.py`, `gen_minimap.py` und den Docs-Preview-
+Renderer: alle 14 generierten Dateien byteidentisch, keine zusaetzlichen
+Aenderungen. Die finalen Industrietexturen und ihre Quellen sind im Commit
+5e927ff und in `docs/TEXTURE_SOURCES.md` dokumentiert.

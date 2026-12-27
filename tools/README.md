@@ -5,14 +5,15 @@ Mechaniken getestet werden. Alle Pfade relativ zum Repo-Root.
 
 | Skript | Aufgabe |
 |---|---|
-| `behavior_test.py` | Lupa-Smoke- und Verhaltenstests (705 Checks in mehreren Lua-Chunks: Mechaniken + statische Asset-/Meta-Checks): lädt alle Mods in einer gestubbten Minetest-Umgebung. `pip install lupa && python3 tools/behavior_test.py` — auch als CI-Workflow (`.github/workflows/tests.yml`) |
+| `behavior_test.py` | Lupa-Smoke- und Verhaltenstests (729 Checks in mehreren Lua-Chunks: Mechaniken + statische Asset-/Meta-Checks): lädt alle Mods in einer gestubbten Minetest-Umgebung. `pip install lupa && python3 tools/behavior_test.py` — auch als CI-Workflow (`.github/workflows/tests.yml`) |
 | `coverage.py` | Coverage-Messung: startet `behavior_test.py` im Coverage-Modus (`KUEKEN_COVERAGE=1`, Debug-Hook) und listet pro Mod-Datei die nie aufgerufenen Funktionen UND nie ausgefuehrten Zeilen. Zeilen-Nenner = Lua-Activelines am Call-Event (strukturelle Zeilen per Konstruktion ausgeschlossen, Review PR #67 P1; Mask per `KUEKEN_COVERAGE_MASK`, Default `cl`) — Gap-Indikator fuer Refactorings, kein Verhaltensbeweis. `python3 tools/coverage.py` (Laufzeit ca. 2 min) |
 | `test_coverage_lines.py` | Probe-Unittests fuer die Zeilen-Coverage-Metrik (Activelines-Nenner): strukturelle Zeilen raus, echte Zweig-Luecken rein, Mehrzeilen-Attribution. `python3 -m unittest discover -s tools -p "test_*.py"` |
-| `test_generators.py` | Generator-, PNG-Decoder- und Determinismus-Tests (15 Tests): `pip install pillow && python3 -m unittest discover -s tools -p "test_*.py"` — ebenfalls als CI-Workflow |
-| `gen_level_maps.py` | erzeugt `mods/agitator_mapgen/levels/level1.txt` und `level3.txt` |
-| `gen_level2.py` | erzeugt `level2.txt` („Marktviertel": Platz, Ring, Radialgassen, Laternen) |
-| `gen_minimap.py` | Minimap-Texturen pro Level (`mods/agitator_mapgen/textures/`), Farben je Level-Skin (`read_skin`/`palette_for`, Issue #104) |
-| `gen_industrie_texturen.py` | erzeugt die fuenf Industrie-Skin-Texturen aus den SVG-Quellen in `mods/agitator_nodes/textures/` (Issue #104; deterministisch, Reproduzierbarkeits-Test in `test_generators.py`): `python3 tools/gen_industrie_texturen.py` |
+| `test_generators.py` | Generator-, PNG-Decoder- und Determinismus-Tests (22 Tests; mit `test_coverage_lines.py` aktuell 28/28 im Gesamtlauf): `pip install pillow && python3 -m unittest discover -s tools -p "test_*.py"` — ebenfalls als CI-Workflow |
+| `gen_industriebrache.py` | erzeugt `level1.txt` („Industriebrache": Fabrikhallen, runder Schornstein, drei Spruehziele; Issue #103) |
+| `gen_level_maps.py` | erzeugt `level2.txt` („Stadtviertel") und `level4.txt` („Nachtlevel") |
+| `gen_level3.py` | erzeugt `level3.txt` („Marktviertel": Platz, Ring, Radialgassen, Laternen) |
+| `gen_minimap.py` | Minimap-Texturen fuer Level 1 bis 4 (`mods/agitator_mapgen/textures/`), Farben je Level-Skin (`read_skin`/`palette_for`, Issue #104) sowie F-Fabrikhallen und den runden R-Schornsteinkranz (Issue #103) |
+| `gen_industrie_texturen.py` | erzeugt die sechs Industrie-Skin-Texturen inklusive Backstein-Perimeter aus den SVG-Quellen in `mods/agitator_nodes/textures/` (Issue #104; deterministisch, Reproduzierbarkeits-Test in `test_generators.py`): `python3 tools/gen_industrie_texturen.py` |
 | `make_hud_icons.py` | erzeugt die HUD-Icons (Issue #86) als SVG-Quellen + PNG-Exporte (ohne PIL, `write_png` aus `gen_textures.py`; byte-genau reproduzierbar, Test in `test_generators.py`): `python3 tools/make_hud_icons.py` |
 | `gen_textures.py` | Charakter-Skins (Passanten, Spieler, Maler, Polizei, 256×256) und Ableitungen (`_f`-Varianten) |
 | `render_police_hires.py` | hochauflösende Polizei-Skins aus den SVG-Quellen |
