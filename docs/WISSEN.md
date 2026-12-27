@@ -790,3 +790,14 @@ Testzahl 8 -> 15 und `gen_industrie_texturen.py` in der Skript-Tabelle
 ergaenzt, Root-README-Neuzustand an den Unicode-Dateistil angeglichen.
 Paletten-Namen statisch gegen die cid-Tabelle geprueft: alle aufloesbar,
 kein nil-Risiko im Bestand.
+Re-review PR #105 (Head d1bca6d, 2 P3-Befunde behoben): read_skin
+uebernimmt wiederholte ! skin:-Header jetzt wie parse_level_file mit dem
+letzten Wert vor der ersten Kartenzeile; auch ein leerer letzter Wert
+ueberschreibt und faellt auf Default zurueck. Regressionstests im
+bestehenden test_read_skin_und_palette_for fuer das default/industrie-
+Duplikat und den leeren letzten Wert. Gegenproben: First-wins -> 1 FAIL
+mit 'default' != 'industrie'; ignorierter leerer letzter Header -> 1 FAIL
+mit 'industrie' != ''; Restores diff-verifiziert. Die toten Einzel-Regexe
+RECT/CIRCLE/ELLIPSE sind jetzt tatsaechlich entfernt; die Regeneration
+aller fuenf Industrie-PNGs blieb byteidentisch. Zaehler unveraendert:
+705/705 Behavior-Checks und 21/21 Unittests.

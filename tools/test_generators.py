@@ -353,6 +353,19 @@ class MinimapSkinTests(unittest.TestCase):
             p4 = self._write_level(tmp, "\n! skin: industrie\n", ["#.#"],
                                    "leerzeile_davor.txt")
             self.assertEqual(gen_minimap.read_skin(p4), "industrie")
+            # Re-review PR #105: Wie meta[k] = v in parse_level_file
+            # ueberschreibt der letzte doppelte Header den vorherigen.
+            p5 = self._write_level(
+                tmp, "! skin: default\n! skin: industrie\n", ["#.#"],
+                "doppeltes_skin.txt")
+            self.assertEqual(gen_minimap.read_skin(p5), "industrie")
+            # Auch ein leerer letzter Wert ueberschreibt in Lua und faellt
+            # danach ueber resolve_skin/palette_for auf Default zurueck.
+            p6 = self._write_level(tmp, "! skin: industrie\n! skin:\n",
+                                   ["#.#"], "leerers_doppeltes_skin.txt")
+            self.assertEqual(gen_minimap.read_skin(p6), "")
+            self.assertIs(gen_minimap.palette_for(gen_minimap.read_skin(p6)),
+                          gen_minimap.PALETTE)
         self.assertIs(gen_minimap.palette_for(None), gen_minimap.PALETTE)
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertIs(gen_minimap.palette_for("gibtsnicht"),
