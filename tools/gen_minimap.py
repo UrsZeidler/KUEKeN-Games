@@ -62,7 +62,8 @@ INDUSTRIE_PALETTE = {
     "S": (107, 112, 120),   # Hallentor Metall (agitator_gate_metal)
     "T": (58, 132, 58),     # Baum (unveraendert)
     "L": (238, 214, 120),   # Laterne (unveraendert)
-    "P": (160, 160, 154),   # Spieler-Spawn (Beton)
+    "P": (90, 150, 235),    # Spieler-Spawn: funktionaler Marker, bleibt
+                            # wie im Default-Skin blau (Review PR #105 P3)
 }
 
 SKIN_PALETTES = {

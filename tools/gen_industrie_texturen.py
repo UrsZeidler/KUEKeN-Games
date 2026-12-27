@@ -41,17 +41,20 @@ TEXTUREN = [
     "agitator_roof_shed",
 ]
 
+# Koordinaten dürfen negativ sein: Rand-Ziegel und Wrap-Kopien der
+# kachelbaren Muster liegen absichtlich ausserhalb des 64x64-Canvas
+# (Review PR #105 P2 — vorher wurden sie stillschweigend uebersprungen).
 RECT = re.compile(
-    r'<rect (?:x="([\d.]+)" )?(?:y="([\d.]+)" )?width="([\d.]+)" '
+    r'<rect (?:x="(-?[\d.]+)" )?(?:y="(-?[\d.]+)" )?width="([\d.]+)" '
     r'height="([\d.]+)" fill="(#[0-9a-fA-F]{6})"(?: opacity="([\d.]+)")?/>')
 CIRCLE = re.compile(
-    r'<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)" '
+    r'<circle cx="(-?[\d.]+)" cy="(-?[\d.]+)" r="([\d.]+)" '
     r'fill="(#[0-9a-fA-F]{6})"/>')
 ELLIPSE = re.compile(
-    r'<ellipse cx="([\d.]+)" cy="([\d.]+)" rx="([\d.]+)" ry="([\d.]+)" '
+    r'<ellipse cx="(-?[\d.]+)" cy="(-?[\d.]+)" rx="([\d.]+)" ry="([\d.]+)" '
     r'fill="(#[0-9a-fA-F]{6})" opacity="([\d.]+)"/>')
 WARN_RECT = re.compile(
-    r'<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" '
+    r'<rect x="(-?[\d.]+)" y="(-?[\d.]+)" width="([\d.]+)" height="([\d.]+)" '
     r'fill="url\(#warn\)"/>')
 EMBEDDED = re.compile(r'data:image/png;base64,([A-Za-z0-9+/=]+)')
 

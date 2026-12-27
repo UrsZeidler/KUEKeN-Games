@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 705/705 Behavior-Checks und 17/17 Unittests grün.
+  Stand: 705/705 Behavior-Checks und 19/19 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -753,3 +753,12 @@ Default-Palette verbogen -> Default-Palette- + Regression-Check FAIL;
 Industrie-Palette verbogen -> nur Integrations-Check FAIL (.=gravel);
 palette_for immer Default -> 2 Minimap-Unittests FAIL; SVG-Quelle
 veraendert -> Textur-Reproduzierbarkeits-Test FAIL. Testzahl: 705/705.
+Review PR #105 (3 Befunde, alle behoben): P2 SVG-Rasterizer uebersah
+negative Koordinaten (Rand-Ziegel/Wrap-Kopien) — Regex gefixt, PNGs neu
+generiert (factory_wall 168 Pixel, gravel 8 Pixel geaendert; (0,9) jetzt
+#74382c wie aus der Quelle erwartet), neue Tests: Form-Vollzaehlung je
+SVG + unabhaengige Randpixel-Erwartung. P3 Minimap: Spawn-Marker P bleibt
+in allen Skins blau + Regression-Assertion. P3 Provenance: referenzierte
+Dateien (ableiten.py, v2-PNG, Alternativ-Crops) nachcommitten. Gegen-
+proben: alter Regex + neu generierte PNGs -> 2 Industrie-Tests FAIL;
+P grau -> Minimap-Rendertest FAIL. Unittests 17 -> 19.

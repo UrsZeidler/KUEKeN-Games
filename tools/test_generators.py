@@ -1,6 +1,7 @@
 import contextlib
 import io
 import os
+import re
 import struct
 import subprocess
 import sys
@@ -249,6 +250,39 @@ class IndustrieTextureTests(unittest.TestCase):
                     self.assertEqual(fh.read(), expected, name)
 
 
+    def test_rasterizer_erkennt_alle_formen(self):
+        # Review PR #105 P2: der Rasterizer darf keine Formen still
+        # ueberspringen (negative Koordinaten an Rand-Kacheln!). Jeder
+        # rect/circle/ellipse in der Quelle muss vom Regex erfasst werden;
+        # der Warnstreifen-rect zaehlt ueber WARN_RECT mit.
+        for name in gen_industrie_texturen.TEXTUREN:
+            with open(os.path.join(gen_industrie_texturen.TEX_DIR,
+                                   name + ".svg"), encoding="utf-8") as fh:
+                svg = fh.read()
+            if gen_industrie_texturen.EMBEDDED.search(svg):
+                continue  # Beton-Wrapper: eingebettetes PNG, keine Vektorform
+            rects_quelle = len(re.findall(r"<rect ", svg))
+            rects_regex = (len(gen_industrie_texturen.RECT.findall(svg))
+                           + len(gen_industrie_texturen.WARN_RECT.findall(svg)))
+            self.assertEqual(rects_quelle, rects_regex, name + " rects")
+            self.assertEqual(len(re.findall(r"<circle ", svg)),
+                             len(gen_industrie_texturen.CIRCLE.findall(svg)),
+                             name + " circles")
+            self.assertEqual(len(re.findall(r"<ellipse ", svg)),
+                             len(gen_industrie_texturen.ELLIPSE.findall(svg)),
+                             name + " ellipses")
+
+    def test_factory_wall_randpixel_aus_quelle(self):
+        # Review PR #105 P2: unabhaengige Pixel-Erwartung aus der SVG-
+        # Quelle statt nur Byte-Reproduzierbarkeit. (0,9) liegt im
+        # Rand-Ziegel mit negativem x (SVG: rect x="-7" y="9" …
+        # fill="#74382c"); vor dem Fix wurde die Form uebersprungen und
+        # das Pixel zeigte Moertel (184,176,164).
+        _w, _h, px = gen_textures.read_png(os.path.join(
+            gen_industrie_texturen.TEX_DIR, "agitator_factory_wall.png"))
+        self.assertEqual(px[9][0], (116, 56, 44, 255))  # #74382c Ziegel
+
+
 class MinimapSkinTests(unittest.TestCase):
     def _write_level(self, tmp, meta, rows, name="level.txt"):
         path = os.path.join(tmp, name)
@@ -276,7 +310,7 @@ class MinimapSkinTests(unittest.TestCase):
     def test_render_map_nutzt_skin_farben(self):
         # Issue #104: '.' wird mit Skin "industrie" beton-grau, ohne
         # Skin buergersteig-grau gefaerbt; '-' bleibt in beiden Asphalt.
-        rows = ["...", ".-.", "..."]
+        rows = ["...", ".-.", ".P."]
         with tempfile.TemporaryDirectory() as tmp:
             with_skin = self._write_level(tmp, "! skin: industrie\n", rows,
                                           "mit_skin.txt")
@@ -294,3 +328,8 @@ class MinimapSkinTests(unittest.TestCase):
         self.assertEqual(pa[3][3][:3], gen_minimap.INDUSTRIE_PALETTE["-"])
         self.assertEqual(pb[3][3][:3], gen_minimap.PALETTE["-"])
         self.assertEqual(pa[3][3][:3], pb[3][3][:3])
+        # P (1,2) -> Pixel (3..5, 6..8): funktionaler Spawn-Marker, muss
+        # in BEIDEN Skins blau bleiben (Review PR #105 P3).
+        self.assertEqual(pa[6][3][:3], gen_minimap.PALETTE["P"])
+        self.assertEqual(pb[6][3][:3], gen_minimap.PALETTE["P"])
+        self.assertEqual(pa[6][3][:3], (90, 150, 235))
