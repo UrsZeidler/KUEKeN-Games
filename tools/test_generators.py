@@ -318,7 +318,7 @@ class IndustrieTextureTests(unittest.TestCase):
     def test_factory_wall_randpixel_aus_quelle(self):
         # Review PR #105 P2: unabhaengige Pixel-Erwartung aus der SVG-
         # Quelle statt nur Byte-Reproduzierbarkeit. (0,9) liegt im
-        # Rand-Ziegel mit negativem x (SVG: rect x="-7" y="9" …
+        # Rand-Ziegel mit negativem x (SVG: rect x="-7" y="9" ...)
         # fill="#74382c"); vor dem Fix wurde die Form uebersprungen und
         # das Pixel zeigte Moertel (184,176,164).
         _w, _h, px = gen_textures.read_png(os.path.join(

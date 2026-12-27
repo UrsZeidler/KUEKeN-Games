@@ -84,7 +84,7 @@ city_node("agitator_nodes:tree_leaves", S("Laub"), "agitator_tree_leaves.png")
 -- erzeugt (Reproduzierbarkeits-Test in tools/test_generators.py).
 -- Betonplatte: abgeleitet aus "Concrete texture" von rejon/Openclipart
 -- (Public Domain), Quelle in docs/textur-beispiele/industriebrache/
--- beton_v2/QUELLE.md — bei Aenderungen Quellenverweis mitfuehren.
+-- beton_v2/QUELLE.md - bei Aenderungen Quellenverweis mitfuehren.
 city_node("agitator_nodes:concrete", S("Betonplatten"), "agitator_concrete.png")
 city_node("agitator_nodes:gravel", S("Schotter"), "agitator_gravel.png")
 city_node("agitator_nodes:factory_wall", S("Fabrikfassade (Klinker)"),

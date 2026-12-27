@@ -206,7 +206,7 @@ local SKINS = {
 		roof = "roof",
 	},
 	-- Erste Skin fuers Industriebrachen-Level (#103): Betonplatten,
-	-- Schotterhöfe, Klinker-Fabrikfassaden, Hallentore als Spruehflaeche,
+	-- Schotterhoefe, Klinker-Fabrikfassaden, Hallentore als Spruehflaeche,
 	-- Sheddach. Texturen: tools/gen_industrie_texturen.py.
 	industrie = {
 		ground_default = "concrete",
