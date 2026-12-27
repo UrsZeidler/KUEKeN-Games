@@ -343,6 +343,16 @@ class MinimapSkinTests(unittest.TestCase):
             p2 = self._write_level(tmp, "! zeit: 300\n", ["#.#"],
                                    "ohne_skin.txt")
             self.assertIsNone(gen_minimap.read_skin(p2))
+            # Self-Review PR #105: '! skin:' NACH der ersten Kartenzeile
+            # ist im Spiel (parse_level_file) eine Anomalie, kein Meta -
+            # die Minimap darf es dann auch nicht lesen.
+            p3 = self._write_level(tmp, "#.#\n! skin: industrie\n", [],
+                                   "spaetes_skin.txt")
+            self.assertIsNone(gen_minimap.read_skin(p3))
+            # Leerzeilen VOR dem Meta stoeren nicht (wie im Lua-Parser).
+            p4 = self._write_level(tmp, "\n! skin: industrie\n", ["#.#"],
+                                   "leerzeile_davor.txt")
+            self.assertEqual(gen_minimap.read_skin(p4), "industrie")
         self.assertIs(gen_minimap.palette_for(None), gen_minimap.PALETTE)
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertIs(gen_minimap.palette_for("gibtsnicht"),

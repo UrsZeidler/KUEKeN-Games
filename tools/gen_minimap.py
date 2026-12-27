@@ -43,7 +43,6 @@ PALETTE = {
     "L": (238, 214, 120),   # Laterne
     "P": (90, 150, 235),    # Spieler-Spawn
 }
-FALLBACK = PALETTE["."]
 
 # Issue #104: Minimap-Farben pro Level-Skin. Die Karten-Zeichen behalten
 # ihre Funktion, nur die Material-Farben aendern sich (Spiegelung der
@@ -73,7 +72,15 @@ SKIN_PALETTES = {
 
 
 def read_skin(path):
-    """Liest die '! skin:'-Angabe einer Level-Datei (None = Default)."""
+    """Liest die '! skin:'-Angabe einer Level-Datei (None = Default).
+
+    Spiegelt das Meta-Parsing in mods/agitator_mapgen/init.lua
+    (parse_level_file): '!'-Zeilen gelten nur VOR der ersten
+    Kartenzeile; ab dort ist Schluss - im Spiel waere ein spaeteres
+    '! skin:' eine gemeldete Anomalie und kein Meta-Eintrag. Wuerden
+    wir es trotzdem lesen, zeigten Minimap und Spiel verschiedene
+    Skins (Self-Review PR #105).
+    """
     with open(path, "r") as fh:
         for raw in fh:
             line = raw.rstrip("\r\n")
@@ -81,6 +88,8 @@ def read_skin(path):
                 m = re.match(r"!\s*skin\s*:\s*(\S+)", line)
                 if m:
                     return m.group(1)
+            elif line.strip() != "":
+                break  # erste Kartenzeile: ab hier gilt kein Meta mehr
     return None
 
 
