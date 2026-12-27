@@ -204,6 +204,7 @@ local SKINS = {
 		spray_base = "rusticated",
 		spray_wall = "facade",
 		roof = "roof",
+		perimeter = "perimeter",
 	},
 	-- Erste Skin fuers Industriebrachen-Level (#103): Betonplatten,
 	-- Schotterhoefe, Klinker-Fabrikfassaden, Hallentore als Spruehflaeche,
@@ -222,6 +223,7 @@ local SKINS = {
 		spray_base = "factory_wall",
 		spray_wall = "gate_metal",
 		roof = "roof_shed",
+		perimeter = "perimeter_brick",
 	},
 }
 
@@ -419,6 +421,7 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 			factory_wall = N .. "factory_wall",
 			gate_metal = N .. "gate_metal",
 			roof_shed = N .. "roof_shed",
+			perimeter_brick = N .. "perimeter_brick",
 			grass = N .. "grass",
 			trunk = N .. "tree_trunk",
 			leaves = N .. "tree_leaves",
@@ -557,7 +560,7 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 				local c = grid_char(map, x, z)
 				if c == "#" then
 					for hh = 1, wall_h do
-						set(lx(x), ground_y + hh, lz(z), cid.perimeter)
+						set(lx(x), ground_y + hh, lz(z), cid[pal.perimeter])
 					end
 				elseif c == "S" then
 					set(lx(x), ground_y + 1, lz(z), cid[pal.spray_base])

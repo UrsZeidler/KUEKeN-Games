@@ -9,6 +9,8 @@ import tempfile
 import unittest
 import zlib
 
+from PIL import Image
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import gen_industrie_texturen
@@ -279,19 +281,30 @@ class IndustrieTextureTests(unittest.TestCase):
                                  gezeichnet[kind], name + " " + kind + "s")
 
     def test_gate_metal_ecke_und_warnstreifen(self):
-        # Self-Review PR #105: die Pattern-Definitions-Rects aus <defs>
-        # duerfen nicht als sichtbare Formen in der Bildecke landen.
-        # Vorher war (0,0) Warnstreifen-Gelb (216,177,42); korrekt ist
-        # der obere Rahmen #3f434a bzw. das Hintergrundgrau #6b7078.
         _w, _h, px = gen_textures.read_png(os.path.join(
             gen_industrie_texturen.TEX_DIR, "agitator_gate_metal.png"))
-        self.assertEqual(px[0][0], (63, 67, 74, 255))    # #3f434a Rahmen
-        self.assertEqual(px[1][1], (63, 67, 74, 255))    # #3f434a Rahmen
-        self.assertEqual(px[7][3], (107, 112, 120, 255))  # #6b7078 Grund
-        # Warnstreifen (url(#warn), diagonal (dx+dy)%8) muss weiterhin
-        # gerendert werden: (0,54) gelb, (4,54) dunkel.
-        self.assertEqual(px[54][0], (216, 177, 42, 255))  # #d8b12a
-        self.assertEqual(px[54][4], (38, 38, 42, 255))    # #26262a
+        self.assertEqual(px[0][0], (67, 72, 80, 255))
+        self.assertEqual(px[1][1], (70, 74, 82, 255))
+        self.assertEqual(px[3][7], (87, 92, 100, 255))
+        self.assertEqual(px[54][0], (216, 177, 42, 255))
+        self.assertEqual(px[54][4], (38, 38, 42, 255))
+        self.assertEqual(px[16][4], (52, 56, 62, 255))
+
+    def test_embedded_wrapper_sind_pixelidentisch_zu_den_vorlagen(self):
+        sources = {
+            "agitator_concrete": "beton_v2/beispiel_boden_betonplatten_v2.png",
+            "agitator_gravel": "schotter_v2/beispiel_boden_schotter_v2.png",
+            "agitator_gate_metal": "hallentor_v2/beispiel_hallentor_v2.png",
+            "agitator_roof_shed": "sheddach_v2/beispiel_dach_sheddach_v2.png",
+        }
+        for name, relative in sources.items():
+            with self.subTest(name=name):
+                productive = Image.open(os.path.join(
+                    gen_industrie_texturen.TEX_DIR, name + ".png")).convert("RGBA")
+                source = Image.open(os.path.join(
+                    gen_industrie_texturen.ROOT, "docs", "textur-beispiele",
+                    "industriebrache", relative)).convert("RGBA")
+                self.assertEqual(productive.tobytes(), source.tobytes())
 
     def test_render_vector_dokumentreihenfolge(self):
         # Self-Review PR #105: Formen muessen in Dokumentreihenfolge
@@ -316,14 +329,22 @@ class IndustrieTextureTests(unittest.TestCase):
         self.assertEqual(img.getpixel((0, 0)), (0, 0, 255))
 
     def test_factory_wall_randpixel_aus_quelle(self):
-        # Review PR #105 P2: unabhaengige Pixel-Erwartung aus der SVG-
-        # Quelle statt nur Byte-Reproduzierbarkeit. (0,9) liegt im
-        # Rand-Ziegel mit negativem x (SVG: rect x="-7" y="9" ...)
-        # fill="#74382c"); vor dem Fix wurde die Form uebersprungen und
-        # das Pixel zeigte Moertel (184,176,164).
         _w, _h, px = gen_textures.read_png(os.path.join(
             gen_industrie_texturen.TEX_DIR, "agitator_factory_wall.png"))
-        self.assertEqual(px[9][0], (116, 56, 44, 255))  # #74382c Ziegel
+        self.assertEqual(px[9][0], (145, 79, 61, 255))
+        with open(os.path.join(gen_industrie_texturen.TEX_DIR,
+                               "agitator_factory_wall.svg"), encoding="utf-8") as fh:
+            svg = fh.read()
+        self.assertIn('x="-7" y="9" width="14" height="6" fill="#914f3d"', svg)
+
+    def test_perimeter_brick_randpixel_aus_quelle(self):
+        _w, _h, px = gen_textures.read_png(os.path.join(
+            gen_industrie_texturen.TEX_DIR, "agitator_perimeter_brick.png"))
+        self.assertEqual(px[0][0], (138, 75, 58, 255))
+        with open(os.path.join(gen_industrie_texturen.TEX_DIR,
+                               "agitator_perimeter_brick.svg"), encoding="utf-8") as fh:
+            svg = fh.read()
+        self.assertIn('x="0" y="0" width="15" height="7" fill="#8a4b3a"', svg)
 
 
 class MinimapSkinTests(unittest.TestCase):

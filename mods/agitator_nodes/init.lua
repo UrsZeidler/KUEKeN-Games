@@ -92,6 +92,10 @@ city_node("agitator_nodes:factory_wall", S("Fabrikfassade (Klinker)"),
 city_node("agitator_nodes:gate_metal", S("Hallentor (Metall)"),
 	"agitator_gate_metal.png")
 city_node("agitator_nodes:roof_shed", S("Sheddach"), "agitator_roof_shed.png")
+city_node("agitator_nodes:perimeter_brick", S("Level-Mauer (Backstein)"),
+	"agitator_perimeter_brick.png", {
+		groups = { cracky = 0, level = 3, unbreakable = 1 },
+	})
 
 -- Propaganda-Werbetafeln (Issue #90): drei staatliche Poster als
 -- voller Block IN der Hauswand. Der Mapgen ersetzt damit die

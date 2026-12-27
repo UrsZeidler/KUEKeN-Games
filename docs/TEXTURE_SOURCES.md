@@ -95,22 +95,24 @@ laeuft vor dem Pack-Laden und schreibt nur `agitator_carpet.png`,
   carpet()` mit festem Seed (20261219, deterministisch); regeneration
   pack-unabhaengig ueber `--carpet-only` (s. o.).
 
-## Industrie-Skin-Texturen (Issue #104)
+## Industrie-Skin-Texturen (Issue #104/#103)
 
-Funf neue 64x64-Texturen fuer den Skin `industrie` (Level #103), erzeugt
-aus SVG-Quellen in `mods/agitator_nodes/textures/` durch
+Sechs 64x64-Texturen fuer den Skin `industrie` (Level #103), erzeugt aus
+den SVG-Quellen in `mods/agitator_nodes/textures/` durch
 `python3 tools/gen_industrie_texturen.py` (deterministischer PIL-Rasterizer
 bzw. base64-Dekodierung, Ausgabe ueber `gen_textures.write_png`;
-Reproduzierbarkeits-Test in `tools/test_generators.py`):
+Reproduzierbarkeits- und Quellenpixel-Tests in `tools/test_generators.py`):
 
-| Agitator-Datei | SVG-Quelle | Herkunft |
-|---|---|---|
-| agitator_concrete.png | agitator_concrete.svg | **"Concrete texture" von rejon, Openclipart** - https://openclipart.org/detail/182001/concrete-texture (Kuenstler: https://openclipart.org/artist/rejon), **Public Domain** (cc:license-Metadaten im Original-SVG). Abgeleitet via `docs/textur-beispiele/industriebrache/beton_v2/ableiten.py` (Crop "oben" 716,300, LANCZOS auf 64x64, Offset-Blend nahtlos); Original + QUELLE.md liegen in `docs/textur-beispiele/industriebrache/beton_v2/`. |
-| agitator_gravel.png | agitator_gravel.svg | eigene Beispiel-Grafik (Issue #103) |
-| agitator_factory_wall.png | agitator_factory_wall.svg | eigene Beispiel-Grafik (Issue #103) |
-| agitator_gate_metal.png | agitator_gate_metal.svg | eigene Beispiel-Grafik (Issue #103) |
-| agitator_roof_shed.png | agitator_roof_shed.svg | eigene Beispiel-Grafik (Issue #103) |
+| Agitator-Datei | Herkunft und Ableitung |
+|---|---|
+| agitator_concrete.png | **"Concrete texture" von rejon, Openclipart** - https://openclipart.org/detail/182001/concrete-texture (Kuenstler: https://openclipart.org/artist/rejon), **Public Domain**. Abgeleitet via `docs/textur-beispiele/industriebrache/beton_v2/ableiten.py` (Crop "oben" 716,300, LANCZOS auf 64x64, Offset-Blend nahtlos); Original + QUELLE.md liegen in `beton_v2/`. |
+| agitator_gravel.png | **"Stones" von Firkin**, 22.10.2016, https://openclipart.org/detail/264715/stones, **CC0 1.0**. Die Detailseite nennt zusaetzlich "From an image on opengameart.org shared by Scouser". Ableitung in `schotter_v2/`: 512x512-Crop, Offset-Blend, LANCZOS auf 64x64. |
+| agitator_factory_wall.png | Eigene prozedurale Detailgrafik aus `details_v2/beispiel_fabrikfassade_klinker.svg` (229 Formen, keine externe Bildquelle). |
+| agitator_gate_metal.png | **"Ribbed concrete" von Firkin**, 29.10.2016, https://openclipart.org/detail/265263/ribbed-concrete, **CC0 1.0**. Die Detailseite nennt "From an image on opengameart.org shared by scouser". Ableitung in `hallentor_v2/`: 908x908-Crop mit acht Rippenperioden, Plateau-Blend und LANCZOS; Rahmen, Schrauben, Fugen und Warnstreifen sind eigene Ergaenzungen. |
+| agitator_roof_shed.png | **"Corrugated asbestos" von Firkin**, 24.10.2016, https://openclipart.org/detail/264812/corrugated-asbestos, **CC0 1.0**. Die Detailseite nennt zusaetzlich "From an image on opengameart.org shared by Scouser". Ableitung in `sheddach_v2/`: 296x296-Crops mit acht Sickenperioden, Plateau-Blend und LANCZOS. |
+| agitator_perimeter_brick.png | **"Old brick wall 3" von Firkin**, 24.10.2016, https://openclipart.org/detail/264781/old-brick-wall-3, **CC0 1.0**. Eigene Abstraktion in `alte_mauer/` mit 200 Rechtecken und 12 Fill-Farben statt 28.348 Originalpfaden. Als `perimeter_brick` unzerstoerbar registriert. |
 
-Die rejon-Quellenangabe ist bei jeder Weiterverwendung mitzufuehren
-(steht auch in `docs/textur-beispiele/industriebrache/beton_v2/QUELLE.md`
-und im Docstring von `ableiten.py`).
+CC-Lizenz: https://creativecommons.org/publicdomain/zero/1.0/
+Die Quellenverweise und die Hinweise auf Scouser/opengameart.org sind bei
+jeder Weiterverwendung mitzufuehren. Sie stehen zusaetzlich in den SVG-
+`title`/`desc`-Angaben und in den QUELLE.md-Dateien der genannten Ordner.

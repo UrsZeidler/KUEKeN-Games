@@ -9659,8 +9659,8 @@ do
       and pal.ground["#"] == "base"
       and pal.spray_base == "rusticated" and pal.spray_wall == "facade"
       and pal.sockel == "rusticated" and pal.cornice == "cornice"
-      and pal.roof == "roof" and #pal.walls == 6
-      and pal.walls[1] == "wall_cream",
+      and pal.roof == "roof" and pal.perimeter == "perimeter"
+      and #pal.walls == 6 and pal.walls[1] == "wall_cream",
     string.format("default=%s spray=%s roof=%s walls=%d",
       tostring(pal.ground_default), tostring(pal.spray_wall),
       tostring(pal.roof), #pal.walls))
@@ -9704,6 +9704,7 @@ do
       s_sockel = nm(3, 1, 4),  -- 'S' Basis (ground_y+1)
       s_wand = nm(3, 2, 4),    -- 'S' Spruehflaeche (ground_y+2)
       h_saeule = col,
+      perimeter = nm(0, 1, 0),
     }
     mg.LEVELS[idx] = nil
     return erg
@@ -9747,8 +9748,13 @@ do
       tostring(colhat(ind.h_saeule, "agitator_nodes:roof_shed")),
       tostring(hat_wohnwand(ind.h_saeule))))
 
+  check("Issue #103: Industrie-Perimeter nutzt Backsteinmauer",
+    ind.perimeter == "agitator_nodes:perimeter_brick",
+    tostring(ind.perimeter))
+
   check("Issue #104: Ohne Skin bleibt Bestands-Mapping (Regression)",
     def.ret == true
+      and def.perimeter == "agitator_nodes:perimeter"
       and def.punkt == "agitator_nodes:sidewalk"
       and def.strasse == "agitator_nodes:asphalt"
       and def.platz == "agitator_nodes:cobble"
@@ -9758,11 +9764,12 @@ do
       and def.s_wand == "agitator_nodes:facade"
       and hat_wohnwand(def.h_saeule)
       and colhat(def.h_saeule, "agitator_nodes:roof"),
-    string.format("ret=%s .=%s ,=%s S=%s/%s wohnwand=%s dach=%s",
+    string.format("ret=%s .=%s ,=%s S=%s/%s wohnwand=%s dach=%s rand=%s",
       tostring(def.ret), tostring(def.punkt), tostring(def.platz),
       tostring(def.s_sockel), tostring(def.s_wand),
       tostring(hat_wohnwand(def.h_saeule)),
-      tostring(colhat(def.h_saeule, "agitator_nodes:roof"))))
+      tostring(colhat(def.h_saeule, "agitator_nodes:roof")),
+      tostring(def.perimeter)))
 
   vm_last = saved_vm_104
 end
