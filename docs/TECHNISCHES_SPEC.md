@@ -491,7 +491,7 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
 
 - 1 Zeichen = 1 Node, Draufsicht; Meta-Zeilen als `! schluessel: wert`
   (zeit, symbole, cops, passanten, abstand, spieler_min, spieler_max,
-  tageszeit, polizei_tempo).
+  tageszeit, polizei_tempo, skin).
   Neue Level = neue Datei `levels/level<N>.txt`.
 - `spieler_min` (Default 1) / `spieler_max` (Default 0 = keine
   Obergrenze): Notiz, fuer wie viele Spieler die Karte ausgelegt ist.
@@ -506,6 +506,19 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   `police_patrol_speed`, diese schlaegt den Default 2,0. Level 3
   (Nachtlevel) setzt `! polizei_tempo: 2.6` (Generator:
   `tools/gen_level_maps.py` META-Tabelle).
+- `skin` (Issue #104, ohne Angabe `default`): Material-Skin des Levels.
+  Die Karten-Zeichen behalten ihre Funktion, nur die Node-Auswahl kommt
+  aus einer Palette (`resolve_skin`/`skin_palette` in `agitator_mapgen`):
+  Boden je Zeichen, H-Wandmaterial, Sockel/Gesims, Spruehwand
+  (`spray_base`/`spray_wall`) und Dach. Default-Skin = bisheriges
+  Mapping (Bestandslevel unveraendert). Nicht skin-gesteuert bleiben
+  Bordsteine, Tuer-Pflasterweg, Innenhof-Gras, Werbetafeln und das
+  Fensterraster (Funktion). Bekannte Skins: `default`, `industrie`
+  (Betonplatten/Schotter/Klinker/Hallentor/Sheddach, Nodes in
+  `agitator_nodes`, Texturen via `tools/gen_industrie_texturen.py`).
+  Minimap-Farben pro Skin: `tools/gen_minimap.py` (`read_skin`/
+  `palette_for`). Material-Mix innerhalb eines Levels ist bewusst
+  nicht Teil des Skins (dafuer waeren neue Zeichen noetig).
 - `H`-Regionen werden zu Gebäuden (Sockel/Fenster/Gesims/Mansard-Dach/Hof),
   Bordsteine setzt der Generator automatisch an Straßenkanten.
 - Patrouillen-Routen: Breitensuche über `-`- sowie die als Straße

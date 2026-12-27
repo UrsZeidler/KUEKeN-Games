@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 698/698 Behavior-Checks und 14/14 Unittests grün.
+  Stand: 705/705 Behavior-Checks und 21/21 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -49,8 +49,8 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   und Polizei-Lauflogik (#85, inkl. Review PR #94 P2) und
   Werbetafeln (#90, inkl. Review PR #95 P2) und Spieler-Cop-Regeln
   (#84, inkl. Review PR #96 P3) und Polizei-Tempo als Level-Parameter
-  (#91):
-  Funktionen 284/284 (100 %), Zeilen 4340/4379 (99 %). Der Zeilen-Nenner kommt
+  (#91) und Level-Skins (#104):
+  Funktionen 286/286 (100 %), Zeilen 4386/4425 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -147,7 +147,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Puls-Globalstep mit enable_hud-Guard; Icon-Generator als
   tools/make_hud_icons.py committed (ohne PIL, write_png aus
   gen_textures.py) mit Byte-Reproduzierbarkeitstest in
-  test_generators.py (14 Unittests); Alarm-Doku in README/SPEC auf
+  test_generators.py (14 Unittests, Stand PR #93); Alarm-Doku in README/SPEC auf
   die neuen Keys/Labels umgestellt.
   Bugfix PR #93 (User-Screenshot): Gefangene zeigten kurz "Getarnt",
   dann dauerhaft "Verdacht". Ursache: der Wahrnehmungs-Cache in
@@ -525,7 +525,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   3,2-Nodes-Repro aus Review PR #31 werden korrigiert), und die
   Verhaftung snappt sofort nach dem Spawn-Teleport. Engine-Semantik
   sorgfaeltig pruefen, bevor Entity-Positionierung (Anker = Fuesse) auf
-  Spieler uebertragen wird. Testzahl: 698/698.
+  Spieler uebertragen wird. Testzahl: 705/705.
 - **Movement-Anticheat ist aus** (`movement_anticheat = false` als
   Game-Default): Sprühen/Gefangenschaft setzen physiks speed=0, die
   Engine-Anticheat hat dabei null Toleranz und loeste im Spiel 2026-12-19
@@ -722,3 +722,82 @@ PATROL-/RETURN-/Integrations-Check FAIL (jeweils v=5,0 statt 3,0);
 spawn setzt Feld nicht -> Spawn- + Integrations-Check FAIL
 (feld=nil); Core reicht nicht durch -> nur Integrations-Check FAIL
 (feld=nil, v=5,0). Testzahl: 698/698.
+
+## Level-Skins (Issue #104)
+
+`! skin: <name>` im Level-Kopf waehlt eine Material-Palette; die
+Karten-Zeichen behalten ihre Funktion ("." = offene Flaeche, "-" = Strasse,
+"H" = Gebaeude ...), nur die Node-Auswahl aendert sich. `resolve_skin`
+(nil/leer/unbekannt -> "default" + Warnung) und `skin_palette` sind fuer
+Tests exportiert. `load_levels` speichert `cfg.skin`; `build_level` liest
+Boden (`pal.ground[c] or pal.ground_default`), H-Wandmaterial
+(`pal.walls` statt der festen Wohn-Palette), Sockel/Gesims
+(`pal.sockel`/`pal.cornice`), Spruehwand (`pal.spray_base`/`pal.spray_wall`)
+und Dach (`pal.roof`) aus der Palette. Default-Skin = exakt das bisherige
+Mapping (Bestandslevel unveraendert, Regression-Check). Bewusst NICHT
+skin-gesteuert (Funktion, Follow-up): Bordsteine, Tuer-Pflasterweg,
+Innenhof-Gras, Werbetafeln, Fensterraster. Erste Skin `industrie`
+(Betonplatten/Schotter/Klinker/Hallentor/Sheddach) mit fuenf neuen Nodes
+in `agitator_nodes`; Texturen aus SVG-Quellen via
+`tools/gen_industrie_texturen.py` (Reproduzierbarkeits-Unittest),
+Minimap-Farben pro Skin in `tools/gen_minimap.py` (`read_skin`/
+`palette_for`). Betonplatte abgeleitet aus "Concrete texture" von
+rejon/Openclipart (Public Domain) — Quellenangabe in
+`docs/TEXTURE_SOURCES.md` und `docs/textur-beispiele/industriebrache/
+beton_v2/QUELLE.md` mitfuehren. Tests: 7 Checks (resolve_skin 3x, Meta-
+Parsing, Default-Palette, Industrie-Integration, Ohne-Skin-Regression)
+plus 7 Unittests (Textur-Reproduzierbarkeit, Minimap read_skin/palette_for,
+Minimap-Renderfarben, Form-Vollzaehlung je SVG, factory_wall-Randpixel,
+gate_metal-Ecke/Warnstreifen, render_vector-Dokumentreihenfolge).
+Gegenproben: resolve_skin ignoriert Eingabe ->
+2 FAILs; Build ignoriert cfg.skin -> nur Integrations-Check FAIL;
+Default-Palette verbogen -> Default-Palette- + Regression-Check FAIL;
+Industrie-Palette verbogen -> nur Integrations-Check FAIL (.=gravel);
+palette_for immer Default -> 2 Minimap-Unittests FAIL; SVG-Quelle
+veraendert -> Textur-Reproduzierbarkeits-Test FAIL. Testzahl: 705/705.
+Review PR #105 (3 Befunde, alle behoben): P2 SVG-Rasterizer uebersah
+negative Koordinaten (Rand-Ziegel/Wrap-Kopien) — Regex gefixt, PNGs neu
+generiert (factory_wall 168 Pixel, gravel 8 Pixel geaendert; (0,9) jetzt
+#74382c wie aus der Quelle erwartet), neue Tests: Form-Vollzaehlung je
+SVG + unabhaengige Randpixel-Erwartung. P3 Minimap: Spawn-Marker P bleibt
+in allen Skins blau + Regression-Assertion. P3 Provenance: referenzierte
+Dateien (ableiten.py, v2-PNG, Alternativ-Crops) nachcommitten. Gegen-
+proben: alter Regex + neu generierte PNGs -> 2 Industrie-Tests FAIL;
+P grau -> Minimap-Rendertest FAIL. Unittests 17 -> 19.
+Self-Review PR #105 (Doku-/Code-Audit, 2 neue Befunde behoben): (1) der
+SVG-Rasterizer zeichnete <defs>-Pattern-Definitions-Rects als sichtbare
+Formen - in agitator_gate_metal.png landete das Warnstreifen-Pattern als
+gelber Block (52 Pixel) in der Bildecke; render_vector entfernt <defs>
+jetzt vor dem Rendern, PNG neu generiert (nur gate_metal geaendert, alle
+anderen Texturen byteidentisch). (2) render_vector zeichnete in
+Typ-Gruppen statt Dokumentreihenfolge; jetzt ein kombinierter SHAPE-
+Regex in Dokumentreihenfolge, die alten Einzel-Regexe RECT/CIRCLE/
+ELLIPSE sind entfernt und der Form-Vollzaehlungstest prueft gegen
+SHAPE. Neue Unittests: gate_metal-Ecke/Warnstreifen (Pixel-Erwartungen
+aus der SVG-Quelle) und render_vector-Dokumentreihenfolge mit
+synthetischem SVG (inkl. defs-Ueberspringen). Gegenproben: defs wieder
+mitgezeichnet + neu generiert -> 2 FAILs (Ecke + Dokumentreihenfolge);
+Typ-Gruppen-Sortierung -> 1 FAIL (Dokumentreihenfolge); Warnstreifen
+t<0 + neu generiert -> 1 FAIL (Ecke/Warnstreifen); Restores diff-
+verifiziert. Unittests 19 -> 21.
+Self-Review PR #105, Fortsetzung (Doku-/Code-Audit): read_skin in
+`tools/gen_minimap.py` an das Lua-Meta-Parsing angeglichen ('! skin:'
+gilt nur vor der ersten Kartenzeile, sonst haetten Minimap und Spiel
+verschiedene Skins angenommen; Gegenprobe: break entfernt -> 1 FAIL),
+totes FALLBACK entfernt, ASCII-Stilbruch in fuenf neuen Kommentaren
+behoben (nur PR-neue Zeilen, Bestand unangetastet), tools/README-
+Testzahl 8 -> 15 und `gen_industrie_texturen.py` in der Skript-Tabelle
+ergaenzt, Root-README-Neuzustand an den Unicode-Dateistil angeglichen.
+Paletten-Namen statisch gegen die cid-Tabelle geprueft: alle aufloesbar,
+kein nil-Risiko im Bestand.
+Re-review PR #105 (Head d1bca6d, 2 P3-Befunde behoben): read_skin
+uebernimmt wiederholte ! skin:-Header jetzt wie parse_level_file mit dem
+letzten Wert vor der ersten Kartenzeile; auch ein leerer letzter Wert
+ueberschreibt und faellt auf Default zurueck. Regressionstests im
+bestehenden test_read_skin_und_palette_for fuer das default/industrie-
+Duplikat und den leeren letzten Wert. Gegenproben: First-wins -> 1 FAIL
+mit 'default' != 'industrie'; ignorierter leerer letzter Header -> 1 FAIL
+mit 'industrie' != ''; Restores diff-verifiziert. Die toten Einzel-Regexe
+RECT/CIRCLE/ELLIPSE sind jetzt tatsaechlich entfernt; die Regeneration
+aller fuenf Industrie-PNGs blieb byteidentisch. Zaehler unveraendert:
+705/705 Behavior-Checks und 21/21 Unittests.

@@ -25,4 +25,11 @@ teilweise aus dem Texturenpack **SharpNet Photo-Realism** (Unlicense); die
 Werbetafel-Poster sind eigens generierte 256×256-PNGs. Herkunftstabelle und Regeneration:
 `../../docs/TEXTURE_SOURCES.md`, `tools/upgrade_city_textures.py`.
 
+- **Industrie-Skin (Issue #104):** `concrete` (Betonplatten), `gravel`
+  (Schotter), `factory_wall` (Klinker), `gate_metal` (Hallentor),
+  `roof_shed` (Sheddach) - Materialien des Level-Skins `industrie`.
+  Texturen aus den SVG-Quellen nebenan via `tools/gen_industrie_texturen.py`.
+  Betonplatte abgeleitet aus "Concrete texture" von rejon/Openclipart
+  (Public Domain) - Quelle in `../../docs/TEXTURE_SOURCES.md`.
+
 Beschreibungen sind übersetzt (`locale/*.tr`, Deutsch = Quellsprache).

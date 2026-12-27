@@ -1,6 +1,7 @@
 import contextlib
 import io
 import os
+import re
 import struct
 import subprocess
 import sys
@@ -10,10 +11,13 @@ import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import gen_industrie_texturen
 import gen_level2
 import gen_level_maps
+import gen_minimap
 import gen_textures
 import make_hud_icons
+import shutil
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LEVELS = os.path.join(ROOT, "mods", "agitator_mapgen", "levels")
@@ -225,3 +229,173 @@ class BillboardGeneratorTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class IndustrieTextureTests(unittest.TestCase):
+    def test_committed_industrie_textures_are_reproducible(self):
+        # Issue #104: die fuenf Industrie-Texturen muessen aus ihren
+        # SVG-Quellen byte-genau reproduzierbar sein (SVG->PNG-Tool).
+        old_dir = gen_industrie_texturen.TEX_DIR
+        self.addCleanup(setattr, gen_industrie_texturen, "TEX_DIR", old_dir)
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in gen_industrie_texturen.TEXTUREN:
+                shutil.copy(os.path.join(old_dir, name + ".svg"), tmp)
+            gen_industrie_texturen.TEX_DIR = tmp
+            with contextlib.redirect_stdout(io.StringIO()):
+                gen_industrie_texturen.main()
+            for name in gen_industrie_texturen.TEXTUREN:
+                with open(os.path.join(old_dir, name + ".png"), "rb") as fh:
+                    expected = fh.read()
+                with open(os.path.join(tmp, name + ".png"), "rb") as fh:
+                    self.assertEqual(fh.read(), expected, name)
+
+
+    def test_rasterizer_erkennt_alle_formen(self):
+        # Review PR #105 P2 + Self-Review PR #105: der Rasterizer darf
+        # keine Formen still ueberspringen (negative Koordinaten an
+        # Rand-Kacheln!). Gezaehlt wird mit demselben kombinierten
+        # SHAPE-Regex, den render_vector tatsaechlich verwendet; <defs>-
+        # Bloecke werden wie im Renderer vor dem Zaehlen entfernt, der
+        # Warnstreifen-rect zaehlt ueber WARN_RECT mit.
+        for name in gen_industrie_texturen.TEXTUREN:
+            with open(os.path.join(gen_industrie_texturen.TEX_DIR,
+                                   name + ".svg"), encoding="utf-8") as fh:
+                svg = fh.read()
+            if gen_industrie_texturen.EMBEDDED.search(svg):
+                continue  # Beton-Wrapper: eingebettetes PNG, keine Vektorform
+            svg = re.sub(r"<defs>.*?</defs>", "", svg, flags=re.S)
+            gezeichnet = {"rect": 0, "circle": 0, "ellipse": 0}
+            for m in gen_industrie_texturen.SHAPE.finditer(svg):
+                for kind in gezeichnet:
+                    if m.group(0).startswith("<" + kind):
+                        gezeichnet[kind] += 1
+            rects_quelle = len(re.findall(r"<rect ", svg))
+            self.assertEqual(rects_quelle,
+                             gezeichnet["rect"]
+                             + len(gen_industrie_texturen.WARN_RECT.findall(svg)),
+                             name + " rects")
+            for kind in ("circle", "ellipse"):
+                self.assertEqual(len(re.findall(r"<" + kind + " ", svg)),
+                                 gezeichnet[kind], name + " " + kind + "s")
+
+    def test_gate_metal_ecke_und_warnstreifen(self):
+        # Self-Review PR #105: die Pattern-Definitions-Rects aus <defs>
+        # duerfen nicht als sichtbare Formen in der Bildecke landen.
+        # Vorher war (0,0) Warnstreifen-Gelb (216,177,42); korrekt ist
+        # der obere Rahmen #3f434a bzw. das Hintergrundgrau #6b7078.
+        _w, _h, px = gen_textures.read_png(os.path.join(
+            gen_industrie_texturen.TEX_DIR, "agitator_gate_metal.png"))
+        self.assertEqual(px[0][0], (63, 67, 74, 255))    # #3f434a Rahmen
+        self.assertEqual(px[1][1], (63, 67, 74, 255))    # #3f434a Rahmen
+        self.assertEqual(px[7][3], (107, 112, 120, 255))  # #6b7078 Grund
+        # Warnstreifen (url(#warn), diagonal (dx+dy)%8) muss weiterhin
+        # gerendert werden: (0,54) gelb, (4,54) dunkel.
+        self.assertEqual(px[54][0], (216, 177, 42, 255))  # #d8b12a
+        self.assertEqual(px[54][4], (38, 38, 42, 255))    # #26262a
+
+    def test_render_vector_dokumentreihenfolge(self):
+        # Self-Review PR #105: Formen muessen in Dokumentreihenfolge
+        # gezeichnet werden, nicht in Typ-Gruppen (erst alle Rects, dann
+        # alle Kreise). Im synthetischen SVG liegt ein blaues Rect NACH
+        # einem gruenen Kreis ueber demselben Pixel; unter der alten
+        # Typ-Gruppen-Logik waere das Pixel gruen statt blau.
+        svg = ('<rect width="64" height="64" fill="#ff0000"/>'
+               '<circle cx="32" cy="32" r="10" fill="#00ff00"/>'
+               '<rect x="28" y="28" width="8" height="8" fill="#0000ff"/>')
+        img = gen_industrie_texturen.render_vector(svg)
+        self.assertEqual(img.getpixel((32, 32)), (0, 0, 255))
+        self.assertEqual(img.getpixel((32, 22)), (0, 255, 0))
+        self.assertEqual(img.getpixel((2, 2)), (255, 0, 0))
+        # <defs>-Formen sind keine sichtbaren Elemente. Das defs-Rect
+        # steht absichtlich NACH dem sichtbaren Rect: ohne das
+        # Ueberspringen der <defs> wuerde es das blaue Rect ueberdecken.
+        svg_defs = ('<rect width="64" height="64" fill="#0000ff"/>'
+                    '<defs><rect width="64" height="64" fill="#ff0000"/>'
+                    '</defs>')
+        img = gen_industrie_texturen.render_vector(svg_defs)
+        self.assertEqual(img.getpixel((0, 0)), (0, 0, 255))
+
+    def test_factory_wall_randpixel_aus_quelle(self):
+        # Review PR #105 P2: unabhaengige Pixel-Erwartung aus der SVG-
+        # Quelle statt nur Byte-Reproduzierbarkeit. (0,9) liegt im
+        # Rand-Ziegel mit negativem x (SVG: rect x="-7" y="9" ...)
+        # fill="#74382c"); vor dem Fix wurde die Form uebersprungen und
+        # das Pixel zeigte Moertel (184,176,164).
+        _w, _h, px = gen_textures.read_png(os.path.join(
+            gen_industrie_texturen.TEX_DIR, "agitator_factory_wall.png"))
+        self.assertEqual(px[9][0], (116, 56, 44, 255))  # #74382c Ziegel
+
+
+class MinimapSkinTests(unittest.TestCase):
+    def _write_level(self, tmp, meta, rows, name="level.txt"):
+        path = os.path.join(tmp, name)
+        with open(path, "w") as fh:
+            fh.write(meta)
+            fh.write("\n".join(rows) + "\n")
+        return path
+
+    def test_read_skin_und_palette_for(self):
+        # Issue #104: Skin-Meta lesen; None/unbekannt -> Default-Palette.
+        with tempfile.TemporaryDirectory() as tmp:
+            p = self._write_level(tmp, "! skin: industrie\n", ["#.#"],
+                                   "mit_skin.txt")
+            self.assertEqual(gen_minimap.read_skin(p), "industrie")
+            p2 = self._write_level(tmp, "! zeit: 300\n", ["#.#"],
+                                   "ohne_skin.txt")
+            self.assertIsNone(gen_minimap.read_skin(p2))
+            # Self-Review PR #105: '! skin:' NACH der ersten Kartenzeile
+            # ist im Spiel (parse_level_file) eine Anomalie, kein Meta -
+            # die Minimap darf es dann auch nicht lesen.
+            p3 = self._write_level(tmp, "#.#\n! skin: industrie\n", [],
+                                   "spaetes_skin.txt")
+            self.assertIsNone(gen_minimap.read_skin(p3))
+            # Leerzeilen VOR dem Meta stoeren nicht (wie im Lua-Parser).
+            p4 = self._write_level(tmp, "\n! skin: industrie\n", ["#.#"],
+                                   "leerzeile_davor.txt")
+            self.assertEqual(gen_minimap.read_skin(p4), "industrie")
+            # Re-review PR #105: Wie meta[k] = v in parse_level_file
+            # ueberschreibt der letzte doppelte Header den vorherigen.
+            p5 = self._write_level(
+                tmp, "! skin: default\n! skin: industrie\n", ["#.#"],
+                "doppeltes_skin.txt")
+            self.assertEqual(gen_minimap.read_skin(p5), "industrie")
+            # Auch ein leerer letzter Wert ueberschreibt in Lua und faellt
+            # danach ueber resolve_skin/palette_for auf Default zurueck.
+            p6 = self._write_level(tmp, "! skin: industrie\n! skin:\n",
+                                   ["#.#"], "leerers_doppeltes_skin.txt")
+            self.assertEqual(gen_minimap.read_skin(p6), "")
+            self.assertIs(gen_minimap.palette_for(gen_minimap.read_skin(p6)),
+                          gen_minimap.PALETTE)
+        self.assertIs(gen_minimap.palette_for(None), gen_minimap.PALETTE)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertIs(gen_minimap.palette_for("gibtsnicht"),
+                          gen_minimap.PALETTE)
+        self.assertIs(gen_minimap.palette_for("industrie"),
+                      gen_minimap.INDUSTRIE_PALETTE)
+
+    def test_render_map_nutzt_skin_farben(self):
+        # Issue #104: '.' wird mit Skin "industrie" beton-grau, ohne
+        # Skin buergersteig-grau gefaerbt; '-' bleibt in beiden Asphalt.
+        rows = ["...", ".-.", ".P."]
+        with tempfile.TemporaryDirectory() as tmp:
+            with_skin = self._write_level(tmp, "! skin: industrie\n", rows,
+                                          "mit_skin.txt")
+            ohne_skin = self._write_level(tmp, "", rows, "ohne_skin.txt")
+            out_a = os.path.join(tmp, "a.png")
+            out_b = os.path.join(tmp, "b.png")
+            with contextlib.redirect_stdout(io.StringIO()):
+                gen_minimap.render_map(with_skin, out_a)
+                gen_minimap.render_map(ohne_skin, out_b)
+            _wa, _ha, pa = gen_textures.read_png(out_a)
+            _wb, _hb, pb = gen_textures.read_png(out_b)
+        # PPN=3: Zelle (0,0) -> Pixel (0..2, 0..2), Zelle (1,1) -> (3..5)
+        self.assertEqual(pa[0][0][:3], gen_minimap.INDUSTRIE_PALETTE["."])
+        self.assertEqual(pb[0][0][:3], gen_minimap.PALETTE["."])
+        self.assertEqual(pa[3][3][:3], gen_minimap.INDUSTRIE_PALETTE["-"])
+        self.assertEqual(pb[3][3][:3], gen_minimap.PALETTE["-"])
+        self.assertEqual(pa[3][3][:3], pb[3][3][:3])
+        # P (1,2) -> Pixel (3..5, 6..8): funktionaler Spawn-Marker, muss
+        # in BEIDEN Skins blau bleiben (Review PR #105 P3).
+        self.assertEqual(pa[6][3][:3], gen_minimap.PALETTE["P"])
+        self.assertEqual(pb[6][3][:3], gen_minimap.PALETTE["P"])
+        self.assertEqual(pa[6][3][:3], (90, 150, 235))

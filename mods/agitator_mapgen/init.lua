@@ -28,6 +28,10 @@
 --   ! spieler_max: 4   Obergrenze (0 = keine)
 --   ! polizei_tempo: 2.0  Patrouillen-Tempo in Nodes/s (ohne Angabe:
 --                      globale Config tag_agitator.police_patrol_speed)
+--   ! skin: industrie  Material-Skin (Issue #104): nur die Node-
+--                      Auswahl aendert sich, die Zeichen behalten ihre
+--                      Funktion. Ohne Angabe gilt "default" (bisheriges
+--                      Mapping). Bekannte Skins: default, industrie.
 
 agitator_mapgen = {}
 
@@ -176,6 +180,71 @@ end
 -- Fuer Tests/Debug sichtbar (Muster wie TagAgitator.config.parse_pos).
 agitator_mapgen.parse_level_file = parse_level_file
 
+-- Issue #104: Level-Skins. Die Karten-Zeichen behalten ihre FUNKTION
+-- ("." = offene Flaeche, "-" = Strasse, "H" = Gebaeude ...), nur die
+-- MATERIAL-AUSWAHL (Nodes) kommt aus einer Palette pro Skin. Der
+-- Default-Skin entspricht exakt dem bisherigen Mapping, Bestandslevel
+-- ohne "! skin:"-Angabe veraendern sich nicht. Strassen-/Bordstein-/
+-- Spawn-/Poster-Logik bleibt zeichen-basiert und unangetastet.
+-- Bewusst NICHT Teil des Skins: Material-Mix innerhalb eines Levels
+-- (dafuer waeren neue Zeichen noetig) und funktionale Neu-Zeichen.
+local SKINS = {
+	default = {
+		ground_default = "sidewalk",
+		ground = {
+			["-"] = "asphalt", ["C"] = "asphalt", ["N"] = "asphalt",
+			[","] = "cobble", ["X"] = "cobble_trim",
+			["G"] = "grass", ["T"] = "grass",
+			["H"] = "courtyard", ["#"] = "base",
+		},
+		walls = { "wall_cream", "wall_ochre", "wall_terra", "wall_slate",
+			"facade", "facade2" },
+		sockel = "rusticated",
+		cornice = "cornice",
+		spray_base = "rusticated",
+		spray_wall = "facade",
+		roof = "roof",
+	},
+	-- Erste Skin fuers Industriebrachen-Level (#103): Betonplatten,
+	-- Schotterhoefe, Klinker-Fabrikfassaden, Hallentore als Spruehflaeche,
+	-- Sheddach. Texturen: tools/gen_industrie_texturen.py.
+	industrie = {
+		ground_default = "concrete",
+		ground = {
+			["-"] = "asphalt", ["C"] = "asphalt", ["N"] = "asphalt",
+			[","] = "gravel", ["X"] = "gravel",
+			["G"] = "grass", ["T"] = "grass",
+			["H"] = "concrete", ["#"] = "base",
+		},
+		walls = { "factory_wall" },
+		sockel = "factory_wall",
+		cornice = "factory_wall",
+		spray_base = "factory_wall",
+		spray_wall = "gate_metal",
+		roof = "roof_shed",
+	},
+}
+
+-- Name aufloesen: nil/leer -> "default", unbekannt -> Warnung + "default".
+-- Exportiert fuer Tests (Muster wie parse_level_file/rng_for).
+function agitator_mapgen.resolve_skin(name)
+	if name == nil or name == "" then
+		return "default"
+	end
+	if SKINS[name] then
+		return name
+	end
+	minetest.log("warning", ("[agitator_mapgen] Unbekannter Skin '%s', " ..
+		"Default wird verwendet"):format(tostring(name)))
+	return "default"
+end
+
+-- Palette zum Skin-Namen (wird an resolve_skin durchgereicht, damit
+-- auch rohe Meta-Angaben und bereits aufgeloeste Namen funktionieren).
+function agitator_mapgen.skin_palette(name)
+	return SKINS[agitator_mapgen.resolve_skin(name)]
+end
+
 -- Level 1..n aus levels/level<N>.txt; Ende, wenn eine Datei fehlt.
 -- Ein neues Level anfuegen = neue Datei levels/level<N>.txt.
 local function load_levels()
@@ -208,6 +277,10 @@ local function load_levels()
 			-- Fehlt die Angabe (nil), gilt am Cop die globale Config
 			-- tag_agitator.police_patrol_speed, dann Default 2.0.
 			police_speed = num("polizei_tempo", nil),
+			-- Material-Skin des Levels (Issue #104): "! skin: <name>".
+			-- Nur Material, keine Funktion; ohne Angabe/unbekannt
+			-- gilt "default" (bisheriges Mapping).
+			skin = agitator_mapgen.resolve_skin(parsed.meta["skin"]),
 			map = parsed,
 		}
 	end
@@ -340,6 +413,12 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 			wall_slate = N .. "wall_slate",
 			rusticated = N .. "rusticated",
 			roof = N .. "roof",
+			-- Industrie-Skin (Issue #104)
+			concrete = N .. "concrete",
+			gravel = N .. "gravel",
+			factory_wall = N .. "factory_wall",
+			gate_metal = N .. "gate_metal",
+			roof_shed = N .. "roof_shed",
 			grass = N .. "grass",
 			trunk = N .. "tree_trunk",
 			leaves = N .. "tree_leaves",
@@ -360,8 +439,15 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 		}) do
 			cid[key] = minetest.get_content_id(name)
 		end
-		cid.palettes = { cid.wall_cream, cid.wall_ochre, cid.wall_terra,
-			cid.wall_slate, cid.facade, cid.facade2 }
+
+		-- Skin-Palette des Levels (Issue #104): Material-Auswahl fuer
+		-- Boden, Waende, Spruehflaechen und Dach. cfg.skin ist bei
+		-- Bestandsleveln/"Fake"-Leveln ohne Angabe nil -> Default.
+		local pal = agitator_mapgen.skin_palette(cfg.skin)
+		local wall_ids = {}
+		for _, wname in ipairs(pal.walls) do
+			wall_ids[#wall_ids + 1] = cid[wname]
+		end
 
 		-- Review PR #95 P2 (Folge aus Issue #90): Vor dem Bau das ganze
 		-- Bau-Volumen auf Luft ziehen. Ohne diesen Clear bleiben bei
@@ -433,24 +519,10 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 			for x = 0, w - 1 do
 				set(lx(x), ground_y - 1, lz(z), cid.base)
 				local c = grid_char(map, x, z)
-				local g = cid.sidewalk
-				if c == "-" then
-					g = cid.asphalt
-				elseif c == "C" or c == "N" then
-					-- Spawn-Marker: Polizist (C) / Passant (N), Boden
-					-- wie Asphalt
-					g = cid.asphalt
-				elseif c == "," then
-					g = cid.cobble
-				elseif c == "X" then
-					g = cid.cobble_trim
-				elseif c == "G" or c == "T" then
-					g = cid.grass
-				elseif c == "H" then
-					g = cid.courtyard
-				elseif c == "#" then
-					g = cid.base
-				end
+				-- Material je Zeichen aus der Skin-Palette (Issue #104); der
+				-- Default-Skin entspricht exakt dem bisherigen Mapping
+				-- (sidewalk/asphalt/cobble/cobble_trim/grass/courtyard/base).
+				local g = cid[pal.ground[c] or pal.ground_default]
 				set(lx(x), ground_y, lz(z), g)
 				if c == "P" and not spawn then
 					spawn = vector.new(lx(x), ground_y + 1, lz(z))
@@ -488,9 +560,9 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 						set(lx(x), ground_y + hh, lz(z), cid.perimeter)
 					end
 				elseif c == "S" then
-					set(lx(x), ground_y + 1, lz(z), cid.rusticated)
+					set(lx(x), ground_y + 1, lz(z), cid[pal.spray_base])
 					for hh = 2, 4 do
-						set(lx(x), ground_y + hh, lz(z), cid.facade)
+						set(lx(x), ground_y + hh, lz(z), cid[pal.spray_wall])
 					end
 				elseif c == "L" then
 					for hh = 1, 3 do
@@ -536,7 +608,7 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 
 		for _, cells in ipairs(regions) do
 			local r = rng_for(level_index, cells[1][1] * 97 + cells[1][2], 7)
-			local wall = cid.palettes[r(#cid.palettes) + 1]
+			local wall = wall_ids[r(#wall_ids) + 1]
 			local height = (2 + r(3)) * 4 -- 2-4 Stockwerke a 4 Nodes
 			local minx, minz = cells[1][1], cells[1][2]
 			local maxx, maxz = minx, minz
@@ -569,22 +641,22 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 						local y = ground_y + hh
 						local node = wall
 						if hh == 1 then
-							node = cid.rusticated
+							node = cid[pal.sockel]
 						elseif hh == height then
-							node = cid.cornice
+							node = cid[pal.cornice]
 						elseif hh >= 3 and hh % 4 >= 2 and along % 3 == 1 then
 							node = ((along + hh) % 5 == 0)
 								and cid.window_lit or cid.window
 						end
 						set(wx, y, wz, node)
 					end
-					set(wx, ground_y + height + 1, wz, cid.roof)
+					set(wx, ground_y + height + 1, wz, cid[pal.roof])
 				elseif is_wall[key(x - 1, z)]
 					or is_wall[key(x + 1, z)]
 					or is_wall[key(x, z - 1)]
 					or is_wall[key(x, z + 1)] then
 					-- zweite Stufe des Mansard-Dachrands
-					set(wx, ground_y + height + 2, wz, cid.roof)
+					set(wx, ground_y + height + 2, wz, cid[pal.roof])
 				end
 			end
 
