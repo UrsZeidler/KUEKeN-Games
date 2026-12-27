@@ -105,7 +105,7 @@ Reproduzierbarkeits-Test in `tools/test_generators.py`):
 
 | Agitator-Datei | SVG-Quelle | Herkunft |
 |---|---|---|
-| agitator_concrete.png | agitator_concrete.svg | **"Concrete texture" von rejon, Openclipart** — https://openclipart.org/detail/182001/concrete-texture (Kuenstler: https://openclipart.org/artist/rejon), **Public Domain** (cc:license-Metadaten im Original-SVG). Abgeleitet via `docs/textur-beispiele/industriebrache/beton_v2/ableiten.py` (Crop "oben" 716,300, LANCZOS auf 64x64, Offset-Blend nahtlos); Original + QUELLE.md liegen in `docs/textur-beispiele/industriebrache/beton_v2/`. |
+| agitator_concrete.png | agitator_concrete.svg | **"Concrete texture" von rejon, Openclipart** - https://openclipart.org/detail/182001/concrete-texture (Kuenstler: https://openclipart.org/artist/rejon), **Public Domain** (cc:license-Metadaten im Original-SVG). Abgeleitet via `docs/textur-beispiele/industriebrache/beton_v2/ableiten.py` (Crop "oben" 716,300, LANCZOS auf 64x64, Offset-Blend nahtlos); Original + QUELLE.md liegen in `docs/textur-beispiele/industriebrache/beton_v2/`. |
 | agitator_gravel.png | agitator_gravel.svg | eigene Beispiel-Grafik (Issue #103) |
 | agitator_factory_wall.png | agitator_factory_wall.svg | eigene Beispiel-Grafik (Issue #103) |
 | agitator_gate_metal.png | agitator_gate_metal.svg | eigene Beispiel-Grafik (Issue #103) |

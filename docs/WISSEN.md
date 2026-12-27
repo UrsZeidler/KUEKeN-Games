@@ -780,3 +780,13 @@ mitgezeichnet + neu generiert -> 2 FAILs (Ecke + Dokumentreihenfolge);
 Typ-Gruppen-Sortierung -> 1 FAIL (Dokumentreihenfolge); Warnstreifen
 t<0 + neu generiert -> 1 FAIL (Ecke/Warnstreifen); Restores diff-
 verifiziert. Unittests 19 -> 21.
+Self-Review PR #105, Fortsetzung (Doku-/Code-Audit): read_skin in
+`tools/gen_minimap.py` an das Lua-Meta-Parsing angeglichen ('! skin:'
+gilt nur vor der ersten Kartenzeile, sonst haetten Minimap und Spiel
+verschiedene Skins angenommen; Gegenprobe: break entfernt -> 1 FAIL),
+totes FALLBACK entfernt, ASCII-Stilbruch in fuenf neuen Kommentaren
+behoben (nur PR-neue Zeilen, Bestand unangetastet), tools/README-
+Testzahl 8 -> 15 und `gen_industrie_texturen.py` in der Skript-Tabelle
+ergaenzt, Root-README-Neuzustand an den Unicode-Dateistil angeglichen.
+Paletten-Namen statisch gegen die cid-Tabelle geprueft: alle aufloesbar,
+kein nil-Risiko im Bestand.
