@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 705/705 Behavior-Checks und 19/19 Unittests grün.
+  Stand: 705/705 Behavior-Checks und 21/21 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -147,7 +147,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Puls-Globalstep mit enable_hud-Guard; Icon-Generator als
   tools/make_hud_icons.py committed (ohne PIL, write_png aus
   gen_textures.py) mit Byte-Reproduzierbarkeitstest in
-  test_generators.py (14 Unittests); Alarm-Doku in README/SPEC auf
+  test_generators.py (14 Unittests, Stand PR #93); Alarm-Doku in README/SPEC auf
   die neuen Keys/Labels umgestellt.
   Bugfix PR #93 (User-Screenshot): Gefangene zeigten kurz "Getarnt",
   dann dauerhaft "Verdacht". Ursache: der Wahrnehmungs-Cache in
@@ -746,8 +746,10 @@ rejon/Openclipart (Public Domain) — Quellenangabe in
 `docs/TEXTURE_SOURCES.md` und `docs/textur-beispiele/industriebrache/
 beton_v2/QUELLE.md` mitfuehren. Tests: 7 Checks (resolve_skin 3x, Meta-
 Parsing, Default-Palette, Industrie-Integration, Ohne-Skin-Regression)
-plus 3 Unittests (Textur-Reproduzierbarkeit, Minimap read_skin/palette_for,
-Minimap-Renderfarben). Gegenproben: resolve_skin ignoriert Eingabe ->
+plus 7 Unittests (Textur-Reproduzierbarkeit, Minimap read_skin/palette_for,
+Minimap-Renderfarben, Form-Vollzaehlung je SVG, factory_wall-Randpixel,
+gate_metal-Ecke/Warnstreifen, render_vector-Dokumentreihenfolge).
+Gegenproben: resolve_skin ignoriert Eingabe ->
 2 FAILs; Build ignoriert cfg.skin -> nur Integrations-Check FAIL;
 Default-Palette verbogen -> Default-Palette- + Regression-Check FAIL;
 Industrie-Palette verbogen -> nur Integrations-Check FAIL (.=gravel);
@@ -762,3 +764,19 @@ in allen Skins blau + Regression-Assertion. P3 Provenance: referenzierte
 Dateien (ableiten.py, v2-PNG, Alternativ-Crops) nachcommitten. Gegen-
 proben: alter Regex + neu generierte PNGs -> 2 Industrie-Tests FAIL;
 P grau -> Minimap-Rendertest FAIL. Unittests 17 -> 19.
+Self-Review PR #105 (Doku-/Code-Audit, 2 neue Befunde behoben): (1) der
+SVG-Rasterizer zeichnete <defs>-Pattern-Definitions-Rects als sichtbare
+Formen - in agitator_gate_metal.png landete das Warnstreifen-Pattern als
+gelber Block (52 Pixel) in der Bildecke; render_vector entfernt <defs>
+jetzt vor dem Rendern, PNG neu generiert (nur gate_metal geaendert, alle
+anderen Texturen byteidentisch). (2) render_vector zeichnete in
+Typ-Gruppen statt Dokumentreihenfolge; jetzt ein kombinierter SHAPE-
+Regex in Dokumentreihenfolge, die alten Einzel-Regexe RECT/CIRCLE/
+ELLIPSE sind entfernt und der Form-Vollzaehlungstest prueft gegen
+SHAPE. Neue Unittests: gate_metal-Ecke/Warnstreifen (Pixel-Erwartungen
+aus der SVG-Quelle) und render_vector-Dokumentreihenfolge mit
+synthetischem SVG (inkl. defs-Ueberspringen). Gegenproben: defs wieder
+mitgezeichnet + neu generiert -> 2 FAILs (Ecke + Dokumentreihenfolge);
+Typ-Gruppen-Sortierung -> 1 FAIL (Dokumentreihenfolge); Warnstreifen
+t<0 + neu generiert -> 1 FAIL (Ecke/Warnstreifen); Restores diff-
+verifiziert. Unittests 19 -> 21.

@@ -9,7 +9,7 @@ PNGs, Konvention wie spray_can.svg / HUD-Icons).
 - Der Betonplatten-Wrapper (agitator_concrete.svg) bettet sein PNG als
   base64 ein; dieses wird dekodiert und 1:1 uebernommen. Ableitung aus
   "Concrete texture" von rejon/Openclipart (Public Domain), siehe
-  docs/textur-beispiele/industriebrache/beton_v2/QUELLE.md — bei
+  docs/textur-beispiele/industriebrache/beton_v2/QUELLE.md - bei
   Aenderungen den Quellenverweis mitfuehren.
 
 Ausgabe ueber write_png aus gen_textures.py (reines Python,
@@ -41,9 +41,9 @@ TEXTUREN = [
     "agitator_roof_shed",
 ]
 
-# Koordinaten dürfen negativ sein: Rand-Ziegel und Wrap-Kopien der
+# Koordinaten duerfen negativ sein: Rand-Ziegel und Wrap-Kopien der
 # kachelbaren Muster liegen absichtlich ausserhalb des 64x64-Canvas
-# (Review PR #105 P2 — vorher wurden sie stillschweigend uebersprungen).
+# (Review PR #105 P2 - vorher wurden sie stillschweigend uebersprungen).
 RECT = re.compile(
     r'<rect (?:x="(-?[\d.]+)" )?(?:y="(-?[\d.]+)" )?width="([\d.]+)" '
     r'height="([\d.]+)" fill="(#[0-9a-fA-F]{6})"(?: opacity="([\d.]+)")?/>')
@@ -58,6 +58,17 @@ WARN_RECT = re.compile(
     r'fill="url\(#warn\)"/>')
 EMBEDDED = re.compile(r'data:image/png;base64,([A-Za-z0-9+/=]+)')
 
+# Dokumentreihenfolge: ein kombinierter Match ueber alle Form-Typen,
+# damit vormals interleaved Formen in der richtigen Reihenfolge
+# gezeichnet werden (Self-Review PR #105).
+SHAPE = re.compile(
+    r'<rect (?:x="(-?[\d.]+)" )?(?:y="(-?[\d.]+)" )?width="([\d.]+)" '
+    r'height="([\d.]+)" fill="(#[0-9a-fA-F]{6})"(?: opacity="([\d.]+)")?/>'
+    r'|<circle cx="(-?[\d.]+)" cy="(-?[\d.]+)" r="([\d.]+)" '
+    r'fill="(#[0-9a-fA-F]{6})"/>'
+    r'|<ellipse cx="(-?[\d.]+)" cy="(-?[\d.]+)" rx="([\d.]+)" ry="([\d.]+)" '
+    r'fill="(#[0-9a-fA-F]{6})" opacity="([\d.]+)"/>')
+
 
 def hexcol(c):
     c = c.lstrip("#")
@@ -68,28 +79,35 @@ def render_vector(svg):
     """Rasterisiert das bekannte SVG-Subset deterministisch auf 64x64 RGB.
 
     Halbtransparente Formen werden ueber ImageDraw(..., "RGBA") in das
-    RGB-Bild geblendet; die erste Form jeder Quelle ist ein deckender
-    Hintergrund-Rechteck, danach wird in Dokumentreihenfolge gezeichnet.
+    RGB-Bild geblendet. Gezeichnet wird in Dokumentreihenfolge (ein
+    kombinierter Match ueber rect/circle/ellipse); <defs>-Bloecke
+    (z. B. Pattern-Definitionen) werden uebersprungen - ihre Formen sind
+    keine sichtbaren Elemente (Self-Review PR #105: vorher landete das
+    Warnstreifen-Pattern als gelber Block in der Bildecke).
     """
+    svg = re.sub(r"<defs>.*?</defs>", "", svg, flags=re.S)
     img = Image.new("RGB", (SIZE, SIZE), (0, 0, 0))
     d = ImageDraw.Draw(img, "RGBA")
-    for m in RECT.finditer(svg):
-        x, y, w, h, col, op = m.groups()
-        x = float(x or 0)
-        y = float(y or 0)
-        w = float(w)
-        h = float(h)
-        rgba = hexcol(col) + (int(255 * float(op)) if op else 255,)
-        d.rectangle([x, y, x + w - 1, y + h - 1], fill=rgba)
-    for m in CIRCLE.finditer(svg):
-        cx, cy, r, col = m.groups()
-        cx, cy, r = float(cx), float(cy), float(r)
-        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=hexcol(col) + (255,))
-    for m in ELLIPSE.finditer(svg):
-        cx, cy, rx, ry, col, op = m.groups()
-        cx, cy, rx, ry = float(cx), float(cy), float(rx), float(ry)
-        d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry],
-                  fill=hexcol(col) + (int(255 * float(op)),))
+    for m in SHAPE.finditer(svg):
+        g = m.groups()
+        if m.group(0).startswith("<rect"):
+            x, y, w, h, col, op = g[0], g[1], g[2], g[3], g[4], g[5]
+            x = float(x or 0)
+            y = float(y or 0)
+            w = float(w)
+            h = float(h)
+            rgba = hexcol(col) + (int(255 * float(op)) if op else 255,)
+            d.rectangle([x, y, x + w - 1, y + h - 1], fill=rgba)
+        elif m.group(0).startswith("<circle"):
+            cx, cy, r, col = g[6], g[7], g[8], g[9]
+            cx, cy, r = float(cx), float(cy), float(r)
+            d.ellipse([cx - r, cy - r, cx + r, cy + r],
+                      fill=hexcol(col) + (255,))
+        else:
+            cx, cy, rx, ry, col, op = g[10], g[11], g[12], g[13], g[14], g[15]
+            cx, cy, rx, ry = float(cx), float(cy), float(rx), float(ry)
+            d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry],
+                      fill=hexcol(col) + (int(255 * float(op)),))
     # Warnstreifen-Pattern (45 Grad, 8px Periode, 4px gelb / 4px dunkel):
     # diagonale Streifen entlang (dx+dy) % 8.
     m = WARN_RECT.search(svg)

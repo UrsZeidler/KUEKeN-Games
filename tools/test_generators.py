@@ -251,26 +251,69 @@ class IndustrieTextureTests(unittest.TestCase):
 
 
     def test_rasterizer_erkennt_alle_formen(self):
-        # Review PR #105 P2: der Rasterizer darf keine Formen still
-        # ueberspringen (negative Koordinaten an Rand-Kacheln!). Jeder
-        # rect/circle/ellipse in der Quelle muss vom Regex erfasst werden;
-        # der Warnstreifen-rect zaehlt ueber WARN_RECT mit.
+        # Review PR #105 P2 + Self-Review PR #105: der Rasterizer darf
+        # keine Formen still ueberspringen (negative Koordinaten an
+        # Rand-Kacheln!). Gezaehlt wird mit demselben kombinierten
+        # SHAPE-Regex, den render_vector tatsaechlich verwendet; <defs>-
+        # Bloecke werden wie im Renderer vor dem Zaehlen entfernt, der
+        # Warnstreifen-rect zaehlt ueber WARN_RECT mit.
         for name in gen_industrie_texturen.TEXTUREN:
             with open(os.path.join(gen_industrie_texturen.TEX_DIR,
                                    name + ".svg"), encoding="utf-8") as fh:
                 svg = fh.read()
             if gen_industrie_texturen.EMBEDDED.search(svg):
                 continue  # Beton-Wrapper: eingebettetes PNG, keine Vektorform
+            svg = re.sub(r"<defs>.*?</defs>", "", svg, flags=re.S)
+            gezeichnet = {"rect": 0, "circle": 0, "ellipse": 0}
+            for m in gen_industrie_texturen.SHAPE.finditer(svg):
+                for kind in gezeichnet:
+                    if m.group(0).startswith("<" + kind):
+                        gezeichnet[kind] += 1
             rects_quelle = len(re.findall(r"<rect ", svg))
-            rects_regex = (len(gen_industrie_texturen.RECT.findall(svg))
-                           + len(gen_industrie_texturen.WARN_RECT.findall(svg)))
-            self.assertEqual(rects_quelle, rects_regex, name + " rects")
-            self.assertEqual(len(re.findall(r"<circle ", svg)),
-                             len(gen_industrie_texturen.CIRCLE.findall(svg)),
-                             name + " circles")
-            self.assertEqual(len(re.findall(r"<ellipse ", svg)),
-                             len(gen_industrie_texturen.ELLIPSE.findall(svg)),
-                             name + " ellipses")
+            self.assertEqual(rects_quelle,
+                             gezeichnet["rect"]
+                             + len(gen_industrie_texturen.WARN_RECT.findall(svg)),
+                             name + " rects")
+            for kind in ("circle", "ellipse"):
+                self.assertEqual(len(re.findall(r"<" + kind + " ", svg)),
+                                 gezeichnet[kind], name + " " + kind + "s")
+
+    def test_gate_metal_ecke_und_warnstreifen(self):
+        # Self-Review PR #105: die Pattern-Definitions-Rects aus <defs>
+        # duerfen nicht als sichtbare Formen in der Bildecke landen.
+        # Vorher war (0,0) Warnstreifen-Gelb (216,177,42); korrekt ist
+        # der obere Rahmen #3f434a bzw. das Hintergrundgrau #6b7078.
+        _w, _h, px = gen_textures.read_png(os.path.join(
+            gen_industrie_texturen.TEX_DIR, "agitator_gate_metal.png"))
+        self.assertEqual(px[0][0], (63, 67, 74, 255))    # #3f434a Rahmen
+        self.assertEqual(px[1][1], (63, 67, 74, 255))    # #3f434a Rahmen
+        self.assertEqual(px[7][3], (107, 112, 120, 255))  # #6b7078 Grund
+        # Warnstreifen (url(#warn), diagonal (dx+dy)%8) muss weiterhin
+        # gerendert werden: (0,54) gelb, (4,54) dunkel.
+        self.assertEqual(px[54][0], (216, 177, 42, 255))  # #d8b12a
+        self.assertEqual(px[54][4], (38, 38, 42, 255))    # #26262a
+
+    def test_render_vector_dokumentreihenfolge(self):
+        # Self-Review PR #105: Formen muessen in Dokumentreihenfolge
+        # gezeichnet werden, nicht in Typ-Gruppen (erst alle Rects, dann
+        # alle Kreise). Im synthetischen SVG liegt ein blaues Rect NACH
+        # einem gruenen Kreis ueber demselben Pixel; unter der alten
+        # Typ-Gruppen-Logik waere das Pixel gruen statt blau.
+        svg = ('<rect width="64" height="64" fill="#ff0000"/>'
+               '<circle cx="32" cy="32" r="10" fill="#00ff00"/>'
+               '<rect x="28" y="28" width="8" height="8" fill="#0000ff"/>')
+        img = gen_industrie_texturen.render_vector(svg)
+        self.assertEqual(img.getpixel((32, 32)), (0, 0, 255))
+        self.assertEqual(img.getpixel((32, 22)), (0, 255, 0))
+        self.assertEqual(img.getpixel((2, 2)), (255, 0, 0))
+        # <defs>-Formen sind keine sichtbaren Elemente. Das defs-Rect
+        # steht absichtlich NACH dem sichtbaren Rect: ohne das
+        # Ueberspringen der <defs> wuerde es das blaue Rect ueberdecken.
+        svg_defs = ('<rect width="64" height="64" fill="#0000ff"/>'
+                    '<defs><rect width="64" height="64" fill="#ff0000"/>'
+                    '</defs>')
+        img = gen_industrie_texturen.render_vector(svg_defs)
+        self.assertEqual(img.getpixel((0, 0)), (0, 0, 255))
 
     def test_factory_wall_randpixel_aus_quelle(self):
         # Review PR #105 P2: unabhaengige Pixel-Erwartung aus der SVG-
