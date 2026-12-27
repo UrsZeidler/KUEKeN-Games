@@ -1,42 +1,44 @@
-# Industriebrache – generierter 128×128-Entwurf
+# Industriebrache – 128×128-Entwurf und produktive Vorlage
 
-Dieser Entwurf konkretisiert den Level-Vorschlag „Industriebrache –
-Schichtwechsel“ aus Issue #103. **Er ist noch nicht produktiv spielbar:**
-`F` (Fabrikhalle) und `R` (runder Schornstein) sind vorgeschlagene neue
-Kartenzeichen und haben im aktuellen Mapgen noch keine Builder. Die TXT-Datei
-liegt absichtlich nicht unter `mods/agitator_mapgen/levels/`.
+Die freigegebene Industriebrache ist jetzt als **Level 1 produktiv
+integriert**. Dieses Verzeichnis hält die besprochene Draufsicht und eine
+TXT-Kopie fest. Maßgeblich sind der produktive Generator
+`tools/gen_industriebrache.py` und die Datei
+`mods/agitator_mapgen/levels/level1.txt`; beide TXT-Fassungen sind
+byteidentisch.
 
 ## Draufsicht
 
-![Generierte Draufsicht des 128×128-Entwurfs](industriebrache_128.png)
+![Generierte Draufsicht des Industriebrachen-Levels](industriebrache_128.png)
 
-Die Vorschau zeichnet den Schornstein bereits als Kreis mit Radius 3 Nodes.
-In der TXT-Datei steht dazu nur ein `R` in der Mitte des 9×9-Betonpads; ein
-künftiger Builder soll daraus den vollständigen Kreis erzeugen.
+Die Vorschau wird direkt aus dem produktiven Generator erzeugt. Der
+Schornstein hat einen Schaft mit Radius 3 und einen Kranz mit Radius 4.
+In der TXT-Datei steht nur ein `R` in der Mitte des 9×9-Betonpads; der
+Mapgen-Builder erzeugt daraus Schaft, Band und Kranz.
 
 ## Dateien
 
-- `industriebrache_128.txt` – vollständige Karte mit Meta-Zeilen und 128
-  Kartenzeilen à 128 Zeichen.
+- `industriebrache_128.txt` – byteidentische Kopie des produktiven Level 1
+  einschließlich `! skin: industrie`.
 - `industriebrache_128.png` – farbige Draufsicht mit Markern und Legende.
-- `gen_industriebrache.py` – deterministischer Generator für TXT und PNG;
-  validiert die Karte bei jedem Lauf.
+- `gen_industriebrache.py` – schlanker Preview-Renderer; Kartenlogik und
+  Validierung kommen aus `tools/gen_industriebrache.py`.
 
 ## Legende
 
-| Zeichen | Bedeutung im Entwurf |
+| Zeichen | Bedeutung |
 |---|---|
-| `#` | Perimeter-Mauer |
+| `#` | Unzerstörbare Backstein-Perimetermauer |
 | `-` | Asphaltstraße und Patrouillenroute |
-| `.` | Beton-/Industriefläche |
-| `,` | Gepflasterter Hof oder Schornsteinpad |
+| `.` | Betonplatten, auch Schornsteinpad |
+| `,` | Schotterhof |
 | `G` | Kleine Grünfläche |
-| `F` | Grundriss einer Fabrikhalle; Builder und Dach sind noch offen |
-| `S` | Sprühziel an einer Hallenwand, genau drei Ziele |
+| `F` | Solide Fabrikhalle mit Sheddach |
+| `S` | Hallentor als Sprühziel, genau drei Ziele |
 | `P` | Spieler-Spawn |
 | `C` | Cop-Spawn, genau drei Marker |
 | `N` | Passanten-Spawn, genau sechs Marker |
-| `L` | Laterne |
+| `L` | Laterne, genau acht Marker |
 | `R` | Auslöser für den runden Schornstein |
 
 ## Meta
@@ -52,6 +54,7 @@ künftiger Builder soll daraus den vollständigen Kreis erzeugen.
 | `spieler_max` | 4 |
 | `tageszeit` | 0.5 |
 | `polizei_tempo` | 1.8 |
+| `skin` | industrie |
 
 ## Marker-Koordinaten
 
@@ -63,35 +66,29 @@ Alle Koordinaten sind nullbasiert als `(x, z)` von oben links.
 - `C`: `(29,20)`, `(98,20)`, `(84,110)`
 - `N`: `(40,40)`, `(88,40)`, `(40,80)`, `(88,80)`, `(45,110)`, `(64,92)`
 
-## Aufbau und Validierung
+## Umsetzung und Validierung
 
-Die zentrale Fabrikhalle liegt zwischen Westwerk und Ostwerk. Eine
-Straßen-Schleife um die zentrale Halle sowie die südliche Spawn-Achse
-ermöglichen zwei Umgehungsrouten. Der Schornstein steht nördlich der Halle
-auf einem eigenen Pad und blockiert weder Straßen noch NPC-Spawns.
+Die zentrale Fabrikhalle ist 10 Nodes hoch, West- und Ostwerk sind 8 Nodes
+hoch. Alle Hallen haben eine durchgehende Dachplatte und Dachstaffeln. Der
+Schornstein besitzt 16 Nodes Schaft, ein dunkles Band auf Node 17 und einen
+Kranz auf Node 18. Die Bestandslevel liegen inhaltlich unverändert als
+Level 2 (Stadtviertel), Level 3 (Marktviertel) und Level 4 (Nachtlevel) vor.
 
-Der Generator prüft bei jedem Lauf:
+Der produktive Generator prüft Dimensionen, Marker, Schornsteinpad,
+zusammenhängende begehbare Flächen, das Straßennetz und beide
+Umgehungsrouten. Behavior-Tests prüfen zusätzlich die gebauten Nodes am
+echten Level, die Generator-Tests die Reproduzierbarkeit aller vier Level
+und Minimaps. Ein Mutationstest mit isoliertem Spawn muss vom Validator
+abgelehnt werden.
 
-- exakt 128 Zeilen mit je 128 Zeichen und geschlossener Perimeter;
-- genau `1 P`, `1 R`, `3 S`, `3 C`, `6 N` und `8 L`;
-- NPC-Marker auf Straßen, Sprühziele an Hallen mit begehbarer Nachbarzelle;
-- freies 9×9-Schornsteinpad ohne Straßen oder Marker;
-- zusammenhängende begehbare Fläche von `P` zu allen NPCs und Sprühzielen;
-- zusammenhängendes Straßennetz;
-- Erreichbarkeit des nördlichen Schornsteinzugs bei separat blockierter
-  West- beziehungsweise Ostroute.
-
-Reproduktion mit Pillow:
+Reproduktion vom Repository-Root:
 
 ```sh
-python3 gen_industriebrache.py
+python3 tools/gen_industriebrache.py
+python3 tools/gen_level_maps.py
+python3 tools/gen_level3.py
+python3 tools/gen_minimap.py
+python3 docs/level-entwuerfe/industriebrache/gen_industriebrache.py
 ```
 
-## Nächste Schritte vor einer produktiven Leveldatei
-
-1. `F`-Builder für Fabrikhallen mit Toren, flacher Halle oder Sheddach.
-2. `R`-Builder für Kreisgrundriss, Höhe, Rußkranz, Kollision und Minimap.
-3. Industrie-Böden über die Level-Skin-/Palettenzuordnung auflösen.
-4. Generator in die produktiven Generator-Tests aufnehmen und die Karte erst
-   danach als neues `level1.txt` mit dem geplanten Nummerierungs-Shift
-   integrieren.
+Offen ist nur noch das Feintuning nach einem echten Spieltest.

@@ -8,8 +8,8 @@ Spawn-Marker für Polizei und Passanten.
 Die Level liegen als Textkarten in `levels/level<N>.txt`:
 
 - **Meta-Zeilen** (beginnen mit `!`): `zeit`, `symbole`, `cops`, `passanten`,
-  `abstand`, `spieler_min`, `spieler_max`, `tageszeit` (0–1, 0.5 = Mittag;
-  `agitator_core` setzt sie beim Levelstart per `set_timeofday`) — siehe
+  `abstand`, `spieler_min`, `spieler_max`, `tageszeit` (0–1, 0.5 = Mittag),
+  `polizei_tempo` und `skin` (`default` oder `industrie`) — siehe
   `parse_level_file` in `init.lua`.
 - **Karte:** ein Zeichen pro Node (`#` Mauer, `-`/`,` Strassen/Pflaster, `H` Haus,
   `F` Fabrikhalle, `R` runder Schornstein, `G` Gras, `T` Baum, `L` Laterne,
@@ -29,13 +29,18 @@ der Level-Palette; ohne industrielle Palette gelten die Bestandsmaterialien.
 ## Regeneration
 
 ```bash
-python3 tools/gen_level_maps.py   # Level 1 und 3
-python3 tools/gen_level2.py       # Level 2 "Marktviertel"
+python3 tools/gen_industriebrache.py  # Level 1 "Industriebrache"
+python3 tools/gen_level_maps.py       # Level 2 "Stadtviertel", Level 4 "Nachtlevel"
+python3 tools/gen_level3.py           # Level 3 "Marktviertel"
+python3 tools/gen_minimap.py          # Minimaps fuer Level 1 bis 4
 ```
 
 Die Generatoren schreiben Meta + Karte deterministisch; Änderungen immer im
 Generator machen, nicht von Hand in `levels/*.txt`. So erzeugt der
-Reproduzierbarkeitstest die committeten Dateien weiterhin exakt.
+Reproduzierbarkeitstest die committeten Dateien weiterhin exakt. Beim Shift
+auf vier Level bleiben die Bestandslevel byteidentisch: Die Varianten-Indizes
+in `gen_level_maps.py` steuern weiterhin Meta und Zufall, nur die Ausgabedatei
+ändert sich.
 
 ## Sonstiges
 

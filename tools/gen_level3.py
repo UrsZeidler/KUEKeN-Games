@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Erzeugt mods/agitator_mapgen/levels/level2.txt als "Marktviertel".
+"""Erzeugt mods/agitator_mapgen/levels/level3.txt als "Marktviertel".
 
 Layout (Sicht von oben, 1 Zeichen = 1 Node, Legende in
 mods/agitator_mapgen/init.lua):
@@ -13,8 +13,8 @@ mods/agitator_mapgen/init.lua):
 - Dazwischen Haeuserblocks (H), geschnitten von schmalen
   Kopfsteinlaenen (2 breit) und vier Gras-Innenhoefen mit Baeumen.
 
-tools/gen_level_maps.py erzeugt nur Level 1 und 3 - fuer Level 2 ist
-dieses Skript massgeblich.
+tools/gen_level_maps.py erzeugt Level 2 und 4 - fuer Level 3 ist
+dieses Skript massgeblich. Der Karteninhalt bleibt beim Shift unveraendert.
 """
 import os
 
@@ -170,7 +170,7 @@ def main():
              "! spieler_min: %d" % META["spieler_min"],
              "! spieler_max: %d" % META["spieler_max"]]
     lines += ["".join(row) for row in g]
-    path = os.path.join(LEVELS_DIR, "level2.txt")
+    path = os.path.join(LEVELS_DIR, "level3.txt")
     with open(path, "w") as f:
         f.write("\n".join(lines) + "\n")
     print("schrieb", path)

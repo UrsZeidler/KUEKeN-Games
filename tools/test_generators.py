@@ -14,7 +14,8 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import gen_industrie_texturen
-import gen_level2
+import gen_industriebrache
+import gen_level3
 import gen_level_maps
 import gen_minimap
 import gen_textures
@@ -27,30 +28,82 @@ LEVELS = os.path.join(ROOT, "mods", "agitator_mapgen", "levels")
 
 class LevelGeneratorTests(unittest.TestCase):
     def test_committed_levels_are_reproducible(self):
-        old_maps_dir = gen_level_maps.LEVELS_DIR
-        old_level2_dir = gen_level2.LEVELS_DIR
-        self.addCleanup(setattr, gen_level_maps, "LEVELS_DIR", old_maps_dir)
-        self.addCleanup(setattr, gen_level2, "LEVELS_DIR", old_level2_dir)
+        modules = (gen_industriebrache, gen_level_maps, gen_level3)
+        old_dirs = {module: module.LEVELS_DIR for module in modules}
+        for module, old_dir in old_dirs.items():
+            self.addCleanup(setattr, module, "LEVELS_DIR", old_dir)
 
         with tempfile.TemporaryDirectory() as tmp:
-            gen_level_maps.LEVELS_DIR = tmp
-            gen_level2.LEVELS_DIR = tmp
+            for module in modules:
+                module.LEVELS_DIR = tmp
             with contextlib.redirect_stdout(io.StringIO()):
-                gen_level_maps.main()
-
-            self.assertFalse(os.path.exists(os.path.join(tmp, "level2.txt")))
-            for level in (1, 3):
+                for module in modules:
+                    module.main()
+            self.assertEqual(sorted(os.listdir(tmp)),
+                             [f"level{i}.txt" for i in (1, 2, 3, 4)])
+            for level in (1, 2, 3, 4):
                 with open(os.path.join(LEVELS, f"level{level}.txt")) as fh:
                     expected = fh.read()
                 with open(os.path.join(tmp, f"level{level}.txt")) as fh:
-                    self.assertEqual(fh.read(), expected)
+                    self.assertEqual(fh.read(), expected, f"level{level}")
 
+    def test_level_reihenfolge_und_industrie_meta(self):
+        expected = {
+            1: ("! zeit: 480", "! skin: industrie", "! polizei_tempo: 1.8"),
+            2: ("! zeit: 300", "! symbole: 4", "! cops: 5"),
+            3: ("! zeit: 360", "! symbole: 5", "! cops: 6"),
+            4: ("! zeit: 420", "! tageszeit: 0.95", "! polizei_tempo: 2.6"),
+        }
+        for level, headers in expected.items():
+            with self.subTest(level=level):
+                with open(os.path.join(LEVELS, f"level{level}.txt")) as fh:
+                    text = fh.read()
+                for header in headers:
+                    self.assertIn(header + "\n", text)
+
+
+class IndustriebracheGeneratorTests(unittest.TestCase):
+    def test_marker_und_erreichbarkeit(self):
+        grid = gen_industriebrache.make_grid()
+        gen_industriebrache.validate(grid)
+        self.assertEqual(len(grid), 128)
+        self.assertTrue(all(len(row) == 128 for row in grid))
+        for char, count in {"P": 1, "R": 1, "S": 3, "C": 3, "N": 6, "L": 8}.items():
+            self.assertEqual(sum(row.count(char) for row in grid), count, char)
+        self.assertIn("! skin: industrie\n", gen_industriebrache.make_map())
+
+    def test_validator_erkennt_isolierten_spawn(self):
+        grid = gen_industriebrache.make_grid()
+        x, z = gen_industriebrache.SPAWN
+        for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            grid[z + dz][x + dx] = "F"
+        with self.assertRaises(AssertionError):
+            gen_industriebrache.validate(grid)
+
+
+class MinimapGeneratorTests(unittest.TestCase):
+    def test_committed_minimaps_sind_reproduzierbar(self):
+        old_mapgen = gen_minimap.MAPGEN_TEX
+        old_core = gen_minimap.CORE_TEX
+        self.addCleanup(setattr, gen_minimap, "MAPGEN_TEX", old_mapgen)
+        self.addCleanup(setattr, gen_minimap, "CORE_TEX", old_core)
+        with tempfile.TemporaryDirectory() as tmp:
+            gen_minimap.MAPGEN_TEX = os.path.join(tmp, "mapgen")
+            gen_minimap.CORE_TEX = os.path.join(tmp, "core")
             with contextlib.redirect_stdout(io.StringIO()):
-                gen_level2.main()
-            with open(os.path.join(LEVELS, "level2.txt")) as fh:
-                expected = fh.read()
-            with open(os.path.join(tmp, "level2.txt")) as fh:
-                self.assertEqual(fh.read(), expected)
+                gen_minimap.main()
+            for level in (1, 2, 3, 4):
+                name = f"agitator_mapgen_minimap_level{level}.png"
+                with open(os.path.join(old_mapgen, name), "rb") as fh:
+                    expected = fh.read()
+                with open(os.path.join(gen_minimap.MAPGEN_TEX, name), "rb") as fh:
+                    self.assertEqual(fh.read(), expected, name)
+            for name in ("self", "police", "player", "tag"):
+                filename = f"agitator_core_minimap_dot_{name}.png"
+                with open(os.path.join(old_core, filename), "rb") as fh:
+                    expected = fh.read()
+                with open(os.path.join(gen_minimap.CORE_TEX, filename), "rb") as fh:
+                    self.assertEqual(fh.read(), expected, filename)
 
 
 class HudIconGeneratorTests(unittest.TestCase):
@@ -420,3 +473,20 @@ class MinimapSkinTests(unittest.TestCase):
         self.assertEqual(pa[6][3][:3], gen_minimap.PALETTE["P"])
         self.assertEqual(pb[6][3][:3], gen_minimap.PALETTE["P"])
         self.assertEqual(pa[6][3][:3], (90, 150, 235))
+
+    def test_render_map_factory_und_runder_schornstein(self):
+        rows = [list("...........") for _ in range(11)]
+        rows[2][2] = "F"
+        rows[5][5] = "R"
+        rows = ["".join(row) for row in rows]
+        with tempfile.TemporaryDirectory() as tmp:
+            source = self._write_level(tmp, "! skin: industrie\n", rows)
+            output = os.path.join(tmp, "map.png")
+            gen_minimap.render_map(source, output)
+            _w, _h, pixels = gen_textures.read_png(output)
+        pal = gen_minimap.INDUSTRIE_PALETTE
+        self.assertEqual(pixels[6][6][:3], pal["F"])
+        self.assertEqual(pixels[15][15][:3], pal["R"])
+        self.assertEqual(pixels[15][27][:3], pal["R_rim"])
+        self.assertEqual(pixels[15][30][:3], pal["."])
+        self.assertEqual(pixels[24][24][:3], pal["."])

@@ -38,6 +38,9 @@ PALETTE = {
     "N": (74, 74, 80),      # Passanten-Spawn (Asphalt + Marker)
     "G": (95, 158, 86),     # Gras
     "H": (128, 96, 74),     # Haus
+    "F": (128, 96, 74),
+    "R": (35, 35, 38),
+    "R_rim": (128, 96, 74),
     "S": (196, 148, 104),   # Spruehwand
     "T": (58, 132, 58),     # Baum
     "L": (238, 214, 120),   # Laterne
@@ -58,6 +61,9 @@ INDUSTRIE_PALETTE = {
     "N": (74, 74, 80),      # Passanten-Spawn (Asphalt)
     "G": (95, 158, 86),     # Gras (unveraendert)
     "H": (122, 59, 46),     # Fabrikfassade Klinker (agitator_factory_wall)
+    "F": (122, 59, 46),
+    "R": (35, 35, 38),
+    "R_rim": (122, 59, 46),
     "S": (107, 112, 120),   # Hallentor Metall (agitator_gate_metal)
     "T": (58, 132, 58),     # Baum (unveraendert)
     "L": (238, 214, 120),   # Laterne (unveraendert)
@@ -121,6 +127,26 @@ def read_level(path):
     return rows
 
 
+def draw_chimneys(pixels, rows, pal):
+    height = len(rows)
+    width = max(len(row) for row in rows)
+    for z, row in enumerate(rows):
+        for x, char in enumerate(row):
+            if char != "R":
+                continue
+            for dz in range(-4, 5):
+                for dx in range(-4, 5):
+                    d2 = dx * dx + dz * dz
+                    nx, nz = x + dx, z + dz
+                    if d2 > 16 or not (0 <= nx < width and 0 <= nz < height):
+                        continue
+                    color = pal["R"] if d2 <= 4 else pal["R_rim"]
+                    rgba = (color[0], color[1], color[2], 255)
+                    for py in range(nz * PPN, (nz + 1) * PPN):
+                        for px in range(nx * PPN, (nx + 1) * PPN):
+                            pixels[py][px] = rgba
+
+
 def render_map(src, dst):
     rows = read_level(src)
     if not rows:
@@ -141,6 +167,7 @@ def render_map(src, dst):
             prow.extend([rgba] * PPN)
         for _ in range(PPN):
             pixels.append(list(prow))
+    draw_chimneys(pixels, rows, pal)
     write_png(dst, width, height, pixels)
 
 
@@ -164,6 +191,7 @@ def render_dot(path, center, border):
 
 def main():
     os.makedirs(MAPGEN_TEX, exist_ok=True)
+    os.makedirs(CORE_TEX, exist_ok=True)
     for n in range(1, 65):
         src = os.path.join(LEVELS, f"level{n}.txt")
         if not os.path.exists(src):

@@ -1142,25 +1142,33 @@ function agitator_mapgen.street_points(level_index)
 		local c = grid_char(map, x, z)
 		return c == "-" or c == "C" or c == "N"
 	end
-	for z = 4, h - 5, 8 do
-		for x = 4, w - 5, 8 do
-			local open = true
-			for dx = -2, 2 do
-				for dz = -2, 2 do
-					if not road(x + dx, z + dz) then
-						open = false
+	local function collect(offset)
+		local found = {}
+		for z = offset, h - 5, 8 do
+			for x = offset, w - 5, 8 do
+				local open = true
+				for dx = -2, 2 do
+					for dz = -2, 2 do
+						if not road(x + dx, z + dz) then
+							open = false
+							break
+						end
+					end
+					if not open then
 						break
 					end
 				end
-				if not open then
-					break
+				if open then
+					found[#found + 1] = vector.new(origin.x + x,
+						agitator_mapgen.GROUND_Y + 1, origin.z + z)
 				end
 			end
-			if open then
-				points[#points + 1] = vector.new(origin.x + x,
-					agitator_mapgen.GROUND_Y + 1, origin.z + z)
-			end
 		end
+		return found
+	end
+	points = collect(4)
+	if #points == 0 then
+		points = collect(0)
 	end
 	return points
 end

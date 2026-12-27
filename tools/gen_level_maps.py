@@ -3,10 +3,10 @@
 
 Die Textdateien sind die Quelle fuer den Mapgen (Sicht von oben,
 1 Zeichen = 1 Node, Legende siehe mods/agitator_mapgen/init.lua).
-Dieses Skript schreibt Level 1 und 3 als dichte Kleinstadt:
-Strassengitter mit breiten Boulevards, Haeuserblocks mit Gassen,
-Platz, Parks, Laternen und Baeumen. Zum Anpassen: Werte unten aendern
-und das Skript neu ausfuehren -- oder die TXT-Datei direkt bearbeiten.
+Dieses Skript schreibt das Stadtviertel als Level 2 und das Nachtlevel
+als Level 4. Die Varianten-Indizes 1 und 3 bleiben fuer Meta und Zufall
+erhalten, damit beide Bestandslevel beim Shift byteidentisch bleiben.
+Zum Anpassen: Werte unten aendern und das Skript neu ausfuehren.
 """
 import os
 
@@ -159,10 +159,10 @@ def make_level(index):
 
 def main():
     os.makedirs(LEVELS_DIR, exist_ok=True)
-    for i in (1, 3):
-        path = os.path.join(LEVELS_DIR, f"level{i}.txt")
+    for variant, output in ((1, 2), (3, 4)):
+        path = os.path.join(LEVELS_DIR, f"level{output}.txt")
         with open(path, "w") as fh:
-            fh.write(make_level(i))
+            fh.write(make_level(variant))
         print("geschrieben:", os.path.normpath(path))
 
 
