@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 734/734 Behavior-Checks und 35/35 Unittests grün.
+  Stand: 734/734 Behavior-Checks und 36/36 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -879,7 +879,7 @@ Aenderungen. Die finalen Industrietexturen und ihre Quellen sind im Commit
 
 ## Review PR #106: vier Befunde behoben
 
-Aktueller Stand nach den Review-Fixes: 734/734 Behavior-Checks und 35/35
+Stand nach diesen vier Review-Fixes: 734/734 Behavior-Checks und 35/35
 Unittests; Coverage Funktionen 288/288 (100 %), Zeilen 4512/4551 (99 %).
 Die 39 bekannten Restzeilen sind unveraendert, der neue Torcode ist vollstaendig
 ausgefuehrt.
@@ -926,3 +926,27 @@ Docs-TXT und produktives Level 1 sind byteidentisch.
 
 Der finale Generatorlauf ueber alle fuenf Skripte veraenderte keine
 versionierte Datei; saemtliche Ausgaben blieben byteidentisch.
+
+## Review PR #106 Re-Review: spezifische Tor-Diagnose abgesichert
+
+Aktueller Stand: 734/734 Behavior-Checks und 36/36 Unittests; Coverage
+Funktionen 288/288 (100 %), Zeilen 4512/4551 (99 %). Die Coverage ist
+unveraendert, weil dieser Fix nur den Python-Validator und seine Tests betrifft.
+
+Die spezifische Pruefung aller 18 Torzellen steht jetzt nach der
+Spruehzielpruefung und vor `assert seen == walkable`. Dadurch bleibt die
+Spruehziel-Attribution erhalten, waehrend `Hallentor nicht erreichbar` vor der
+generischen Mengen-Gleichheit gemeldet werden kann.
+
+Der neue Invalid-Grid-Test `test_validator_erkennt_unerreichbares_hallentor`
+blockiert die aeusseren Westwerk-Zugaenge `(23,61..63)` mit `#`, stellt
+sicher, dass weiterhin alle 18 Torzellen gefunden werden, und erwartet genau
+`Hallentor nicht erreichbar`. Vor dem Fix reproduzierte derselbe Fall die
+generische Diagnose `Nicht erreichbare begehbare Zellen (301)`; nach dem Fix
+kommt die spezifische Tor-Diagnose.
+
+Gegenprobe: `assert cell in seen` auf `assert True` mutiert -> genau 1 FAIL,
+naemlich `test_validator_erkennt_unerreichbares_hallentor`; 36 Tests mit
+`FAILED (failures=1)` und keinem ERROR. Restore byteidentisch, danach 36/36
+Tests OK. Der komplette Lauf aller fuenf Generatoren veraenderte erneut keine
+versionierte Datei; Docs-TXT und produktives Level 1 blieben byteidentisch.

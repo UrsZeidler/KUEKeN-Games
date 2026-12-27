@@ -129,6 +129,13 @@ class IndustriebracheGeneratorTests(unittest.TestCase):
         grid[74][63] = "."
         self.assert_validation_error(grid, "Hallentor-Oeffnungen")
 
+    def test_validator_erkennt_unerreichbares_hallentor(self):
+        grid = gen_industriebrache.make_grid()
+        for z in range(61, 64):
+            grid[z][23] = "#"
+        self.assertEqual(len(gen_industriebrache.gate_openings(grid)), 18)
+        self.assert_validation_error(grid, "Hallentor nicht erreichbar")
+
     def test_validator_erkennt_isolierten_spawn(self):
         grid = gen_industriebrache.make_grid()
         x, z = gen_industriebrache.SPAWN

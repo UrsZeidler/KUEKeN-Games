@@ -262,12 +262,12 @@ def validate(grid):
         assert any((x + dx, z + dz) in seen
                    for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1))
                    ), ("Spruehziel nicht erreichbar", (x, z))
+    for cell in gates:
+        assert cell in seen, ("Hallentor nicht erreichbar", cell)
     assert seen == walkable, ("Nicht erreichbare begehbare Zellen",
                               len(walkable - seen))
     for target in COPS + PASSANTS:
         assert target in seen, ("NPC nicht erreichbar", target)
-    for cell in gates:
-        assert cell in seen, ("Hallentor nicht erreichbar", cell)
 
     road_cells = {(x, z) for z in range(SIZE) for x in range(SIZE)
                   if grid[z][x] in "-PCN"}

@@ -90,8 +90,9 @@ und alle 18 Tor-/Durchgangszellen. Behavior-Tests prüfen zusätzlich die
 gebauten Nodes, die Durchgänge und die solid bleibende vierte seitliche Zelle
 am echten Level; die Generator-Tests die Reproduzierbarkeit aller vier Level
 und Minimaps. Invalid-Grid-Tests sichern Schornsteinpad, Sprühziele,
-Straßennetz, beide Umgehungen und Toröffnungen ab; jede der sechs neuen
-Assertions wurde einzeln per Gegenprobe deaktiviert.
+Straßennetz, beide Umgehungen, Toröffnungen und die spezifische
+Tor-Erreichbarkeitsdiagnose ab; jede dieser sieben Assertions wurde einzeln
+per Gegenprobe mit exakter FAIL-Attribution deaktiviert.
 
 Reproduktion vom Repository-Root:
 
