@@ -195,7 +195,8 @@ local SKINS = {
 			["-"] = "asphalt", ["C"] = "asphalt", ["N"] = "asphalt",
 			[","] = "cobble", ["X"] = "cobble_trim",
 			["G"] = "grass", ["T"] = "grass",
-			["H"] = "courtyard", ["#"] = "base",
+			["H"] = "courtyard", ["F"] = "courtyard", ["R"] = "courtyard",
+			["#"] = "base",
 		},
 		walls = { "wall_cream", "wall_ochre", "wall_terra", "wall_slate",
 			"facade", "facade2" },
@@ -205,6 +206,8 @@ local SKINS = {
 		spray_wall = "facade",
 		roof = "roof",
 		perimeter = "perimeter",
+		chimney = "rusticated",
+		chimney_cap = "asphalt",
 	},
 	-- Erste Skin fuers Industriebrachen-Level (#103): Betonplatten,
 	-- Schotterhoefe, Klinker-Fabrikfassaden, Hallentore als Spruehflaeche,
@@ -215,7 +218,8 @@ local SKINS = {
 			["-"] = "asphalt", ["C"] = "asphalt", ["N"] = "asphalt",
 			[","] = "gravel", ["X"] = "gravel",
 			["G"] = "grass", ["T"] = "grass",
-			["H"] = "concrete", ["#"] = "base",
+			["H"] = "concrete", ["F"] = "concrete", ["R"] = "concrete",
+			["#"] = "base",
 		},
 		walls = { "factory_wall" },
 		sockel = "factory_wall",
@@ -224,6 +228,8 @@ local SKINS = {
 		spray_wall = "gate_metal",
 		roof = "roof_shed",
 		perimeter = "perimeter_brick",
+		chimney = "factory_wall",
+		chimney_cap = "asphalt",
 	},
 }
 
@@ -581,33 +587,37 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 		-- Haeuser: zusammenhaengende H-Regionen flutfuellen; Zellen mit
 		-- Nicht-H-Nachbar werden Mauern (Sockel, Fensterraster, Gesims,
 		-- Dachfirst), innere Randzellen der zweite Dachring, innen Hof.
-		local seen, regions = {}, {}
-		for z = 0, h - 1 do
-			for x = 0, w - 1 do
-				if grid_char(map, x, z) == "H" and not seen[key(x, z)] then
-					local cells = { { x, z } }
-					seen[key(x, z)] = true
-					local queue = { { x, z } }
-					while #queue > 0 do
-						local cur = table.remove(queue)
-						for _, n in ipairs({ { cur[1] - 1, cur[2] },
-								{ cur[1] + 1, cur[2] },
-								{ cur[1], cur[2] - 1 },
-								{ cur[1], cur[2] + 1 } }) do
-							local nx, nz = n[1], n[2]
-							if nx >= 0 and nx < w and nz >= 0 and nz < h
-								and grid_char(map, nx, nz) == "H"
-								and not seen[key(nx, nz)] then
-								seen[key(nx, nz)] = true
-								queue[#queue + 1] = { nx, nz }
-								cells[#cells + 1] = { nx, nz }
+		local function find_regions(char)
+			local seen, regions = {}, {}
+			for z = 0, h - 1 do
+				for x = 0, w - 1 do
+					if grid_char(map, x, z) == char and not seen[key(x, z)] then
+						local cells = { { x, z } }
+						seen[key(x, z)] = true
+						local queue = { { x, z } }
+						while #queue > 0 do
+							local cur = table.remove(queue)
+							for _, n in ipairs({ { cur[1] - 1, cur[2] },
+									{ cur[1] + 1, cur[2] },
+									{ cur[1], cur[2] - 1 },
+									{ cur[1], cur[2] + 1 } }) do
+								local nx, nz = n[1], n[2]
+								if nx >= 0 and nx < w and nz >= 0 and nz < h
+									and grid_char(map, nx, nz) == char
+									and not seen[key(nx, nz)] then
+									seen[key(nx, nz)] = true
+									queue[#queue + 1] = { nx, nz }
+									cells[#cells + 1] = { nx, nz }
+								end
 							end
 						end
+						regions[#regions + 1] = cells
 					end
-					regions[#regions + 1] = cells
 				end
 			end
+			return regions
 		end
+		local regions = find_regions("H")
 
 		for _, cells in ipairs(regions) do
 			local r = rng_for(level_index, cells[1][1] * 97 + cells[1][2], 7)
@@ -769,6 +779,82 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 					local more = bb_cand[r(#bb_cand) + 1]
 					if more.x ~= first.x or more.z ~= first.z then
 						pick(more)
+					end
+				end
+			end
+		end
+
+		for _, cells in ipairs(find_regions("F")) do
+			local minx, minz = cells[1][1], cells[1][2]
+			local maxx, maxz = minx, minz
+			local inregion, is_wall = {}, {}
+			for _, c in ipairs(cells) do
+				inregion[key(c[1], c[2])] = true
+				if c[1] < minx then minx = c[1] end
+				if c[1] > maxx then maxx = c[1] end
+				if c[2] < minz then minz = c[2] end
+				if c[2] > maxz then maxz = c[2] end
+			end
+			local cw, cd = maxx - minx + 1, maxz - minz + 1
+			for _, c in ipairs(cells) do
+				local x, z = c[1], c[2]
+				if not inregion[key(x - 1, z)] or not inregion[key(x + 1, z)]
+					or not inregion[key(x, z - 1)] or not inregion[key(x, z + 1)] then
+					is_wall[key(x, z)] = true
+				end
+			end
+			local height = (cw >= 30 and cd >= 20) and 10 or 8
+			local wall = wall_ids[1]
+			for _, c in ipairs(cells) do
+				local x, z = c[1], c[2]
+				local boundary = is_wall[key(x, z)]
+				local along = (z == minz or z == maxz) and x or z
+				for hh = 1, height do
+					local node = wall
+					if boundary then
+						if hh == 1 then
+							node = cid[pal.sockel]
+						elseif hh == height then
+							node = cid[pal.cornice]
+						elseif hh == height - 2 and along % 6 == 0 then
+							node = cid.window
+						end
+					end
+					set(lx(x), ground_y + hh, lz(z), node)
+				end
+				set(lx(x), ground_y + height + 1, lz(z), cid[pal.roof])
+				if (x - minx) % 8 < 2 then
+					set(lx(x), ground_y + height + 2, lz(z), cid[pal.roof])
+				end
+			end
+		end
+
+		for z = 0, h - 1 do
+			for x = 0, w - 1 do
+				if grid_char(map, x, z) == "R" then
+					for hh = 1, 16 do
+						for dz = -3, 3 do
+							for dx = -3, 3 do
+								if dx * dx + dz * dz <= 9 then
+									set(lx(x + dx), ground_y + hh, lz(z + dz),
+										cid[pal.chimney])
+								end
+							end
+						end
+					end
+					for dz = -4, 4 do
+						for dx = -4, 4 do
+							local d2 = dx * dx + dz * dz
+							if d2 <= 9 then
+								set(lx(x + dx), ground_y + 17, lz(z + dz),
+									cid[pal.chimney_cap])
+							end
+							if d2 <= 16 then
+								local node = (d2 <= 4) and cid[pal.chimney_cap]
+								or cid[pal.cornice]
+								set(lx(x + dx), ground_y + 18, lz(z + dz), node)
+							end
+						end
 					end
 				end
 			end

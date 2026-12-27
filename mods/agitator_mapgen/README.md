@@ -12,8 +12,16 @@ Die Level liegen als Textkarten in `levels/level<N>.txt`:
   `agitator_core` setzt sie beim Levelstart per `set_timeofday`) — siehe
   `parse_level_file` in `init.lua`.
 - **Karte:** ein Zeichen pro Node (`#` Mauer, `-`/`,` Strassen/Pflaster, `H` Haus,
-  `G` Gras, `T` Baum, `L` Laterne, `C` Polizist-Spawn, `N` Passant-Spawn, …),
-  128×128.
+  `F` Fabrikhalle, `R` runder Schornstein, `G` Gras, `T` Baum, `L` Laterne,
+  `C` Polizist-Spawn, `N` Passant-Spawn, …), 128×128.
+
+`F`-Regionen werden als solide Fabrikhallen gebaut: kleine Hallen sind 8
+Nodes hoch, zusammenhängende Grundrisse ab 30×20 Nodes sind 10 Nodes hoch.
+Darauf liegen eine durchgehende Dachplatte und zweistufige Dachstreifen;
+hohe Fensterbänder sitzen nur an den Aussenwänden. `R` erzeugt einen
+voxel-runden Schornstein mit Radius 3, 16 Nodes Schaft, dunklem Band auf
+Node 17 und einem Kranz mit Radius 4 auf Node 18. Materialien kommen aus
+der Level-Palette; ohne industrielle Palette gelten die Bestandsmaterialien.
 - **Anordnung:** Level i liegt bei Origin `x = (i-1) * 300`;
   `agitator_mapgen.level_origin(i)` liefert den Origin und
   `agitator_mapgen.level_size(level)` Kartenbreite/-höhe.

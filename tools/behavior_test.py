@@ -9775,6 +9775,132 @@ do
 end
 
 do
+  local mg = agitator_mapgen
+  local saved_vm_fr = vm_last
+  local rows_fr = {}
+  for z = 0, 16 do
+    local row = {}
+    for x = 0, 16 do row[x + 1] = "." end
+    rows_fr[z + 1] = table.concat(row)
+  end
+  local function put_fr(x, z, c)
+    local row = rows_fr[z + 1]
+    rows_fr[z + 1] = row:sub(1, x) .. c .. row:sub(x + 2)
+  end
+  for i = 0, 16 do
+    put_fr(i, 0, "#")
+    put_fr(i, 16, "#")
+    put_fr(0, i, "#")
+    put_fr(16, i, "#")
+  end
+  for z = 2, 4 do
+    for x = 2, 8 do put_fr(x, z, "F") end
+  end
+  put_fr(8, 3, "S")
+  put_fr(10, 10, "R")
+
+  local function bau_fr(idx, skin)
+    mg.LEVELS[idx] = { skin = skin,
+      map = { w = 17, h = 17, meta = {}, rows = rows_fr } }
+    local ret = mg.build_level(idx, function() end)
+    local o = mg.level_origin(idx)
+    local function nm(x, y, z)
+      return minetest.get_node(vector.new(o.x + x, y, o.z + z)).name
+    end
+    local erg = {
+      ret = ret,
+      f_ground = nm(5, 0, 3), f_wall = nm(5, 7, 3),
+      f_cornice = nm(6, 8, 2), f_roof = nm(5, 9, 3),
+      f_air = nm(5, 10, 3), f_raised = nm(3, 10, 3),
+      f_window = nm(6, 6, 2), s_gate = nm(8, 2, 3),
+      r_ground = nm(10, 0, 10), r_shaft = nm(10, 16, 10),
+      r_edge = nm(13, 1, 10), r_corner = nm(13, 1, 13),
+      r_band = nm(10, 17, 10), r_cap = nm(10, 18, 10),
+      r_rim = nm(14, 18, 10), r_out = nm(15, 18, 10),
+      r_above = nm(10, 19, 10),
+    }
+    mg.LEVELS[idx] = nil
+    return erg
+  end
+  local ind_fr = bau_fr(94, "industrie")
+  local def_fr = bau_fr(93, nil)
+
+  check("Issue #103: F baut Fabrikmaterialien und Sheddach",
+    ind_fr.ret == true
+      and ind_fr.f_ground == "agitator_nodes:concrete"
+      and ind_fr.f_wall == "agitator_nodes:factory_wall"
+      and ind_fr.f_cornice == "agitator_nodes:factory_wall"
+      and ind_fr.f_roof == "agitator_nodes:roof_shed"
+      and ind_fr.f_raised == "agitator_nodes:roof_shed"
+      and ind_fr.s_gate == "agitator_nodes:gate_metal",
+    string.format("ret=%s boden=%s wand=%s dach=%s tor=%s",
+      tostring(ind_fr.ret), tostring(ind_fr.f_ground),
+      tostring(ind_fr.f_wall), tostring(ind_fr.f_roof),
+      tostring(ind_fr.s_gate)))
+
+  check("Issue #103: F Default bleibt im Bestands-Material",
+    def_fr.ret == true
+      and def_fr.f_ground == "agitator_nodes:courtyard"
+      and def_fr.f_wall == "agitator_nodes:wall_cream"
+      and def_fr.f_cornice == "agitator_nodes:cornice"
+      and def_fr.f_roof == "agitator_nodes:roof"
+      and def_fr.f_raised == "agitator_nodes:roof"
+      and def_fr.s_gate == "agitator_nodes:facade",
+    string.format("ret=%s boden=%s wand=%s krans=%s dach=%s tor=%s",
+      tostring(def_fr.ret), tostring(def_fr.f_ground),
+      tostring(def_fr.f_wall), tostring(def_fr.f_cornice),
+      tostring(def_fr.f_roof), tostring(def_fr.s_gate)))
+
+  check("Issue #103: F Geometrie mit Fensterband und Dachstaffel",
+    ind_fr.f_air == "air" and def_fr.f_air == "air"
+      and ind_fr.f_window == "agitator_nodes:window"
+      and def_fr.f_window == "agitator_nodes:window"
+      and ind_fr.f_raised == "agitator_nodes:roof_shed"
+      and def_fr.f_raised == "agitator_nodes:roof",
+    string.format("luft=%s/%s fenster=%s/%s staffel=%s/%s",
+      tostring(ind_fr.f_air), tostring(def_fr.f_air),
+      tostring(ind_fr.f_window), tostring(def_fr.f_window),
+      tostring(ind_fr.f_raised), tostring(def_fr.f_raised)))
+
+  check("Issue #103: R baut runden Industrieschornstein",
+    ind_fr.r_ground == "agitator_nodes:concrete"
+      and ind_fr.r_shaft == "agitator_nodes:factory_wall"
+      and ind_fr.r_edge == "agitator_nodes:factory_wall"
+      and ind_fr.r_band == "agitator_nodes:asphalt"
+      and ind_fr.r_cap == "agitator_nodes:asphalt"
+      and ind_fr.r_rim == "agitator_nodes:factory_wall",
+    string.format("boden=%s schaft=%s band=%s kappe=%s kranz=%s",
+      tostring(ind_fr.r_ground), tostring(ind_fr.r_shaft),
+      tostring(ind_fr.r_band), tostring(ind_fr.r_cap),
+      tostring(ind_fr.r_rim)))
+
+  check("Issue #103: R Default nutzt Bestands-Material",
+    def_fr.r_ground == "agitator_nodes:courtyard"
+      and def_fr.r_shaft == "agitator_nodes:rusticated"
+      and def_fr.r_edge == "agitator_nodes:rusticated"
+      and def_fr.r_band == "agitator_nodes:asphalt"
+      and def_fr.r_cap == "agitator_nodes:asphalt"
+      and def_fr.r_rim == "agitator_nodes:cornice",
+    string.format("boden=%s schaft=%s band=%s kappe=%s kranz=%s",
+      tostring(def_fr.r_ground), tostring(def_fr.r_shaft),
+      tostring(def_fr.r_band), tostring(def_fr.r_cap),
+      tostring(def_fr.r_rim)))
+
+  check("Issue #103: R Kreisform und Hoehenlimit",
+    ind_fr.r_corner == "air" and def_fr.r_corner == "air"
+      and ind_fr.r_out == "air" and def_fr.r_out == "air"
+      and ind_fr.r_above == "air" and def_fr.r_above == "air"
+      and ind_fr.r_edge == "agitator_nodes:factory_wall"
+      and def_fr.r_edge == "agitator_nodes:rusticated",
+    string.format("ecke=%s/%s ausserhalb=%s/%s darueber=%s/%s",
+      tostring(ind_fr.r_corner), tostring(def_fr.r_corner),
+      tostring(ind_fr.r_out), tostring(def_fr.r_out),
+      tostring(ind_fr.r_above), tostring(def_fr.r_above)))
+
+  vm_last = saved_vm_fr
+end
+
+do
   -- Coverage Batch 1e: tag_agitator/init.lua (Einstiegspunkt) — Load-Kette,
   -- graffiti.load beim Start und persist ueber on_shutdown waren ungesichert.
   -- ALS LETZTER Testblock: das Nachladen registriert Globalsteps doppelt,
