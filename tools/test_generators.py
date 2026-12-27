@@ -63,6 +63,11 @@ class LevelGeneratorTests(unittest.TestCase):
 
 
 class IndustriebracheGeneratorTests(unittest.TestCase):
+    def assert_validation_error(self, grid, message):
+        with self.assertRaises(AssertionError) as caught:
+            gen_industriebrache.validate(grid)
+        self.assertIn(message, str(caught.exception))
+
     def test_marker_und_erreichbarkeit(self):
         grid = gen_industriebrache.make_grid()
         gen_industriebrache.validate(grid)
@@ -88,6 +93,41 @@ class IndustriebracheGeneratorTests(unittest.TestCase):
         self.assertIn((64, 60), hollow)
         self.assertNotIn((112, 60), hollow)
         gen_industriebrache.validate(grid)
+
+    def test_validator_erkennt_ungueltiges_schornsteinpad(self):
+        grid = gen_industriebrache.make_grid()
+        x, z = gen_industriebrache.CHIMNEY
+        grid[z + 1][x] = ","
+        self.assert_validation_error(grid, "Schornsteinpad")
+
+    def test_validator_erkennt_unerreichbares_spruehziel(self):
+        grid = gen_industriebrache.make_grid()
+        for x in range(1, gen_industriebrache.SIZE - 1):
+            grid[76][x] = "#"
+        self.assert_validation_error(grid, "Spruehziel nicht erreichbar")
+
+    def test_validator_erkennt_getrenntes_strassennetz(self):
+        grid = gen_industriebrache.make_grid()
+        for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            grid[30 + dz][64 + dx] = "."
+        self.assert_validation_error(grid, "Strassennetz nicht zusammenhaengend")
+
+    def test_validator_erkennt_fehlende_ostumgehung(self):
+        grid = gen_industriebrache.make_grid()
+        for x in range(96, 101):
+            grid[60][x] = "."
+        self.assert_validation_error(grid, "Ostumgehung nicht erreichbar")
+
+    def test_validator_erkennt_fehlende_westumgehung(self):
+        grid = gen_industriebrache.make_grid()
+        for x in range(27, 32):
+            grid[60][x] = "."
+        self.assert_validation_error(grid, "Westumgehung nicht erreichbar")
+
+    def test_validator_erkennt_ungueltiges_hallentor(self):
+        grid = gen_industriebrache.make_grid()
+        grid[74][63] = "."
+        self.assert_validation_error(grid, "Hallentor-Oeffnungen")
 
     def test_validator_erkennt_isolierten_spawn(self):
         grid = gen_industriebrache.make_grid()

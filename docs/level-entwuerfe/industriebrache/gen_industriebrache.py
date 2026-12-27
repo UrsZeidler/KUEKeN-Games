@@ -127,7 +127,7 @@ def render_preview(grid):
     legend_y = HEADER + map_size + 18
     entries = [
         ("#", "Perimeter"), ("-", "Strasse"), (".", "Beton"),
-        (",", "Pflaster"), ("F", "Fabrikhalle"), ("S", "Spruehziel"),
+        (",", "Schotter"), ("F", "Fabrikhalle"), ("S", "Spruehziel"),
         ("P", "Spawn"), ("C", "Cop"), ("N", "Passant"),
         ("R", "runder Schornstein"), ("L", "Laterne"), ("G", "Gruenflaeche"),
     ]

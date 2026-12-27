@@ -258,13 +258,14 @@ def validate(grid):
                 if (grid[z][x] in ".,-GPCN" or grid[z][x] == "F")
                 and (x, z) not in blocked}
     seen = reachable(grid, SPAWN, set(".,-GPCNF"), blocked)
+    for x, z in SPRAY_TARGETS:
+        assert any((x + dx, z + dz) in seen
+                   for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1))
+                   ), ("Spruehziel nicht erreichbar", (x, z))
     assert seen == walkable, ("Nicht erreichbare begehbare Zellen",
                               len(walkable - seen))
     for target in COPS + PASSANTS:
         assert target in seen, ("NPC nicht erreichbar", target)
-    for x, z in SPRAY_TARGETS:
-        assert any((x + dx, z + dz) in seen
-                   for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)))
     for cell in gates:
         assert cell in seen, ("Hallentor nicht erreichbar", cell)
 
@@ -277,8 +278,10 @@ def validate(grid):
     assert north_target in road_seen
     west_road = {(x, z) for z in range(SIZE) for x in range(27, 32)}
     east_road = {(x, z) for z in range(SIZE) for x in range(96, 101)}
-    assert north_target in reachable(grid, SPAWN, set("-PCN"), west_road)
-    assert north_target in reachable(grid, SPAWN, set("-PCN"), east_road)
+    assert north_target in reachable(grid, SPAWN, set("-PCN"), west_road), \
+        "Ostumgehung nicht erreichbar"
+    assert north_target in reachable(grid, SPAWN, set("-PCN"), east_road), \
+        "Westumgehung nicht erreichbar"
 
 
 def main():
