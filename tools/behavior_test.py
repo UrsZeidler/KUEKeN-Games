@@ -9617,6 +9617,157 @@ do
 end
 
 do
+  -- Issue #104: Level-Skins ("! skin: <name>"). Die Karten-Zeichen
+  -- behalten ihre Funktion, nur die Material-Auswahl kommt aus der
+  -- Skin-Palette. Default-Skin = bisheriges Mapping, d. h. Bestands-
+  -- level und Fake-Level ohne skin-Angabe muessen unveraendert bauen.
+  local mg = agitator_mapgen
+  local saved_vm_104 = vm_last
+
+  -- 1) resolve_skin: nil/leer -> default, bekannt -> Name,
+  --    unbekannt -> Warnung + default.
+  check("Issue #104: resolve_skin nil/leer -> default",
+    mg.resolve_skin(nil) == "default" and mg.resolve_skin("") == "default",
+    string.format("%s/%s", tostring(mg.resolve_skin(nil)),
+      tostring(mg.resolve_skin(""))))
+  check("Issue #104: resolve_skin industrie bleibt industrie",
+    mg.resolve_skin("industrie") == "industrie",
+    tostring(mg.resolve_skin("industrie")))
+  check("Issue #104: resolve_skin unbekannt -> default",
+    mg.resolve_skin("gibtsnicht") == "default",
+    tostring(mg.resolve_skin("gibtsnicht")))
+
+  -- 2) "! skin: industrie" wird aus der Level-Datei geparst.
+  local p104 = os.tmpname()
+  local fh104 = assert(io.open(p104, "w"))
+  fh104:write("! skin: industrie\n###\n#.#\n###\n")
+  fh104:close()
+  local m104 = mg.parse_level_file(p104)
+  os.remove(p104)
+  check("Issue #104: ! skin: industrie landet im Meta",
+    m104 and m104.meta["skin"] == "industrie",
+    tostring(m104 and m104.meta["skin"]))
+
+  -- 3) Default-Palette entspricht exakt dem bisherigen Mapping.
+  local pal = mg.skin_palette("default")
+  check("Issue #104: Default-Palette = Bestands-Mapping",
+    pal.ground_default == "sidewalk"
+      and pal.ground["-"] == "asphalt" and pal.ground["C"] == "asphalt"
+      and pal.ground["N"] == "asphalt" and pal.ground[","] == "cobble"
+      and pal.ground["X"] == "cobble_trim" and pal.ground["G"] == "grass"
+      and pal.ground["T"] == "grass" and pal.ground["H"] == "courtyard"
+      and pal.ground["#"] == "base"
+      and pal.spray_base == "rusticated" and pal.spray_wall == "facade"
+      and pal.sockel == "rusticated" and pal.cornice == "cornice"
+      and pal.roof == "roof" and #pal.walls == 6
+      and pal.walls[1] == "wall_cream",
+    string.format("default=%s spray=%s roof=%s walls=%d",
+      tostring(pal.ground_default), tostring(pal.spray_wall),
+      tostring(pal.roof), #pal.walls))
+
+  -- 4)+5) Integration: identische Mini-Karte, einmal mit Skin
+  -- "industrie" (LEVELS[96]), einmal ohne skin (LEVELS[95]).
+  -- Testzellen liegen bewusst NICHT neben "-" (Bordstein-Logik
+  -- ueberschreibt strassennahe Boden-Zellen, das ist Funktion und
+  -- kein Skin-Thema) und die H-Zelle hat keine Strassen-Char-Nachbarn
+  -- (kein Tuer-Ausschnitt/Pflasterweg).
+  local rows104 = {
+    "#########",
+    "#.......#",
+    "#.-...-.#",
+    "#.......#",
+    "#H.S....#",
+    "#.......#",
+    "#..,....#",
+    "#.......#",
+    "#########",
+  }
+  local function bau104(idx, skin)
+    mg.LEVELS[idx] = { skin = skin,
+      map = { w = 9, h = 9, meta = {}, rows = rows104 } }
+    local ret = mg.build_level(idx, function() end)
+    local o = mg.level_origin(idx)
+    local function nm(x, y, z)
+      return minetest.get_node(vector.new(o.x + x, y, o.z + z)).name
+    end
+    local col = {}
+    for y = 0, 21 do
+      col[nm(1, y, 4)] = true  -- H-Saeule (1,4) ueber alle Hoehen
+    end
+    local erg = {
+      ret = ret,
+      punkt = nm(5, 0, 6),     -- '.' Boden (5,6)
+      strasse = nm(2, 0, 2),   -- '-' Boden (2,2)
+      platz = nm(3, 0, 6),     -- ',' Boden (3,6)
+      h_boden = nm(1, 0, 4),   -- 'H' Boden (1,4)
+      s_boden = nm(3, 0, 4),   -- 'S' Boden (3,4) = ground_default
+      s_sockel = nm(3, 1, 4),  -- 'S' Basis (ground_y+1)
+      s_wand = nm(3, 2, 4),    -- 'S' Spruehflaeche (ground_y+2)
+      h_saeule = col,
+    }
+    mg.LEVELS[idx] = nil
+    return erg
+  end
+  local ind = bau104(96, "industrie")
+  local def = bau104(95, nil)
+
+  local residential = {
+    ["agitator_nodes:wall_cream"] = true, ["agitator_nodes:wall_ochre"] = true,
+    ["agitator_nodes:wall_terra"] = true, ["agitator_nodes:wall_slate"] = true,
+    ["agitator_nodes:facade"] = true, ["agitator_nodes:facade2"] = true,
+  }
+  local function colhat(saeule, name)
+    return saeule[name] == true
+  end
+  local function hat_wohnwand(saeule)
+    for n in pairs(residential) do
+      if saeule[n] then
+        return true
+      end
+    end
+    return false
+  end
+
+  check("Issue #104: Industrie-Skin baut Fabrik-Materialien",
+    ind.ret == true
+      and ind.punkt == "agitator_nodes:concrete"
+      and ind.strasse == "agitator_nodes:asphalt"
+      and ind.platz == "agitator_nodes:gravel"
+      and ind.h_boden == "agitator_nodes:concrete"
+      and ind.s_boden == "agitator_nodes:concrete"
+      and ind.s_sockel == "agitator_nodes:factory_wall"
+      and ind.s_wand == "agitator_nodes:gate_metal"
+      and colhat(ind.h_saeule, "agitator_nodes:factory_wall")
+      and colhat(ind.h_saeule, "agitator_nodes:roof_shed")
+      and not hat_wohnwand(ind.h_saeule),
+    string.format("ret=%s .=%s ,=%s S=%s/%s H=%s/%s wohnwand=%s",
+      tostring(ind.ret), tostring(ind.punkt), tostring(ind.platz),
+      tostring(ind.s_sockel), tostring(ind.s_wand),
+      tostring(colhat(ind.h_saeule, "agitator_nodes:factory_wall")),
+      tostring(colhat(ind.h_saeule, "agitator_nodes:roof_shed")),
+      tostring(hat_wohnwand(ind.h_saeule))))
+
+  check("Issue #104: Ohne Skin bleibt Bestands-Mapping (Regression)",
+    def.ret == true
+      and def.punkt == "agitator_nodes:sidewalk"
+      and def.strasse == "agitator_nodes:asphalt"
+      and def.platz == "agitator_nodes:cobble"
+      and def.h_boden == "agitator_nodes:courtyard"
+      and def.s_boden == "agitator_nodes:sidewalk"
+      and def.s_sockel == "agitator_nodes:rusticated"
+      and def.s_wand == "agitator_nodes:facade"
+      and hat_wohnwand(def.h_saeule)
+      and colhat(def.h_saeule, "agitator_nodes:roof"),
+    string.format("ret=%s .=%s ,=%s S=%s/%s wohnwand=%s dach=%s",
+      tostring(def.ret), tostring(def.punkt), tostring(def.platz),
+      tostring(def.s_sockel), tostring(def.s_wand),
+      tostring(hat_wohnwand(def.h_saeule)),
+      tostring(colhat(def.h_saeule, "agitator_nodes:roof"))))
+
+  vm_last = saved_vm_104
+end
+
+do
   -- Coverage Batch 1e: tag_agitator/init.lua (Einstiegspunkt) — Load-Kette,
   -- graffiti.load beim Start und persist ueber on_shutdown waren ungesichert.
   -- ALS LETZTER Testblock: das Nachladen registriert Globalsteps doppelt,

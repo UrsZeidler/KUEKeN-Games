@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 698/698 Behavior-Checks und 14/14 Unittests grün.
+  Stand: 705/705 Behavior-Checks und 17/17 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -49,8 +49,8 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   und Polizei-Lauflogik (#85, inkl. Review PR #94 P2) und
   Werbetafeln (#90, inkl. Review PR #95 P2) und Spieler-Cop-Regeln
   (#84, inkl. Review PR #96 P3) und Polizei-Tempo als Level-Parameter
-  (#91):
-  Funktionen 284/284 (100 %), Zeilen 4340/4379 (99 %). Der Zeilen-Nenner kommt
+  (#91) und Level-Skins (#104):
+  Funktionen 286/286 (100 %), Zeilen 4386/4425 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -525,7 +525,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   3,2-Nodes-Repro aus Review PR #31 werden korrigiert), und die
   Verhaftung snappt sofort nach dem Spawn-Teleport. Engine-Semantik
   sorgfaeltig pruefen, bevor Entity-Positionierung (Anker = Fuesse) auf
-  Spieler uebertragen wird. Testzahl: 698/698.
+  Spieler uebertragen wird. Testzahl: 705/705.
 - **Movement-Anticheat ist aus** (`movement_anticheat = false` als
   Game-Default): Sprühen/Gefangenschaft setzen physiks speed=0, die
   Engine-Anticheat hat dabei null Toleranz und loeste im Spiel 2026-12-19
@@ -722,3 +722,34 @@ PATROL-/RETURN-/Integrations-Check FAIL (jeweils v=5,0 statt 3,0);
 spawn setzt Feld nicht -> Spawn- + Integrations-Check FAIL
 (feld=nil); Core reicht nicht durch -> nur Integrations-Check FAIL
 (feld=nil, v=5,0). Testzahl: 698/698.
+
+## Level-Skins (Issue #104)
+
+`! skin: <name>` im Level-Kopf waehlt eine Material-Palette; die
+Karten-Zeichen behalten ihre Funktion ("." = offene Flaeche, "-" = Strasse,
+"H" = Gebaeude ...), nur die Node-Auswahl aendert sich. `resolve_skin`
+(nil/leer/unbekannt -> "default" + Warnung) und `skin_palette` sind fuer
+Tests exportiert. `load_levels` speichert `cfg.skin`; `build_level` liest
+Boden (`pal.ground[c] or pal.ground_default`), H-Wandmaterial
+(`pal.walls` statt der festen Wohn-Palette), Sockel/Gesims
+(`pal.sockel`/`pal.cornice`), Spruehwand (`pal.spray_base`/`pal.spray_wall`)
+und Dach (`pal.roof`) aus der Palette. Default-Skin = exakt das bisherige
+Mapping (Bestandslevel unveraendert, Regression-Check). Bewusst NICHT
+skin-gesteuert (Funktion, Follow-up): Bordsteine, Tuer-Pflasterweg,
+Innenhof-Gras, Werbetafeln, Fensterraster. Erste Skin `industrie`
+(Betonplatten/Schotter/Klinker/Hallentor/Sheddach) mit fuenf neuen Nodes
+in `agitator_nodes`; Texturen aus SVG-Quellen via
+`tools/gen_industrie_texturen.py` (Reproduzierbarkeits-Unittest),
+Minimap-Farben pro Skin in `tools/gen_minimap.py` (`read_skin`/
+`palette_for`). Betonplatte abgeleitet aus "Concrete texture" von
+rejon/Openclipart (Public Domain) — Quellenangabe in
+`docs/TEXTURE_SOURCES.md` und `docs/textur-beispiele/industriebrache/
+beton_v2/QUELLE.md` mitfuehren. Tests: 7 Checks (resolve_skin 3x, Meta-
+Parsing, Default-Palette, Industrie-Integration, Ohne-Skin-Regression)
+plus 3 Unittests (Textur-Reproduzierbarkeit, Minimap read_skin/palette_for,
+Minimap-Renderfarben). Gegenproben: resolve_skin ignoriert Eingabe ->
+2 FAILs; Build ignoriert cfg.skin -> nur Integrations-Check FAIL;
+Default-Palette verbogen -> Default-Palette- + Regression-Check FAIL;
+Industrie-Palette verbogen -> nur Integrations-Check FAIL (.=gravel);
+palette_for immer Default -> 2 Minimap-Unittests FAIL; SVG-Quelle
+veraendert -> Textur-Reproduzierbarkeits-Test FAIL. Testzahl: 705/705.

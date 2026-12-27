@@ -79,6 +79,20 @@ city_node("agitator_nodes:grass", S("Rasen"), "agitator_grass.png")
 city_node("agitator_nodes:tree_trunk", S("Stamm"), "agitator_tree_trunk.png")
 city_node("agitator_nodes:tree_leaves", S("Laub"), "agitator_tree_leaves.png")
 
+-- Industrie-Skin (Issue #104, Level #103): Fabrik-Materialien. Texturen
+-- werden aus den SVG-Quellen nebenan durch tools/gen_industrie_texturen.py
+-- erzeugt (Reproduzierbarkeits-Test in tools/test_generators.py).
+-- Betonplatte: abgeleitet aus "Concrete texture" von rejon/Openclipart
+-- (Public Domain), Quelle in docs/textur-beispiele/industriebrache/
+-- beton_v2/QUELLE.md — bei Aenderungen Quellenverweis mitfuehren.
+city_node("agitator_nodes:concrete", S("Betonplatten"), "agitator_concrete.png")
+city_node("agitator_nodes:gravel", S("Schotter"), "agitator_gravel.png")
+city_node("agitator_nodes:factory_wall", S("Fabrikfassade (Klinker)"),
+	"agitator_factory_wall.png")
+city_node("agitator_nodes:gate_metal", S("Hallentor (Metall)"),
+	"agitator_gate_metal.png")
+city_node("agitator_nodes:roof_shed", S("Sheddach"), "agitator_roof_shed.png")
+
 -- Propaganda-Werbetafeln (Issue #90): drei staatliche Poster als
 -- voller Block IN der Hauswand. Der Mapgen ersetzt damit die
 -- Fassadenzelle auf ground_y + 2; side ist die STRASSENSEITE

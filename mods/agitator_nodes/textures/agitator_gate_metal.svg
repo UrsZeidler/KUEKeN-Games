@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" shape-rendering="crispEdges">
+<rect width="64" height="64" fill="#6b7078"/>
+<rect x="0" y="0" width="2" height="64" fill="#8a9099"/>
+<rect x="4" y="0" width="2" height="64" fill="#4e535a"/>
+<rect x="8" y="0" width="2" height="64" fill="#8a9099"/>
+<rect x="12" y="0" width="2" height="64" fill="#4e535a"/>
+<rect x="16" y="0" width="2" height="64" fill="#8a9099"/>
+<rect x="20" y="0" width="2" height="64" fill="#4e535a"/>
+<rect x="24" y="0" width="2" height="64" fill="#8a9099"/>
+<rect x="28" y="0" width="2" height="64" fill="#4e535a"/>
+<rect x="32" y="0" width="2" height="64" fill="#8a9099"/>
+<rect x="36" y="0" width="2" height="64" fill="#4e535a"/>
+<rect x="40" y="0" width="2" height="64" fill="#8a9099"/>
+<rect x="44" y="0" width="2" height="64" fill="#4e535a"/>
+<rect x="48" y="0" width="2" height="64" fill="#8a9099"/>
+<rect x="52" y="0" width="2" height="64" fill="#4e535a"/>
+<rect x="56" y="0" width="2" height="64" fill="#8a9099"/>
+<rect x="60" y="0" width="2" height="64" fill="#4e535a"/>
+<rect x="0" y="0" width="64" height="4" fill="#3f434a"/>
+<circle cx="4" cy="2" r="1.2" fill="#2e3238"/>
+<circle cx="12" cy="2" r="1.2" fill="#2e3238"/>
+<circle cx="20" cy="2" r="1.2" fill="#2e3238"/>
+<circle cx="28" cy="2" r="1.2" fill="#2e3238"/>
+<circle cx="36" cy="2" r="1.2" fill="#2e3238"/>
+<circle cx="44" cy="2" r="1.2" fill="#2e3238"/>
+<circle cx="52" cy="2" r="1.2" fill="#2e3238"/>
+<circle cx="60" cy="2" r="1.2" fill="#2e3238"/>
+<rect x="0" y="60" width="64" height="4" fill="#3f434a"/>
+<circle cx="4" cy="62" r="1.2" fill="#2e3238"/>
+<circle cx="12" cy="62" r="1.2" fill="#2e3238"/>
+<circle cx="20" cy="62" r="1.2" fill="#2e3238"/>
+<circle cx="28" cy="62" r="1.2" fill="#2e3238"/>
+<circle cx="36" cy="62" r="1.2" fill="#2e3238"/>
+<circle cx="44" cy="62" r="1.2" fill="#2e3238"/>
+<circle cx="52" cy="62" r="1.2" fill="#2e3238"/>
+<circle cx="60" cy="62" r="1.2" fill="#2e3238"/>
+<ellipse cx="10" cy="20" rx="5" ry="3" fill="#8a5a2b" opacity="0.75"/>
+<ellipse cx="11" cy="21" rx="3" ry="2" fill="#a06a35" opacity="0.6"/>
+<ellipse cx="40" cy="35" rx="6" ry="4" fill="#8a5a2b" opacity="0.75"/>
+<ellipse cx="41" cy="36" rx="4" ry="3" fill="#a06a35" opacity="0.6"/>
+<ellipse cx="55" cy="50" rx="4" ry="3" fill="#8a5a2b" opacity="0.75"/>
+<ellipse cx="56" cy="51" rx="2" ry="2" fill="#a06a35" opacity="0.6"/>
+<ellipse cx="25" cy="52" rx="5" ry="2" fill="#8a5a2b" opacity="0.75"/>
+<ellipse cx="26" cy="53" rx="3" ry="1" fill="#a06a35" opacity="0.6"/>
+<ellipse cx="48" cy="12" rx="3" ry="2" fill="#8a5a2b" opacity="0.75"/>
+<ellipse cx="49" cy="13" rx="1" ry="1" fill="#a06a35" opacity="0.6"/>
+<defs><pattern id="warn" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="8" fill="#d8b12a"/><rect x="4" width="4" height="8" fill="#26262a"/></pattern></defs>
+<rect x="0" y="52" width="64" height="6" fill="url(#warn)"/>
+</svg>

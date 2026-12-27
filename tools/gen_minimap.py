@@ -13,6 +13,7 @@ Spiel-Texturen (write_png aus gen_textures.py, im Spiel geladen).
 Aufruf (Repo-Root): python3 tools/gen_minimap.py
 """
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -44,6 +45,54 @@ PALETTE = {
 }
 FALLBACK = PALETTE["."]
 
+# Issue #104: Minimap-Farben pro Level-Skin. Die Karten-Zeichen behalten
+# ihre Funktion, nur die Material-Farben aendern sich (Spiegelung der
+# SKINS-Tabelle in mods/agitator_mapgen/init.lua). Unbekannte Skins
+# fallen auf die Default-Palette zurueck.
+INDUSTRIE_PALETTE = {
+    "#": (55, 55, 62),      # Perimeter-Mauer (unveraendert)
+    ".": (160, 160, 154),   # Betonplatten (agitator_concrete)
+    ",": (69, 65, 60),      # Schotterhof (agitator_gravel)
+    "X": (96, 90, 82),      # Schotter-Rand (etwas heller, Kante sichtbar)
+    "-": (74, 74, 80),      # Strasse (Asphalt, unveraendert)
+    "C": (74, 74, 80),      # Polizisten-Spawn (Asphalt)
+    "N": (74, 74, 80),      # Passanten-Spawn (Asphalt)
+    "G": (95, 158, 86),     # Gras (unveraendert)
+    "H": (122, 59, 46),     # Fabrikfassade Klinker (agitator_factory_wall)
+    "S": (107, 112, 120),   # Hallentor Metall (agitator_gate_metal)
+    "T": (58, 132, 58),     # Baum (unveraendert)
+    "L": (238, 214, 120),   # Laterne (unveraendert)
+    "P": (160, 160, 154),   # Spieler-Spawn (Beton)
+}
+
+SKIN_PALETTES = {
+    "default": PALETTE,
+    "industrie": INDUSTRIE_PALETTE,
+}
+
+
+def read_skin(path):
+    """Liest die '! skin:'-Angabe einer Level-Datei (None = Default)."""
+    with open(path, "r") as fh:
+        for raw in fh:
+            line = raw.rstrip("\r\n")
+            if line.startswith("!"):
+                m = re.match(r"!\s*skin\s*:\s*(\S+)", line)
+                if m:
+                    return m.group(1)
+    return None
+
+
+def palette_for(skin):
+    """Palette zum Skin-Namen; unbekannt/None -> Default + Hinweis."""
+    if skin is None or skin == "":
+        return PALETTE
+    pal = SKIN_PALETTES.get(skin)
+    if pal is None:
+        print("warnung: unbekannter Skin %r, Default-Palette" % skin)
+        return PALETTE
+    return pal
+
 
 def read_level(path):
     """Liest eine Level-Textkarte (gleiches Format wie agitator_mapgen)."""
@@ -66,6 +115,8 @@ def render_map(src, dst):
     if not rows:
         print("ueberspringe", src, "(keine Zeilen)")
         return
+    pal = palette_for(read_skin(src))
+    fallback = pal["."]
     w = max(len(r) for r in rows)
     h = len(rows)
     width, height = w * PPN, h * PPN
@@ -74,7 +125,7 @@ def render_map(src, dst):
         row = rows[z]
         prow = []
         for x in range(w):
-            color = PALETTE.get(row[x] if x < len(row) else ".", FALLBACK)
+            color = pal.get(row[x] if x < len(row) else ".", fallback)
             rgba = (color[0], color[1], color[2], 255)
             prow.extend([rgba] * PPN)
         for _ in range(PPN):

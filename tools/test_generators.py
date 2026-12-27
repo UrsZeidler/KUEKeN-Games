@@ -10,10 +10,13 @@ import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import gen_industrie_texturen
 import gen_level2
 import gen_level_maps
+import gen_minimap
 import gen_textures
 import make_hud_icons
+import shutil
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LEVELS = os.path.join(ROOT, "mods", "agitator_mapgen", "levels")
@@ -225,3 +228,69 @@ class BillboardGeneratorTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class IndustrieTextureTests(unittest.TestCase):
+    def test_committed_industrie_textures_are_reproducible(self):
+        # Issue #104: die fuenf Industrie-Texturen muessen aus ihren
+        # SVG-Quellen byte-genau reproduzierbar sein (SVG->PNG-Tool).
+        old_dir = gen_industrie_texturen.TEX_DIR
+        self.addCleanup(setattr, gen_industrie_texturen, "TEX_DIR", old_dir)
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in gen_industrie_texturen.TEXTUREN:
+                shutil.copy(os.path.join(old_dir, name + ".svg"), tmp)
+            gen_industrie_texturen.TEX_DIR = tmp
+            with contextlib.redirect_stdout(io.StringIO()):
+                gen_industrie_texturen.main()
+            for name in gen_industrie_texturen.TEXTUREN:
+                with open(os.path.join(old_dir, name + ".png"), "rb") as fh:
+                    expected = fh.read()
+                with open(os.path.join(tmp, name + ".png"), "rb") as fh:
+                    self.assertEqual(fh.read(), expected, name)
+
+
+class MinimapSkinTests(unittest.TestCase):
+    def _write_level(self, tmp, meta, rows, name="level.txt"):
+        path = os.path.join(tmp, name)
+        with open(path, "w") as fh:
+            fh.write(meta)
+            fh.write("\n".join(rows) + "\n")
+        return path
+
+    def test_read_skin_und_palette_for(self):
+        # Issue #104: Skin-Meta lesen; None/unbekannt -> Default-Palette.
+        with tempfile.TemporaryDirectory() as tmp:
+            p = self._write_level(tmp, "! skin: industrie\n", ["#.#"],
+                                   "mit_skin.txt")
+            self.assertEqual(gen_minimap.read_skin(p), "industrie")
+            p2 = self._write_level(tmp, "! zeit: 300\n", ["#.#"],
+                                   "ohne_skin.txt")
+            self.assertIsNone(gen_minimap.read_skin(p2))
+        self.assertIs(gen_minimap.palette_for(None), gen_minimap.PALETTE)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertIs(gen_minimap.palette_for("gibtsnicht"),
+                          gen_minimap.PALETTE)
+        self.assertIs(gen_minimap.palette_for("industrie"),
+                      gen_minimap.INDUSTRIE_PALETTE)
+
+    def test_render_map_nutzt_skin_farben(self):
+        # Issue #104: '.' wird mit Skin "industrie" beton-grau, ohne
+        # Skin buergersteig-grau gefaerbt; '-' bleibt in beiden Asphalt.
+        rows = ["...", ".-.", "..."]
+        with tempfile.TemporaryDirectory() as tmp:
+            with_skin = self._write_level(tmp, "! skin: industrie\n", rows,
+                                          "mit_skin.txt")
+            ohne_skin = self._write_level(tmp, "", rows, "ohne_skin.txt")
+            out_a = os.path.join(tmp, "a.png")
+            out_b = os.path.join(tmp, "b.png")
+            with contextlib.redirect_stdout(io.StringIO()):
+                gen_minimap.render_map(with_skin, out_a)
+                gen_minimap.render_map(ohne_skin, out_b)
+            _wa, _ha, pa = gen_textures.read_png(out_a)
+            _wb, _hb, pb = gen_textures.read_png(out_b)
+        # PPN=3: Zelle (0,0) -> Pixel (0..2, 0..2), Zelle (1,1) -> (3..5)
+        self.assertEqual(pa[0][0][:3], gen_minimap.INDUSTRIE_PALETTE["."])
+        self.assertEqual(pb[0][0][:3], gen_minimap.PALETTE["."])
+        self.assertEqual(pa[3][3][:3], gen_minimap.INDUSTRIE_PALETTE["-"])
+        self.assertEqual(pb[3][3][:3], gen_minimap.PALETTE["-"])
+        self.assertEqual(pa[3][3][:3], pb[3][3][:3])
