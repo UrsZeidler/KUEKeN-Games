@@ -10003,6 +10003,95 @@ do
 end
 
 do
+  local mg = agitator_mapgen
+  local saved_vm_shift = vm_last
+  local saved_players_shift = players_list
+  local saved_objects_shift = #objects_list
+  local saved_painter_speed = TagAgitator.config.painter_speed
+
+  mg.build_level(3, function() end)
+  local origin_shift = mg.level_origin(3)
+  local function node_shift(x, y, z)
+    return minetest.get_node(vector.new(
+      origin_shift.x + x, y, origin_shift.z + z)).name
+  end
+  check("Issue #103: Haus-Tuer und Pflasterweg am Marktviertel",
+    node_shift(22, 1, 29) == "air"
+      and node_shift(22, 2, 29) == "air"
+      and node_shift(22, 0, 30) == "agitator_nodes:cobble"
+      and node_shift(22, 0, 31) == "agitator_nodes:cobble",
+    string.format("tuer=%s/%s weg=%s/%s",
+      node_shift(22, 1, 29), node_shift(22, 2, 29),
+      node_shift(22, 0, 30), node_shift(22, 0, 31)))
+
+  local cobble_shift
+  for id, name in pairs(cid_name) do
+    if name == "agitator_nodes:cobble" then cobble_shift = id end
+  end
+  local vm_shift = minetest.get_voxel_manip(
+    {x=5980, y=0, z=5980}, {x=6120, y=4, z=6120})
+  local emin_shift, emax_shift = vm_shift:get_emerged_area()
+  local data_shift = vm_shift:get_data()
+  local w_shift = emax_shift.x - emin_shift.x + 1
+  local h_shift = emax_shift.y - emin_shift.y + 1
+  local function set_shift(x, y, z, cid)
+    data_shift[(z - emin_shift.z) * w_shift * h_shift
+      + (y - emin_shift.y) * w_shift + (x - emin_shift.x) + 1] = cid
+  end
+  for x = 5980, 6120 do
+    for z = 5980, 6120 do
+      set_shift(x, 0, z, cobble_shift)
+    end
+  end
+  set_shift(6000, 1, 6001, cobble_shift)
+  set_shift(6000, 2, 6001, cobble_shift)
+  vm_shift:set_data(data_shift)
+  vm_shift:write_to_map()
+
+  TagAgitator.config.painter_speed = 1.6
+  local key_shift = minetest.pos_to_string(vector.new(6000, 1, 6001))
+  TagAgitator.graffiti.storage[key_shift] = {
+    pos = vector.new(6000, 1, 6001), dir = vector.new(0, 0, 1),
+  }
+  local painter_object_shift = minetest.add_entity(
+    {x=6000, y=1, z=6000}, "tag_agitator:painter", key_shift)
+  local painter_shift = painter_object_shift:get_luaentity()
+  registered_entities["tag_agitator:painter"].on_step(painter_shift, 0.5)
+  local painter_pos_shift = painter_object_shift:get_pos()
+  check("Issue #103: Maler weicht seitlich aus",
+    math.abs(painter_pos_shift.x - 5999.2) < 0.001
+      and math.abs(painter_pos_shift.z - 6000) < 0.001,
+    string.format("pos=%.3f,%.3f", painter_pos_shift.x, painter_pos_shift.z))
+  TagAgitator.graffiti.storage[key_shift] = nil
+  TagAgitator.painter.clear_summon(key_shift)
+
+  players_list = {}
+  local cop_shift = make_player("copshift", {x=6100, y=1, z=6100})
+  local state_shift = {ai = {
+    state = "patrol", yaw = 0, wp_index = 1,
+    waypoints = {vector.new(6100, 1, 6100), vector.new(6100, 1, 6110)},
+    lost_timer = 0, suspicion_timer = 0, target_name = nil,
+    last_known = nil, target = nil, target_age = 0,
+  }}
+  TagAgitator.cop_ai.ai_step(cop_shift, state_shift, 0.1)
+  local cop_pos_shift = cop_shift:get_pos()
+  check("Issue #103: Cop-Wegpunktwechsel bei Nulldistanz",
+    state_shift.ai.wp_index == 2
+      and math.abs(cop_pos_shift.x - 6100) < 0.001
+      and math.abs(cop_pos_shift.z - 6100) < 0.001,
+    string.format("index=%d pos=%.3f,%.3f", state_shift.ai.wp_index,
+      cop_pos_shift.x, cop_pos_shift.z))
+
+  for i = #objects_list, saved_objects_shift + 1, -1 do
+    objects_list[i]:remove()
+    objects_list[i] = nil
+  end
+  players_list = saved_players_shift
+  TagAgitator.config.painter_speed = saved_painter_speed
+  vm_last = saved_vm_shift
+end
+
+do
   -- Coverage Batch 1e: tag_agitator/init.lua (Einstiegspunkt) — Load-Kette,
   -- graffiti.load beim Start und persist ueber on_shutdown waren ungesichert.
   -- ALS LETZTER Testblock: das Nachladen registriert Globalsteps doppelt,
