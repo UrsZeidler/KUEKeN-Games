@@ -8,17 +8,22 @@ Spawn-Marker für Polizei und Passanten.
 Die Level liegen als Textkarten in `levels/level<N>.txt`:
 
 - **Meta-Zeilen** (beginnen mit `!`): `zeit`, `symbole`, `cops`, `passanten`,
-  `abstand`, `spieler_min`, `spieler_max`, `tageszeit` (0–1, 0.5 = Mittag),
+  `abstand`, `spieler_min`, `spieler_max`, `seed` (stabiler prozeduraler
+  Seed, Default Level-Index), `tageszeit` (0–1, 0.5 = Mittag),
   `polizei_tempo` und `skin` (`default` oder `industrie`) — siehe
   `parse_level_file` in `init.lua`.
 - **Karte:** ein Zeichen pro Node (`#` Mauer, `-`/`,` Strassen/Pflaster, `H` Haus,
   `F` Fabrikhalle, `R` runder Schornstein, `G` Gras, `T` Baum, `L` Laterne,
   `C` Polizist-Spawn, `N` Passant-Spawn, …), 128×128.
 
-`F`-Regionen werden als solide Fabrikhallen gebaut: kleine Hallen sind 8
-Nodes hoch, zusammenhängende Grundrisse ab 30×20 Nodes sind 10 Nodes hoch.
-Darauf liegen eine durchgehende Dachplatte und zweistufige Dachstreifen;
-hohe Fensterbänder sitzen nur an den Aussenwänden. `R` erzeugt einen
+`F`-Regionen werden als Fabrikhallen gebaut: kleine Hallen sind 8 Nodes
+hoch, zusammenhängende Grundrisse ab 30×20 Nodes sind 10 Nodes hoch. Regionen
+mit einem gültigen `S`-Tor werden hohl gebaut und erhalten eine drei Nodes
+breite, vier Nodes hohe und zwei Nodes tiefe Öffnung; Regionen ohne gültiges
+Tor bleiben massiv. Die `S`-Säule bleibt als Sprühfläche am Torrahmen
+erhalten. Darauf liegen eine durchgehende Dachplatte und zweistufige
+Dachstreifen; hohe Fensterbänder sitzen nur an den
+Aussenwänden. `R` erzeugt einen
 voxel-runden Schornstein mit Radius 3, 16 Nodes Schaft, dunklem Band auf
 Node 17 und einem Kranz mit Radius 4 auf Node 18. Materialien kommen aus
 der Level-Palette; ohne industrielle Palette gelten die Bestandsmaterialien.
@@ -38,9 +43,11 @@ python3 tools/gen_minimap.py          # Minimaps fuer Level 1 bis 4
 Die Generatoren schreiben Meta + Karte deterministisch; Änderungen immer im
 Generator machen, nicht von Hand in `levels/*.txt`. So erzeugt der
 Reproduzierbarkeitstest die committeten Dateien weiterhin exakt. Beim Shift
-auf vier Level bleiben die Bestandslevel byteidentisch: Die Varianten-Indizes
-in `gen_level_maps.py` steuern weiterhin Meta und Zufall, nur die Ausgabedatei
-ändert sich.
+auf vier Level bleiben Karten-Nutzdaten und Minimaps byteidentisch. Die
+Bestandslevel tragen ihre ursprünglichen `! seed`-Werte 1/2/3; dadurch sind
+auch die normalisierten Node-Namen-Streams und Patrouillenrouten unverändert.
+Gegenüber den alten TXT-Dateien kommt nur die jeweilige `! seed`-Kopfzeile
+hinzu.
 
 ## Sonstiges
 

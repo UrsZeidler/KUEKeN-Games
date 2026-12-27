@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 729/729 Behavior-Checks und 28/28 Unittests grün.
+  Stand: 734/734 Behavior-Checks und 35/35 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -50,7 +50,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Werbetafeln (#90, inkl. Review PR #95 P2) und Spieler-Cop-Regeln
   (#84, inkl. Review PR #96 P3) und Polizei-Tempo als Level-Parameter
   (#91), Level-Skins (#104) und Industriebrache als Level 1 (#103):
-  Funktionen 288/288 (100 %), Zeilen 4465/4504 (99 %). Der Zeilen-Nenner kommt
+  Funktionen 288/288 (100 %), Zeilen 4512/4551 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -819,11 +819,13 @@ West `(8,48)-(22,72)` und Ost `(105,48)-(119,72)` sind 8 Nodes hoch. Der
 runde Schornstein steht auf dem Betonpad `(60,16)-(68,24)` mit `R=(64,20)`;
 die drei Spruehziele des Levels sind `S=(64,74),(22,60),(80,47)`.
 
-Bestandslevel-Shift ohne inhaltliche Aenderung: alt Level 1 -> neu Level 2
+Bestandslevel-Shift (Nutzdaten unveraendert, nach Review PR #106 P2 auch
+normalisierte Node-Namen-Streams und Routen): alt Level 1 -> neu Level 2
 (Stadtviertel), alt Level 2 -> neu Level 3 (Marktviertel), alt Level 3 ->
 neu Level 4 (Nachtlevel). `tools/gen_level_maps.py` schreibt weiterhin
 `make_level(variant)` mit den Varianten 1 und 3, nur die Ausgaben sind 2 und
-4; `tools/gen_level2.py` wurde zu `tools/gen_level3.py` umbenannt. TXT-Hashes:
+4; `tools/gen_level2.py` wurde zu `tools/gen_level3.py` umbenannt.
+Nutzdaten-Hashes vor dem ! seed-Nachtrag:
 alt 1 `f419638283884706a70c5b61faa94663ca6296a2daf010ad21c9eb0442b0249f`
 = neu 2, alt 2 `85d37ad77de46859651dbfec35ce5a7acbd90c1fcc352fd174fc0b4c13fb8f18`
 = neu 3, alt 3 `beae1b9ea77255f3b8d08cf2703e2952144a8bf49d5cb01d71ff1e1c4de6132c`
@@ -843,9 +845,10 @@ generator; Docs-TXT und produktives Level 1 sind byteidentisch.
 
 Testzahl: 705/705 und 21/21 zu Beginn, 706/706 und 23/23 nach den finalen
 Texturen, 712/712 nach F/R, 726/726 und 28/28 nach Level-Shift und End-to-end-
-Checks, aktuell 729/729 und 28/28. Final Coverage: Funktionen 288/288 (100 %),
-Zeilen 4465/4504 (99 %). Gegenueber dem Parent 432fe88 (712 Checks, 4459/4498)
-sind Nenner und abgedeckte Zeilen je um 6 gestiegen; die 39 bekannten
+Checks, Stand vor Review PR #106: 729/729 und 28/28. Coverage damals:
+Funktionen 288/288 (100 %), Zeilen 4465/4504 (99 %). Gegenueber dem Parent
+432fe88 (712 Checks, 4459/4498) sind Nenner und abgedeckte Zeilen je um 6
+gestiegen; die 39 bekannten
 Restzeilen sind unveraendert. Der Vergleich hatte zuerst echte Shift-
 Regressionen an Haus-Tuer, Maler-Seitenschritt und Cop-Wegpunktwechsel
 gezeigt; drei gezielte Checks schlossen sie.
@@ -873,3 +876,53 @@ Deterministischer Komplettlauf ueber `gen_industriebrache.py`,
 Renderer: alle 14 generierten Dateien byteidentisch, keine zusaetzlichen
 Aenderungen. Die finalen Industrietexturen und ihre Quellen sind im Commit
 5e927ff und in `docs/TEXTURE_SOURCES.md` dokumentiert.
+
+## Review PR #106: vier Befunde behoben
+
+Aktueller Stand nach den Review-Fixes: 734/734 Behavior-Checks und 35/35
+Unittests; Coverage Funktionen 288/288 (100 %), Zeilen 4512/4551 (99 %).
+Die 39 bekannten Restzeilen sind unveraendert, der neue Torcode ist vollstaendig
+ausgefuehrt.
+
+**P2 Kartenseeds (Commit 4bd57be):** `! seed` ist ein optionaler, pro Karte
+stabiler prozeduraler Seed. Industriebrache/Stadtviertel/Marktviertel/
+Nachtlevel tragen 1/1/2/3; H-Bau, Baeume und Patrouillenrouten verwenden
+`cfg.seed or level_index`, damit Fake-Karten ohne Feld kompatibel bleiben.
+Die gepinnten rollierenden Hashes aus main 114bc79 sind Geometrie
+2052678371/526787882/1865919884 und Routen 598861076/1894994976/470504527
+fuer alt1/neu2, alt2/neu3 und alt3/neu4. Ein zusaetzlicher voller Vergleich
+aller normalisierten Node-Namen und Wegpunkte ergab 0 Abweichungen; SHA-256
+der Geometriestroeme alt1/neu2 `8e8bd0ae0e963e5ee5385f907ff839404ddb89d62b2357e0cf71b531504afd76`,
+alt2/neu3 `b574b3087776d8185d578fca83b766062045ca6917bba9ed340e6592943fec10`,
+alt3/neu4 `96c07146cb02c83ce78e84c5e1ab9b8169c32896b51351faaa9a6212dca61c0f`.
+Gegenproben: Baum-, Haus- und Routen-Seed auf Index -> je genau 1 FAIL
+(Geometrie/Routen); Meta ignorieren -> genau 2 FAILs (Seed-Meta +
+Geometrie/Routen); Restores jeweils 731/731.
+
+**P2 Hallentore (Commit 7379530):** Nur F-Regionen mit gueltigem S-Tor werden
+hohl gebaut; das Ostwerk ohne S-Tor bleibt massiv. Die Torfindung verlangt
+genau einen offenen Aussen-Nachbar und sechs passende F-Zellen (drei breit,
+zwei tief) auf einer Seite. Sie schneidet drei Nodes breit, vier Nodes hoch
+(`y=1..4`) und zwei Nodes tief frei; `y=5` bleibt Sturz. Die S-Saeule bleibt
+als Spruehflaeche erhalten (Industrie: factory_wall auf Node 1, gate_metal auf
+Nodes 2-4). Reale Oeffnungen: Sued `(61..63,73..74)`, West `(21..22,61..63)`,
+Nord `(81..83,47..48)`. Behavior-Checks pruefen Approach, Boden, Sturz, Breite,
+Hoehe, die zwei Tiefenzellen und die solid bleibende vierte seitliche Zelle.
+Der Python-Validator spiegelt 18 Tor-/Durchgangszellen und die Regionenlogik. Gegenproben: Massivbau oder Torfindung aus -> je 4 FAILs;
+Freischnitt aus, Breite 2, Hoehe 3 oder alle Regionen hohl -> je 3 FAILs;
+Restores jeweils 734/734.
+
+**P3 Validator (Commit 48026a7):** Neue Invalid-Grid-Tests fuer
+Schornsteinpad, Spruehziel-Erreichbarkeit, Strassennetz, Ost-/Westumgehung
+und Hallentor-Oeffnungen. Jede der sechs zugehoerigen Assertions wurde
+einzeln deaktiviert; jeweils genau der benannte Test schlug fehl, nach jedem
+Restore liefen 35/35 Tests. Zusaetzlich existiert ein Torgeometrie-Test mit
+den 18 erwarteten Zellen und der Unterscheidung: Zentral-/Westwerk hohl,
+Ostwerk massiv.
+
+**P3 Preview (Commit 48026a7):** Die Legende heisst jetzt `Schotter` statt
+`Pflaster`; das PNG wurde neu erzeugt und die Beschriftung bildlich geprueft.
+Docs-TXT und produktives Level 1 sind byteidentisch.
+
+Der finale Generatorlauf ueber alle fuenf Skripte veraenderte keine
+versionierte Datei; saemtliche Ausgaben blieben byteidentisch.

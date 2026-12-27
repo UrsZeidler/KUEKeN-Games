@@ -105,8 +105,10 @@ spielt bei Nacht) sowie das Patrouillen-Tempo der Polizei
 (`! polizei_tempo`, Nodes/s; Level 1 fährt mit 1,8 und Level 4 mit 2,6 statt
 der globalen Config-Vorgabe) sowie der Material-Skin (`! skin`, z. B.
 `industrie` – nur die Node-Auswahl ändert sich, die Karten-Zeichen behalten
-ihre Funktion; Issue #104) stehen als `!-Zeilen` im Kopf der Datei. Neue Level
-werden in den Generatoren gepflegt und als Textkarte plus Minimap erzeugt.
+ihre Funktion; Issue #104) stehen als `!-Zeilen` im Kopf der Datei. Der optionale
+Eintrag `! seed` hält die prozedurale Zufallsfolge einer Karte auch bei einer
+verschobenen Level-Nummer stabil. Neue Level werden in den Generatoren
+gepflegt und als Textkarte plus Minimap erzeugt.
 Die vier Startlevel sind je 128×128 Nodes groß und von einer unüberwindbaren
 Perimeter-Mauer umgeben: Level 1 ist die Industriebrache mit Fabrikhallen,
 rundem Schornstein und wenigen Gegnern zum Üben; Level 2 das Stadtviertel,

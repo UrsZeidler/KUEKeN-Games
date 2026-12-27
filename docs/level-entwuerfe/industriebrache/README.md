@@ -52,6 +52,7 @@ Mapgen-Builder erzeugt daraus Schaft, Band und Kranz.
 | `abstand` | 20 |
 | `spieler_min` | 1 |
 | `spieler_max` | 4 |
+| `seed` | 1 |
 | `tageszeit` | 0.5 |
 | `polizei_tempo` | 1.8 |
 | `skin` | industrie |
@@ -69,17 +70,28 @@ Alle Koordinaten sind nullbasiert als `(x, z)` von oben links.
 ## Umsetzung und Validierung
 
 Die zentrale Fabrikhalle ist 10 Nodes hoch, West- und Ostwerk sind 8 Nodes
-hoch. Alle Hallen haben eine durchgehende Dachplatte und Dachstaffeln. Der
-Schornstein besitzt 16 Nodes Schaft, ein dunkles Band auf Node 17 und einen
-Kranz auf Node 18. Die Bestandslevel liegen inhaltlich unverändert als
-Level 2 (Stadtviertel), Level 3 (Marktviertel) und Level 4 (Nachtlevel) vor.
+hoch. Alle Hallen haben eine durchgehende Dachplatte und Dachstaffeln. Die
+zentrale Halle und das Westwerk werden an ihren gültigen `S`-Toren hohl
+gebaut; das Ostwerk ohne `S`-Tor bleibt massiv. Jedes der drei Tore hat eine
+drei Nodes breite, vier Nodes hohe und zwei Nodes tiefe Öffnung mit Sturz ab
+Node 5. Die `S`-Säule bleibt als Sprühfläche erhalten (Industrie:
+`factory_wall` auf Node 1, `gate_metal` auf Nodes 2-4): Süd
+`(61..63, 73..74)`, West `(21..22, 61..63)` und Nord `(81..83, 47..48)`.
+Der Schornstein besitzt 16 Nodes Schaft, ein dunkles Band auf Node 17 und
+einen Kranz auf Node 18. Die Bestandslevel liegen als Level 2
+(Stadtviertel), Level 3 (Marktviertel) und Level 4 (Nachtlevel) vor; Karten-
+Nutzdaten und Minimaps sind byteidentisch, die normalisierten Node-Namen-
+Streams und Patrouillenrouten unverändert; in den TXT-Dateien kommt nur die
+jeweilige `! seed`-Kopfzeile hinzu.
 
 Der produktive Generator prüft Dimensionen, Marker, Schornsteinpad,
-zusammenhängende begehbare Flächen, das Straßennetz und beide
-Umgehungsrouten. Behavior-Tests prüfen zusätzlich die gebauten Nodes am
-echten Level, die Generator-Tests die Reproduzierbarkeit aller vier Level
-und Minimaps. Ein Mutationstest mit isoliertem Spawn muss vom Validator
-abgelehnt werden.
+zusammenhängende begehbare Flächen, das Straßennetz, beide Umgehungsrouten
+und alle 18 Tor-/Durchgangszellen. Behavior-Tests prüfen zusätzlich die
+gebauten Nodes, die Durchgänge und die solid bleibende vierte seitliche Zelle
+am echten Level; die Generator-Tests die Reproduzierbarkeit aller vier Level
+und Minimaps. Invalid-Grid-Tests sichern Schornsteinpad, Sprühziele,
+Straßennetz, beide Umgehungen und Toröffnungen ab; jede der sechs neuen
+Assertions wurde einzeln per Gegenprobe deaktiviert.
 
 Reproduktion vom Repository-Root:
 

@@ -491,7 +491,7 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
 
 - 1 Zeichen = 1 Node, Draufsicht; Meta-Zeilen als `! schluessel: wert`
   (zeit, symbole, cops, passanten, abstand, spieler_min, spieler_max,
-  tageszeit, polizei_tempo, skin).
+  seed, tageszeit, polizei_tempo, skin).
   Neue Level = neue Datei `levels/level<N>.txt`; die reproduzierbare
   Erzeugung liegt in `tools/gen_industriebrache.py` (Level 1),
   `tools/gen_level_maps.py` (Level 2/4) und `tools/gen_level3.py` (Level 3).
@@ -499,6 +499,12 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Obergrenze): Notiz, fuer wie viele Spieler die Karte ausgelegt ist.
   Beim Levelstart Info-Zeile; liegt die anwesende Spielerzahl
   daneben, zusaetzlich eine Warnung (kein Abbruch).
+- `seed` (Default numerischer Level-Index): stabiler prozeduraler Seed pro
+  Karte. H-Bau, Baeume und Patrouillenrouten verwenden `cfg.seed`;
+  Karten ohne das Feld fallen auf den Index zurueck. Beim Shift auf vier
+  Level tragen Stadtviertel/Marktviertel/Nachtlevel die Original-Seeds 1/2/3,
+  die Industriebrache 1. Normalisierte Node-Namen- und Routenvergleiche gegen
+  `main` sind in `tools/behavior_test.py` gepinnt (Review PR #106 P2).
 - `polizei_tempo` (Issue #91, ohne Angabe kein Override): Patrouillen-
   Tempo der Polizei in Nodes/s fuer dieses Level. `agitator_core.
   spawn_cops` reicht den Wert als drittes Argument an
@@ -526,12 +532,19 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   nicht Teil des Skins (dafuer waeren neue Zeichen noetig).
 - `H`-Regionen werden zu Gebäuden (Sockel/Fenster/Gesims/Mansard-Dach/Hof),
   Bordsteine setzt der Generator automatisch an Straßenkanten.
-- `F`-Regionen (Issue #103) werden zu soliden Fabrikhallen: kleine Hallen
-  sind 8 Nodes hoch, zusammenhängende Grundrisse ab 30×20 Nodes 10 Nodes.
+- `F`-Regionen (Issue #103) werden zu Fabrikhallen: kleine Hallen sind
+  8 Nodes hoch, zusammenhängende Grundrisse ab 30×20 Nodes 10 Nodes.
   Außenwände erhalten Sockel und Cornice; Fenster sitzen nur auf
   `hh == height - 2` und `along % 6 == 0`. Auf `height + 1` liegt eine
   durchgehende Dachplatte, auf `height + 2` erhoehen Streifen mit
   `(x - minx) % 8 < 2` das Sheddach. Material kommt aus der Level-Palette.
+  Nur Regionen mit einer gültigen `S`-Toröffnung werden hohl gebaut; Regionen
+  ohne gültiges Tor bleiben massiv. Die Torfindung verlangt genau einen
+  offenen Außen-Nachbar und sechs passende F-Zellen (drei breit, zwei tief)
+  auf einer Seite. Sie schneidet drei Nodes breit und vier Nodes hoch
+  (`y=1..4`) sowie zwei Nodes tief frei; `y=5` bleibt Sturz. Die `S`-Säule
+  bleibt mit `spray_base`/`spray_wall` als Sprühfläche am Torrahmen stehen
+  (Review PR #106 P2).
 - `R` (Issue #103) erzeugt einen voxel-runden Schornstein: Schaft mit
   Radius 3 (`dx*dx + dz*dz <= 9`) auf y=1..16, dunkles Band mit Radius 3
   auf y=17 und Kranz mit Radius 4 (`d2 <= 16`) auf y=18. Im Kranz nutzt

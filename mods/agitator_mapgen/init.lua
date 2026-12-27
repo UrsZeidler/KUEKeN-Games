@@ -12,7 +12,7 @@
 --   G  Gras
 --   H  Haus: zusammenhaengende Region wird zu einem Gebaeude (Mauern
 --      mit Sockel, Fensterraster, Gesims, Mansard-Dachrand, Hof innen)
---   F  Fabrikhalle: solide Region mit Sockel, Fensterband und Sheddach
+--   F  Fabrikhalle: mit gueltigem S-Tor hohl und 3x4x2-Oeffnung, sonst massiv
 --   R  Runder Schornstein: Radius 3, Band auf Node 17, Kranz auf Node 18
 --   S  Spruehwand: niedrige Fassade (4 Nodes hoch), gut spraybar
 --   T  Baum
@@ -29,6 +29,9 @@
 --   ! abstand: 20      Mindestabstand gezaehlter Symbole in Nodes (0 = aus)
 --   ! spieler_min: 1   Karte fuer mindestens so viele Spieler ausgelegt
 --   ! spieler_max: 4   Obergrenze (0 = keine)
+--   ! seed: 1        prozeduraler Seed pro Karte (Default Level-Index;
+--                    bei einem Shift Original-Seed fuer gleiche Geometrie
+--                    und Patrouillenrouten eintragen)
 --   ! polizei_tempo: 2.0  Patrouillen-Tempo in Nodes/s (ohne Angabe:
 --                      globale Config tag_agitator.police_patrol_speed)
 --   ! skin: industrie  Material-Skin (Issue #104): nur die Node-
