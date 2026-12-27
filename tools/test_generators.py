@@ -49,10 +49,10 @@ class LevelGeneratorTests(unittest.TestCase):
 
     def test_level_reihenfolge_und_industrie_meta(self):
         expected = {
-            1: ("! zeit: 480", "! skin: industrie", "! polizei_tempo: 1.8"),
-            2: ("! zeit: 300", "! symbole: 4", "! cops: 5"),
-            3: ("! zeit: 360", "! symbole: 5", "! cops: 6"),
-            4: ("! zeit: 420", "! tageszeit: 0.95", "! polizei_tempo: 2.6"),
+            1: ("! zeit: 480", "! skin: industrie", "! polizei_tempo: 1.8", "! seed: 1"),
+            2: ("! zeit: 300", "! symbole: 4", "! cops: 5", "! seed: 1"),
+            3: ("! zeit: 360", "! symbole: 5", "! cops: 6", "! seed: 2"),
+            4: ("! zeit: 420", "! tageszeit: 0.95", "! polizei_tempo: 2.6", "! seed: 3"),
         }
         for level, headers in expected.items():
             with self.subTest(level=level):

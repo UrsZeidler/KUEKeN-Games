@@ -24,6 +24,7 @@ META = [
     "! abstand: 20",
     "! spieler_min: 1",
     "! spieler_max: 4",
+    "! seed: 1",
     "! tageszeit: 0.5",
     "! polizei_tempo: 1.8",
     "! skin: industrie",

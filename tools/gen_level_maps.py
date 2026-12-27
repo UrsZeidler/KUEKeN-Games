@@ -17,9 +17,9 @@ SIZE = 128
 STREETS = [(12, 18), (60, 66), (106, 112)]
 META = {
     1: {"zeit": 300, "symbole": 4, "cops": 5, "passanten": 15,
-        "abstand": 20, "spieler_min": 1, "spieler_max": 4},
+        "abstand": 20, "spieler_min": 1, "spieler_max": 4, "seed": 1},
     3: {"zeit": 420, "symbole": 6, "cops": 10, "passanten": 28,
-        "abstand": 20, "spieler_min": 3, "spieler_max": 8,
+        "abstand": 20, "spieler_min": 3, "spieler_max": 8, "seed": 3,
         "tageszeit": 0.95, "polizei_tempo": 2.6},
 }
 SPAWN = (75, 76)  # im zentralen Platz
@@ -145,7 +145,8 @@ def make_level(index):
              f"! cops: {meta['cops']}", f"! passanten: {meta['passanten']}",
              f"! abstand: {meta['abstand']}",
              f"! spieler_min: {meta['spieler_min']}",
-             f"! spieler_max: {meta['spieler_max']}"]
+             f"! spieler_max: {meta['spieler_max']}",
+             f"! seed: {meta['seed']}"]
     if "tageszeit" in meta:
         # Level-eigene Tageszeit (Issue #29): 0.5 = Mittag, 0/1 = Mitternacht
         lines.append(f"! tageszeit: {meta['tageszeit']}")

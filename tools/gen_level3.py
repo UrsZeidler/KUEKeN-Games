@@ -23,7 +23,7 @@ LEVELS_DIR = os.path.join(HERE, "..", "mods", "agitator_mapgen", "levels")
 
 SIZE = 128
 META = {"zeit": 360, "symbole": 5, "cops": 6, "passanten": 20,
-        "abstand": 20, "spieler_min": 2, "spieler_max": 6}
+        "abstand": 20, "spieler_min": 2, "spieler_max": 6, "seed": 2}
 
 # Patrouillenring: 8 breit, symmetrisch (127-15=112, 127-8=119)
 RING_LO, RING_HI = 8, 15
@@ -168,7 +168,8 @@ def main():
              "! passanten: %d" % META["passanten"],
              "! abstand: %d" % META["abstand"],
              "! spieler_min: %d" % META["spieler_min"],
-             "! spieler_max: %d" % META["spieler_max"]]
+             "! spieler_max: %d" % META["spieler_max"],
+             "! seed: %d" % META["seed"]]
     lines += ["".join(row) for row in g]
     path = os.path.join(LEVELS_DIR, "level3.txt")
     with open(path, "w") as f:

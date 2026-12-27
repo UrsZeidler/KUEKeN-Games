@@ -288,6 +288,7 @@ local function load_levels()
 			-- Fehlt die Angabe (nil), gilt am Cop die globale Config
 			-- tag_agitator.police_patrol_speed, dann Default 2.0.
 			police_speed = num("polizei_tempo", nil),
+			seed = num("seed", i),
 			-- Material-Skin des Levels (Issue #104): "! skin: <name>".
 			-- Nur Material, keine Funktion; ohne Angabe/unbekannt
 			-- gilt "default" (bisheriges Mapping).
@@ -502,7 +503,7 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 		local lx = function(v) return origin.x + v end
 		local lz = function(v) return origin.z + v end
 
-		local rng = rng_for(level_index, 0, 0)
+		local rng = rng_for(cfg.seed or level_index, 0, 0)
 
 		local function place_tree(x, z)
 			local s = 1 + rng(3) -- 1..3 hoch (r liefert 0..n-1)
@@ -623,7 +624,7 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 		local regions = find_regions("H")
 
 		for _, cells in ipairs(regions) do
-			local r = rng_for(level_index, cells[1][1] * 97 + cells[1][2], 7)
+			local r = rng_for(cfg.seed or level_index, cells[1][1] * 97 + cells[1][2], 7)
 			local wall = wall_ids[r(#wall_ids) + 1]
 			local height = (2 + r(3)) * 4 -- 2-4 Stockwerke a 4 Nodes
 			local minx, minz = cells[1][1], cells[1][2]
@@ -1078,7 +1079,7 @@ function agitator_mapgen.patrol_route(level_index, start, seed)
 
 	-- Ziel: Strassenzelle in sinnvoller Entfernung (24-48 Nodes BFS-Distanz),
 	-- sonst die am weitesten entfernte Zelle.
-	local r = rng_for(level_index, seed or 1, 11)
+	local r = rng_for(cfg.seed or level_index, seed or 1, 11)
 	local candidates, far, fard = {}, nil, -1
 	for z = 1, h - 2 do
 		for x = 1, w - 2 do

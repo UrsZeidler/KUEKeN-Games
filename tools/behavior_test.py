@@ -10092,6 +10092,63 @@ do
 end
 
 do
+  local mg = agitator_mapgen
+  local saved_vm_seed = vm_last
+  local function geometry_hash_seed(level)
+    mg.build_level(level, function() end)
+    local origin = mg.level_origin(level)
+    local hash, modulus = 12345, 2147483647
+    for z = 0, 127 do
+      for y = -1, 21 do
+        for x = 0, 127 do
+          local cid = node_at(origin.x + x, y, origin.z + z)
+          local name = cid_name[cid] or "air"
+          for i = 1, #name do
+            hash = (hash * 65599 + name:byte(i)) % modulus
+          end
+          hash = (hash * 65599 + 45) % modulus
+        end
+      end
+    end
+    return hash
+  end
+  local function route_hash_seed(level)
+    local origin = mg.level_origin(level)
+    local route = mg.patrol_route(level,
+      vector.new(origin.x + 2, 1, origin.z + 1), 1)
+    local text = tostring(route and #route or -1) .. ";"
+    if route then
+      for _, waypoint in ipairs(route) do
+        text = text .. string.format("%.0f,%.0f;",
+          waypoint.x - origin.x, waypoint.z - origin.z)
+      end
+    end
+    local hash, modulus = 12345, 2147483647
+    for i = 1, #text do
+      hash = (hash * 65599 + text:byte(i)) % modulus
+    end
+    return hash
+  end
+  check("Review PR #106 P2: Kartenseeds fuer Bestandslevel",
+    mg.LEVELS[1].seed == 1 and mg.LEVELS[2].seed == 1
+      and mg.LEVELS[3].seed == 2 and mg.LEVELS[4].seed == 3,
+    string.format("seeds=%s/%s/%s/%s", tostring(mg.LEVELS[1].seed),
+      tostring(mg.LEVELS[2].seed), tostring(mg.LEVELS[3].seed),
+      tostring(mg.LEVELS[4].seed)))
+  local geometry2, geometry3, geometry4 = geometry_hash_seed(2),
+    geometry_hash_seed(3), geometry_hash_seed(4)
+  local route2, route3, route4 = route_hash_seed(2),
+    route_hash_seed(3), route_hash_seed(4)
+  check("Review PR #106 P2: Shift erhaelt Voxel-Geometrie und Routen",
+    geometry2 == 2052678371 and geometry3 == 526787882
+      and geometry4 == 1865919884 and route2 == 598861076
+      and route3 == 1894994976 and route4 == 470504527,
+    string.format("geo=%d/%d/%d route=%d/%d/%d",
+      geometry2, geometry3, geometry4, route2, route3, route4))
+  vm_last = saved_vm_seed
+end
+
+do
   -- Coverage Batch 1e: tag_agitator/init.lua (Einstiegspunkt) — Load-Kette,
   -- graffiti.load beim Start und persist ueber on_shutdown waren ungesichert.
   -- ALS LETZTER Testblock: das Nachladen registriert Globalsteps doppelt,
