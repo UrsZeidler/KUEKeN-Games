@@ -163,7 +163,7 @@ def make_grid():
         paint_line(grid, start, end)
 
     for rect in (
-        (36, 30, 52, 33), (76, 30, 92, 33),
+        (36, 29, 52, 33), (76, 29, 92, 33),
         (52, 30, 59, 32), (68, 30, 76, 32),
         (36, 104, 52, 107), (51, 96, 59, 98), (44, 108, 46, 111),
     ):
@@ -321,9 +321,11 @@ def validate(grid):
     road_seen = reachable(grid, SPAWN, ROAD)
     assert road_seen == road_cells, ("Strassennetz nicht zusammenhaengend", len(road_cells - road_seen))
 
-    walkable = {(x, z) for z in range(SIZE) for x in range(SIZE) if grid[z][x] in WALKABLE}
+    character_cells = {(x, z) for z in range(SIZE) for x in range(SIZE)
+                       if grid[z][x] in WALKABLE}
     seen = reachable(grid, SPAWN, WALKABLE)
-    assert seen == walkable, ("Parkwege nicht zusammenhaengend", len(walkable - seen))
+    assert seen == character_cells, ("Parkwege im Zeichenraster nicht zusammenhaengend",
+                                    len(character_cells - seen))
     for x, z in SPRAY_TARGETS + LANTERNS:
         assert any((x + dx, z + dz) in seen
                    for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1))), ("Ziel nicht erreichbar", (x, z))
@@ -343,10 +345,11 @@ def main():
     level_path = levels_dir / "level5.txt"
     level_path.write_text(make_map(), encoding="ascii", newline="\n")
     trees = sum(row.count("T") for row in grid)
-    walkable = sum(char in WALKABLE for row in grid for char in row)
+    character_cells = sum(char in WALKABLE for row in grid for char in row)
     print(f"Validiert: 128x128, 1 P, {len(COP_SPAWNS)} C, {len(PASSANT_SPAWNS)} N, "
           f"{len(SPRAY_TARGETS)} S, {len(LANTERNS)} L, {trees} T")
-    print(f"Zusammenhaengend: {walkable} begehbare Zellen und das Strassennetz")
+    print(f"Zeichenraster zusammenhaengend: {character_cells} Zellen; "
+          "Voxel-Reachability in tools/behavior_test.py")
     print("Geschrieben:", level_path)
 
 

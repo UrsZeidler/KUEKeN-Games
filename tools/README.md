@@ -5,14 +5,14 @@ Mechaniken getestet werden. Alle Pfade relativ zum Repo-Root.
 
 | Skript | Aufgabe |
 |---|---|
-| `behavior_test.py` | Lupa-Smoke- und Verhaltenstests (742 Checks in mehreren Lua-Chunks: Mechaniken + statische Asset-/Meta-Checks): lädt alle Mods in einer gestubbten Minetest-Umgebung. `pip install lupa && python3 tools/behavior_test.py` — auch als CI-Workflow (`.github/workflows/tests.yml`) |
+| `behavior_test.py` | Lupa-Smoke- und Verhaltenstests (744 Checks in mehreren Lua-Chunks: Mechaniken + statische Asset-/Meta-Checks): lädt alle Mods in einer gestubbten Minetest-Umgebung. `pip install lupa && python3 tools/behavior_test.py` — auch als CI-Workflow (`.github/workflows/tests.yml`) |
 | `coverage.py` | Coverage-Messung: startet `behavior_test.py` im Coverage-Modus (`KUEKEN_COVERAGE=1`, Debug-Hook) und listet pro Mod-Datei die nie aufgerufenen Funktionen UND nie ausgefuehrten Zeilen. Zeilen-Nenner = Lua-Activelines am Call-Event (strukturelle Zeilen per Konstruktion ausgeschlossen, Review PR #67 P1; Mask per `KUEKEN_COVERAGE_MASK`, Default `cl`) — Gap-Indikator fuer Refactorings, kein Verhaltensbeweis. `python3 tools/coverage.py` (Laufzeit ca. 2 min) |
 | `test_coverage_lines.py` | Probe-Unittests fuer die Zeilen-Coverage-Metrik (Activelines-Nenner): strukturelle Zeilen raus, echte Zweig-Luecken rein, Mehrzeilen-Attribution. `python3 -m unittest discover -s tools -p "test_*.py"` |
 | `test_generators.py` | Generator-, PNG-Decoder- und Determinismus-Tests (40 Tests; mit `test_coverage_lines.py` aktuell 46/46 im Gesamtlauf): `pip install pillow && python3 -m unittest discover -s tools -p "test_*.py"` — ebenfalls als CI-Workflow |
 | `gen_industriebrache.py` | erzeugt `level1.txt` („Industriebrache": Fabrikhallen, runder Schornstein, drei Spruehziele; Issue #103) |
 | `gen_level_maps.py` | erzeugt `level2.txt` („Stadtviertel") und `level4.txt` („Nachtlevel") |
 | `gen_level3.py` | erzeugt `level3.txt` („Marktviertel": Platz, Ring, Radialgassen, Laternen) |
-| `gen_stadtpark.py` | erzeugt ausschließlich das produktive `level5.txt` („Stadtpark"); validiert Erreichbarkeit, Abstände und die Sprühflächen-Reserve; die Minimap erzeugt `gen_minimap.py` |
+| `gen_stadtpark.py` | erzeugt ausschließlich das produktive `level5.txt` („Stadtpark"); validiert Zeichenraster, Abstände und Sprühflächen-Reserve; Voxel-Reachability prüft `behavior_test.py`, die Minimap erzeugt `gen_minimap.py` |
 | `gen_minimap.py` | Minimap-Texturen fuer Level 1 bis 5 (`mods/agitator_mapgen/textures/`), Farben je Level-Skin (`read_skin`/`palette_for`, Issue #104) sowie F-Fabrikhallen und den runden R-Schornsteinkranz (Issue #103) |
 | `gen_industrie_texturen.py` | erzeugt die sechs Industrie-Skin-Texturen inklusive Backstein-Perimeter aus den SVG-Quellen in `mods/agitator_nodes/textures/` (Issue #104; deterministisch, Reproduzierbarkeits-Test in `test_generators.py`): `python3 tools/gen_industrie_texturen.py` |
 | `make_hud_icons.py` | erzeugt die HUD-Icons (Issue #86) als SVG-Quellen + PNG-Exporte (ohne PIL, `write_png` aus `gen_textures.py`; byte-genau reproduzierbar, Test in `test_generators.py`): `python3 tools/make_hud_icons.py` |

@@ -10282,6 +10282,60 @@ do
   buildings5 = buildings5 and nm5(45, 0, 109) == "agitator_nodes:cobble"
   check("Level 5 Stadtpark: drei Gebaeude und Gartenhausweg", buildings5,
     string.format("gartenhaus=%s weg=%s", nm5(38, 1, 93), nm5(45, 0, 109)))
+
+  local function voxel_key5(x, z) return z * 128 + x end
+  local function free_cell5(x, z)
+    if x < 0 or x >= 128 or z < 0 or z >= 128 then return false end
+    return nm5(x, 0, z) ~= "air" and nm5(x, 1, z) == "air"
+      and nm5(x, 2, z) == "air"
+  end
+  local free_voxels5 = {}
+  for z = 0, 127 do
+    for x = 0, 127 do
+      if free_cell5(x, z) then free_voxels5[voxel_key5(x, z)] = true end
+    end
+  end
+  local reached_voxels5 = {}
+  local queue5 = {}
+  local start_key5 = voxel_key5(64, 88)
+  if free_voxels5[start_key5] then
+    reached_voxels5[start_key5] = true
+    queue5[1] = {64, 88}
+  end
+  local head5 = 1
+  while queue5[head5] do
+    local cur = queue5[head5]
+    head5 = head5 + 1
+    for _, d in ipairs({{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) do
+      local nx, nz = cur[1] + d[1], cur[2] + d[2]
+      local key = voxel_key5(nx, nz)
+      if nx >= 0 and nx < 128 and nz >= 0 and nz < 128
+        and free_voxels5[key] and not reached_voxels5[key] then
+        reached_voxels5[key] = true
+        queue5[#queue5 + 1] = {nx, nz}
+      end
+    end
+  end
+  local doors5 = nm5(44, 1, 28) == "air" and nm5(44, 2, 28) == "air"
+    and nm5(84, 1, 28) == "air" and nm5(84, 2, 28) == "air"
+    and nm5(44, 1, 103) == "air" and nm5(44, 2, 103) == "air"
+    and reached_voxels5[voxel_key5(44, 27)] == true
+    and reached_voxels5[voxel_key5(84, 27)] == true
+    and reached_voxels5[voxel_key5(44, 102)] == true
+  check("Level 5 Stadtpark: Tueren und Innenraeume im Voxelgitter erreichbar", doors5,
+    string.format("cafe=%s/%s pavillon=%s/%s gartenhaus=%s/%s",
+      tostring(nm5(44, 1, 28)), tostring(reached_voxels5[voxel_key5(44, 27)]),
+      tostring(nm5(84, 1, 28)), tostring(reached_voxels5[voxel_key5(84, 27)]),
+      tostring(nm5(44, 1, 103)), tostring(reached_voxels5[voxel_key5(44, 102)])))
+  local free_count5, reached_count5 = 0, 0
+  for key in pairs(free_voxels5) do
+    free_count5 = free_count5 + 1
+    if reached_voxels5[key] then reached_count5 = reached_count5 + 1 end
+  end
+  check("Level 5 Stadtpark: Gesamtes freies Voxelgitter zusammenhaengend",
+    free_count5 == 15527 and reached_count5 == free_count5,
+    string.format("free=%d reached=%d unreachable=%d",
+      free_count5, reached_count5, free_count5 - reached_count5))
   vm_last = saved_vm5
 
   local menu5 = make_player("stadtpark_menu", {x=0, y=20, z=0})

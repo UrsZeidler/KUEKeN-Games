@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 742/742 Behavior-Checks und 46/46 Unittests grün.
+  Stand: 744/744 Behavior-Checks und 46/46 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -1132,7 +1132,7 @@ Behavior-Checks und Coverage bleiben unverändert.
 
 ## Level 5 Stadtpark: produktiv aktiviert
 
-Aktueller Stand: 742/742 Behavior-Checks und 46/46 Unittests; Coverage
+Aktueller Stand: 744/744 Behavior-Checks und 46/46 Unittests; Coverage
 Funktionen 288/288 (100 %), Zeilen 4548/4587 (99 %). Die 39 bekannten
 Restzeilen sind unveraendert.
 
@@ -1150,20 +1150,32 @@ verteilte Sprühwände und 14 Laternen. Der Spawn liegt bei `(64,88)`. Die
 aktiven Metadaten sind 420 Sekunden, 8 Symbole, 7 Cops, 18 Passanten, Abstand
 24, 2–6 Spieler, Seed 5, Mittag, Polizei-Tempo 2.0 und Default-Skin.
 
-Der Validator bestätigt 4.800 zusammenhängende Asphaltzellen und 15.450
-zusammenhängend begehbare Zellen, freie 5×5-Umgebungen aller C/N/P-Marker und
-erreichbare Sprühziele und Laternen. Die acht S-Marker haben mindestens 25,08
-Nodes Abstand. Ein fester Kapazitätszeuge mit drei Haus-Eckzellen und sechs
-S-Positionen belegt neun gültige Wandplätze mit mindestens 24,41 Nodes Abstand;
-bei acht erforderlichen Symbolen bleibt damit eine Reserve. Die Abstandsregel
-ist strikt `> 24`, weil das Spiel auch genau 24 ablehnt.
+Der Zeichenraster-Validator bestätigt 4.800 zusammenhängende Asphaltzellen und
+15.450 zusammenhängende Zeichenraster-Zellen, freie 5×5-Umgebungen aller
+C/N/P-Marker und erreichbare Sprühziele und Laternen. Die acht S-Marker haben
+mindestens 25,08 Nodes Abstand. Ein fester Kapazitätszeuge mit drei
+Haus-Eckzellen und sechs S-Positionen belegt neun gültige Wandplätze mit
+mindestens 24,41 Nodes Abstand; bei acht erforderlichen Symbolen bleibt damit
+eine Reserve. Die Abstandsregel ist strikt `> 24`, weil das Spiel auch genau
+24 ablehnt.
+
+Der Post-Build-Voxelcheck in `tools/behavior_test.py` bewertet dagegen die
+gebaute Geometrie mit solidem Boden auf y=0 und Luft auf y=1/y=2. Er bestätigt
+15.527 freie Voxelzellen, die vollständig vom Spawn aus erreichbar sind,
+einschließlich der Innenräume von Café, Pavillon und Gartenhaus. Die Zugänge
+zu Café und Pavillon laufen jetzt von z=29 bis z=33 und erzeugen Türen bei
+(44,28) und (84,28); das Gartenhaus behält seine Tür bei (44,103).
 
 Die Generator-Tests reproduzieren jetzt alle fünf produktiven TXTs und
 Minimaps. Drei Stadtpark-Tests sichern die produktive TXT, die
-Sprühflächen-Reserve und die Minimap-Verarbeitung. Sechs zusätzliche
+Sprühflächen-Reserve und die Minimap-Verarbeitung. Acht zusätzliche
 Behavior-Checks prüfen Level-Meta, Marker/Route, Spawn und acht gebaute
-Sprühwände, drei Gebäude samt Gartenhausweg, Menu/Minimap und Auto-Advance.
-Die vier Bestands-TXTs und Minimaps blieben bei der Aktivierung byteidentisch.
+Sprühwände, drei Gebäude samt Gartenhausweg, Menu/Minimap, Auto-Advance,
+Türen/Innenräume und das gesamte freie Voxelgitter. Die Gegenprobe mit den
+alten z=30-Zugängen erzeugte genau zwei FAILs: 15.525 freie, aber nur 15.381
+erreichbare Voxelzellen und 144 unerreichbare Innenraumzellen. Mit z=29 sind
+744/744 Checks grün. Die vier Bestands-TXTs und Minimaps blieben
+byteidentisch.
 
 Wasser, Spielgeräte, Bänke und eigene Café-/Pavillon-/Gartenhaus-Builder sind
 bewusst nicht enthalten. Der User hat den Stadtpark inzwischen als spielbar

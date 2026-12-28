@@ -539,6 +539,12 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   27 Bäume, 14 Laternen und acht separate `S`-Sprühwände. Sein fester
   Kapazitätszeuge belegt neun erreichbare Wandpositionen mit paarweise mehr
   als 24 Nodes Abstand für acht erforderliche Symbole, also eine Reserve.
+  Die Café-/Pavillon-Zugänge laufen von z=29 bis z=33 und erzeugen Türen bei
+  (44,28) und (84,28). Der Post-Build-BFS in `tools/behavior_test.py` prüft
+  die gebaute Geometrie mit solidem Boden auf y=0 und Luft auf y=1/y=2:
+  15.527 freie Voxelzellen sind vollständig vom Spawn erreichbar. Davon zu
+  unterscheiden sind die 15.450 zusammenhängenden Zellen des Python-
+  Zeichenrasters, das Bäume und H-Innenräume nicht als Voxelgeometrie abbildet.
 - `F`-Regionen (Issue #103) werden zu Fabrikhallen: kleine Hallen sind
   8 Nodes hoch, zusammenhängende Grundrisse ab 30×20 Nodes 10 Nodes.
   Außenwände erhalten Sockel und Cornice; Fenster sitzen nur auf
