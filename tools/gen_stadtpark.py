@@ -1,20 +1,16 @@
 #!/usr/bin/env python3
-"""Erzeugt Level 5 "Stadtpark" samt Doku-Kopie und Preview deterministisch.
+"""Erzeugt die produktive Level-5-Karte "Stadtpark" deterministisch.
 
-Produktive Karte: mods/agitator_mapgen/levels/level5.txt.
-Doku-Ausgaben: docs/level-entwuerfe/stadtpark/stadtpark_128.{txt,png}.
+Ausgabe: mods/agitator_mapgen/levels/level5.txt.
 Die produktive Minimap erzeugt anschliessend tools/gen_minimap.py.
 """
 from collections import deque
 import math
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
-
 HERE = Path(__file__).resolve().parent
 GAME = HERE.parent
 LEVELS_DIR = GAME / "mods" / "agitator_mapgen" / "levels"
-DOC_DIR = GAME / "docs" / "level-entwuerfe" / "stadtpark"
 SIZE = 128
 CENTER = (64, 64)
 SPAWN = (64, 88)
@@ -96,21 +92,7 @@ DIAGONALS = (
 )
 WALKABLE = frozenset("G-,.XCNP")
 ROAD = frozenset("-CNP")
-COLORS = {
-    "#": (45, 48, 52),
-    "-": (73, 77, 82),
-    ".": (180, 182, 176),
-    ",": (176, 158, 128),
-    "X": (128, 112, 92),
-    "G": (105, 157, 82),
-    "T": (45, 105, 55),
-    "H": (155, 91, 69),
-    "S": (238, 190, 45),
-    "P": (45, 180, 105),
-    "C": (55, 105, 210),
-    "N": (245, 245, 238),
-    "L": (250, 220, 100),
-}
+ALLOWED_CHARS = frozenset("#-,.XGTHSLPCN")
 
 
 def rect_cells(rect):
@@ -300,7 +282,7 @@ def spray_capacity_witness(grid, seen):
 def validate(grid):
     assert len(grid) == SIZE
     assert all(len(row) == SIZE for row in grid)
-    allowed = set(COLORS)
+    allowed = ALLOWED_CHARS
     for z, row in enumerate(grid):
         for x, char in enumerate(row):
             assert char in allowed, ("Unbekanntes Zeichen", x, z, char)
@@ -353,121 +335,19 @@ def validate(grid):
             assert distance > META["abstand"], ("Spruehziele zu nah", (x, z), (ox, oz), distance)
 
 
-def load_font(size):
-    return ImageFont.load_default(size=size)
-
-
-def render_preview(grid):
-    scale = 8
-    margin = 24
-    header = 64
-    legend = 190
-    map_size = SIZE * scale
-    width = map_size + 2 * margin
-    height = header + map_size + legend + margin
-    image = Image.new("RGB", (width, height), (244, 242, 236))
-    draw = ImageDraw.Draw(image)
-    title_font = load_font(28)
-    label_font = load_font(16)
-    small_font = load_font(15)
-    marker_font = load_font(15)
-    draw.text((margin, 16), "Stadtpark - Level 5 - 128x128",
-              fill=(35, 38, 40), font=title_font)
-    ox, oy = margin, header
-
-    for z in range(SIZE):
-        for x in range(SIZE):
-            char = grid[z][x]
-            x0 = ox + x * scale
-            y0 = oy + z * scale
-            draw.rectangle((x0, y0, x0 + scale - 1, y0 + scale - 1), fill=COLORS[char])
-
-    for z in range(0, SIZE, 16):
-        draw.line((ox, oy + z * scale, ox + map_size, oy + z * scale),
-                  fill=(115, 115, 110), width=1)
-        draw.line((ox + z * scale, oy, ox + z * scale, oy + map_size),
-                  fill=(115, 115, 110), width=1)
-    draw.rectangle((ox, oy, ox + map_size - 1, oy + map_size - 1),
-                   outline=(35, 38, 40), width=2)
-
-    for index, rect in enumerate(BUILDINGS):
-        x0, z0, x1, z1 = rect
-        box = (ox + x0 * scale, oy + z0 * scale,
-               ox + (x1 + 1) * scale - 1, oy + (z1 + 1) * scale - 1)
-        draw.rectangle(box, outline=(80, 45, 38), width=3)
-        draw.text(((box[0] + box[2]) // 2, (box[1] + box[3]) // 2),
-                  ("Cafe", "Pavillon", "Gartenhaus")[index], fill=(255, 244, 230),
-                  font=label_font, anchor="mm")
-
-    for z in range(SIZE):
-        for x in range(SIZE):
-            if grid[z][x] != "T":
-                continue
-            px = ox + (x + 0.5) * scale
-            pz = oy + (z + 0.5) * scale
-            draw.ellipse((px - 4, pz - 4, px + 4, pz + 4),
-                         fill=(38, 92, 48), outline=(225, 235, 215))
-
-    for char, positions in (("S", SPRAY_TARGETS), ("C", COP_SPAWNS),
-                            ("N", PASSANT_SPAWNS), ("P", (SPAWN,))):
-        for x, z in positions:
-            px = ox + (x + 0.5) * scale
-            pz = oy + (z + 0.5) * scale
-            radius = 12 if char == "P" else 10
-            text_color = "white" if char in "CP" else (35, 38, 40)
-            draw.ellipse((px - radius, pz - radius, px + radius, pz + radius),
-                         fill=COLORS[char], outline=(35, 38, 40), width=2)
-            draw.text((px, pz), char, fill=text_color, font=marker_font, anchor="mm")
-
-    for x, z in LANTERNS:
-        px = ox + (x + 0.5) * scale
-        pz = oy + (z + 0.5) * scale
-        draw.ellipse((px - 4, pz - 4, px + 4, pz + 4),
-                     fill=(255, 244, 170), outline=(80, 70, 40))
-
-    legend_y = header + map_size + 18
-    entries = (
-        ("#", "Perimeter"), ("-", "Patrouillenweg"), (",", "Parkweg"),
-        (".", "Beton"), ("X", "Platzrand"), ("G", "Wiese"),
-        ("T", "Baum"), ("H", "Gebaeude"), ("S", "Spruehwand"),
-        ("P", "Spawn"), ("C", "Cop"), ("N", "Passant"),
-        ("L", "Laterne"),
-    )
-    for index, (char, label) in enumerate(entries):
-        row = index // 6
-        column = index % 6
-        x = margin + column * 172
-        y = legend_y + row * 42
-        draw.rectangle((x, y, x + 24, y + 24), fill=COLORS[char], outline=(60, 60, 60))
-        draw.text((x + 32, y + 12), label, fill=(35, 38, 40), font=small_font, anchor="lm")
-    draw.text((margin, height - 24),
-              "Produktiv eingebunden als Level 5.",
-              fill=(45, 110, 65), font=small_font, anchor="ls")
-    return image
-
-
 def main():
     grid = make_grid()
     validate(grid)
-    map_text = make_map()
     levels_dir = Path(LEVELS_DIR)
-    doc_dir = Path(DOC_DIR)
     levels_dir.mkdir(parents=True, exist_ok=True)
-    doc_dir.mkdir(parents=True, exist_ok=True)
     level_path = levels_dir / "level5.txt"
-    map_path = doc_dir / "stadtpark_128.txt"
-    preview_path = doc_dir / "stadtpark_128.png"
-    level_path.write_text(map_text, encoding="ascii", newline="\n")
-    map_path.write_text(map_text, encoding="ascii", newline="\n")
-    render_preview(grid).save(preview_path)
+    level_path.write_text(make_map(), encoding="ascii", newline="\n")
     trees = sum(row.count("T") for row in grid)
     walkable = sum(char in WALKABLE for row in grid for char in row)
     print(f"Validiert: 128x128, 1 P, {len(COP_SPAWNS)} C, {len(PASSANT_SPAWNS)} N, "
           f"{len(SPRAY_TARGETS)} S, {len(LANTERNS)} L, {trees} T")
     print(f"Zusammenhaengend: {walkable} begehbare Zellen und das Strassennetz")
     print("Geschrieben:", level_path)
-    print("Geschrieben:", map_path)
-    print("Geschrieben:", preview_path)
 
 
 if __name__ == "__main__":

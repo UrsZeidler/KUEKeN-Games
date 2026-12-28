@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 742/742 Behavior-Checks und 47/47 Unittests grün.
+  Stand: 742/742 Behavior-Checks und 46/46 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -1132,15 +1132,14 @@ Behavior-Checks und Coverage bleiben unverändert.
 
 ## Level 5 Stadtpark: produktiv aktiviert
 
-Aktueller Stand: 742/742 Behavior-Checks und 47/47 Unittests; Coverage
+Aktueller Stand: 742/742 Behavior-Checks und 46/46 Unittests; Coverage
 Funktionen 288/288 (100 %), Zeilen 4548/4587 (99 %). Die 39 bekannten
 Restzeilen sind unveraendert.
 
 Der Stadtpark ist als finales Level 5 produktiv eingebunden. `tools/gen_stadtpark.py`
-ist der einzige Karten-Generator und schreibt sowohl
-`mods/agitator_mapgen/levels/level5.txt` als auch die byteidentische Doku-Kopie
-und Preview unter `docs/level-entwuerfe/stadtpark/`. `tools/gen_minimap.py`
-erzeugt die produktive Level-5-Minimap. Die dynamische Level-Liste umfasst
+ist der einzige Karten-Generator und schreibt ausschließlich
+`mods/agitator_mapgen/levels/level5.txt`. `tools/gen_minimap.py` erzeugt die
+produktive Level-5-Minimap. Die dynamische Level-Liste umfasst
 jetzt fünf Einträge; Menu, Auto-Advance von Level 4 zu Level 5 und finaler Sieg
 nach Level 5 sind durch Behavior-Checks abgesichert.
 
@@ -1160,8 +1159,8 @@ bei acht erforderlichen Symbolen bleibt damit eine Reserve. Die Abstandsregel
 ist strikt `> 24`, weil das Spiel auch genau 24 ablehnt.
 
 Die Generator-Tests reproduzieren jetzt alle fünf produktiven TXTs und
-Minimaps. Vier Stadtpark-Tests sichern TXT/Doku-Kopie, Sprühflächen-Reserve,
-pixelidentische Preview und Minimap-Verarbeitung. Sechs zusätzliche
+Minimaps. Drei Stadtpark-Tests sichern die produktive TXT, die
+Sprühflächen-Reserve und die Minimap-Verarbeitung. Sechs zusätzliche
 Behavior-Checks prüfen Level-Meta, Marker/Route, Spawn und acht gebaute
 Sprühwände, drei Gebäude samt Gartenhausweg, Menu/Minimap und Auto-Advance.
 Die vier Bestands-TXTs und Minimaps blieben bei der Aktivierung byteidentisch.

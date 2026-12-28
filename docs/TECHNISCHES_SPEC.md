@@ -495,8 +495,7 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Neue Level = neue Datei `levels/level<N>.txt`; die reproduzierbare
   Erzeugung liegt in `tools/gen_industriebrache.py` (Level 1),
   `tools/gen_level_maps.py` (Level 2/4), `tools/gen_level3.py` (Level 3) und
-  `tools/gen_stadtpark.py` (Level 5). Letzterer schreibt zusätzlich eine
-  byteidentische TXT-Kopie und die Preview nach `docs/level-entwuerfe/stadtpark/`.
+  `tools/gen_stadtpark.py` (Level 5).
 - `spieler_min` (Default 1) / `spieler_max` (Default 0 = keine
   Obergrenze): Notiz, fuer wie viele Spieler die Karte ausgelegt ist.
   Beim Levelstart Info-Zeile; liegt die anwesende Spielerzahl

@@ -25,7 +25,6 @@ import shutil
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LEVELS = os.path.join(ROOT, "mods", "agitator_mapgen", "levels")
-STADTPARK_DIR = os.path.join(ROOT, "docs", "level-entwuerfe", "stadtpark")
 
 
 class LevelGeneratorTests(unittest.TestCase):
@@ -34,17 +33,9 @@ class LevelGeneratorTests(unittest.TestCase):
         old_dirs = {module: module.LEVELS_DIR for module in modules}
         for module, old_dir in old_dirs.items():
             self.addCleanup(setattr, module, "LEVELS_DIR", old_dir)
-        old_doc_dirs = {module: module.DOC_DIR for module in modules
-                        if hasattr(module, "DOC_DIR")}
-        for module, old_dir in old_doc_dirs.items():
-            self.addCleanup(setattr, module, "DOC_DIR", old_dir)
-
-        with tempfile.TemporaryDirectory() as tmp, \
-                tempfile.TemporaryDirectory() as doc_tmp:
+        with tempfile.TemporaryDirectory() as tmp:
             for module in modules:
                 module.LEVELS_DIR = tmp
-                if hasattr(module, "DOC_DIR"):
-                    module.DOC_DIR = doc_tmp
             with contextlib.redirect_stdout(io.StringIO()):
                 for module in modules:
                     module.main()
@@ -79,10 +70,8 @@ class StadtparkGeneratorTests(unittest.TestCase):
     def test_karte_ist_reproduzierbar_und_valide(self):
         grid = stadtpark.make_grid()
         stadtpark.validate(grid)
-        for path in (os.path.join(LEVELS, "level5.txt"),
-                     os.path.join(STADTPARK_DIR, "stadtpark_128.txt")):
-            with self.subTest(path=path), open(path, encoding="ascii") as fh:
-                self.assertEqual(stadtpark.make_map(), fh.read())
+        with open(os.path.join(LEVELS, "level5.txt"), encoding="ascii") as fh:
+            self.assertEqual(stadtpark.make_map(), fh.read())
 
     def test_spruehflaeche_hat_abstand_und_reserve(self):
         grid = stadtpark.make_grid()
@@ -90,16 +79,6 @@ class StadtparkGeneratorTests(unittest.TestCase):
         witness = stadtpark.spray_capacity_witness(grid, seen)
         self.assertEqual(len(witness), 9)
         self.assertGreater(len(witness), stadtpark.META["symbole"])
-
-    def test_preview_ist_pixelidentisch_reproduzierbar(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            output = os.path.join(tmp, "stadtpark.png")
-            stadtpark.render_preview(stadtpark.make_grid()).save(output)
-            with Image.open(output) as actual, Image.open(
-                    os.path.join(STADTPARK_DIR, "stadtpark_128.png")) as expected:
-                self.assertEqual(actual.size, expected.size)
-                self.assertEqual(actual.convert("RGBA").tobytes(),
-                                 expected.convert("RGBA").tobytes())
 
     def test_produktiv_minimap_renderer_akzeptiert_level_5(self):
         with tempfile.TemporaryDirectory() as tmp:
