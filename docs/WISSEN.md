@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 744/744 Behavior-Checks und 46/46 Unittests grün.
+  Stand: 755/755 Behavior-Checks und 52/52 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -672,7 +672,7 @@ sinnvoll. Minimap-Palette kennt C/N (Asphalt-Farbe).
 ## Symbol-Abstand (Level-Meta "! abstand")
 
 Ein Symbol zaehlt nur in den Score, wenn kein GEZAEHLTES Symbol im
-Umkreis liegt (Level 1–4: `! abstand: 20`, Level 5: 24, Default 0). Der
+Umkreis liegt (Level 1–4 und 6: `! abstand: 20`, Level 5: 24, Default 0). Der
 Abstand muss strikt groesser als der Eintrag sein. Nur die Zaehlung ist
 betroffen (Decal/Passanten/Maler/Befreiung unveraendert).
 Buchhaltung: `agitator.counted_symbols` in agitator_core, gefuellt im
@@ -1132,7 +1132,7 @@ Behavior-Checks und Coverage bleiben unverändert.
 
 ## Level 5 Stadtpark: produktiv aktiviert
 
-Aktueller Stand: 744/744 Behavior-Checks und 46/46 Unittests; Coverage
+Stand bei der Aktivierung: 744/744 Behavior-Checks und 46/46 Unittests; Coverage
 Funktionen 288/288 (100 %), Zeilen 4551/4590 (99 %). Die 39 bekannten
 Restzeilen sind unveraendert.
 
@@ -1182,3 +1182,49 @@ bewusst nicht enthalten. Der User hat den Stadtpark inzwischen als spielbar
 bestätigt. Zusätzliche native Collision-, Lighting- oder automatisierte
 Gameplay-Tests wurden nicht von mir durchgeführt; Geometrie und Ablauf sind mit
 Python, Lupa und dem produktiven Minimap-Renderer geprüft.
+
+## Level 6 Altstadt: produktiv aktiviert
+
+Aktueller Stand: 755/755 Behavior-Checks und 52/52 Unittests; Coverage
+Funktionen 288/288 (100 %), Zeilen 4551/4590 (99 %). Die 39 bekannten
+Restzeilen sind unveraendert.
+
+Die Altstadt ist als finales Level 6 produktiv eingebunden. `tools/gen_altstadt.py`
+schreibt ausschließlich `mods/agitator_mapgen/levels/level6.txt`; `tools/gen_minimap.py`
+erzeugt die produktive Level-6-Minimap. Menu, Auto-Advance von Level 5 zu Level 6
+und der finale Sieg nach Level 6 sind durch Behavior-Checks abgesichert. Die
+aktiven Metadaten sind 420 Sekunden, 7 Symbole, 8 Cops, 25 Passanten, Abstand
+20, 3–8 Spieler, Seed 6, Tageszeit 0.75, Polizei-Tempo 3.0 und Default-Skin.
+
+Sechs versetzte, fünf Nodes breite `-`-Gassenzüge bilden ein zusammenhängendes,
+verwinkeltes Netz. Die Rechteckzerlegung erzeugt 41 H-Regionen mit 9.740
+H-Zellen (rund 59,4 % der Karte), dazu 28 S-Fassaden und 14 Laternen. Der Spawn
+liegt bei `(66,64)`; alle 34 P/C/N-Marker haben freie 5×5-Strassenzonen und alle
+acht C-Marker eine Patrouillenroute. Der Zeichenraster-Validator bestätigt
+6.094 zusammenhängende Zellen und 24 Kapazitätszeugen mit paarweise strikt
+mehr als 20 Nodes Abstand für sieben erforderliche Symbole.
+
+Die Rechteckform verhindert mehrzellige Wandringe. Hofbaumberechtigte Rechtecke
+haben keine Seite von genau fünf Nodes, damit das automatische 3×3-Baumlaub
+keine Innenhöfe abriegelt. Gewählte Türanflüge verwenden `X` statt `,`: Die
+Türsuche akzeptiert beide Zeichen, die Poster-Kandidaten nur `,`. Dadurch
+versperren Werbetafeln die Türen nicht auf y=2; die Türwahl bleibt nachweislich
+unverändert. Der Post-Build-BFS bestätigt alle 41 Türen, 35 Innenraumzeugen und
+13.390 freie Voxelzellen, die vollständig vom Spawn erreicht werden.
+
+Sechs Altstadt-Generator-Tests sichern TXT/Minimap, Rechteck- und Baumgeometrie,
+posterfreie Türanflüge, Marker, Gassen und Sprühflächen-Reserve. Elf neue
+Behavior-Checks decken Meta, sämtliche Routen, Spawn/S/L/H-Bau, Türen,
+Innenräume, gesamtes Voxelgitter, Menu, Auto-Advance und Finalsieg ab. Die
+Mutation `polizei_tempo: 2.9` erzeugte genau einen FAIL im Meta-Check (754/755).
+Das Öffnen des `X`-Anflugs bei `(81,49)` zu `,` erzeugte genau drei FAILs für
+Türen, Innenräume und Gesamt-BFS (752/755; 13.389 freie, 13.303 erreichte und
+86 unerreichbare Zellen). Beide Restores waren byteidentisch und anschließend
+wieder 755/755 grün.
+
+Zwei komplette Regenerationsläufe ließen das Hash-Manifest aller Repo-Dateien
+unverändert; alle fünf Bestands-TXTs und Minimaps blieben byteidentisch. Die
+Minimap wurde bildlich geprüft. Native Luanti-, Collision-, Lighting- und
+automatisierte Gameplay-Tests wurden nicht durchgeführt; Geometrie und Ablauf
+stammen aus Python, Lupa und den Projekt-Stubs. Ein User-Playtest der Altstadt
+steht noch aus.

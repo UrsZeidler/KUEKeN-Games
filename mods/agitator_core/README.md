@@ -17,7 +17,7 @@ Herzstück des Spiels K-Agitator: verwaltet den Level-Ablauf über allen anderen
   schließen nach der Auswahl via `minetest.close_formspec`.
 - **Symbol-Abstand:** Wrapper um `place_graffiti` — ein Symbol zählt nur in den
   Score, wenn kein gezähltes Symbol im Umkreis des Level-Metas `! abstand`
-  liegt (Level 1–4: 20 Nodes, Level 5: 24 Nodes); zu nah gesprühte Symbole
+  liegt (Level 1–4 und 6: 20 Nodes, Level 5: 24 Nodes); zu nah gesprühte Symbole
   geben eine Chat-Meldung.
 - **HUD:** Info-Zeile unten links (Issue #86) — Dose-/Uhr-Icon plus Zahlen
   (Symbole X/Y, Restzeit M:SS, Level N) in festen Slots ueber der Alarm-Zeile;
@@ -27,8 +27,9 @@ Herzstück des Spiels K-Agitator: verwaltet den Level-Ablauf über allen anderen
 - **Sieg/Niederlage:** Zeit abgelaufen oder Ziel erreicht → gemeinsame Meldung,
   Sieg-Jingle (`sounds/win_theme*.ogg`). Bei normalen Levelsiegen und
   Niederlagen kehren alle Spieler in die Lobby zurück; nach Level 4 startet
-  automatisch der Stadtpark als Level 5. Nach dem finalen Sieg in Level 5
-  bleiben sie zum risikofreien Weiterspielen in der Stadt.
+  automatisch der Stadtpark als Level 5, nach Level 5 die Altstadt als Level 6.
+  Nach dem finalen Sieg in Level 6 bleiben sie zum risikofreien Weiterspielen
+  in der Stadt.
 - **Spieler-Modell:** eigenes B3D-Modell (`models/agitator_player.b3d`, Hoodie).
 - **Minimap:** Level-Übersicht + Punkte für Spieler/Polizei/Symbole
   (`minimap.lua`, Texturen aus `agitator_mapgen`).

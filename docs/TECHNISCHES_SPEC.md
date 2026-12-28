@@ -494,8 +494,8 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   seed, tageszeit, polizei_tempo, skin).
   Neue Level = neue Datei `levels/level<N>.txt`; die reproduzierbare
   Erzeugung liegt in `tools/gen_industriebrache.py` (Level 1),
-  `tools/gen_level_maps.py` (Level 2/4), `tools/gen_level3.py` (Level 3) und
-  `tools/gen_stadtpark.py` (Level 5).
+  `tools/gen_level_maps.py` (Level 2/4), `tools/gen_level3.py` (Level 3),
+  `tools/gen_stadtpark.py` (Level 5) und `tools/gen_altstadt.py` (Level 6).
 - `spieler_min` (Default 1) / `spieler_max` (Default 0 = keine
   Obergrenze): Notiz, fuer wie viele Spieler die Karte ausgelegt ist.
   Beim Levelstart Info-Zeile; liegt die anwesende Spielerzahl
@@ -504,7 +504,8 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Karte. H-Bau, Baeume und Patrouillenrouten verwenden `cfg.seed`;
   Karten ohne das Feld fallen auf den Index zurueck. Beim damaligen Shift auf
   vier Level trugen Stadtviertel/Marktviertel/Nachtlevel die Original-Seeds
-  1/2/3, die Industriebrache 1; der Stadtpark als Level 5 verwendet Seed 5.
+  1/2/3, die Industriebrache 1; der Stadtpark als Level 5 verwendet Seed 5,
+  die Altstadt als Level 6 verwendet Seed 6.
   Normalisierte Node-Namen- und Routenvergleiche gegen
   `main` sind in `tools/behavior_test.py` gepinnt (Review PR #106 P2).
 - `polizei_tempo` (Issue #91, ohne Angabe kein Override): Patrouillen-
@@ -516,8 +517,9 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   `police_patrol_speed`, diese schlaegt den Default 2,0. Level 4
   (Nachtlevel) setzt `! polizei_tempo: 2.6` (Generator:
   `tools/gen_level_maps.py` META-Tabelle), Level 1 (Industriebrache)
-  `! polizei_tempo: 1.8` (`tools/gen_industriebrache.py`) und Level 5
-  (Stadtpark) explizit `! polizei_tempo: 2.0` (`tools/gen_stadtpark.py`).
+  `! polizei_tempo: 1.8` (`tools/gen_industriebrache.py`), Level 5
+  (Stadtpark) explizit `! polizei_tempo: 2.0` (`tools/gen_stadtpark.py`) und
+  Level 6 (Altstadt) `! polizei_tempo: 3.0` (`tools/gen_altstadt.py`).
 - `skin` (Issue #104, ohne Angabe `default`): Material-Skin des Levels.
   Die Karten-Zeichen behalten ihre Funktion, nur die Node-Auswahl kommt
   aus einer Palette (`resolve_skin`/`skin_palette` in `agitator_mapgen`):
@@ -545,6 +547,18 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   15.527 freie Voxelzellen sind vollständig vom Spawn erreichbar. Davon zu
   unterscheiden sind die 15.450 zusammenhängenden Zellen des Python-
   Zeichenrasters, das Bäume und H-Innenräume nicht als Voxelgeometrie abbildet.
+- Level 6 „Altstadt“ nutzt sechs versetzte, fünf Nodes breite `-`-Gassenzüge,
+  41 rechteckige H-Regionen mit 9.740 H-Zellen, 28 `S`-Fassaden, 14 Laternen,
+  acht C- und 25 N-Markern sowie den zentralen Spawn `(66,64)`. Die
+  Rechteckzerlegung verhindert mehrzellige Wandringe. Hofbaumberechtigte
+  Rechtecke haben keine Seite von genau fünf Nodes, damit das 3×3-Laub keine
+  Innenhöfe abriegelt. Gewählte Türanflüge verwenden `X` statt `,`; die
+  Türsuche akzeptiert beide Zeichen, die Poster-Kandidaten nur `,`, sodass
+  Werbetafeln die Türen nicht auf y=2 versperren. Der Validator bestätigt
+  6.094 zusammenhängende Zeichenraster-Zellen und 24 Kapazitätszeugen mit
+  paarweise strikt mehr als 20 Nodes Abstand für sieben Symbole. Der
+  Post-Build-BFS bestätigt 41 Türen, 35 Innenraumzeugen und 13.390 freie,
+  vollständig erreichbare Voxelzellen.
 - `F`-Regionen (Issue #103) werden zu Fabrikhallen: kleine Hallen sind
   8 Nodes hoch, zusammenhängende Grundrisse ab 30×20 Nodes 10 Nodes.
   Außenwände erhalten Sockel und Cornice; Fenster sitzen nur auf
@@ -875,8 +889,8 @@ den Maler ruft (Abschnitt 16).
 
 Level-Meta `! abstand: <nodes>` (Default 0 = keine Sperre): Ein neu
 gesprühtes Symbol zählt **nur** in den Level-Score, wenn kein bereits
-GEZAEHLTEN Symbol im Umkreis liegt. Level 1–4 verwenden 20 Nodes, Level 5
-(Stadtpark) 24 Nodes (`! abstand` in der jeweiligen `levels/level<N>.txt`).
+GEZAEHLTEN Symbol im Umkreis liegt. Level 1–4 und 6 verwenden 20 Nodes,
+Level 5 (Stadtpark) 24 Nodes (`! abstand` in der jeweiligen `levels/level<N>.txt`).
 Der Abstand muss strikt größer als der Eintrag sein; genau 24 Nodes werden im
 Stadtpark abgelehnt.
 
