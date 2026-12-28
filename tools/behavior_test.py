@@ -890,12 +890,12 @@ if themef then themef:close() end
 -- Uebersichtskarte: HUD-Bild beim Join, Karten-Grundriss + Markierungen
 -- (Polizisten, andere Spieler) im Wahrnehmungsradius, Update per Globalstep.
 local map_base_ok = true
-for i = 1, 5 do
+for i = 1, 6 do
   local mf = io.open(minetest.get_modpath("agitator_mapgen")
     .. "/textures/agitator_mapgen_minimap_level" .. i .. ".png", "rb")
   if not mf then map_base_ok = false else mf:close() end
 end
-check("Karten-Grundriss-Texturen vorhanden (Level 1-5)", map_base_ok)
+check("Karten-Grundriss-Texturen vorhanden (Level 1-6)", map_base_ok)
 local map_player = make_player("map_test", {x=12, y=1, z=12})
 players_list[#players_list+1] = map_player
 for _, f in ipairs(registered_on_join) do f(map_player) end
@@ -2375,7 +2375,7 @@ do
   agitator.show_level_menu("urs")
   local last3 = shown_formspecs[#shown_formspecs]
   check("Esc vergisst Dropdown-Auswahl (menu_sel aufgeraeumt)", last3 ~= nil
-    and last3.spec:find("level_sel;Level 1,Level 2,Level 3,Level 4,Level 5;2]", 1, true) ~= nil,
+    and last3.spec:find("level_sel;Level 1,Level 2,Level 3,Level 4,Level 5,Level 6;2]", 1, true) ~= nil,
     tostring(last3 and last3.spec:sub(1, 200)))
 end
 
@@ -10237,7 +10237,7 @@ do
   local mg = agitator_mapgen
   local cfg5 = mg.LEVELS[5]
   check("Level 5 Stadtpark: produktiv geladen",
-    #mg.LEVELS == 5 and cfg5 ~= nil and cfg5.time_limit == 420
+    cfg5 ~= nil and cfg5.time_limit == 420
       and cfg5.required_symbols == 8 and cfg5.cops == 7
       and cfg5.civilians == 18 and cfg5.symbol_abstand == 24
       and cfg5.players_min == 2 and cfg5.players_max == 6
@@ -10373,6 +10373,258 @@ do
       tostring(planned5), tostring(advanced5), tostring(agitator.current_level)))
   math.random = saved_random5
   players_list, pending = saved_players5, saved_pending5
+end
+
+do
+  local mg = agitator_mapgen
+  local cfg6 = mg.LEVELS[6]
+  check("Level 6 Altstadt: produktiv geladen",
+    #mg.LEVELS == 6 and cfg6 ~= nil and cfg6.time_limit == 420
+      and cfg6.required_symbols == 7 and cfg6.cops == 8
+      and cfg6.civilians == 25 and cfg6.symbol_abstand == 20
+      and cfg6.players_min == 3 and cfg6.players_max == 8
+      and cfg6.seed == 6 and cfg6.tageszeit == 0.75
+      and cfg6.police_speed == 3.0 and cfg6.skin == "default"
+      and cfg6.map.w == 128 and cfg6.map.h == 128,
+    string.format("levels=%d cfg=%s", #mg.LEVELS, tostring(cfg6 ~= nil)))
+
+  local cops6, civilians6 = mg.cop_spawns(6), mg.civilian_spawns(6)
+  local points6 = mg.street_points(6)
+  local routes6 = #cops6 == 8 and #civilians6 == 25 and #points6 > 0
+  for index, pos in ipairs(cops6) do
+    local route = mg.patrol_route(6, pos, index)
+    routes6 = routes6 and route ~= nil and #route >= 2
+  end
+  check("Level 6 Altstadt: Marker und alle Patrouillenrouten", routes6,
+    string.format("cops=%d civilians=%d points=%d routes=%s",
+      #cops6, #civilians6, #points6, tostring(routes6)))
+
+  local saved_vm6 = vm_last
+  local spawn6 = nil
+  mg.build_level(6, function(spawn) spawn6 = spawn end)
+  local origin6 = mg.level_origin(6)
+  local function nm6(x, y, z)
+    return minetest.get_node(vector.new(origin6.x + x, y, origin6.z + z)).name
+  end
+  local walls6 = spawn6 ~= nil and vector.distance(spawn6,
+    vector.new(origin6.x + 66, 1, origin6.z + 64)) < 0.01
+  local lanterns6 = true
+  local spray_count6, lantern_count6 = 0, 0
+  local wall_bad6 = "none"
+  for z = 0, 127 do
+    local row = cfg6.map.rows[z + 1]
+    for x = 0, 127 do
+      local c = row:sub(x + 1, x + 1)
+      if c == "S" then
+        spray_count6 = spray_count6 + 1
+        local wall_ok = nm6(x, 1, z) == "agitator_nodes:rusticated"
+        for y = 2, 4 do
+          wall_ok = wall_ok and nm6(x, y, z) == "agitator_nodes:facade"
+        end
+        wall_ok = wall_ok and nm6(x, 5, z) == "air"
+        if not wall_ok and wall_bad6 == "none" then
+          wall_bad6 = string.format("%d,%d nodes=%s/%s/%s/%s/%s",
+            x, z, nm6(x, 1, z), nm6(x, 2, z), nm6(x, 3, z),
+            nm6(x, 4, z), nm6(x, 5, z))
+        end
+        walls6 = walls6 and wall_ok
+      elseif c == "L" then
+        lantern_count6 = lantern_count6 + 1
+        for y = 1, 3 do
+          lanterns6 = lanterns6 and nm6(x, y, z) == "agitator_nodes:lantern_post"
+        end
+        lanterns6 = lanterns6 and nm6(x, 4, z) == "agitator_nodes:lantern_on"
+          and nm6(x, 5, z) == "air"
+      end
+    end
+  end
+  check("Level 6 Altstadt: Spawn und 28 Spruehwaende gebaut",
+    walls6 and spray_count6 == 28,
+    string.format("spawn=%s local=%d,%d,%d walls=%d bad=%s", tostring(spawn6),
+      spawn6 and spawn6.x - origin6.x or -1,
+      spawn6 and spawn6.y or -1, spawn6 and spawn6.z - origin6.z or -1,
+      spray_count6, wall_bad6))
+
+  local buildings6 = true
+  for _, pos in ipairs({
+      {10, 8}, {18, 8}, {42, 20}, {68, 8},
+      {114, 8}, {68, 10}, {10, 16}, {18, 16},
+      {34, 16}, {86, 16}, {114, 16}, {34, 28},
+      {68, 31}, {78, 28}, {29, 38}, {32, 55},
+      {62, 40}, {86, 42}, {12, 44}, {104, 48},
+      {62, 50}, {70, 56}, {78, 56}, {10, 62},
+      {12, 62}, {96, 64}, {104, 66}, {114, 66},
+      {28, 72}, {62, 72}, {18, 86}, {68, 86},
+      {96, 90}, {18, 94}, {92, 94}, {52, 100},
+      {68, 100}, {10, 112}, {18, 112}, {68, 114},
+      {114, 114}}) do
+    buildings6 = buildings6 and nm6(pos[1], 1, pos[2]) ~= "air"
+  end
+  check("Level 6 Altstadt: 41 H-Bloecke gebaut", buildings6, tostring(buildings6))
+  check("Level 6 Altstadt: 14 Laternen gebaut",
+    lanterns6 and lantern_count6 == 14,
+    string.format("lanterns=%d ok=%s", lantern_count6, tostring(lanterns6)))
+
+  local function voxel_key6(x, z) return z * 128 + x end
+  local function free_cell6(x, z)
+    if x < 0 or x >= 128 or z < 0 or z >= 128 then return false end
+    return nm6(x, 0, z) ~= "air" and nm6(x, 1, z) == "air"
+      and nm6(x, 2, z) == "air"
+  end
+  local free_voxels6 = {}
+  for z = 0, 127 do
+    for x = 0, 127 do
+      if free_cell6(x, z) then free_voxels6[voxel_key6(x, z)] = true end
+    end
+  end
+  local reached_voxels6 = {}
+  local queue6 = {}
+  local start_key6 = voxel_key6(66, 64)
+  if free_voxels6[start_key6] then
+    reached_voxels6[start_key6] = true
+    queue6[1] = {66, 64}
+  end
+  local head6 = 1
+  while queue6[head6] do
+    local cur = queue6[head6]
+    head6 = head6 + 1
+    for _, d in ipairs({{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) do
+      local nx, nz = cur[1] + d[1], cur[2] + d[2]
+      local key = voxel_key6(nx, nz)
+      if nx >= 0 and nx < 128 and nz >= 0 and nz < 128
+        and free_voxels6[key] and not reached_voxels6[key] then
+        reached_voxels6[key] = true
+        queue6[#queue6 + 1] = {nx, nz}
+      end
+    end
+  end
+  local doors6 = true
+  local door_bad6 = "none"
+  for _, pos in ipairs({
+      {5, 8, 5, 9}, {29, 8, 29, 9}, {51, 20, 51, 21}, {87, 8, 87, 9},
+      {120, 8, 120, 9}, {73, 20, 73, 21}, {5, 54, 5, 55}, {25, 36, 25, 37},
+      {34, 26, 34, 27}, {96, 40, 96, 41}, {120, 58, 120, 59}, {47, 64, 47, 65},
+      {72, 31, 72, 32}, {81, 48, 81, 49}, {28, 54, 28, 55}, {31, 55, 31, 56},
+      {66, 48, 66, 49}, {91, 48, 91, 49}, {16, 54, 16, 55}, {108, 58, 108, 59},
+      {62, 64, 62, 65}, {70, 70, 70, 71}, {86, 92, 86, 93}, {5, 104, 5, 105},
+      {16, 78, 16, 79}, {96, 88, 96, 89}, {108, 82, 108, 83}, {120, 106, 120, 107},
+      {44, 92, 44, 93}, {66, 78, 66, 79}, {22, 92, 22, 93}, {72, 92, 72, 93},
+      {101, 92, 101, 93}, {31, 104, 31, 105}, {99, 106, 99, 107}, {56, 110, 56, 111},
+      {76, 112, 76, 113}, {5, 112, 5, 111}, {39, 112, 39, 111}, {87, 114, 87, 113},
+      {120, 114, 120, 113}}) do
+    local dx, dz, ox, oz = pos[1], pos[2], pos[3], pos[4]
+    local open = nm6(dx, 1, dz) == "air" and nm6(dx, 2, dz) == "air"
+      and nm6(ox, 1, oz) == "air" and nm6(ox, 2, oz) == "air"
+      and reached_voxels6[voxel_key6(dx, dz)] == true
+      and reached_voxels6[voxel_key6(ox, oz)] == true
+    if not open and door_bad6 == "none" then
+      door_bad6 = string.format("%d,%d -> %d,%d nodes=%s/%s reached=%s/%s",
+        dx, dz, ox, oz, nm6(dx, 1, dz), nm6(ox, 1, oz),
+        tostring(reached_voxels6[voxel_key6(dx, dz)]),
+        tostring(reached_voxels6[voxel_key6(ox, oz)]))
+    end
+    doors6 = doors6 and open
+  end
+  check("Level 6 Altstadt: 41 Haustueren im Voxelgitter erreichbar", doors6, door_bad6)
+
+
+  local interiors6 = true
+  local interior_bad6 = "none"
+  for _, pos in ipairs({
+      {9, 7}, {19, 7}, {43, 19}, {69, 7},
+      {115, 7}, {69, 11}, {9, 17}, {19, 17},
+      {87, 17}, {115, 17}, {35, 29}, {69, 30},
+      {79, 29}, {63, 41}, {87, 43}, {13, 45},
+      {105, 49}, {79, 57}, {9, 63}, {13, 63},
+      {105, 67}, {115, 67}, {29, 73}, {63, 73},
+      {19, 87}, {69, 87}, {97, 91}, {19, 95},
+      {93, 95}, {53, 101}, {69, 101}, {9, 113},
+      {19, 113}, {69, 115}, {115, 115}}) do
+    local key = voxel_key6(pos[1], pos[2])
+    local reached_ok = reached_voxels6[key] == true
+    if not reached_ok and interior_bad6 == "none" then
+      interior_bad6 = string.format("%d,%d char=%s y=%s/%s/%s free=%s reached=%s",
+        pos[1], pos[2], cfg6.map.rows[pos[2] + 1]:sub(pos[1] + 1, pos[1] + 1),
+        nm6(pos[1], 0, pos[2]), nm6(pos[1], 1, pos[2]), nm6(pos[1], 2, pos[2]),
+        tostring(free_voxels6[key] == true), tostring(reached_ok))
+    end
+    interiors6 = interiors6 and reached_ok
+  end
+  check("Level 6 Altstadt: H-Innenraeume im Voxelgitter erreichbar", interiors6,
+    interior_bad6)
+  local free_count6, reached_count6 = 0, 0
+  for key in pairs(free_voxels6) do
+    free_count6 = free_count6 + 1
+    if reached_voxels6[key] then reached_count6 = reached_count6 + 1 end
+  end
+  local unreachable_samples6 = {}
+  for z = 0, 127 do
+    for x = 0, 127 do
+      local key = voxel_key6(x, z)
+      if free_voxels6[key] and not reached_voxels6[key]
+        and #unreachable_samples6 < 12 then
+        unreachable_samples6[#unreachable_samples6 + 1] = string.format(
+          "%d,%d:%s", x, z, cfg6.map.rows[z + 1]:sub(x + 1, x + 1))
+      end
+    end
+  end
+  check("Level 6 Altstadt: Gesamtes freies Voxelgitter zusammenhaengend",
+    free_count6 == 13390 and reached_count6 == free_count6,
+    string.format("free=%d reached=%d unreachable=%d samples=%s",
+      free_count6, reached_count6, free_count6 - reached_count6,
+      table.concat(unreachable_samples6, ",")))
+
+  vm_last = saved_vm6
+
+  local menu6 = make_player("altstadt_menu", {x=0, y=20, z=0})
+  players_by_name["altstadt_menu"] = menu6
+  local saved_shown6 = shown_formspecs
+  shown_formspecs = {}
+  for _, f in ipairs(registered_on_receive) do
+    f(menu6, "agitator:levels", { level_sel = "Level 6" })
+  end
+  local last6 = shown_formspecs[#shown_formspecs]
+  check("Level 6 Altstadt: Menue mit Meta und Minimap",
+    last6 ~= nil and last6.spec:find("agitator_mapgen_minimap_level6.png", 1, true) ~= nil
+      and last6.spec:find("Zeit: 7:00", 1, true) ~= nil
+      and last6.spec:find("Symbole: 7", 1, true) ~= nil
+      and last6.spec:find("Cops: 8", 1, true) ~= nil
+      and last6.spec:find("Passanten: 25", 1, true) ~= nil
+      and last6.spec:find("Karte fuer 3 bis 8 Spieler ausgelegt.", 1, true) ~= nil
+      and last6.spec:find("Tageszeit: Daemmerung", 1, true) ~= nil,
+    tostring(last6 and last6.spec:sub(1, 240)))
+  shown_formspecs = saved_shown6
+  players_by_name["altstadt_menu"] = nil
+
+  local saved_players6, saved_pending6 = players_list, pending
+  local saved_random6 = math.random
+  players_list, pending = {}, {}
+  math.random = function(_) return 1 end
+  agitator.start_level(5)
+  agitator.level.running = true
+  agitator.win_level()
+  local planned6 = #pending > 0 and agitator.current_level == 5
+  for _, p in ipairs(pending) do p.f() end
+  local advanced6 = agitator.current_level == 6 and agitator.level.running == true
+  check("Level 6 Altstadt: Auto-Advance von Level 5", planned6 and advanced6,
+    string.format("planned=%s advanced=%s current=%s",
+      tostring(planned6), tostring(advanced6), tostring(agitator.current_level)))
+
+  players_list, pending = {}, {}
+  agitator.start_level(6)
+  for _, p in ipairs(pending) do p.f() end
+  pending = {}
+  agitator.level.running = true
+  agitator.win_level()
+  local final6 = agitator.current_level == 6 and agitator.level.running == false
+    and #pending == 0
+  check("Level 6 Altstadt: Finaler Sieg ohne Auto-Advance", final6,
+    string.format("current=%s running=%s pending=%d",
+      tostring(agitator.current_level), tostring(agitator.level.running), #pending))
+  agitator.start_level(2)
+  for _, p in ipairs(pending) do p.f() end
+  math.random = saved_random6
+  players_list, pending = saved_players6, saved_pending6
 end
 
 do

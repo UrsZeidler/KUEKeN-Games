@@ -13,6 +13,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import gen_altstadt as altstadt
 import gen_industrie_texturen
 import gen_industriebrache
 import gen_level3
@@ -29,7 +30,7 @@ LEVELS = os.path.join(ROOT, "mods", "agitator_mapgen", "levels")
 
 class LevelGeneratorTests(unittest.TestCase):
     def test_committed_levels_are_reproducible(self):
-        modules = (gen_industriebrache, gen_level_maps, gen_level3, stadtpark)
+        modules = (gen_industriebrache, gen_level_maps, gen_level3, stadtpark, altstadt)
         old_dirs = {module: module.LEVELS_DIR for module in modules}
         for module, old_dir in old_dirs.items():
             self.addCleanup(setattr, module, "LEVELS_DIR", old_dir)
@@ -40,8 +41,8 @@ class LevelGeneratorTests(unittest.TestCase):
                 for module in modules:
                     module.main()
             self.assertEqual(sorted(os.listdir(tmp)),
-                             [f"level{i}.txt" for i in (1, 2, 3, 4, 5)])
-            for level in (1, 2, 3, 4, 5):
+                             [f"level{i}.txt" for i in (1, 2, 3, 4, 5, 6)])
+            for level in (1, 2, 3, 4, 5, 6):
                 with open(os.path.join(LEVELS, f"level{level}.txt")) as fh:
                     expected = fh.read()
                 with open(os.path.join(tmp, f"level{level}.txt")) as fh:
@@ -56,6 +57,10 @@ class LevelGeneratorTests(unittest.TestCase):
             5: ("! zeit: 420", "! symbole: 8", "! cops: 7", "! passanten: 18",
                 "! abstand: 24", "! spieler_min: 2", "! spieler_max: 6",
                 "! seed: 5", "! tageszeit: 0.5", "! polizei_tempo: 2.0",
+                "! skin: default"),
+            6: ("! zeit: 420", "! symbole: 7", "! cops: 8", "! passanten: 25",
+                "! abstand: 20", "! spieler_min: 3", "! spieler_max: 8",
+                "! seed: 6", "! tageszeit: 0.75", "! polizei_tempo: 3.0",
                 "! skin: default"),
         }
         for level, headers in expected.items():
@@ -86,6 +91,79 @@ class StadtparkGeneratorTests(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()):
                 gen_minimap.render_map(
                     os.path.join(LEVELS, "level5.txt"), output)
+            width, height, pixels = gen_textures.read_png(output)
+        self.assertEqual((width, height), (384, 384))
+        self.assertEqual(pixels[0][0][:3], gen_minimap.PALETTE["#"])
+
+
+class AltstadtGeneratorTests(unittest.TestCase):
+    def test_karte_ist_reproduzierbar_und_valide(self):
+        grid = altstadt.make_grid()
+        altstadt.validate(grid)
+        with open(os.path.join(LEVELS, "level6.txt"), encoding="ascii") as fh:
+            self.assertEqual(altstadt.make_map(), fh.read())
+        self.assertEqual(sum(row.count("H") for row in grid), 9740)
+        self.assertEqual(len(altstadt.regions(grid, "H")), 41)
+        for char, count in {"P": 1, "C": 8, "N": 25, "S": 28, "L": 14}.items():
+            self.assertEqual(sum(row.count(char) for row in grid), count, char)
+
+    def test_h_regionen_sind_rechteckig_und_baum_sicher(self):
+        grid = altstadt.make_grid()
+        regions = altstadt.regions(grid, "H")
+        self.assertEqual(len(regions), 41)
+        for region in regions:
+            width = max(x for x, z in region) - min(x for x, z in region) + 1
+            depth = max(z for x, z in region) - min(z for x, z in region) + 1
+            self.assertEqual(len(region), width * depth, min(region))
+            if width >= 5 and depth >= 5:
+                self.assertGreaterEqual(width, 6, min(region))
+                self.assertGreaterEqual(depth, 6, min(region))
+
+    def test_tuer_anfluege_sind_poster_frei_und_tuerwahl_stabil(self):
+        grid = altstadt.make_grid()
+        for region in altstadt.regions(grid, "H"):
+            door, _ = altstadt.house_door(grid, region)
+            self.assertIsNotNone(door, min(region))
+            x, z = door
+            for dx, dz in altstadt.DIRECTIONS:
+                nx, nz = x + dx, z + dz
+                if (nx, nz) not in region:
+                    self.assertNotIn(grid[nz][nx], (".", ","), ((x, z), (nx, nz)))
+
+    def test_spruehflaeche_hat_abstand_und_reserve(self):
+        grid = altstadt.make_grid()
+        seen = altstadt.reachable(grid, altstadt.SPAWN, altstadt.WALKABLE)
+        witness = altstadt.spray_capacity_witness(grid, seen)
+        self.assertEqual(len(witness), 24)
+        self.assertGreater(len(witness), altstadt.META["symbole"])
+        ordered = sorted(witness)
+        for index, (x, z) in enumerate(ordered):
+            for ox, oz in ordered[index + 1:]:
+                distance_squared = (x - ox) ** 2 + (z - oz) ** 2
+                self.assertGreater(distance_squared, altstadt.META["abstand"] ** 2)
+
+    def test_marker_haben_freie_5x5_zonen_und_zusammenhaengende_gassen(self):
+        grid = altstadt.make_grid()
+        markers = set()
+        for char in "PCN":
+            markers |= altstadt.cells_with_char(grid, char)
+        self.assertEqual(len(markers), 34)
+        for x, z in markers:
+            for dz in range(-2, 3):
+                for dx in range(-2, 3):
+                    self.assertIn(grid[z + dz][x + dx], altstadt.ROAD, (x, z))
+        road_cells = set()
+        for char in "-CNP":
+            road_cells |= altstadt.cells_with_char(grid, char)
+        self.assertEqual(
+            altstadt.reachable(grid, altstadt.SPAWN, altstadt.ROAD), road_cells)
+
+    def test_produktiv_minimap_renderer_akzeptiert_level_6(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = os.path.join(tmp, "minimap.png")
+            with contextlib.redirect_stdout(io.StringIO()):
+                gen_minimap.render_map(
+                    os.path.join(LEVELS, "level6.txt"), output)
             width, height, pixels = gen_textures.read_png(output)
         self.assertEqual((width, height), (384, 384))
         self.assertEqual(pixels[0][0][:3], gen_minimap.PALETTE["#"])
@@ -257,7 +335,7 @@ class MinimapGeneratorTests(unittest.TestCase):
             gen_minimap.CORE_TEX = os.path.join(tmp, "core")
             with contextlib.redirect_stdout(io.StringIO()):
                 gen_minimap.main()
-            for level in (1, 2, 3, 4, 5):
+            for level in (1, 2, 3, 4, 5, 6):
                 name = f"agitator_mapgen_minimap_level{level}.png"
                 with open(os.path.join(old_mapgen, name), "rb") as fh:
                     expected = fh.read()
