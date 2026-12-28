@@ -29,6 +29,7 @@ COLORS = {
     "-": (73, 77, 82),
     ".": (180, 182, 176),
     ",": (150, 138, 120),
+    "h": (95, 82, 65),
     "G": (105, 137, 82),
     "F": (143, 78, 57),
     "S": (238, 190, 45),
@@ -127,7 +128,8 @@ def render_preview(grid):
     legend_y = HEADER + map_size + 18
     entries = [
         ("#", "Perimeter"), ("-", "Strasse"), (".", "Beton"),
-        (",", "Schotter"), ("F", "Fabrikhalle"), ("S", "Spruehziel"),
+        (",", "Schotter"), ("h", "Schotterhuegel"),
+        ("F", "Fabrikhalle"), ("S", "Spruehziel"),
         ("P", "Spawn"), ("C", "Cop"), ("N", "Passant"),
         ("R", "runder Schornstein"), ("L", "Laterne"), ("G", "Gruenflaeche"),
     ]

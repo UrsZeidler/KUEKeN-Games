@@ -37,6 +37,7 @@ PALETTE = {
     "C": (74, 74, 80),      # Polizisten-Spawn (Asphalt + Marker)
     "N": (74, 74, 80),      # Passanten-Spawn (Asphalt + Marker)
     "G": (95, 158, 86),     # Gras
+    "h": (120, 110, 92),
     "H": (128, 96, 74),     # Haus
     "F": (128, 96, 74),
     "R": (35, 35, 38),
@@ -60,6 +61,7 @@ INDUSTRIE_PALETTE = {
     "C": (74, 74, 80),      # Polizisten-Spawn (Asphalt)
     "N": (74, 74, 80),      # Passanten-Spawn (Asphalt)
     "G": (95, 158, 86),     # Gras (unveraendert)
+    "h": (45, 42, 38),
     "H": (122, 59, 46),     # Fabrikfassade Klinker (agitator_factory_wall)
     "F": (122, 59, 46),
     "R": (35, 35, 38),

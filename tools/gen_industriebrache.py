@@ -15,6 +15,9 @@ SIZE = 128
 SPAWN = (64, 104)
 CHIMNEY = (64, 20)
 CHIMNEY_RADIUS = 3
+HILL_CENTERS = ((14, 18), (114, 18), (14, 110), (114, 110))
+HILL_RADIUS = 6
+HILL_MAX_HEIGHT = 6
 
 META = [
     "! zeit: 480",
@@ -83,6 +86,23 @@ def fill_rect(grid, rect, char):
             grid[z][x] = char
 
 
+def hill_footprint(center=None):
+    centers = (center,) if center is not None else HILL_CENTERS
+    cells = set()
+    for cx, cz in centers:
+        for dz in range(-HILL_RADIUS, HILL_RADIUS + 1):
+            for dx in range(-HILL_RADIUS, HILL_RADIUS + 1):
+                if dx * dx + dz * dz <= HILL_RADIUS * HILL_RADIUS:
+                    cells.add((cx + dx, cz + dz))
+    return cells
+
+
+def fill_hills(grid):
+    for x, z in hill_footprint():
+        if 0 <= z < len(grid) and 0 <= x < len(grid[z]) and grid[z][x] == ".":
+            grid[z][x] = "h"
+
+
 def make_grid():
     grid = [["." for _ in range(SIZE)] for _ in range(SIZE)]
     for rect in GRASS:
@@ -99,6 +119,7 @@ def make_grid():
         grid[SIZE - 1][i] = "#"
         grid[i][0] = "#"
         grid[i][SIZE - 1] = "#"
+    fill_hills(grid)
     for x, z in SPRAY_TARGETS:
         grid[z][x] = "S"
     for x, z in LANTERNS:
@@ -155,6 +176,50 @@ def grid_char(grid, x, z):
     if 0 <= z < len(grid) and 0 <= x < len(grid[z]):
         return grid[z][x]
     return "."
+
+
+def hill_heights(grid):
+    heights = {}
+    for z, row in enumerate(grid):
+        for x, char in enumerate(row):
+            if char != "h":
+                continue
+            height = HILL_MAX_HEIGHT
+            for distance in range(1, HILL_MAX_HEIGHT + 1):
+                outside = False
+                for dx in range(-distance, distance + 1):
+                    dz = distance - abs(dx)
+                    if (grid_char(grid, x + dx, z + dz) != "h"
+                            or grid_char(grid, x + dx, z - dz) != "h"):
+                        outside = True
+                if outside:
+                    height = distance
+                    break
+            heights[(x, z)] = height
+    return heights
+
+
+def hill_components(grid):
+    seen = set()
+    components = []
+    for z, row in enumerate(grid):
+        for x, char in enumerate(row):
+            if char != "h" or (x, z) in seen:
+                continue
+            queue = deque([(x, z)])
+            seen.add((x, z))
+            component = set()
+            while queue:
+                cx, cz = queue.popleft()
+                component.add((cx, cz))
+                for dx, dz in GATE_DIRECTIONS:
+                    nx, nz = cx + dx, cz + dz
+                    if ((nx, nz) not in seen
+                            and grid_char(grid, nx, nz) == "h"):
+                        seen.add((nx, nz))
+                        queue.append((nx, nz))
+            components.append(component)
+    return components
 
 
 def factory_walls(grid):
@@ -240,6 +305,14 @@ def validate(grid):
     for char, count in expected.items():
         actual = sum(row.count(char) for row in grid)
         assert actual == count, (char, actual, count)
+
+    heights = hill_heights(grid)
+    components = hill_components(grid)
+    assert len(components) == 4, ("Vier Schotterhuegel", len(components))
+    assert set(heights) == hill_footprint(), ("Schotterhuegel-Fussabdruecke",
+                                               len(heights))
+    assert heights and max(heights.values()) <= 6, ("Huegelhoehe",
+                                                   max(heights.values()))
 
     for x, z in COPS + PASSANTS:
         assert in_any(x, z, ROADS), ("NPC-Marker nicht auf Strasse", x, z)

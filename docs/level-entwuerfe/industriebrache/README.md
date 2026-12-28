@@ -33,6 +33,7 @@ Mapgen-Builder erzeugt daraus Schaft, Band und Kranz.
 | `.` | Betonplatten, auch Schornsteinpad |
 | `,` | Schotterhof |
 | `G` | Kleine Grünfläche |
+| `h` | Schotterhügel als Sichtschutz, maximal 6 Nodes hoch |
 | `F` | Fabrikhalle mit Sheddach (mit gültigem S-Tor hohl, sonst massiv) |
 | `S` | Sprühfläche am Tor-Rahmen, genau drei Ziele; Rahmen beidseitig ab Boden |
 | `P` | Spieler-Spawn |
@@ -66,6 +67,8 @@ Alle Koordinaten sind nullbasiert als `(x, z)` von oben links.
 - `S`: `(64,74)`, `(22,60)`, `(80,47)`
 - `C`: `(29,20)`, `(98,20)`, `(84,110)`
 - `N`: `(40,40)`, `(88,40)`, `(40,80)`, `(88,80)`, `(45,110)`, `(64,92)`
+- `h`: Hügelzentren `(14,18)`, `(114,18)`, `(14,110)`, `(114,110)`;
+  Radius 6 und 113 Zellen je Hügel
 
 ## Umsetzung und Validierung
 
@@ -79,6 +82,13 @@ Gegenseiten `(60,74)`, `(22,64)` und `(84,47)` bestehen in der Industrie
 auf `y=1..4` durchgehend aus `gate_metal`; die `S`-Säulen bleiben
 Sprühflächen. Die Öffnungen liegen bei Süd `(61..63, 73..74)`,
 West `(21..22, 61..63)` und Nord `(81..83, 47..48)`.
+In den vier äußeren Kartenecken liegen Schotterhügel als Sichtschutz.
+Ihre Mittelpunkte sind `(14,18)`, `(114,18)`, `(14,110)` und `(114,110)`;
+jeder Kegel hat Radius 6 und 113 Zellen, insgesamt 452. Das Kartenzeichen
+`h` wird nur auf bisherigen `.`-Zellen gesetzt. Die Höhe entspricht dem
+Manhattan-Abstand zum nächsten Nicht-`h`-Nachbarn und ist auf 6 begrenzt.
+Straßen, Grünflächen, Marker und Perimeter bleiben unverändert.
+
 Der Schornstein besitzt 16 Nodes Schaft, ein dunkles Band auf Node 17 und
 einen Kranz auf Node 18. Die Bestandslevel liegen als Level 2
 (Stadtviertel), Level 3 (Marktviertel) und Level 4 (Nachtlevel) vor; Karten-
@@ -88,14 +98,17 @@ jeweilige `! seed`-Kopfzeile hinzu.
 
 Der produktive Generator prüft Dimensionen, Marker, Schornsteinpad,
 zusammenhängende begehbare Flächen, das Straßennetz, beide Umgehungsrouten
-und alle 18 Tor-/Durchgangszellen sowie sechs Rahmenzellen. Behavior-Tests
-prüfen zusätzlich die gebauten Nodes, die Durchgänge, die beidseitigen
-Rahmen ab Boden und die solid bleibende vierte seitliche Zelle am echten
-Level; die Generator-Tests die Reproduzierbarkeit aller vier Level und
-Minimaps. Invalid-Grid-Tests sichern Schornsteinpad, Sprühziele, Straßennetz,
-beide Umgehungen, Toröffnungen, Torrahmen und die spezifische
-Tor-Erreichbarkeitsdiagnose ab; jede dieser acht Assertions wurde einzeln
-per Gegenprobe mit exakter FAIL-Attribution deaktiviert.
+und alle 18 Tor-/Durchgangszellen sowie sechs Rahmenzellen. Zusätzlich
+werden vier Hügelkomponenten, ihre zusammen genau 452 Zellen umfassenden
+Fussabdrücke und die Maximalhöhe 6 geprüft. Behavior-Tests prüfen die
+gebauten Nodes, die Durchgänge, die beidseitigen Rahmen ab Boden, alle vier
+Hügelzentren bis y=6 sowie Kanten und die Luft darüber; die Generator-Tests
+die Reproduzierbarkeit aller vier Level und Minimaps. Invalid-Grid-Tests
+sichern Schornsteinpad, Sprühziele, Straßennetz, beide Umgehungen,
+Toröffnungen, Torrahmen, die spezifische Tor-Erreichbarkeitsdiagnose und
+einen fehlenden Schotterhügel ab. Die durchgeführten Validator-Gegenproben
+haben jeweils genau den zugehörigen Test getroffen; Hügelhöhe, Material und
+Bau wurden zusätzlich per Lua-Mutationen geprüft.
 
 Reproduktion vom Repository-Root:
 

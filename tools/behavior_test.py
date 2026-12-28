@@ -10202,6 +10202,20 @@ do
     check("Review PR #106 P2: Hallentor " .. case.name .. " ist 3x4 begehbar und beidseitig 4 hoch",
       open, case.name)
   end
+
+  local hills_ok = true
+  for _, center in ipairs({{14, 18}, {114, 18}, {14, 110}, {114, 110}}) do
+    for y = 0, 6 do
+      hills_ok = hills_ok and nm_gate(center[1], y, center[2])
+        == "agitator_nodes:gravel"
+    end
+    hills_ok = hills_ok and nm_gate(center[1], 7, center[2]) == "air"
+      and nm_gate(center[1] + 6, 1, center[2]) == "agitator_nodes:gravel"
+      and nm_gate(center[1] + 6, 2, center[2]) == "air"
+      and nm_gate(center[1] + 7, 1, center[2]) == "air"
+  end
+  check("Industrie: Vier Schotterhuegel maximal sechs Nodes hoch",
+    hills_ok, tostring(hills_ok))
   vm_last = saved_vm_gates
 end
 

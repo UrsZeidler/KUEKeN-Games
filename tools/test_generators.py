@@ -77,6 +77,27 @@ class IndustriebracheGeneratorTests(unittest.TestCase):
             self.assertEqual(sum(row.count(char) for row in grid), count, char)
         self.assertIn("! skin: industrie\n", gen_industriebrache.make_map())
 
+    def test_schotterhuegel_sind_gestuft_und_max_sechs_hoch(self):
+        grid = gen_industriebrache.make_grid()
+        heights = gen_industriebrache.hill_heights(grid)
+        self.assertEqual(len(heights), 452)
+        self.assertEqual(set(heights), gen_industriebrache.hill_footprint())
+        self.assertEqual(len(gen_industriebrache.hill_components(grid)), 4)
+        self.assertEqual(max(heights.values()), 6)
+        self.assertEqual(min(heights.values()), 1)
+        for cx, cz in gen_industriebrache.HILL_CENTERS:
+            self.assertEqual(heights[(cx, cz)], 6)
+            self.assertEqual(heights[(cx + 6, cz)], 1)
+            self.assertNotIn((cx + 7, cz), heights)
+        gen_industriebrache.validate(grid)
+
+    def test_validator_erkennt_fehlenden_schotterhuegel(self):
+        grid = gen_industriebrache.make_grid()
+        for x, z in gen_industriebrache.hill_footprint(
+                gen_industriebrache.HILL_CENTERS[0]):
+            grid[z][x] = "."
+        self.assert_validation_error(grid, "Vier Schotterhuegel")
+
     def test_hallentore_haben_begehbare_oefnungen(self):
         grid = gen_industriebrache.make_grid()
         expected = {
@@ -572,7 +593,7 @@ class MinimapSkinTests(unittest.TestCase):
     def test_render_map_nutzt_skin_farben(self):
         # Issue #104: '.' wird mit Skin "industrie" beton-grau, ohne
         # Skin buergersteig-grau gefaerbt; '-' bleibt in beiden Asphalt.
-        rows = ["...", ".-.", ".P."]
+        rows = ["..h", ".-.", ".P."]
         with tempfile.TemporaryDirectory() as tmp:
             with_skin = self._write_level(tmp, "! skin: industrie\n", rows,
                                           "mit_skin.txt")
@@ -595,6 +616,8 @@ class MinimapSkinTests(unittest.TestCase):
         self.assertEqual(pa[6][3][:3], gen_minimap.PALETTE["P"])
         self.assertEqual(pb[6][3][:3], gen_minimap.PALETTE["P"])
         self.assertEqual(pa[6][3][:3], (90, 150, 235))
+        self.assertEqual(pa[0][6][:3], gen_minimap.INDUSTRIE_PALETTE["h"])
+        self.assertEqual(pb[0][6][:3], gen_minimap.PALETTE["h"])
 
     def test_render_map_factory_und_runder_schornstein(self):
         rows = [list("...........") for _ in range(11)]

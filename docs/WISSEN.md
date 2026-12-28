@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 734/734 Behavior-Checks und 38/38 Unittests grün.
+  Stand: 735/735 Behavior-Checks und 40/40 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -50,7 +50,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Werbetafeln (#90, inkl. Review PR #95 P2) und Spieler-Cop-Regeln
   (#84, inkl. Review PR #96 P3) und Polizei-Tempo als Level-Parameter
   (#91), Level-Skins (#104) und Industriebrache als Level 1 (#103):
-  Funktionen 288/288 (100 %), Zeilen 4523/4562 (99 %). Der Zeilen-Nenner kommt
+  Funktionen 288/288 (100 %), Zeilen 4542/4581 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -982,9 +982,9 @@ Tests OK.
 
 ## Nutzer-Feedback PR #106: beidseitige Hallentor-Rahmen ohne Warnstreifen
 
-Aktueller Stand: 734/734 Behavior-Checks und 38/38 Unittests; Coverage
-Funktionen 288/288 (100 %), Zeilen 4523/4562 (99 %). Die 39 bekannten
-Restzeilen sind unveraendert.
+Stand nach dem Hallentor-Feedback: 734/734 Behavior-Checks und 38/38
+Unittests; Coverage Funktionen 288/288 (100 %), Zeilen 4523/4562 (99 %).
+Die 39 bekannten Restzeilen sind unveraendert.
 
 Auf das native Bildschirmfoto hin entfaellt der gelb-schwarze Warnstreifen
 bei y=52..57 aus `hallentor_v2`. Die `S`-Saeulen `(64,74)`, `(22,60)` und
@@ -1015,3 +1015,45 @@ Alle Restores waren byteidentisch und danach gruen; der gesamte versionierte
 Stand nach allen Proben entsprach exakt dem gruenen Fix. Native Luanti ist
 fuer eine neue Sichtpruefung nicht verfuegbar; Geometrie und Material wurden
 mit Lupa und Projekt-Stubs verifiziert, nicht als neuer nativer Screenshot.
+
+## Nutzer-Feedback PR #106: vier Schotterhügel als Sichtschutz
+
+Aktueller Stand: 735/735 Behavior-Checks und 40/40 Unittests; Coverage
+Funktionen 288/288 (100 %), Zeilen 4542/4581 (99 %). Die 39 bekannten
+Restzeilen sind unveraendert.
+
+In den freigegebenen vier äußeren Kartenecken liegen jetzt Schotterhügel mit
+Zentren `(14,18)`, `(114,18)`, `(14,110)` und `(114,110)`, Radius 6 und
+113 Zellen je Kegel (452 insgesamt). Das neue Kartenzeichen `h` wandelt
+nur bisherige `.`-Zellen um; Straßen, Grünflächen, Marker und Perimeter
+blieben kollisionsfrei. Default-Skin und Industrie-Skin verwenden `cobble`
+bzw. `gravel`. Lua und Python berechnen die Höhe übereinstimmend als
+Manhattan-Abstand zum nächsten Nicht-`h`-Nachbarn, begrenzt auf 6.
+`BUILD_MAX_Y=21` lässt auch den Raum über den Hügeln zu.
+
+Der Validator verlangt vier Komponenten, den exakten Fussabdruck und
+Maximalhöhe 6. Für die 2D-Reachability zählt `h` nicht als frei begehbare
+Fläche; die bestehenden Road-/Reachability-Prüfungen bleiben grün. Minimap
+und Preview haben eigene `h`-Farben. Der
+Preview-Text verwendet ASCII `Schotterhuegel`, weil die Fallback-Schrift das ü
+als Fehlersymbol darstellte.
+
+Neu sind zwei Unittests für die Geometrie und die Erkennung eines
+fehlenden Hügels sowie ein Behavior-Check für alle vier Zentren, Kanten und
+die Luft ab y=7. Ein
+unabhängiger temporärer Vollvergleich prüfte alle 452 Spalten: Boden und
+jede Höhe bestand aus `gravel`, direkt darüber lag Luft; der erweiterte
+Lauf endete mit 736/736 inklusive dieses Zusatzchecks.
+
+Gegenproben mit exakter Attribution:
+- Komponenten-Assertion deaktiviert -> genau 1 Unittest-FAIL im neuen
+  Fehlender-Hügel-Test, 40 Tests mit `FAILED (failures=1)` und keinem ERROR.
+- Lua-Standardhöhe 6 auf 7 mutiert -> genau 1 Behavior-FAIL im Hügelcheck,
+  734/735.
+- Hügelmaterial auf `ground_default` mutiert -> genau 1 Behavior-FAIL,
+  734/735.
+- Hügelbau mit `if false` deaktiviert -> genau 1 Behavior-FAIL, 734/735.
+
+Alle Restores waren byteidentisch und danach gruen. Preview und Minimap
+wurden bildlich geprüft; eine neue native Luanti-Sichtprüfung war nicht
+verfuegbar.

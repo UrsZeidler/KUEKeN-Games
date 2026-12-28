@@ -10,6 +10,7 @@
 --   X  Pflaster-Rand (Kante eines Platzes)
 --   -  Strasse (Asphalt; Bordsteine setzt der Generator automatisch)
 --   G  Gras
+--   h  Schotterhuegel: gestufter Sichtschutz, maximal 6 Nodes hoch
 --   H  Haus: zusammenhaengende Region wird zu einem Gebaeude (Mauern
 --      mit Sockel, Fensterraster, Gesims, Mansard-Dachrand, Hof innen)
 --   F  Fabrikhalle: mit gueltigem S-Tor hohl und 3x4x2-Oeffnung,
@@ -201,6 +202,7 @@ local SKINS = {
 		ground = {
 			["-"] = "asphalt", ["C"] = "asphalt", ["N"] = "asphalt",
 			[","] = "cobble", ["X"] = "cobble_trim",
+			["h"] = "cobble",
 			["G"] = "grass", ["T"] = "grass",
 			["H"] = "courtyard", ["F"] = "courtyard", ["R"] = "courtyard",
 			["#"] = "base",
@@ -224,6 +226,7 @@ local SKINS = {
 		ground = {
 			["-"] = "asphalt", ["C"] = "asphalt", ["N"] = "asphalt",
 			[","] = "gravel", ["X"] = "gravel",
+			["h"] = "gravel",
 			["G"] = "grass", ["T"] = "grass",
 			["H"] = "concrete", ["F"] = "concrete", ["R"] = "concrete",
 			["#"] = "base",
@@ -563,6 +566,32 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 								set(lx(nx), ground_y, lz(nz), cid.curbs)
 							end
 						end
+					end
+				end
+			end
+		end
+
+		for z = 0, h - 1 do
+			for x = 0, w - 1 do
+				if grid_char(map, x, z) == "h" then
+					local height = 6
+					for distance = 1, 6 do
+						local outside = false
+						for dx = -distance, distance do
+							local dz = distance - math.abs(dx)
+							if grid_char(map, x + dx, z + dz) ~= "h"
+								or grid_char(map, x + dx, z - dz) ~= "h" then
+								outside = true
+							end
+						end
+						if outside then
+							height = distance
+							break
+						end
+					end
+					local g = cid[pal.ground["h"] or pal.ground_default]
+					for y = 1, height do
+						set(lx(x), ground_y + y, lz(z), g)
 					end
 				end
 			end

@@ -551,6 +551,13 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   auf y=17 und Kranz mit Radius 4 (`d2 <= 16`) auf y=18. Im Kranz nutzt
   das Zentrum (`d2 <= 4`) `chimney_cap`, der uebrige Ring `cornice`;
   y=19 bleibt Luft. Der Schaft nutzt `chimney`.
+- `h` (Nutzer-Feedback PR #106) markiert Schotterhügel als Sichtschutz.
+  Der Boden kommt aus der Skin-Palette (`cobble` im Default, `gravel` in der
+  Industrie). Für jede `h`-Zelle wird die Höhe als Manhattan-Abstand zum
+  nächsten Nicht-`h`-Nachbarn berechnet und auf 6 begrenzt; gebaut werden
+  `y=1..height`. Der Industrie-Generator setzt vier Kegel mit Radius 6 um
+  `(14,18)`, `(114,18)`, `(14,110)` und `(114,110)` und wandelt dafür nur
+  bisherige `.`-Zellen um. Minimap und Preview besitzen eigene `h`-Farben.
 - `street_points()` sammelt zuerst 5×5-Strassenzonen im Raster ab Offset 4.
   Nur wenn das leer bleibt, verwendet es dasselbe Raster ab Offset 0
   (Issue #103, fuer die Industriebrache). Bestandslevel mit vorhandenen
