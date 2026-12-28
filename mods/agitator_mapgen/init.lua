@@ -17,7 +17,7 @@
 --   F  Fabrikhalle: mit gueltigem S-Tor hohl und 3x4x2-Oeffnung,
 --      beidseitigem Rahmen ab Boden (4 hoch), sonst massiv
 --   R  Runder Schornstein: Radius 3, Band auf Node 17, Kranz auf Node 18
---   S  Spruehwand am Tor-Rahmen (4 Nodes hoch), gut spraybar
+--   S  Spruehwand (4 Nodes hoch); an F-Toren zusaetzlich Rahmen
 --   T  Baum
 --   L  Laterne
 --   C  Polizist-Spawn / N  Passanten-Spawn (Boden wie Asphalt)

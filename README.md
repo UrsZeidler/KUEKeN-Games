@@ -109,14 +109,16 @@ ihre Funktion; Issue #104) stehen als `!-Zeilen` im Kopf der Datei. Der optional
 Eintrag `! seed` hält die prozedurale Zufallsfolge einer Karte auch bei einer
 verschobenen Level-Nummer stabil. Neue Level werden in den Generatoren
 gepflegt und als Textkarte plus Minimap erzeugt.
-Die vier Startlevel sind je 128×128 Nodes groß und von einer unüberwindbaren
+Die fünf Level sind je 128×128 Nodes groß und von einer unüberwindbaren
 Perimeter-Mauer umgeben: Level 1 ist die Industriebrache mit Fabrikhallen,
 rundem Schornstein und wenigen Gegnern zum Üben; Level 2 das Stadtviertel,
-Level 3 das Marktviertel und Level 4 das Nachtlevel. Sie lassen sich mit
+Level 3 das Marktviertel, Level 4 das Nachtlevel und Level 5 der Stadtpark mit
+Café, Pavillon, Gartenhaus, Baumgruppen und acht Sprühwänden. Sie lassen sich mit
 `python3 tools/gen_industriebrache.py` (Level 1),
-`python3 tools/gen_level_maps.py` (Level 2 und 4) sowie
-`python3 tools/gen_level3.py` (Level 3) neu erzeugen; anschließend schreibt
-`python3 tools/gen_minimap.py` alle vier Minimaps. Änderungen gehören in die
+`python3 tools/gen_level_maps.py` (Level 2 und 4),
+`python3 tools/gen_level3.py` (Level 3) sowie
+`python3 tools/gen_stadtpark.py` (Level 5) neu erzeugen; anschließend schreibt
+`python3 tools/gen_minimap.py` alle fünf Minimaps. Änderungen gehören in die
 Generatoren.
 
 | Level | Zeitlimit | Symbole | Cops | Passanten | Spieler (Min–Max) |
@@ -125,6 +127,7 @@ Generatoren.
 | 2 (Stadtviertel) | 5:00  | 4       | 5    | 15        | 1–4               |
 | 3 (Marktviertel) | 6:00 | 5  | 6    | 20        | 2–6               |
 | 4 (Nachtlevel) | 7:00    | 6       | 10   | 28        | 3–8               |
+| 5 (Stadtpark) | 7:00    | 8       | 7    | 18        | 2–6               |
 
 Beim Levelstart wird angezeigt, für wie viele Spieler die Karte ausgelegt ist;
 weicht die anwesende Spielerzahl ab (zu wenige oder zu viele), gibt es zusätzlich
@@ -132,15 +135,16 @@ eine Warnung – gespielt werden kann trotzdem.
 
 Ziel: gemeinsam die geforderte Anzahl Symbole sprühen, bevor die Zeit abläuft –
 der Zähler ist ein Team-Fortschritt, jeder gesprühte Symbolpunkt zählt für
-alle. In **allen vier Leveln** zählt ein Symbol nur, wenn kein anderes
-gezähltes Symbol in 20 Nodes Umkreis liegt (`! abstand` in der Karten-Datei,
-pro Level einstellbar)
-– Symbole müssen über die Karte verteilt werden. Zu nah gesprühte Symbole
+alle. In **Level 1–4** zählt ein Symbol nur, wenn kein anderes gezähltes
+Symbol in 20 Nodes Umkreis liegt; **Level 5** verwendet 24 Nodes
+(`! abstand` in der jeweiligen Karten-Datei). Der Abstand muss echt größer als
+der Eintrag sein – genau 24 Nodes zählen im Stadtpark daher nicht. Symbole
+müssen über die Karte verteilt werden. Zu nah gesprühte Symbole
 bleiben sichtbar (Passanten, Maler, Befreiung), zählen aber nicht.
 Bei einem normalen Levelsieg und bei einer Niederlage werden Polizei, Passanten
 und Maler entfernt, Gefangene freigelassen, Alarme zurückgesetzt und alle Spieler
 auf die Lobby teleportiert. Nach einem normalen Sieg startet das nächste Level
-automatisch nach 4 s. Alle vier Level geschafft → gemeinsamer Sieg; dann bleiben
+automatisch nach 4 s. Alle fünf Level geschafft → gemeinsamer Sieg; dann bleiben
 die Spieler in der Stadt und können risikofrei weiter sprühen.
 Erwischt → Rückteleport zum Spawnpunkt, Absitzenzeit als
 Passant – die gesprühten Symbole bleiben erhalten, die anderen können

@@ -494,16 +494,18 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   seed, tageszeit, polizei_tempo, skin).
   Neue Level = neue Datei `levels/level<N>.txt`; die reproduzierbare
   Erzeugung liegt in `tools/gen_industriebrache.py` (Level 1),
-  `tools/gen_level_maps.py` (Level 2/4) und `tools/gen_level3.py` (Level 3).
+  `tools/gen_level_maps.py` (Level 2/4), `tools/gen_level3.py` (Level 3) und
+  `tools/gen_stadtpark.py` (Level 5).
 - `spieler_min` (Default 1) / `spieler_max` (Default 0 = keine
   Obergrenze): Notiz, fuer wie viele Spieler die Karte ausgelegt ist.
   Beim Levelstart Info-Zeile; liegt die anwesende Spielerzahl
   daneben, zusaetzlich eine Warnung (kein Abbruch).
 - `seed` (Default numerischer Level-Index): stabiler prozeduraler Seed pro
   Karte. H-Bau, Baeume und Patrouillenrouten verwenden `cfg.seed`;
-  Karten ohne das Feld fallen auf den Index zurueck. Beim Shift auf vier
-  Level tragen Stadtviertel/Marktviertel/Nachtlevel die Original-Seeds 1/2/3,
-  die Industriebrache 1. Normalisierte Node-Namen- und Routenvergleiche gegen
+  Karten ohne das Feld fallen auf den Index zurueck. Beim damaligen Shift auf
+  vier Level trugen Stadtviertel/Marktviertel/Nachtlevel die Original-Seeds
+  1/2/3, die Industriebrache 1; der Stadtpark als Level 5 verwendet Seed 5.
+  Normalisierte Node-Namen- und Routenvergleiche gegen
   `main` sind in `tools/behavior_test.py` gepinnt (Review PR #106 P2).
 - `polizei_tempo` (Issue #91, ohne Angabe kein Override): Patrouillen-
   Tempo der Polizei in Nodes/s fuer dieses Level. `agitator_core.
@@ -514,7 +516,8 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   `police_patrol_speed`, diese schlaegt den Default 2,0. Level 4
   (Nachtlevel) setzt `! polizei_tempo: 2.6` (Generator:
   `tools/gen_level_maps.py` META-Tabelle), Level 1 (Industriebrache)
-  `! polizei_tempo: 1.8` (`tools/gen_industriebrache.py`).
+  `! polizei_tempo: 1.8` (`tools/gen_industriebrache.py`) und Level 5
+  (Stadtpark) explizit `! polizei_tempo: 2.0` (`tools/gen_stadtpark.py`).
 - `skin` (Issue #104, ohne Angabe `default`): Material-Skin des Levels.
   Die Karten-Zeichen behalten ihre Funktion, nur die Node-Auswahl kommt
   aus einer Palette (`resolve_skin`/`skin_palette` in `agitator_mapgen`):
@@ -531,7 +534,17 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   `palette_for`). Material-Mix innerhalb eines Levels ist bewusst
   nicht Teil des Skins (dafuer waeren neue Zeichen noetig).
 - `H`-Regionen werden zu Gebäuden (Sockel/Fenster/Gesims/Mansard-Dach/Hof),
-  Bordsteine setzt der Generator automatisch an Straßenkanten.
+  Bordsteine setzt der Generator automatisch an Straßenkanten. Level 5
+  „Stadtpark“ nutzt drei solche Regionen für Café, Pavillon und Gartenhaus,
+  27 Bäume, 14 Laternen und acht separate `S`-Sprühwände. Sein fester
+  Kapazitätszeuge belegt neun erreichbare Wandpositionen mit paarweise mehr
+  als 24 Nodes Abstand für acht erforderliche Symbole, also eine Reserve.
+  Die Café-/Pavillon-Zugänge laufen von z=29 bis z=33 und erzeugen Türen bei
+  (44,28) und (84,28). Der Post-Build-BFS in `tools/behavior_test.py` prüft
+  die gebaute Geometrie mit solidem Boden auf y=0 und Luft auf y=1/y=2:
+  15.527 freie Voxelzellen sind vollständig vom Spawn erreichbar. Davon zu
+  unterscheiden sind die 15.450 zusammenhängenden Zellen des Python-
+  Zeichenrasters, das Bäume und H-Innenräume nicht als Voxelgeometrie abbildet.
 - `F`-Regionen (Issue #103) werden zu Fabrikhallen: kleine Hallen sind
   8 Nodes hoch, zusammenhängende Grundrisse ab 30×20 Nodes 10 Nodes.
   Außenwände erhalten Sockel und Cornice; Fenster sitzen nur auf
@@ -862,8 +875,10 @@ den Maler ruft (Abschnitt 16).
 
 Level-Meta `! abstand: <nodes>` (Default 0 = keine Sperre): Ein neu
 gesprühtes Symbol zählt **nur** in den Level-Score, wenn kein bereits
-GEZAEHLTEN Symbol im Umkreis liegt. Alle vier Level: 20 Nodes
-(`! abstand: 20` in `levels/level*.txt`).
+GEZAEHLTEN Symbol im Umkreis liegt. Level 1–4 verwenden 20 Nodes, Level 5
+(Stadtpark) 24 Nodes (`! abstand` in der jeweiligen `levels/level<N>.txt`).
+Der Abstand muss strikt größer als der Eintrag sein; genau 24 Nodes werden im
+Stadtpark abgelehnt.
 
 - **Nur die Zählung** ist betroffen: Decal, Storage, Passanten-Glück,
   Maler-Anruf, Gefangenen-Befreiung funktionieren unverändert auch für

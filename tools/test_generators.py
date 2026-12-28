@@ -18,6 +18,7 @@ import gen_industriebrache
 import gen_level3
 import gen_level_maps
 import gen_minimap
+import gen_stadtpark as stadtpark
 import gen_textures
 import make_hud_icons
 import shutil
@@ -28,11 +29,10 @@ LEVELS = os.path.join(ROOT, "mods", "agitator_mapgen", "levels")
 
 class LevelGeneratorTests(unittest.TestCase):
     def test_committed_levels_are_reproducible(self):
-        modules = (gen_industriebrache, gen_level_maps, gen_level3)
+        modules = (gen_industriebrache, gen_level_maps, gen_level3, stadtpark)
         old_dirs = {module: module.LEVELS_DIR for module in modules}
         for module, old_dir in old_dirs.items():
             self.addCleanup(setattr, module, "LEVELS_DIR", old_dir)
-
         with tempfile.TemporaryDirectory() as tmp:
             for module in modules:
                 module.LEVELS_DIR = tmp
@@ -40,19 +40,23 @@ class LevelGeneratorTests(unittest.TestCase):
                 for module in modules:
                     module.main()
             self.assertEqual(sorted(os.listdir(tmp)),
-                             [f"level{i}.txt" for i in (1, 2, 3, 4)])
-            for level in (1, 2, 3, 4):
+                             [f"level{i}.txt" for i in (1, 2, 3, 4, 5)])
+            for level in (1, 2, 3, 4, 5):
                 with open(os.path.join(LEVELS, f"level{level}.txt")) as fh:
                     expected = fh.read()
                 with open(os.path.join(tmp, f"level{level}.txt")) as fh:
                     self.assertEqual(fh.read(), expected, f"level{level}")
 
-    def test_level_reihenfolge_und_industrie_meta(self):
+    def test_level_reihenfolge_und_meta(self):
         expected = {
             1: ("! zeit: 480", "! skin: industrie", "! polizei_tempo: 1.8", "! seed: 1"),
             2: ("! zeit: 300", "! symbole: 4", "! cops: 5", "! seed: 1"),
             3: ("! zeit: 360", "! symbole: 5", "! cops: 6", "! seed: 2"),
             4: ("! zeit: 420", "! tageszeit: 0.95", "! polizei_tempo: 2.6", "! seed: 3"),
+            5: ("! zeit: 420", "! symbole: 8", "! cops: 7", "! passanten: 18",
+                "! abstand: 24", "! spieler_min: 2", "! spieler_max: 6",
+                "! seed: 5", "! tageszeit: 0.5", "! polizei_tempo: 2.0",
+                "! skin: default"),
         }
         for level, headers in expected.items():
             with self.subTest(level=level):
@@ -60,6 +64,31 @@ class LevelGeneratorTests(unittest.TestCase):
                     text = fh.read()
                 for header in headers:
                     self.assertIn(header + "\n", text)
+
+
+class StadtparkGeneratorTests(unittest.TestCase):
+    def test_karte_ist_reproduzierbar_und_valide(self):
+        grid = stadtpark.make_grid()
+        stadtpark.validate(grid)
+        with open(os.path.join(LEVELS, "level5.txt"), encoding="ascii") as fh:
+            self.assertEqual(stadtpark.make_map(), fh.read())
+
+    def test_spruehflaeche_hat_abstand_und_reserve(self):
+        grid = stadtpark.make_grid()
+        seen = stadtpark.reachable(grid, stadtpark.SPAWN, stadtpark.WALKABLE)
+        witness = stadtpark.spray_capacity_witness(grid, seen)
+        self.assertEqual(len(witness), 9)
+        self.assertGreater(len(witness), stadtpark.META["symbole"])
+
+    def test_produktiv_minimap_renderer_akzeptiert_level_5(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = os.path.join(tmp, "minimap.png")
+            with contextlib.redirect_stdout(io.StringIO()):
+                gen_minimap.render_map(
+                    os.path.join(LEVELS, "level5.txt"), output)
+            width, height, pixels = gen_textures.read_png(output)
+        self.assertEqual((width, height), (384, 384))
+        self.assertEqual(pixels[0][0][:3], gen_minimap.PALETTE["#"])
 
 
 class IndustriebracheGeneratorTests(unittest.TestCase):
@@ -228,7 +257,7 @@ class MinimapGeneratorTests(unittest.TestCase):
             gen_minimap.CORE_TEX = os.path.join(tmp, "core")
             with contextlib.redirect_stdout(io.StringIO()):
                 gen_minimap.main()
-            for level in (1, 2, 3, 4):
+            for level in (1, 2, 3, 4, 5):
                 name = f"agitator_mapgen_minimap_level{level}.png"
                 with open(os.path.join(old_mapgen, name), "rb") as fh:
                     expected = fh.read()
