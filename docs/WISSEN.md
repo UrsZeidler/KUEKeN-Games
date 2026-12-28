@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 736/736 Behavior-Checks und 47/47 Unittests grün.
+  Stand: 742/742 Behavior-Checks und 47/47 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -672,8 +672,9 @@ sinnvoll. Minimap-Palette kennt C/N (Asphalt-Farbe).
 ## Symbol-Abstand (Level-Meta "! abstand")
 
 Ein Symbol zaehlt nur in den Score, wenn kein GEZAEHLTES Symbol im
-Umkreis liegt (alle vier Level: `! abstand: 20`, Default 0). Nur die
-Zaehlung ist betroffen (Decal/Passanten/Maler/Befreiung unveraendert).
+Umkreis liegt (Level 1–4: `! abstand: 20`, Level 5: 24, Default 0). Der
+Abstand muss strikt groesser als der Eintrag sein. Nur die Zaehlung ist
+betroffen (Decal/Passanten/Maler/Befreiung unveraendert).
 Buchhaltung: `agitator.counted_symbols` in agitator_core, gefuellt im
 place_graffiti-Wrapper; `agitator.remove_symbol(pos)` senkt den Score
 nur fuer gezaehlte Positionen (der Maler meldet jetzt die Symbol-Pos,
@@ -1129,23 +1130,26 @@ aller versionierten Dateien zeigte keine Abweichung.
 Nur der Python-Test und die Doku wurden geändert. Karte, Lua-Builder,
 Behavior-Checks und Coverage bleiben unverändert.
 
-## Level 5 Stadtpark: Kartenvorschlag
+## Level 5 Stadtpark: produktiv aktiviert
 
-Aktueller Stand: 736/736 Behavior-Checks und 47/47 Unittests; Coverage
+Aktueller Stand: 742/742 Behavior-Checks und 47/47 Unittests; Coverage
 Funktionen 288/288 (100 %), Zeilen 4548/4587 (99 %). Die 39 bekannten
 Restzeilen sind unveraendert.
 
-Unter `docs/level-entwuerfe/stadtpark/` liegt ein eigenständiger Entwurf für
-Level 5 auf `main` `e70f6fe`. Er enthält einen deterministischen Generator,
-die 128×128-TXT, eine Preview und eine Konzeptdoku. Produktive Level-Dateien,
-Minimap, Menu und Siegfolge wurden nicht geändert.
+Der Stadtpark ist als finales Level 5 produktiv eingebunden. `tools/gen_stadtpark.py`
+ist der einzige Karten-Generator und schreibt sowohl
+`mods/agitator_mapgen/levels/level5.txt` als auch die byteidentische Doku-Kopie
+und Preview unter `docs/level-entwuerfe/stadtpark/`. `tools/gen_minimap.py`
+erzeugt die produktive Level-5-Minimap. Die dynamische Level-Liste umfasst
+jetzt fünf Einträge; Menu, Auto-Advance von Level 4 zu Level 5 und finaler Sieg
+nach Level 5 sind durch Behavior-Checks abgesichert.
 
 Das Layout nutzt vorhandene Kartenzeichen: asphaltierter Patrouillenring und
 zwei Kreuzachsen, Wiesen, 27 Bäume, runder Zentralplatz, Rund- und
 Diagonalwege, Café/Pavillon/Gartenhaus als drei H-Regionen sowie acht
 verteilte Sprühwände und 14 Laternen. Der Spawn liegt bei `(64,88)`. Die
-Metadaten schlagen 420 Sekunden, 8 Symbole, 7 Cops, 18 Passanten, Abstand 24,
-2–6 Spieler, Seed 5, Mittag, Polizei-Tempo 2.0 und den Default-Skin vor.
+aktiven Metadaten sind 420 Sekunden, 8 Symbole, 7 Cops, 18 Passanten, Abstand
+24, 2–6 Spieler, Seed 5, Mittag, Polizei-Tempo 2.0 und Default-Skin.
 
 Der Validator bestätigt 4.800 zusammenhängende Asphaltzellen und 15.450
 zusammenhängend begehbare Zellen, freie 5×5-Umgebungen aller C/N/P-Marker und
@@ -1153,10 +1157,16 @@ erreichbare Sprühziele und Laternen. Die acht S-Marker haben mindestens 25,08
 Nodes Abstand. Ein fester Kapazitätszeuge mit drei Haus-Eckzellen und sechs
 S-Positionen belegt neun gültige Wandplätze mit mindestens 24,41 Nodes Abstand;
 bei acht erforderlichen Symbolen bleibt damit eine Reserve. Die Abstandsregel
-ist strikt `> 24`, weil das Spiel auch genau 24 ablehnt. Vier Tests sichern
-TXT-Reproduzierbarkeit, Sprühflächen-Reserve, pixelidentische Preview und die
-Verarbeitung durch den produktiven Minimap-Renderer.
+ist strikt `> 24`, weil das Spiel auch genau 24 ablehnt.
+
+Die Generator-Tests reproduzieren jetzt alle fünf produktiven TXTs und
+Minimaps. Vier Stadtpark-Tests sichern TXT/Doku-Kopie, Sprühflächen-Reserve,
+pixelidentische Preview und Minimap-Verarbeitung. Sechs zusätzliche
+Behavior-Checks prüfen Level-Meta, Marker/Route, Spawn und acht gebaute
+Sprühwände, drei Gebäude samt Gartenhausweg, Menu/Minimap und Auto-Advance.
+Die vier Bestands-TXTs und Minimaps blieben bei der Aktivierung byteidentisch.
 
 Wasser, Spielgeräte, Bänke und eigene Café-/Pavillon-/Gartenhaus-Builder sind
-bewusst nicht enthalten. Ein nativer Luanti-Lauf blieb ebenfalls aus; der
-Vorschlag ist noch nicht spielgetestet.
+bewusst nicht enthalten. Ein nativer Luanti-Lauf blieb ebenfalls aus; Geometrie
+und Ablauf sind mit Python, Lupa und dem produktiven Minimap-Renderer geprüft,
+ohne native Collision-, Lighting- oder Gameplay-Tests.

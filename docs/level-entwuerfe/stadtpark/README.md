@@ -1,22 +1,29 @@
-# Level 5 „Stadtpark“ – Kartenvorschlag
+# Level 5 „Stadtpark“
 
-**Status:** eigenständiger Entwurf auf `main` `e70f6fe` (Merge von PR #106).
-Die Karte ist noch **nicht** als produktives `level5.txt` eingebunden. Ziel
-dieses Vorschlags ist zuerst die Abstimmung von Layout und Spielgefühl.
+**Status:** produktiv als finales Level 5 eingebunden. Maßgeblich sind
+`tools/gen_stadtpark.py` und `mods/agitator_mapgen/levels/level5.txt`.
+Level-Menü, Minimap und Siegfolge erkennen das fünfte Level dynamisch; nach
+Level 4 startet der Stadtpark automatisch, nach seinem Sieg endet die
+Levelreihe.
 
-![Stadtpark-Kartenvorschlag](stadtpark_128.png)
+![Stadtpark-Level](stadtpark_128.png)
 
 ## Dateien
 
-- `gen_stadtpark.py` – deterministischer Generator, Validator und Preview-Renderer
-- `stadtpark_128.txt` – erzeugte 128×128-Textkarte mit Metadaten
+- `../../../tools/gen_stadtpark.py` – deterministischer produktiver Generator,
+  Validator und Preview-Renderer
+- `mods/agitator_mapgen/levels/level5.txt` – produktive 128×128-Textkarte
+- `mods/agitator_mapgen/textures/agitator_mapgen_minimap_level5.png` –
+  produktive Minimap
+- `stadtpark_128.txt` – byteidentische Doku-Kopie der produktiven Textkarte
 - `stadtpark_128.png` – erzeugte Draufsicht mit Legende
-- `README.md` – Konzept, Koordinaten und bewusst offene Entscheidungen
+- `README.md` – Konzept, Koordinaten und Grenzen
 
 Neu erzeugen vom Repository-Root:
 
 ```sh
-python3 docs/level-entwuerfe/stadtpark/gen_stadtpark.py
+python3 tools/gen_stadtpark.py
+python3 tools/gen_minimap.py
 ```
 
 ## Konzept
@@ -31,7 +38,7 @@ Deckung durch Bäume ab, ohne die Polizei nur auf den Außenring zu beschränken
 Der Spielstart liegt südlich der Mitte auf der Nord-Süd-Achse. Café und
 Pavillon flankieren den nördlichen Zugang, ein Gartenhaus ergänzt den
 südwestlichen Parkbereich. Acht einzeln stehende Sprühwände und die
-Hausfassaden bilden die vorgeschlagenen Zielbereiche.
+Hausfassaden bilden die Zielbereiche.
 
 ## Kartenaufbau
 
@@ -110,14 +117,14 @@ wie Boden oder Perimeter und unterschiedliche Höhen.
   `(96,116)`, `(64,40)`
 - `N`: 18 Marker – vier am West-/Ostring, vier am Nord-/Südring, vier an der
   Nord-Süd-Achse und sechs an der Ost-West-Achse; die vollständigen Koordinaten
-  stehen in `gen_stadtpark.py`
+  stehen in `tools/gen_stadtpark.py`
 - `L`: 14 Laternen – vier an Café/Pavillon, vier am Zentralplatz, vier an den
   äußeren Sprühzielen und zwei am Gartenhaus
 
 Alle `C`-, `N`- und `P`-Marker besitzen eine vollständig asphaltierte 5×5-
 Umgebung. Die Marker-Anzahlen entsprechen genau den Metadaten.
 
-## Vorgeschlagene Metadaten
+## Metadaten
 
 | Parameter | Wert | Begründung |
 |---|---:|---|
@@ -129,11 +136,11 @@ Umgebung. Die Marker-Anzahlen entsprechen genau den Metadaten.
 | `spieler_min` / `spieler_max` | 2 / 6 | kooperatives Level für mittlere Gruppen |
 | `seed` | 5 | stabiler kartenspezifischer Zufallsseed |
 | `tageszeit` | 0.5 | Mittag, gute Lesbarkeit von Wegen und Deckung |
-| `polizei_tempo` | 2.0 | Vorschlag zwischen Stadtviertel und Nachtlevel |
+| `polizei_tempo` | 2.0 | wie der globale Default, hier explizit am Level fixiert |
 | `skin` | default | vorhandene Stadtmaterialien |
 
-Diese Werte sind Teil des Entwurfs und noch nicht durch einen Spieltest
-abgestimmt.
+Diese Werte sind produktiv eingestellt; ein Feintuning nach einem nativen
+Spieltest bleibt möglich.
 
 ## Verwendete Kartenzeichen
 
@@ -169,25 +176,28 @@ Aktueller Stand: **4.800 zusammenhängende asphaltierte Zellen**, **15.450
 zusammenhängend begehbare Zellen**, **27 Bäume**, **377 `H`-Zellen** in drei
 Gebäuden, **8 Sprühziele** und **14 Laternen**.
 
-Vier Tests in `tools/test_generators.py` prüfen die reproduzierbare TXT, die
-Sprühflächen-Reserve, die pixelidentische Preview und die Verarbeitung durch
-den produktiven Minimap-Renderer (384×384 Pixel). Die Preview verwendet
-ausschließlich die von Pillow mitgelieferte Schrift und hängt damit nicht von
-Systemfonts ab. Gesamtlauf aktuell: **47/47 Unittests**.
+Vier Tests in `tools/test_generators.py` prüfen die reproduzierbare produktive
+TXT und Doku-Kopie, die Sprühflächen-Reserve, die pixelidentische Preview und
+die Verarbeitung durch den produktiven Minimap-Renderer (384×384 Pixel).
+Sechs Behavior-Checks decken zusätzlich Meta, Marker und Patrouillenroute,
+gebauten Spawn und Sprühwände, Gebäude und Gartenhausweg, Level-Menü sowie den
+Auto-Advance von Level 4 zu Level 5 ab. Die Preview verwendet ausschließlich
+die von Pillow mitgelieferte Schrift und hängt damit nicht von Systemfonts ab.
+Gesamtlauf aktuell: **742/742 Behavior-Checks und 47/47 Unittests**.
 
-## Bewusst offen
+## Einbindung und Grenzen
 
-- **Kein produktiver Level-5-Eingriff:** keine Datei unter
-  `mods/agitator_mapgen/levels/`, keine produktive Minimap und keine Änderung
-  an Level-Menü oder Siegfolge in diesem Vorschlag.
+- **Produktiv eingebunden:** `level5.txt` und `agitator_mapgen_minimap_level5.png`
+  liegen in `mods/agitator_mapgen/`; das dynamische Level-Menü bietet Level 5
+  an und die Siegfolge endet nach diesem Level.
 - **Keine neuen Builder:** Wasser, Spielplatzgeräte, Bänke, Beete und eigene
   Café-/Pavillon-/Gartenhaus-Builder sind nicht enthalten, weil dafür derzeit
   keine Kartenzeichen bzw. Builder existieren. Alle drei Gebäude nutzen
   bewusst die vorhandenen `H`-Häuser.
 - **Kein nativer Luanti-Lauf:** Geometrie und Erreichbarkeit wurden mit dem
-  Python-Validator und dem produktiven Minimap-Renderer geprüft, nicht mit
-  einem nativen Collision-, Lighting- oder Gameplay-Test.
+  Python-Validator, den Lupa-Behavior-Checks und dem produktiven Minimap-Renderer
+  geprüft, nicht mit einem nativen Collision-, Lighting- oder Gameplay-Test.
 
-Nach Rückmeldung zum Layout wären die nächsten Schritte ein produktiver
-Generator, `level5.txt`, die Level-5-Minimap sowie Menu-, Doku- und
-Gameplay-Tests.
+Kartenänderungen gehören ausschließlich in `tools/gen_stadtpark.py`. Der
+Generator schreibt Produktiv- und Doku-TXT gemeinsam; `tools/gen_minimap.py`
+erzeugt danach alle fünf produktiven Minimaps.

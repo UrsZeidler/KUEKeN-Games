@@ -1,3 +1,10 @@
+#!/usr/bin/env python3
+"""Erzeugt Level 5 "Stadtpark" samt Doku-Kopie und Preview deterministisch.
+
+Produktive Karte: mods/agitator_mapgen/levels/level5.txt.
+Doku-Ausgaben: docs/level-entwuerfe/stadtpark/stadtpark_128.{txt,png}.
+Die produktive Minimap erzeugt anschliessend tools/gen_minimap.py.
+"""
 from collections import deque
 import math
 from pathlib import Path
@@ -5,6 +12,9 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).resolve().parent
+GAME = HERE.parent
+LEVELS_DIR = GAME / "mods" / "agitator_mapgen" / "levels"
+DOC_DIR = GAME / "docs" / "level-entwuerfe" / "stadtpark"
 SIZE = 128
 CENTER = (64, 64)
 SPAWN = (64, 88)
@@ -361,7 +371,7 @@ def render_preview(grid):
     label_font = load_font(16)
     small_font = load_font(15)
     marker_font = load_font(15)
-    draw.text((margin, 16), "Stadtpark - Level 5 - 128x128 Entwurf",
+    draw.text((margin, 16), "Stadtpark - Level 5 - 128x128",
               fill=(35, 38, 40), font=title_font)
     ox, oy = margin, header
 
@@ -419,7 +429,7 @@ def render_preview(grid):
     entries = (
         ("#", "Perimeter"), ("-", "Patrouillenweg"), (",", "Parkweg"),
         (".", "Beton"), ("X", "Platzrand"), ("G", "Wiese"),
-        ("T", "Baum"), ("H", "Cafe/Pavillon"), ("S", "Spruehwand"),
+        ("T", "Baum"), ("H", "Gebaeude"), ("S", "Spruehwand"),
         ("P", "Spawn"), ("C", "Cop"), ("N", "Passant"),
         ("L", "Laterne"),
     )
@@ -431,24 +441,33 @@ def render_preview(grid):
         draw.rectangle((x, y, x + 24, y + 24), fill=COLORS[char], outline=(60, 60, 60))
         draw.text((x + 32, y + 12), label, fill=(35, 38, 40), font=small_font, anchor="lm")
     draw.text((margin, height - 24),
-              "Nur Kartenvorschlag - noch nicht produktiv eingebunden.",
-              fill=(140, 45, 40), font=small_font, anchor="ls")
+              "Produktiv eingebunden als Level 5.",
+              fill=(45, 110, 65), font=small_font, anchor="ls")
     return image
 
 
 def main():
     grid = make_grid()
     validate(grid)
-    map_path = HERE / "stadtpark_128.txt"
-    preview_path = HERE / "stadtpark_128.png"
-    map_path.write_text(make_map(), encoding="ascii", newline="\n")
+    map_text = make_map()
+    levels_dir = Path(LEVELS_DIR)
+    doc_dir = Path(DOC_DIR)
+    levels_dir.mkdir(parents=True, exist_ok=True)
+    doc_dir.mkdir(parents=True, exist_ok=True)
+    level_path = levels_dir / "level5.txt"
+    map_path = doc_dir / "stadtpark_128.txt"
+    preview_path = doc_dir / "stadtpark_128.png"
+    level_path.write_text(map_text, encoding="ascii", newline="\n")
+    map_path.write_text(map_text, encoding="ascii", newline="\n")
     render_preview(grid).save(preview_path)
     trees = sum(row.count("T") for row in grid)
     walkable = sum(char in WALKABLE for row in grid for char in row)
     print(f"Validiert: 128x128, 1 P, {len(COP_SPAWNS)} C, {len(PASSANT_SPAWNS)} N, "
           f"{len(SPRAY_TARGETS)} S, {len(LANTERNS)} L, {trees} T")
     print(f"Zusammenhaengend: {walkable} begehbare Zellen und das Strassennetz")
-    print("Geschrieben:", map_path.name, preview_path.name)
+    print("Geschrieben:", level_path)
+    print("Geschrieben:", map_path)
+    print("Geschrieben:", preview_path)
 
 
 if __name__ == "__main__":

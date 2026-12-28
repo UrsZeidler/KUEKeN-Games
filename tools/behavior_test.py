@@ -890,12 +890,12 @@ if themef then themef:close() end
 -- Uebersichtskarte: HUD-Bild beim Join, Karten-Grundriss + Markierungen
 -- (Polizisten, andere Spieler) im Wahrnehmungsradius, Update per Globalstep.
 local map_base_ok = true
-for i = 1, 4 do
+for i = 1, 5 do
   local mf = io.open(minetest.get_modpath("agitator_mapgen")
     .. "/textures/agitator_mapgen_minimap_level" .. i .. ".png", "rb")
   if not mf then map_base_ok = false else mf:close() end
 end
-check("Karten-Grundriss-Texturen vorhanden (Level 1-4)", map_base_ok)
+check("Karten-Grundriss-Texturen vorhanden (Level 1-5)", map_base_ok)
 local map_player = make_player("map_test", {x=12, y=1, z=12})
 players_list[#players_list+1] = map_player
 for _, f in ipairs(registered_on_join) do f(map_player) end
@@ -2375,7 +2375,7 @@ do
   agitator.show_level_menu("urs")
   local last3 = shown_formspecs[#shown_formspecs]
   check("Esc vergisst Dropdown-Auswahl (menu_sel aufgeraeumt)", last3 ~= nil
-    and last3.spec:find("level_sel;Level 1,Level 2,Level 3,Level 4;2]", 1, true) ~= nil,
+    and last3.spec:find("level_sel;Level 1,Level 2,Level 3,Level 4,Level 5;2]", 1, true) ~= nil,
     tostring(last3 and last3.spec:sub(1, 200)))
 end
 
@@ -7866,7 +7866,7 @@ do
   local mg = agitator_mapgen
   local saved_vm = vm_last
 
-  -- 1) Index 42 ist ungueltig (es gibt nur Level 1..4): alle oeffentlichen
+  -- 1) Index 42 ist ungueltig (es gibt nur Level 1..5): alle oeffentlichen
   -- Abfragen liefern nil/leer, build_level ruft on_done nicht auf.
   local w42, h42 = mg.level_size(42)
   local called42 = false
@@ -10231,6 +10231,94 @@ do
   check("Industrie: Zwei kleine Schotterhuegel maximal vier Nodes hoch",
     small_hills_ok, tostring(small_hills_ok))
   vm_last = saved_vm_gates
+end
+
+do
+  local mg = agitator_mapgen
+  local cfg5 = mg.LEVELS[5]
+  check("Level 5 Stadtpark: produktiv geladen",
+    #mg.LEVELS == 5 and cfg5 ~= nil and cfg5.time_limit == 420
+      and cfg5.required_symbols == 8 and cfg5.cops == 7
+      and cfg5.civilians == 18 and cfg5.symbol_abstand == 24
+      and cfg5.players_min == 2 and cfg5.players_max == 6
+      and cfg5.seed == 5 and cfg5.tageszeit == 0.5
+      and cfg5.police_speed == 2.0 and cfg5.skin == "default"
+      and cfg5.map.w == 128 and cfg5.map.h == 128,
+    string.format("levels=%d cfg=%s", #mg.LEVELS, tostring(cfg5 ~= nil)))
+
+  local cops5, civilians5 = mg.cop_spawns(5), mg.civilian_spawns(5)
+  local points5 = mg.street_points(5)
+  local first5 = cops5[1]
+  local route5 = first5 and mg.patrol_route(5, first5, 1) or nil
+  check("Level 5 Stadtpark: Marker und Patrouillenroute",
+    #cops5 == 7 and #civilians5 == 18 and #points5 > 0
+      and route5 ~= nil and #route5 >= 2,
+    string.format("cops=%d civilians=%d points=%d route=%d",
+      #cops5, #civilians5, #points5, route5 and #route5 or -1))
+
+  local saved_vm5 = vm_last
+  local spawn5 = nil
+  mg.build_level(5, function(spawn) spawn5 = spawn end)
+  local origin5 = mg.level_origin(5)
+  local function nm5(x, y, z)
+    return minetest.get_node(vector.new(origin5.x + x, y, origin5.z + z)).name
+  end
+  local walls5 = spawn5 ~= nil and vector.distance(spawn5,
+    vector.new(origin5.x + 64, 1, origin5.z + 88)) < 0.01
+  for _, pos in ipairs({{44, 31}, {84, 31}, {54, 54}, {74, 74},
+      {24, 48}, {104, 48}, {24, 80}, {104, 80}}) do
+    walls5 = walls5 and nm5(pos[1], 1, pos[2]) == "agitator_nodes:rusticated"
+    for y = 2, 4 do
+      walls5 = walls5 and nm5(pos[1], y, pos[2]) == "agitator_nodes:facade"
+    end
+    walls5 = walls5 and nm5(pos[1], 5, pos[2]) == "air"
+  end
+  check("Level 5 Stadtpark: Spawn und acht Spruehwaende gebaut", walls5,
+    string.format("spawn=%s", tostring(spawn5)))
+  local buildings5 = true
+  for _, pos in ipairs({{38, 20}, {78, 20}, {38, 93}, {50, 103}}) do
+    buildings5 = buildings5 and nm5(pos[1], 1, pos[2]) == "agitator_nodes:rusticated"
+  end
+  buildings5 = buildings5 and nm5(45, 0, 109) == "agitator_nodes:cobble"
+  check("Level 5 Stadtpark: drei Gebaeude und Gartenhausweg", buildings5,
+    string.format("gartenhaus=%s weg=%s", nm5(38, 1, 93), nm5(45, 0, 109)))
+  vm_last = saved_vm5
+
+  local menu5 = make_player("stadtpark_menu", {x=0, y=20, z=0})
+  players_by_name["stadtpark_menu"] = menu5
+  local saved_shown5 = shown_formspecs
+  shown_formspecs = {}
+  for _, f in ipairs(registered_on_receive) do
+    f(menu5, "agitator:levels", { level_sel = "Level 5" })
+  end
+  local last5 = shown_formspecs[#shown_formspecs]
+  check("Level 5 Stadtpark: Menue mit Meta und Minimap",
+    last5 ~= nil and last5.spec:find("agitator_mapgen_minimap_level5.png", 1, true) ~= nil
+      and last5.spec:find("Zeit: 7:00", 1, true) ~= nil
+      and last5.spec:find("Symbole: 8", 1, true) ~= nil
+      and last5.spec:find("Cops: 7", 1, true) ~= nil
+      and last5.spec:find("Passanten: 18", 1, true) ~= nil
+      and last5.spec:find("Karte fuer 2 bis 6 Spieler ausgelegt.", 1, true) ~= nil
+      and last5.spec:find("Tageszeit: Tag", 1, true) ~= nil,
+    tostring(last5 and last5.spec:sub(1, 240)))
+  shown_formspecs = saved_shown5
+  players_by_name["stadtpark_menu"] = nil
+
+  local saved_players5, saved_pending5 = players_list, pending
+  local saved_random5 = math.random
+  players_list, pending = {}, {}
+  math.random = function(_) return 1 end
+  agitator.start_level(4)
+  agitator.level.running = true
+  agitator.win_level()
+  local planned5 = #pending > 0 and agitator.current_level == 4
+  for _, p in ipairs(pending) do p.f() end
+  local advanced5 = agitator.current_level == 5 and agitator.level.running == true
+  check("Level 5 Stadtpark: Auto-Advance von Level 4", planned5 and advanced5,
+    string.format("planned=%s advanced=%s current=%s",
+      tostring(planned5), tostring(advanced5), tostring(agitator.current_level)))
+  math.random = saved_random5
+  players_list, pending = saved_players5, saved_pending5
 end
 
 do

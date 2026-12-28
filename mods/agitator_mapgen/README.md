@@ -49,17 +49,21 @@ gelten die Bestandsmaterialien.
 python3 tools/gen_industriebrache.py  # Level 1 "Industriebrache"
 python3 tools/gen_level_maps.py       # Level 2 "Stadtviertel", Level 4 "Nachtlevel"
 python3 tools/gen_level3.py           # Level 3 "Marktviertel"
-python3 tools/gen_minimap.py          # Minimaps fuer Level 1 bis 4
+python3 tools/gen_stadtpark.py        # Level 5 "Stadtpark" plus Doku-TXT/Preview
+python3 tools/gen_minimap.py          # Minimaps fuer Level 1 bis 5
 ```
 
 Die Generatoren schreiben Meta + Karte deterministisch; Änderungen immer im
 Generator machen, nicht von Hand in `levels/*.txt`. So erzeugt der
-Reproduzierbarkeitstest die committeten Dateien weiterhin exakt. Beim Shift
-auf vier Level bleiben Karten-Nutzdaten und Minimaps byteidentisch. Die
-Bestandslevel tragen ihre ursprünglichen `! seed`-Werte 1/2/3; dadurch sind
-auch die normalisierten Node-Namen-Streams und Patrouillenrouten unverändert.
-Gegenüber den alten TXT-Dateien kommt nur die jeweilige `! seed`-Kopfzeile
-hinzu.
+Reproduzierbarkeitstest die committeten Dateien weiterhin exakt. `gen_stadtpark.py`
+schreibt die produktive `level5.txt` und eine byteidentische Doku-Kopie nach
+`docs/level-entwuerfe/stadtpark/`; die Preview entsteht aus demselben Grid.
+Beim damaligen Shift auf vier Level blieben Karten-Nutzdaten und Minimaps
+byteidentisch. Industriebrache und Stadtviertel verwenden Seed 1,
+Marktviertel Seed 2, Nachtlevel Seed 3 und Stadtpark Seed 5; dadurch sind auch
+die normalisierten Node-Namen-Streams und Patrouillenrouten der Bestandslevel
+unverändert.
+Gegenüber den alten TXT-Dateien kam nur die jeweilige `! seed`-Kopfzeile hinzu.
 
 ## Sonstiges
 

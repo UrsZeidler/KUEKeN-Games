@@ -1,5 +1,4 @@
 import contextlib
-import importlib.util
 import io
 import os
 import re
@@ -19,6 +18,7 @@ import gen_industriebrache
 import gen_level3
 import gen_level_maps
 import gen_minimap
+import gen_stadtpark as stadtpark
 import gen_textures
 import make_hud_icons
 import shutil
@@ -26,39 +26,46 @@ import shutil
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LEVELS = os.path.join(ROOT, "mods", "agitator_mapgen", "levels")
 STADTPARK_DIR = os.path.join(ROOT, "docs", "level-entwuerfe", "stadtpark")
-STADTPARK_SPEC = importlib.util.spec_from_file_location(
-    "stadtpark_entwurf", os.path.join(STADTPARK_DIR, "gen_stadtpark.py"))
-stadtpark = importlib.util.module_from_spec(STADTPARK_SPEC)
-STADTPARK_SPEC.loader.exec_module(stadtpark)
 
 
 class LevelGeneratorTests(unittest.TestCase):
     def test_committed_levels_are_reproducible(self):
-        modules = (gen_industriebrache, gen_level_maps, gen_level3)
+        modules = (gen_industriebrache, gen_level_maps, gen_level3, stadtpark)
         old_dirs = {module: module.LEVELS_DIR for module in modules}
         for module, old_dir in old_dirs.items():
             self.addCleanup(setattr, module, "LEVELS_DIR", old_dir)
+        old_doc_dirs = {module: module.DOC_DIR for module in modules
+                        if hasattr(module, "DOC_DIR")}
+        for module, old_dir in old_doc_dirs.items():
+            self.addCleanup(setattr, module, "DOC_DIR", old_dir)
 
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory() as tmp, \
+                tempfile.TemporaryDirectory() as doc_tmp:
             for module in modules:
                 module.LEVELS_DIR = tmp
+                if hasattr(module, "DOC_DIR"):
+                    module.DOC_DIR = doc_tmp
             with contextlib.redirect_stdout(io.StringIO()):
                 for module in modules:
                     module.main()
             self.assertEqual(sorted(os.listdir(tmp)),
-                             [f"level{i}.txt" for i in (1, 2, 3, 4)])
-            for level in (1, 2, 3, 4):
+                             [f"level{i}.txt" for i in (1, 2, 3, 4, 5)])
+            for level in (1, 2, 3, 4, 5):
                 with open(os.path.join(LEVELS, f"level{level}.txt")) as fh:
                     expected = fh.read()
                 with open(os.path.join(tmp, f"level{level}.txt")) as fh:
                     self.assertEqual(fh.read(), expected, f"level{level}")
 
-    def test_level_reihenfolge_und_industrie_meta(self):
+    def test_level_reihenfolge_und_meta(self):
         expected = {
             1: ("! zeit: 480", "! skin: industrie", "! polizei_tempo: 1.8", "! seed: 1"),
             2: ("! zeit: 300", "! symbole: 4", "! cops: 5", "! seed: 1"),
             3: ("! zeit: 360", "! symbole: 5", "! cops: 6", "! seed: 2"),
             4: ("! zeit: 420", "! tageszeit: 0.95", "! polizei_tempo: 2.6", "! seed: 3"),
+            5: ("! zeit: 420", "! symbole: 8", "! cops: 7", "! passanten: 18",
+                "! abstand: 24", "! spieler_min: 2", "! spieler_max: 6",
+                "! seed: 5", "! tageszeit: 0.5", "! polizei_tempo: 2.0",
+                "! skin: default"),
         }
         for level, headers in expected.items():
             with self.subTest(level=level):
@@ -68,13 +75,14 @@ class LevelGeneratorTests(unittest.TestCase):
                     self.assertIn(header + "\n", text)
 
 
-class StadtparkEntwurfTests(unittest.TestCase):
+class StadtparkGeneratorTests(unittest.TestCase):
     def test_karte_ist_reproduzierbar_und_valide(self):
         grid = stadtpark.make_grid()
         stadtpark.validate(grid)
-        with open(os.path.join(STADTPARK_DIR, "stadtpark_128.txt"),
-                  encoding="ascii") as fh:
-            self.assertEqual(stadtpark.make_map(), fh.read())
+        for path in (os.path.join(LEVELS, "level5.txt"),
+                     os.path.join(STADTPARK_DIR, "stadtpark_128.txt")):
+            with self.subTest(path=path), open(path, encoding="ascii") as fh:
+                self.assertEqual(stadtpark.make_map(), fh.read())
 
     def test_spruehflaeche_hat_abstand_und_reserve(self):
         grid = stadtpark.make_grid()
@@ -93,12 +101,12 @@ class StadtparkEntwurfTests(unittest.TestCase):
                 self.assertEqual(actual.convert("RGBA").tobytes(),
                                  expected.convert("RGBA").tobytes())
 
-    def test_produktiv_minimap_renderer_akzeptiert_den_entwurf(self):
+    def test_produktiv_minimap_renderer_akzeptiert_level_5(self):
         with tempfile.TemporaryDirectory() as tmp:
             output = os.path.join(tmp, "minimap.png")
             with contextlib.redirect_stdout(io.StringIO()):
                 gen_minimap.render_map(
-                    os.path.join(STADTPARK_DIR, "stadtpark_128.txt"), output)
+                    os.path.join(LEVELS, "level5.txt"), output)
             width, height, pixels = gen_textures.read_png(output)
         self.assertEqual((width, height), (384, 384))
         self.assertEqual(pixels[0][0][:3], gen_minimap.PALETTE["#"])
@@ -270,7 +278,7 @@ class MinimapGeneratorTests(unittest.TestCase):
             gen_minimap.CORE_TEX = os.path.join(tmp, "core")
             with contextlib.redirect_stdout(io.StringIO()):
                 gen_minimap.main()
-            for level in (1, 2, 3, 4):
+            for level in (1, 2, 3, 4, 5):
                 name = f"agitator_mapgen_minimap_level{level}.png"
                 with open(os.path.join(old_mapgen, name), "rb") as fh:
                     expected = fh.read()
