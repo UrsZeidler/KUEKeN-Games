@@ -304,11 +304,7 @@ def validate(grid):
             assert distance >= META["abstand"], ("Spruehziele zu nah", (x, z), (ox, oz), distance)
 
 
-def load_font(size, bold=False):
-    name = "DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"
-    path = Path("/usr/share/fonts/truetype/dejavu") / name
-    if path.exists():
-        return ImageFont.truetype(str(path), size)
+def load_font(size):
     return ImageFont.load_default(size=size)
 
 
@@ -322,10 +318,10 @@ def render_preview(grid):
     height = header + map_size + legend + margin
     image = Image.new("RGB", (width, height), (244, 242, 236))
     draw = ImageDraw.Draw(image)
-    title_font = load_font(28, True)
-    label_font = load_font(16, True)
+    title_font = load_font(28)
+    label_font = load_font(16)
     small_font = load_font(15)
-    marker_font = load_font(15, True)
+    marker_font = load_font(15)
     draw.text((margin, 16), "Stadtpark - Level 5 - 128x128 Entwurf",
               fill=(35, 38, 40), font=title_font)
     ox, oy = margin, header

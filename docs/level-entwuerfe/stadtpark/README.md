@@ -134,7 +134,9 @@ Gebäuden und **6 Sprühziele**.
 
 Die Tests in `tools/test_generators.py` prüfen zusätzlich die reproduzierbare
 TXT, die pixelidentische Preview und die Verarbeitung durch den produktiven
-Minimap-Renderer (384×384 Pixel). Gesamtlauf aktuell: **46/46 Unittests**.
+Minimap-Renderer (384×384 Pixel). Die Preview verwendet ausschließlich die
+von Pillow mitgelieferte Schrift und hängt damit nicht von Systemfonts ab.
+Gesamtlauf aktuell: **46/46 Unittests**.
 
 ## Bewusst offen
 
