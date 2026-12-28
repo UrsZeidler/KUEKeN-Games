@@ -12,7 +12,6 @@ import argparse
 import base64
 import hashlib
 import importlib.util
-import io
 import os
 from pathlib import Path
 import urllib.request

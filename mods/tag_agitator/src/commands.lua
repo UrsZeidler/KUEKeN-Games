@@ -7,7 +7,7 @@ minetest.register_chatcommand("tag_agitator", {
 	description = S("TagAgitator-Verwaltung (Patrouillen, Graffiti, Konfiguration)"),
 	privs = { server = true },
 
-	func = function(name, param)
+	func = function(_, param)
 		local sub = param:match("^(%S*)%s*")
 		sub = (sub or ""):lower()
 		local args = param:sub(#sub + 1):match("^%s*(.-)%s*$")
@@ -50,7 +50,8 @@ minetest.register_chatcommand("tag_agitator", {
 			return true, S("Debug-Modus: @1", tostring(TagAgitator.config.debug))
 
 		else
-			return false, S("Unbekannter Subcommand. Benutzung: /tag_agitator spawn <x> <y> <z> | cleargraffiti | reload | debug")
+			return false, S("Unbekannter Subcommand. Benutzung: /tag_agitator spawn " ..
+				"<x> <y> <z> | cleargraffiti | reload | debug")
 		end
 	end,
 })

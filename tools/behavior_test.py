@@ -7,7 +7,7 @@ Lädt alle Mods des Games in einen Minetest-Stub und prüft den Level-Ablauf
 Ausführen (Repo-Root):  python3 tools/behavior_test.py
 Benötigt:   pip install lupa
 """
-import sys, os
+import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GAME_ROOT = os.path.dirname(HERE)

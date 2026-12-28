@@ -61,12 +61,12 @@ function agitator.minimap_texture(player)
 		math.floor(HALF_PX - cx), math.floor(HALF_PX - cz), base)
 
 	local max_d2 = (RANGE * PPN) * (RANGE * PPN)
-	local function add(texname, pos, half, square)
-		if not pos then
+	local function add(texname, mark_pos, half, square)
+		if not mark_pos then
 			return
 		end
-		local dx = (pos.x - center.x) * PPN
-		local dz = (pos.z - center.z) * PPN
+		local dx = (mark_pos.x - center.x) * PPN
+		local dz = (mark_pos.z - center.z) * PPN
 		if square then
 			-- ganze Kartenfenster-Breite nutzen (eigene Tags kennt man)
 			if math.abs(dx) > HALF_PX - half

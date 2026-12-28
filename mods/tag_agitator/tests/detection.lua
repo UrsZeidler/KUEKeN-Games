@@ -9,7 +9,7 @@ local modpath = here .. "/../src"
 -- ---- Minetest-Vektor-Stub ------------------------------------------------
 
 local vecmeta = {
-	__index = function(v, k)
+	__index = function(_, k)
 		if k == "x" or k == "y" or k == "z" then
 			return 0
 		end

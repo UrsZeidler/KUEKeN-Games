@@ -230,7 +230,7 @@ def main():
         pct = 100 * (len(code) - len(missing)) / max(1, len(code))
         print(f'{rel}: {len(code) - len(missing)}/{len(code)} ({pct:.0f}%)'
               f'  -- {len(missing)} nie ausgefuehrt'
-              + (f'  (Fallback-Nenner!)' if not denom else '')
+              + ('  (Fallback-Nenner!)' if not denom else '')
               + (f'  [{len(extra)} gefeuert ausserhalb Nenner]' if extra else ''))
         for ln, text in missing:
             print(f'    Z{ln}: {text[:100]}')

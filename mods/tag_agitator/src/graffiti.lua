@@ -38,9 +38,9 @@ local function sound_file_exists(name)
 		return false
 	end
 	local path = minetest.get_modpath("tag_agitator") .. "/sounds/" .. name .. ".ogg"
-	local file = io.open(path, "rb")
-	if file then
-		file:close()
+	local sound_file = io.open(path, "rb")
+	if sound_file then
+		sound_file:close()
 		return true
 	end
 	return false
@@ -304,7 +304,7 @@ end
 
 -- Taste gedrueckt halten: wird sie losgelassen, bricht der Spruehvorgang
 -- ab (ohne Symbol). on_use = linke Maustaste, on_place = rechte.
-minetest.register_globalstep(function(dtime)
+minetest.register_globalstep(function()
 	for name, job in pairs(TagAgitator.graffiti.active) do
 		if not job.finished then
 			local p = minetest.get_player_by_name(name)

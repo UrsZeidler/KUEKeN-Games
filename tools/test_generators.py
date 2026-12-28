@@ -380,7 +380,6 @@ class SkinGeneratorTests(unittest.TestCase):
         # Issue #26, Review P2: die neuen Kopf-Seitenzeilen duerfen die
         # gemeinsame RNG-Sequenz nicht stoeren - Pixel auserhalb der
         # Zeilen 9..12 der Side-Streifen muessen unveraendert bleiben.
-        calls = {"n": 0}
         real = gen_textures.female_head_side_hair
 
         def generate(female_hair=True):

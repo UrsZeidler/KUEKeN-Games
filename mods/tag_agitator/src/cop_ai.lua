@@ -10,8 +10,6 @@
 -- ueber die oeffentliche API TagAgitator.captured.is_captured (lazy,
 -- captured.lua laedt nach dieser Datei).
 
-local S = minetest.get_translator("tag_agitator")
-
 local WANDER_RADIUS = 8
 local TARGET_TIMEOUT = 8
 
