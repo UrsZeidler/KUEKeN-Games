@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Altstadt-Haustür, untere Hälfte</title>
+  <desc>Eigene Vektorzeichnung für das KUEKeN-Projekt; keine externe Vorlage. Untere Hälfte einer zweiteiligen Holztür mit Steinrahmen und Messinggriff.</desc>
+  <rect width="64" height="64" fill="#4a4540"/>
+  <rect x="0" y="0" width="7" height="64" fill="#807568"/>
+  <rect x="57" y="0" width="7" height="64" fill="#807568"/>
+  <rect x="1" y="8" width="5" height="3" fill="#9a8d7d"/>
+  <rect x="1" y="28" width="5" height="3" fill="#9a8d7d"/>
+  <rect x="1" y="48" width="5" height="3" fill="#9a8d7d"/>
+  <rect x="58" y="8" width="5" height="3" fill="#9a8d7d"/>
+  <rect x="58" y="28" width="5" height="3" fill="#9a8d7d"/>
+  <rect x="58" y="48" width="5" height="3" fill="#9a8d7d"/>
+  <rect x="7" y="0" width="50" height="64" fill="#2d1c16"/>
+  <rect x="8" y="0" width="8" height="64" fill="#6b3f27"/>
+  <rect x="16" y="0" width="8" height="64" fill="#7b4a2e"/>
+  <rect x="24" y="0" width="8" height="64" fill="#5c3524"/>
+  <rect x="32" y="0" width="8" height="64" fill="#6b3f27"/>
+  <rect x="40" y="0" width="8" height="64" fill="#7b4a2e"/>
+  <rect x="48" y="0" width="8" height="64" fill="#5c3524"/>
+  <rect x="8" y="7" width="48" height="6" fill="#3a241b"/>
+  <rect x="8" y="45" width="48" height="7" fill="#3a241b"/>
+  <rect x="8" y="59" width="48" height="5" fill="#1f1714"/>
+  <rect x="39" y="27" width="9" height="14" fill="#2b2522"/>
+  <circle cx="44" cy="34" r="3" fill="#d2aa4e"/>
+  <circle cx="43" cy="33" r="1" fill="#f0d47a"/>
+</svg>

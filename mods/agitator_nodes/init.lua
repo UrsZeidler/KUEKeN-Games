@@ -30,6 +30,10 @@ city_node("agitator_nodes:street_line", S("Strassenmarkierung"),
 	"agitator_street_line.png")
 city_node("agitator_nodes:facade", S("Fassade"), "agitator_facade.png")
 city_node("agitator_nodes:facade2", S("Fassade (hell)"), "agitator_facade2.png")
+city_node("agitator_nodes:door_lower", S("Haustür (unten)"),
+	"agitator_door_lower.png")
+city_node("agitator_nodes:door_upper", S("Haustür (oben)"),
+	"agitator_door_upper.png")
 city_node("agitator_nodes:courtyard", S("Hofboden"), "agitator_courtyard.png")
 city_node("agitator_nodes:base", S("Fundament"), "agitator_base.png")
 

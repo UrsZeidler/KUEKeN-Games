@@ -119,7 +119,7 @@ local function find_spawn_pos(entry, caller_pos, prefer_route)
 		ys[#ys + 1] = base_y - d
 	end
 	local fallback
-	local tries = prefer_route and SPAWN_TRIES * 2 or SPAWN_TRIES
+	local tries = prefer_route and SPAWN_TRIES * 4 or SPAWN_TRIES
 	for _ = 1, tries do
 		local angle = math.random() * math.pi * 2
 		local dist = SPAWN_DIST_MIN

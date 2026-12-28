@@ -25,10 +25,12 @@ META = {
     "tageszeit": "0.75",
     "polizei_tempo": "3.0",
     "skin": "default",
+    "house_doors": "closed",
 }
 META_ORDER = (
     "zeit", "symbole", "cops", "passanten", "abstand", "spieler_min",
     "spieler_max", "seed", "tageszeit", "polizei_tempo", "skin",
+    "house_doors",
 )
 ROAD_PATHS = (
     ((1, 12), (38, 12), (38, 24), (82, 24), (82, 12), (126, 12)),
@@ -40,10 +42,10 @@ ROAD_PATHS = (
     ((110, 1), (110, 44), (100, 44), (100, 86), (110, 86), (110, 126)),
 )
 DIRECTIONS = ((1, 0), (-1, 0), (0, 1), (0, -1))
-WALKABLE = frozenset("-,.XCNP")
+WALKABLE = frozenset("-,.CNP")
 ROAD = frozenset("-CNP")
-DOOR_ROAD = frozenset("-,XCN")
-ALLOWED_CHARS = frozenset("#-,.XHSLPCN")
+DOOR_ROAD = frozenset("-,CN")
+ALLOWED_CHARS = frozenset("#-,.HSLPCN")
 SPRAY_TARGET_COUNT = 28
 LANTERN_COUNT = 14
 
@@ -159,7 +161,7 @@ def make_grid():
         for x, z in chosen:
             grid[z][x] = char
             selected.add((x, z))
-    protect_door_approaches(grid)
+    close_narrow_gaps(grid)
     return grid
 
 
@@ -245,6 +247,49 @@ def rectangularize_houses(grid):
                     remaining.discard((x, z))
 
 
+def narrow_gaps(grid):
+    result = set()
+    for z in range(1, SIZE - 1):
+        for x in range(1, SIZE - 1):
+            if grid[z][x] != ",":
+                continue
+            horizontal = grid[z][x - 1] == "H" and grid[z][x + 1] == "H"
+            vertical = grid[z - 1][x] == "H" and grid[z + 1][x] == "H"
+            if horizontal or vertical:
+                result.add((x, z))
+    return result
+
+
+def close_narrow_gaps(grid):
+    total = 0
+    while True:
+        fill = narrow_gaps(grid)
+        if not fill:
+            return total
+        total += len(fill)
+        for x, z in fill:
+            grid[z][x] = "H"
+
+
+def tree_safe(region):
+    min_x = min(x for x, z in region)
+    max_x = max(x for x, z in region)
+    min_z = min(z for x, z in region)
+    max_z = max(z for x, z in region)
+    if max_x - min_x + 1 < 5 or max_z - min_z + 1 < 5:
+        return False
+    center_x = (min_x + max_x) // 2
+    center_z = (min_z + max_z) // 2
+    if (center_x, center_z) not in region:
+        return False
+    if any((center_x + dx, center_z + dz) not in region
+           for dx, dz in DIRECTIONS):
+        return False
+    return all((x, z) in region
+               for x in range(center_x - 1, center_x + 2)
+               for z in range(center_z - 1, center_z + 2))
+
+
 def house_door(grid, region):
     xs = [x for x, z in region]
     zs = [z for x, z in region]
@@ -284,20 +329,6 @@ def house_door(grid, region):
         if door is not None:
             return door, (args[4], args[5])
     return None, None
-
-
-def protect_door_approaches(grid):
-    house_regions = regions(grid, "H")
-    before = [house_door(grid, region) for region in house_regions]
-    for region, (door, _) in zip(house_regions, before):
-        assert door is not None, ("Gebaeude ohne Tür", min(region))
-        x, z = door
-        for dx, dz in DIRECTIONS:
-            nx, nz = x + dx, z + dz
-            if (nx, nz) not in region and grid[nz][nx] in (".", ","):
-                grid[nz][nx] = "X"
-    after = [house_door(grid, region) for region in house_regions]
-    assert before == after, ("Türwahl durch Anflugschutz verändert")
 
 
 def cells_with_char(grid, char):
@@ -350,20 +381,14 @@ def validate(grid):
     house_regions = regions(grid, "H")
     assert len(house_regions) >= 12, ("Zu wenige Altstadt-Blöcke", len(house_regions))
     for region in house_regions:
-        width = max(x for x, z in region) - min(x for x, z in region) + 1
-        depth = max(z for x, z in region) - min(z for x, z in region) + 1
-        assert len(region) == width * depth, ("H-Region nicht rechteckig", min(region))
-        if width >= 5 and depth >= 5:
-            assert width >= 6 and depth >= 6, (
-                "H-Region mit problematischem Hofbaum", min(region))
-        door, _ = house_door(grid, region)
+        door, out = house_door(grid, region)
         assert door is not None, ("Gebaeude ohne Türkandidat", min(region))
         x, z = door
-        for dx, dz in DIRECTIONS:
-            nx, nz = x + dx, z + dz
-            if (nx, nz) not in region:
-                assert grid[nz][nx] not in (".", ","), (
-                    "Tür mit Werbetafel-Kandidat", (x, z), (nx, nz))
+        ox, oz = out
+        assert grid[z + oz][x + ox] in DOOR_ROAD, (
+            "Tür ohne begehbares Aeusseres", (x, z), (ox, oz))
+    remaining_gaps = narrow_gaps(grid)
+    assert not remaining_gaps, ("Enge H-Luecken", sorted(remaining_gaps)[:12])
 
     for x, z in cells_with_char(grid, "P") | cells_with_char(grid, "C") | cells_with_char(grid, "N"):
         for dz in range(-2, 3):
@@ -407,7 +432,7 @@ def main():
     print(f"Validiert: 128x128, 1 P, {META['cops']} C, {META['passanten']} N, "
           f"{SPRAY_TARGET_COUNT} S, {LANTERN_COUNT} L, {len(regions(grid, 'H'))} H-Blöcke")
     print(f"H-Flaeche: {house_count}; Zeichenraster zusammenhaengend: {character_cells}; "
-          f"Kapazitaetszeuge: {len(witness)}")
+          f"Enge H-Luecken: {len(narrow_gaps(grid))}; Kapazitaetszeuge: {len(witness)}")
     print("Geschrieben:", level_path)
 
 

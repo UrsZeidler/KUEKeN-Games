@@ -14,6 +14,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import gen_altstadt as altstadt
+import gen_altstadt_texturen
 import gen_industrie_texturen
 import gen_industriebrache
 import gen_level3
@@ -61,7 +62,7 @@ class LevelGeneratorTests(unittest.TestCase):
             6: ("! zeit: 420", "! symbole: 7", "! cops: 8", "! passanten: 25",
                 "! abstand: 20", "! spieler_min: 3", "! spieler_max: 8",
                 "! seed: 6", "! tageszeit: 0.75", "! polizei_tempo: 3.0",
-                "! skin: default"),
+                "! skin: default", "! house_doors: closed"),
         }
         for level, headers in expected.items():
             with self.subTest(level=level):
@@ -102,33 +103,45 @@ class AltstadtGeneratorTests(unittest.TestCase):
         altstadt.validate(grid)
         with open(os.path.join(LEVELS, "level6.txt"), encoding="ascii") as fh:
             self.assertEqual(altstadt.make_map(), fh.read())
-        self.assertEqual(sum(row.count("H") for row in grid), 9740)
-        self.assertEqual(len(altstadt.regions(grid, "H")), 41)
+        self.assertEqual(sum(row.count("H") for row in grid), 10060)
+        self.assertEqual(len(altstadt.regions(grid, "H")), 16)
+        self.assertEqual(altstadt.narrow_gaps(grid), set())
         for char, count in {"P": 1, "C": 8, "N": 25, "S": 28, "L": 14}.items():
             self.assertEqual(sum(row.count(char) for row in grid), count, char)
 
-    def test_h_regionen_sind_rechteckig_und_baum_sicher(self):
+    def test_h_regionen_und_hofbaeume_sind_geometrisch_sicher(self):
         grid = altstadt.make_grid()
         regions = altstadt.regions(grid, "H")
-        self.assertEqual(len(regions), 41)
+        self.assertEqual(len(regions), 16)
+        rectangular = 0
         for region in regions:
             width = max(x for x, z in region) - min(x for x, z in region) + 1
             depth = max(z for x, z in region) - min(z for x, z in region) + 1
-            self.assertEqual(len(region), width * depth, min(region))
-            if width >= 5 and depth >= 5:
-                self.assertGreaterEqual(width, 6, min(region))
-                self.assertGreaterEqual(depth, 6, min(region))
+            if len(region) == width * depth:
+                rectangular += 1
+            if not altstadt.tree_safe(region):
+                continue
+            center_x = (min(x for x, z in region) + max(x for x, z in region)) // 2
+            center_z = (min(z for x, z in region) + max(z for x, z in region)) // 2
+            for z in range(center_z - 1, center_z + 2):
+                for x in range(center_x - 1, center_x + 2):
+                    self.assertEqual(grid[z][x], "H", (x, z))
+        self.assertEqual(rectangular, 4)
+        self.assertEqual(sum(altstadt.tree_safe(region) for region in regions), 11)
 
-    def test_tuer_anfluege_sind_poster_frei_und_tuerwahl_stabil(self):
+    def test_tuerkandidaten_haben_keine_x_anfluege(self):
         grid = altstadt.make_grid()
+        self.assertEqual(sum(row.count("X") for row in grid), 0)
+        doors = []
         for region in altstadt.regions(grid, "H"):
-            door, _ = altstadt.house_door(grid, region)
+            door, out = altstadt.house_door(grid, region)
             self.assertIsNotNone(door, min(region))
             x, z = door
-            for dx, dz in altstadt.DIRECTIONS:
-                nx, nz = x + dx, z + dz
-                if (nx, nz) not in region:
-                    self.assertNotIn(grid[nz][nx], (".", ","), ((x, z), (nx, nz)))
+            ox, oz = out
+            self.assertIn(grid[z + oz][x + ox], altstadt.DOOR_ROAD)
+            doors.append(door)
+        self.assertEqual(len(doors), 16)
+        self.assertEqual(len(set(doors)), 16)
 
     def test_spruehflaeche_hat_abstand_und_reserve(self):
         grid = altstadt.make_grid()
@@ -167,6 +180,32 @@ class AltstadtGeneratorTests(unittest.TestCase):
             width, height, pixels = gen_textures.read_png(output)
         self.assertEqual((width, height), (384, 384))
         self.assertEqual(pixels[0][0][:3], gen_minimap.PALETTE["#"])
+
+
+class AltstadtTextureTests(unittest.TestCase):
+    def test_committed_tuer_texturen_sind_reproduzierbar(self):
+        old_dir = gen_altstadt_texturen.TEX_DIR
+        self.addCleanup(setattr, gen_altstadt_texturen, "TEX_DIR", old_dir)
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in gen_altstadt_texturen.TEXTUREN:
+                shutil.copy(os.path.join(old_dir, name + ".svg"), tmp)
+            gen_altstadt_texturen.TEX_DIR = tmp
+            gen_altstadt_texturen.main()
+            for name in gen_altstadt_texturen.TEXTUREN:
+                with open(os.path.join(old_dir, name + ".png"), "rb") as fh:
+                    expected = fh.read()
+                with open(os.path.join(tmp, name + ".png"), "rb") as fh:
+                    self.assertEqual(fh.read(), expected, name)
+
+    def test_tuer_texturen_haben_griff_und_fenster(self):
+        pixels = {}
+        for name in gen_altstadt_texturen.TEXTUREN:
+            width, height, rows = gen_textures.read_png(os.path.join(
+                gen_altstadt_texturen.TEX_DIR, name + ".png"))
+            self.assertEqual((width, height), (64, 64))
+            pixels[name] = {pixel for row in rows for pixel in row}
+        self.assertIn((210, 170, 78, 255), pixels["agitator_door_lower"])
+        self.assertIn((96, 125, 134, 255), pixels["agitator_door_upper"])
 
 
 class IndustriebracheGeneratorTests(unittest.TestCase):

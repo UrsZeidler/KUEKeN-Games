@@ -297,6 +297,7 @@ local function load_levels()
 			-- tag_agitator.police_patrol_speed, dann Default 2.0.
 			police_speed = num("polizei_tempo", nil),
 			seed = num("seed", i),
+			house_doors = parsed.meta["house_doors"] or "open",
 			-- Material-Skin des Levels (Issue #104): "! skin: <name>".
 			-- Nur Material, keine Funktion; ohne Angabe/unbekannt
 			-- gilt "default" (bisheriges Mapping).
@@ -419,6 +420,8 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 			sidewalk = N .. "sidewalk",
 			facade = N .. "facade",
 			facade2 = N .. "facade2",
+			door_lower = N .. "door_lower",
+			door_upper = N .. "door_upper",
 			courtyard = N .. "courtyard",
 			perimeter = N .. "perimeter",
 			curbs = N .. "curb",
@@ -744,7 +747,7 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 				or find_door(minx, minz, maxx, minz, 0, -1)
 				or find_door(minx, minz, minx, maxz, -1, 0)
 				or find_door(maxx, minz, maxx, maxz, 1, 0)
-			if door then
+			if door and cfg.house_doors ~= "closed" then
 				local dx, dz = door[1], door[2]
 				for hh = 1, 2 do
 					set(lx(dx), ground_y + hh, lz(dz), cid.air)
@@ -761,9 +764,20 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 			end
 
 			-- Innenhof: Grasfleck mit Baum bei grossen Grundrissen
-			if cw >= 5 and cd >= 5 then
-				local cx = math.floor((minx + maxx) / 2)
-				local cz = math.floor((minz + maxz) / 2)
+			local cx = math.floor((minx + maxx) / 2)
+			local cz = math.floor((minz + maxz) / 2)
+			local tree_safe = cw >= 5 and cd >= 5
+			if tree_safe and cfg.house_doors == "closed" then
+				tree_safe = inregion[key(cx, cz)] and not is_wall[key(cx, cz)]
+				for x = cx - 1, cx + 1 do
+					for z = cz - 1, cz + 1 do
+						if not inregion[key(x, z)] then
+							tree_safe = false
+						end
+					end
+				end
+			end
+			if tree_safe then
 				for x = cx - 1, cx + 1 do
 					for z = cz - 1, cz + 1 do
 						set(lx(x), ground_y, lz(z), cid.grass)
@@ -826,6 +840,10 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 						pick(more)
 					end
 				end
+			end
+			if door and cfg.house_doors == "closed" then
+				set(lx(door[1]), ground_y + 1, lz(door[2]), cid.door_lower)
+				set(lx(door[1]), ground_y + 2, lz(door[2]), cid.door_upper)
 			end
 		end
 

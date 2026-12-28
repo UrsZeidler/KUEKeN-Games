@@ -10385,6 +10385,7 @@ do
       and cfg6.players_min == 3 and cfg6.players_max == 8
       and cfg6.seed == 6 and cfg6.tageszeit == 0.75
       and cfg6.police_speed == 3.0 and cfg6.skin == "default"
+      and cfg6.house_doors == "closed" and mg.LEVELS[5].house_doors == "open"
       and cfg6.map.w == 128 and cfg6.map.h == 128,
     string.format("levels=%d cfg=%s", #mg.LEVELS, tostring(cfg6 ~= nil)))
 
@@ -10445,22 +10446,37 @@ do
       spawn6 and spawn6.y or -1, spawn6 and spawn6.z - origin6.z or -1,
       spray_count6, wall_bad6))
 
-  local buildings6 = true
-  for _, pos in ipairs({
-      {10, 8}, {18, 8}, {42, 20}, {68, 8},
-      {114, 8}, {68, 10}, {10, 16}, {18, 16},
-      {34, 16}, {86, 16}, {114, 16}, {34, 28},
-      {68, 31}, {78, 28}, {29, 38}, {32, 55},
-      {62, 40}, {86, 42}, {12, 44}, {104, 48},
-      {62, 50}, {70, 56}, {78, 56}, {10, 62},
-      {12, 62}, {96, 64}, {104, 66}, {114, 66},
-      {28, 72}, {62, 72}, {18, 86}, {68, 86},
-      {96, 90}, {18, 94}, {92, 94}, {52, 100},
-      {68, 100}, {10, 112}, {18, 112}, {68, 114},
-      {114, 114}}) do
-    buildings6 = buildings6 and nm6(pos[1], 1, pos[2]) ~= "air"
+  local function map_char6(x, z)
+    if x < 0 or x >= 128 or z < 0 or z >= 128 then return "#" end
+    return cfg6.map.rows[z + 1]:sub(x + 1, x + 1)
   end
-  check("Level 6 Altstadt: 41 H-Bloecke gebaut", buildings6, tostring(buildings6))
+  local house_cells6, narrow6, trees6 = 0, 0, 0
+  local ground_bad6 = "none"
+  for z = 0, 127 do
+    for x = 0, 127 do
+      local c = map_char6(x, z)
+      if c == "H" then
+        house_cells6 = house_cells6 + 1
+        if nm6(x, 0, z) == "air" and ground_bad6 == "none" then
+          ground_bad6 = string.format("%d,%d", x, z)
+        end
+      elseif c == "," then
+        local horizontal = map_char6(x - 1, z) == "H"
+          and map_char6(x + 1, z) == "H"
+        local vertical = map_char6(x, z - 1) == "H"
+          and map_char6(x, z + 1) == "H"
+        if horizontal or vertical then narrow6 = narrow6 + 1 end
+      end
+      if nm6(x, 1, z) == "agitator_nodes:tree_trunk" then
+        trees6 = trees6 + 1
+      end
+    end
+  end
+  check("Level 6 Altstadt: 10060 H-Zellen ohne Ein-Zellen-Luecken",
+    house_cells6 == 10060 and narrow6 == 0 and ground_bad6 == "none",
+    string.format("H=%d enge=%d boden=%s", house_cells6, narrow6, ground_bad6))
+  check("Level 6 Altstadt: 11 Hofbaeume in sicheren H-Regionen",
+    trees6 == 11, tostring(trees6))
   check("Level 6 Altstadt: 14 Laternen gebaut",
     lanterns6 and lantern_count6 == 14,
     string.format("lanterns=%d ok=%s", lantern_count6, tostring(lanterns6)))
@@ -10498,81 +10514,77 @@ do
       end
     end
   end
-  local doors6 = true
+  local doors6, door_count6 = true, 0
   local door_bad6 = "none"
   for _, pos in ipairs({
-      {5, 8, 5, 9}, {29, 8, 29, 9}, {51, 20, 51, 21}, {87, 8, 87, 9},
-      {120, 8, 120, 9}, {73, 20, 73, 21}, {5, 54, 5, 55}, {25, 36, 25, 37},
-      {34, 26, 34, 27}, {96, 40, 96, 41}, {120, 58, 120, 59}, {47, 64, 47, 65},
-      {72, 31, 72, 32}, {81, 48, 81, 49}, {28, 54, 28, 55}, {31, 55, 31, 56},
-      {66, 48, 66, 49}, {91, 48, 91, 49}, {16, 54, 16, 55}, {108, 58, 108, 59},
-      {62, 64, 62, 65}, {70, 70, 70, 71}, {86, 92, 86, 93}, {5, 104, 5, 105},
-      {16, 78, 16, 79}, {96, 88, 96, 89}, {108, 82, 108, 83}, {120, 106, 120, 107},
-      {44, 92, 44, 93}, {66, 78, 66, 79}, {22, 92, 22, 93}, {72, 92, 72, 93},
-      {101, 92, 101, 93}, {31, 104, 31, 105}, {99, 106, 99, 107}, {56, 110, 56, 111},
-      {76, 112, 76, 113}, {5, 112, 5, 111}, {39, 112, 39, 111}, {87, 114, 87, 113},
+      {5, 8, 5, 9}, {10, 54, 10, 55}, {10, 104, 10, 105},
+      {5, 112, 5, 111}, {42, 20, 42, 21}, {44, 64, 44, 65},
+      {44, 104, 44, 105}, {52, 100, 52, 99}, {78, 20, 78, 21},
+      {87, 48, 87, 49}, {92, 106, 92, 107}, {84, 100, 84, 99},
+      {115, 58, 115, 59}, {115, 106, 115, 107}, {120, 8, 120, 9},
       {120, 114, 120, 113}}) do
     local dx, dz, ox, oz = pos[1], pos[2], pos[3], pos[4]
-    local open = nm6(dx, 1, dz) == "air" and nm6(dx, 2, dz) == "air"
-      and nm6(ox, 1, oz) == "air" and nm6(ox, 2, oz) == "air"
-      and reached_voxels6[voxel_key6(dx, dz)] == true
+    local ix, iz = dx - (ox - dx), dz - (oz - dz)
+    local inside_key = voxel_key6(ix, iz)
+    local closed = nm6(dx, 1, dz) == "agitator_nodes:door_lower"
+      and nm6(dx, 2, dz) == "agitator_nodes:door_upper"
+    local outside = nm6(ox, 1, oz) == "air" and nm6(ox, 2, oz) == "air"
       and reached_voxels6[voxel_key6(ox, oz)] == true
-    if not open and door_bad6 == "none" then
-      door_bad6 = string.format("%d,%d -> %d,%d nodes=%s/%s reached=%s/%s",
-        dx, dz, ox, oz, nm6(dx, 1, dz), nm6(ox, 1, oz),
-        tostring(reached_voxels6[voxel_key6(dx, dz)]),
-        tostring(reached_voxels6[voxel_key6(ox, oz)]))
+    local sealed = not free_voxels6[inside_key] or not reached_voxels6[inside_key]
+    local ok = closed and outside and sealed
+    if not ok and door_bad6 == "none" then
+      door_bad6 = string.format(
+        "%d,%d -> %d,%d nodes=%s/%s outside=%s inside=%s",
+        dx, dz, ox, oz, nm6(dx, 1, dz), nm6(dx, 2, dz),
+        tostring(outside), tostring(reached_voxels6[inside_key]))
     end
-    doors6 = doors6 and open
+    doors6 = doors6 and ok
+    door_count6 = door_count6 + 1
   end
-  check("Level 6 Altstadt: 41 Haustueren im Voxelgitter erreichbar", doors6, door_bad6)
+  check("Level 6 Altstadt: 16 geschlossene Tueren mit Textur",
+    doors6 and door_count6 == 16, door_bad6)
 
-
-  local interiors6 = true
-  local interior_bad6 = "none"
-  for _, pos in ipairs({
-      {9, 7}, {19, 7}, {43, 19}, {69, 7},
-      {115, 7}, {69, 11}, {9, 17}, {19, 17},
-      {87, 17}, {115, 17}, {35, 29}, {69, 30},
-      {79, 29}, {63, 41}, {87, 43}, {13, 45},
-      {105, 49}, {79, 57}, {9, 63}, {13, 63},
-      {105, 67}, {115, 67}, {29, 73}, {63, 73},
-      {19, 87}, {69, 87}, {97, 91}, {19, 95},
-      {93, 95}, {53, 101}, {69, 101}, {9, 113},
-      {19, 113}, {69, 115}, {115, 115}}) do
-    local key = voxel_key6(pos[1], pos[2])
-    local reached_ok = reached_voxels6[key] == true
-    if not reached_ok and interior_bad6 == "none" then
-      interior_bad6 = string.format("%d,%d char=%s y=%s/%s/%s free=%s reached=%s",
-        pos[1], pos[2], cfg6.map.rows[pos[2] + 1]:sub(pos[1] + 1, pos[1] + 1),
-        nm6(pos[1], 0, pos[2]), nm6(pos[1], 1, pos[2]), nm6(pos[1], 2, pos[2]),
-        tostring(free_voxels6[key] == true), tostring(reached_ok))
-    end
-    interiors6 = interiors6 and reached_ok
-  end
-  check("Level 6 Altstadt: H-Innenraeume im Voxelgitter erreichbar", interiors6,
-    interior_bad6)
-  local free_count6, reached_count6 = 0, 0
-  for key in pairs(free_voxels6) do
-    free_count6 = free_count6 + 1
-    if reached_voxels6[key] then reached_count6 = reached_count6 + 1 end
-  end
-  local unreachable_samples6 = {}
+  local interiors6, interior_bad6 = true, "none"
   for z = 0, 127 do
     for x = 0, 127 do
       local key = voxel_key6(x, z)
-      if free_voxels6[key] and not reached_voxels6[key]
-        and #unreachable_samples6 < 12 then
-        unreachable_samples6[#unreachable_samples6 + 1] = string.format(
-          "%d,%d:%s", x, z, cfg6.map.rows[z + 1]:sub(x + 1, x + 1))
+      if map_char6(x, z) == "H" and free_voxels6[key]
+        and reached_voxels6[key] then
+        interiors6 = false
+        if interior_bad6 == "none" then
+          interior_bad6 = string.format("%d,%d erreicht", x, z)
+        end
       end
     end
   end
-  check("Level 6 Altstadt: Gesamtes freies Voxelgitter zusammenhaengend",
-    free_count6 == 13390 and reached_count6 == free_count6,
-    string.format("free=%d reached=%d unreachable=%d samples=%s",
-      free_count6, reached_count6, free_count6 - reached_count6,
-      table.concat(unreachable_samples6, ",")))
+  check("Level 6 Altstadt: H-Innenraeume sind geschlossen",
+    interiors6, interior_bad6)
+
+  local free_count6, reached_count6, sealed_count6 = 0, 0, 0
+  local outside_samples6 = {}
+  for z = 0, 127 do
+    for x = 0, 127 do
+      local key = voxel_key6(x, z)
+      if free_voxels6[key] then
+        free_count6 = free_count6 + 1
+        if reached_voxels6[key] then
+          reached_count6 = reached_count6 + 1
+        else
+          sealed_count6 = sealed_count6 + 1
+          if map_char6(x, z) ~= "H" and #outside_samples6 < 12 then
+            outside_samples6[#outside_samples6 + 1] = string.format(
+              "%d,%d:%s", x, z, map_char6(x, z))
+          end
+        end
+      end
+    end
+  end
+  check("Level 6 Altstadt: Aussenwege zusammenhaengend und Innenraeume zu",
+    free_count6 == 13953 and reached_count6 == 5774
+      and sealed_count6 == 8179 and #outside_samples6 == 0,
+    string.format("free=%d reached=%d sealed=%d outside=%s",
+      free_count6, reached_count6, sealed_count6,
+      table.concat(outside_samples6, ",")))
 
   local painter_key6 = "altstadt-review-route"
   local saved_storage6p = TagAgitator.graffiti.storage
