@@ -307,7 +307,7 @@ function TagAgitator.painter.summon_near(pos)
 	if not best_key then
 		return false
 	end
-	local spawn_pos = pp.find_spawn_pos(best_entry, pos)
+	local spawn_pos, route = pp.find_spawn_pos(best_entry, pos, true)
 	if not spawn_pos then
 		return false
 	end
@@ -322,11 +322,7 @@ function TagAgitator.painter.summon_near(pos)
 		ent.spawn_pos = spawn_pos
 		-- Route zum Symbol vorausberechnen (BFS ueber begehbare Zellen),
 		-- damit der Maler nicht an der ersten Ecke stecken bleibt.
-		local entry = best_entry
-		local target = vector.new(
-			entry.pos.x + (entry.dir.x or 0), spawn_pos.y,
-			entry.pos.z + (entry.dir.z or 0))
-		ent.route = pp.find_path(spawn_pos, target)
+		ent.route = route
 		ent.route_index = 1
 		if not ent.route then
 			minetest.log("action", ("[tag_agitator] Maler: keine Route zu " ..

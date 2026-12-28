@@ -10574,6 +10574,91 @@ do
       free_count6, reached_count6, free_count6 - reached_count6,
       table.concat(unreachable_samples6, ",")))
 
+  local painter_key6 = "altstadt-review-route"
+  local saved_storage6p = TagAgitator.graffiti.storage
+  local saved_persisted6p = storage_data["graffiti"]
+  local saved_objects6p = #objects_list
+  local saved_random6p = math.random
+  local painter_entry6 = {
+    pos = vector.new(origin6.x + 1, 1, origin6.z + 9),
+    dir = {x = 1, y = 0, z = 0},
+  }
+  TagAgitator.graffiti.storage = {[painter_key6] = painter_entry6}
+  local painter_target6 = vector.new(origin6.x + 2, 1, origin6.z + 9)
+  local random_values6 = {0.224444609188, 0.495901120946, 0, 0.5}
+  local random_calls6 = 0
+  math.random = function()
+    random_calls6 = random_calls6 + 1
+    return random_values6[random_calls6] or 0.5
+  end
+  local bad_spawn6 = TagAgitator.painter_path.find_spawn_pos(
+    painter_entry6, painter_target6)
+  local default_calls6 = random_calls6
+  local bad_route6
+  if bad_spawn6 then
+    bad_route6 = TagAgitator.painter.find_path(bad_spawn6, painter_target6)
+  end
+  local bad_free6 = bad_spawn6
+    and TagAgitator.painter_path.free_spot(bad_spawn6) or false
+  local bad_char6 = cfg6.map.rows[29]:sub(5, 5)
+  check("Level 6 Maler: Review-Spawn ist freier H-Innenraum ohne Lokalroute",
+    bad_char6 == "H" and default_calls6 == 2 and bad_spawn6 ~= nil
+      and math.abs(bad_spawn6.x - (origin6.x + 4.194982)) < 0.000001
+      and math.abs(bad_spawn6.z - (origin6.z + 28.726544)) < 0.000001
+      and bad_free6 and bad_route6 == nil,
+    string.format("char=%s calls=%d spawn=%s free=%s route=%s", bad_char6,
+      default_calls6,
+      bad_spawn6 and string.format("%.3f,%.3f",
+        bad_spawn6.x - origin6.x, bad_spawn6.z - origin6.z) or "nil",
+      tostring(bad_free6), tostring(bad_route6 ~= nil)))
+
+  random_calls6 = 0
+  local called6p = TagAgitator.painter.summon_near(painter_target6)
+  math.random = saved_random6p
+  local painter_object6 = objects_list[#objects_list]
+  local painter_entity6 = painter_object6 and painter_object6:get_luaentity()
+  local painter_spawn6 = painter_object6 and painter_object6:get_pos()
+  local route_retry6 = called6p and painter_entity6 ~= nil
+    and painter_entity6.route ~= nil and #painter_entity6.route >= 1
+    and random_calls6 == 4 and painter_spawn6 ~= nil
+    and math.abs(painter_spawn6.x - (origin6.x + 21)) < 0.001
+    and math.abs(painter_spawn6.z - (origin6.z + 9)) < 0.001
+  check("Level 6 Maler: summon_near wechselt nach fehlender Route den Spawn",
+    route_retry6,
+    string.format("called=%s calls=%d spawn=%s route=%s",
+      tostring(called6p), random_calls6,
+      painter_spawn6 and string.format("%.3f,%.3f",
+        painter_spawn6.x - origin6.x, painter_spawn6.z - origin6.z) or "nil",
+      tostring(painter_entity6 and painter_entity6.route ~= nil)))
+
+  local removed6p, removal_dist6p, removal_age6p = false, nil, nil
+  if painter_entity6 then
+    local painter_def6 = registered_entities["tag_agitator:painter"]
+    for _ = 1, 400 do
+      painter_def6.on_step(painter_entity6, 0.2)
+      local pos = painter_entity6.object:get_pos()
+      local dist = vector.distance(vector.new(pos.x, 0, pos.z),
+        vector.new(painter_target6.x, 0, painter_target6.z))
+      if not TagAgitator.graffiti.storage[painter_key6] then
+        removed6p, removal_dist6p, removal_age6p = true, dist, painter_entity6.age
+        break
+      end
+    end
+  end
+  check("Level 6 Maler: Anfahrt uebertuencht nah am Symbol statt per Timeout",
+    removed6p and removal_dist6p < 0.8 and removal_age6p < 60,
+    string.format("removed=%s dist=%s age=%s", tostring(removed6p),
+      tostring(removal_dist6p), tostring(removal_age6p)))
+
+  TagAgitator.painter.clear_summon(painter_key6)
+  TagAgitator.graffiti.storage = saved_storage6p
+  storage_data["graffiti"] = saved_persisted6p
+  math.random = saved_random6p
+  for i = #objects_list, saved_objects6p + 1, -1 do
+    objects_list[i]:remove()
+    objects_list[i] = nil
+  end
+
   vm_last = saved_vm6
 
   local menu6 = make_player("altstadt_menu", {x=0, y=20, z=0})

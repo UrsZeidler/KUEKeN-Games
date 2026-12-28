@@ -108,7 +108,7 @@ end
 -- Freien Spawnpunkt ~20 Bloecke vom Symbol suchen. Auch die Hoehe
 -- variieren: Symbole sitzen an Waenden, deren y nicht auf Strassenhoehe
 -- liegt - ohne Y-Scan landen alle Kandidaten in Fassaden.
-local function find_spawn_pos(entry, caller_pos)
+local function find_spawn_pos(entry, caller_pos, prefer_route)
 	local base_y = entry.pos.y
 	local ys = { base_y }
 	if caller_pos then
@@ -118,7 +118,9 @@ local function find_spawn_pos(entry, caller_pos)
 		ys[#ys + 1] = base_y + d
 		ys[#ys + 1] = base_y - d
 	end
-	for _ = 1, SPAWN_TRIES do
+	local fallback
+	local tries = prefer_route and SPAWN_TRIES * 2 or SPAWN_TRIES
+	for _ = 1, tries do
 		local angle = math.random() * math.pi * 2
 		local dist = SPAWN_DIST_MIN
 			+ math.random() * (SPAWN_DIST_MAX - SPAWN_DIST_MIN)
@@ -127,11 +129,21 @@ local function find_spawn_pos(entry, caller_pos)
 		for _, y in ipairs(ys) do
 			local candidate = vector.new(cx, y, cz)
 			if free_spot(candidate) then
-				return candidate
+				if not prefer_route then
+					return candidate
+				end
+				local target = vector.new(
+					entry.pos.x + (entry.dir.x or 0), y,
+					entry.pos.z + (entry.dir.z or 0))
+				local route = find_path(candidate, target)
+				if route then
+					return candidate, route
+				end
+				fallback = fallback or candidate
 			end
 		end
 	end
-	return nil
+	return fallback
 end
 
 TagAgitator.painter_path = {
