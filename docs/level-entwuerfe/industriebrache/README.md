@@ -34,7 +34,7 @@ Mapgen-Builder erzeugt daraus Schaft, Band und Kranz.
 | `,` | Schotterhof |
 | `G` | Kleine Grünfläche |
 | `F` | Fabrikhalle mit Sheddach (mit gültigem S-Tor hohl, sonst massiv) |
-| `S` | Sprühfläche am Hallentor, genau drei Ziele; S-Säule bleibt erhalten |
+| `S` | Sprühfläche am Tor-Rahmen, genau drei Ziele; Rahmen beidseitig ab Boden |
 | `P` | Spieler-Spawn |
 | `C` | Cop-Spawn, genau drei Marker |
 | `N` | Passanten-Spawn, genau sechs Marker |
@@ -74,9 +74,11 @@ hoch. Alle Hallen haben eine durchgehende Dachplatte und Dachstaffeln. Die
 zentrale Halle und das Westwerk werden an ihren gültigen `S`-Toren hohl
 gebaut; das Ostwerk ohne `S`-Tor bleibt massiv. Jedes der drei Tore hat eine
 drei Nodes breite, vier Nodes hohe und zwei Nodes tiefe Öffnung mit Sturz ab
-Node 5. Die `S`-Säule bleibt als Sprühfläche erhalten (Industrie:
-`factory_wall` auf Node 1, `gate_metal` auf Nodes 2-4): Süd
-`(61..63, 73..74)`, West `(21..22, 61..63)` und Nord `(81..83, 47..48)`.
+Node 5. Die `S`-Säulen `(64,74)`, `(22,60)` und `(80,47)` sowie ihre
+Gegenseiten `(60,74)`, `(22,64)` und `(84,47)` bestehen in der Industrie
+auf `y=1..4` durchgehend aus `gate_metal`; die `S`-Säulen bleiben
+Sprühflächen. Die Öffnungen liegen bei Süd `(61..63, 73..74)`,
+West `(21..22, 61..63)` und Nord `(81..83, 47..48)`.
 Der Schornstein besitzt 16 Nodes Schaft, ein dunkles Band auf Node 17 und
 einen Kranz auf Node 18. Die Bestandslevel liegen als Level 2
 (Stadtviertel), Level 3 (Marktviertel) und Level 4 (Nachtlevel) vor; Karten-
@@ -86,12 +88,13 @@ jeweilige `! seed`-Kopfzeile hinzu.
 
 Der produktive Generator prüft Dimensionen, Marker, Schornsteinpad,
 zusammenhängende begehbare Flächen, das Straßennetz, beide Umgehungsrouten
-und alle 18 Tor-/Durchgangszellen. Behavior-Tests prüfen zusätzlich die
-gebauten Nodes, die Durchgänge und die solid bleibende vierte seitliche Zelle
-am echten Level; die Generator-Tests die Reproduzierbarkeit aller vier Level
-und Minimaps. Invalid-Grid-Tests sichern Schornsteinpad, Sprühziele,
-Straßennetz, beide Umgehungen, Toröffnungen und die spezifische
-Tor-Erreichbarkeitsdiagnose ab; jede dieser sieben Assertions wurde einzeln
+und alle 18 Tor-/Durchgangszellen sowie sechs Rahmenzellen. Behavior-Tests
+prüfen zusätzlich die gebauten Nodes, die Durchgänge, die beidseitigen
+Rahmen ab Boden und die solid bleibende vierte seitliche Zelle am echten
+Level; die Generator-Tests die Reproduzierbarkeit aller vier Level und
+Minimaps. Invalid-Grid-Tests sichern Schornsteinpad, Sprühziele, Straßennetz,
+beide Umgehungen, Toröffnungen, Torrahmen und die spezifische
+Tor-Erreichbarkeitsdiagnose ab; jede dieser acht Assertions wurde einzeln
 per Gegenprobe mit exakter FAIL-Attribution deaktiviert.
 
 Reproduktion vom Repository-Root:

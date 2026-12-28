@@ -92,13 +92,6 @@ def add_gate_elements(material):
     for x, y in ((4, 16), (36, 16), (20, 32), (52, 32), (4, 48), (36, 48)):
         draw.rectangle((x + 1, y + 2, x + 1, y + 5), fill=(46, 50, 56, 45))
 
-    for y in range(52, 58):
-        for x in range(SIZE):
-            t = (x + y - 52) % 8
-            color = (216, 177, 42, 255) if t < 4 else (38, 38, 42, 255)
-            draw.point((x, y), fill=color)
-    draw.line((0, 51, 63, 51), fill=(46, 50, 56, 100), width=1)
-    draw.line((0, 58, 63, 58), fill=(46, 50, 56, 100), width=1)
     return image
 
 
@@ -160,7 +153,7 @@ def main():
         HERE / "beispiel_hallentor_v2.svg",
         HERE / "beispiel_hallentor_v2.png",
         "Hallentor v2 mit Tor-Elementen",
-        "RibbedConcrete-Ableitung mit eigenen Rahmen, Schrauben, Paneelfugen und Warnstreifen.",
+        "RibbedConcrete-Ableitung mit eigenen Rahmen, Schrauben und Paneelfugen ohne Warnstreifen.",
     )
     write_wrapper(
         HERE / "alternativ_ohne_tor_elemente.svg",

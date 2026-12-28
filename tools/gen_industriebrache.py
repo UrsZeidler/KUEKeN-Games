@@ -169,8 +169,8 @@ def factory_walls(grid):
     return walls
 
 
-def gate_openings(grid):
-    openings = set()
+def gate_geometry(grid):
+    openings, frames = set(), set()
     for z, row in enumerate(grid):
         for x, char in enumerate(row):
             if char != "S":
@@ -195,8 +195,20 @@ def gate_openings(grid):
                         cells.append(cell)
                 if valid:
                     openings.update(cells)
+                    frame = (x + perp_x * side * 4, z + perp_z * side * 4)
+                    if grid_char(grid, *frame) == "F":
+                        frames.add((x, z))
+                        frames.add(frame)
                     break
-    return openings
+    return openings, frames
+
+
+def gate_openings(grid):
+    return gate_geometry(grid)[0]
+
+
+def gate_frames(grid):
+    return gate_geometry(grid)[1]
 
 
 def factory_hollow_cells(grid, openings):
@@ -243,8 +255,9 @@ def validate(grid):
             assert grid[z][x] == expected_char, ("Schornsteinpad", x, z)
     assert not (chimney_cells() & {(x, z) for x, z in COPS + PASSANTS})
 
-    gates = gate_openings(grid)
+    gates, frames = gate_geometry(grid)
     assert len(gates) == 18, ("Hallentor-Oeffnungen", len(gates))
+    assert len(frames) == 6, ("Hallentor-Rahmen", len(frames))
     hollow = factory_hollow_cells(grid, gates)
     all_factory = {(x, z) for z in range(SIZE) for x in range(SIZE)
                    if grid[z][x] == "F"}

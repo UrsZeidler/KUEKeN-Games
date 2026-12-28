@@ -27,8 +27,8 @@ Werbetafel-Poster sind eigens generierte 256×256-PNGs. Herkunftstabelle und Reg
 
 - **Industrie-Skin (Issue #104/#103):** `concrete` (Betonplatten), `gravel`
   (Schotter), `factory_wall` (detaillierte Klinkerfassade), `gate_metal`
-  (Hallentor mit Rahmen und Warnstreifen), `roof_shed` (Sheddach) und
-  `perimeter_brick` (unzerstörbare Backstein-Levelmauer). Die finalen
+  (Hallentor mit Rahmen und Paneelfugen ohne Warnstreifen), `roof_shed`
+  (Sheddach) und `perimeter_brick` (unzerstörbare Backstein-Levelmauer). Die finalen
   SVG-Quellen liegen neben den PNGs und werden mit
   `tools/gen_industrie_texturen.py` reproduziert. Beton stammt von
   rejon/Openclipart; Schotter, Hallentor, Sheddach und Backsteinmauer von

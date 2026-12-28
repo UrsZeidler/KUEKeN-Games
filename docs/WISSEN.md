@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 734/734 Behavior-Checks und 37/37 Unittests grün.
+  Stand: 734/734 Behavior-Checks und 38/38 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -50,7 +50,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Werbetafeln (#90, inkl. Review PR #95 P2) und Spieler-Cop-Regeln
   (#84, inkl. Review PR #96 P3) und Polizei-Tempo als Level-Parameter
   (#91), Level-Skins (#104) und Industriebrache als Level 1 (#103):
-  Funktionen 288/288 (100 %), Zeilen 4512/4551 (99 %). Der Zeilen-Nenner kommt
+  Funktionen 288/288 (100 %), Zeilen 4523/4562 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -953,7 +953,7 @@ versionierte Datei; Docs-TXT und produktives Level 1 blieben byteidentisch.
 
 ## Doku-Audit PR #106: Legende und SVG-Quellenmetadaten
 
-Aktueller Stand: 734/734 Behavior-Checks und 37/37 Unittests; Coverage
+Stand nach dem Doku-Audit: 734/734 Behavior-Checks und 37/37 Unittests; Coverage
 Funktionen 288/288 (100 %), Zeilen 4512/4551 (99 %). Die Lua-Coverage ist
 unveraendert, weil dieser Fix nur Doku, SVG-Metadaten und Python-Tests betrifft.
 
@@ -979,3 +979,39 @@ Beton-SVG entfernt -> genau 1 FAIL im neuen Test; `Scouser` im Schotter-Wrapper
 entfernt -> genau 1 FAIL im neuen Test. Beide Laeufe: 37 Tests mit
 `FAILED (failures=1)` und keinem ERROR. Restores byteidentisch, danach 37/37
 Tests OK.
+
+## Nutzer-Feedback PR #106: beidseitige Hallentor-Rahmen ohne Warnstreifen
+
+Aktueller Stand: 734/734 Behavior-Checks und 38/38 Unittests; Coverage
+Funktionen 288/288 (100 %), Zeilen 4523/4562 (99 %). Die 39 bekannten
+Restzeilen sind unveraendert.
+
+Auf das native Bildschirmfoto hin entfaellt der gelb-schwarze Warnstreifen
+bei y=52..57 aus `hallentor_v2`. Die `S`-Saeulen `(64,74)`, `(22,60)` und
+`(80,47)` sowie ihre Gegenseiten `(60,74)`, `(22,64)` und `(84,47)` bestehen
+jetzt auf y=1..4 durchgehend aus `gate_metal`: drei Tore, zwei Seiten und
+vier Nodes ergeben 24 Metall-Nodes. Die 18 Durchgangszellen bleiben als
+3x4x2-Oeffnungen frei und erreichbar; y=5 gehoert nicht zum Metallrahmen.
+
+`gate_geometry` im Python-Generator liefert Oeffnungen und sechs Rahmenzellen;
+der Validator verlangt beide Anzahlen. Der neue Test
+`test_validator_erkennt_fehlenden_hallentor_rahmen` setzt `(60,74)` auf `.` und
+erwartet `Hallentor-Rahmen` mit vier statt sechs Zellen. Der Texturtest heisst
+jetzt `test_gate_metal_ecke_und_unterer_abschluss` und pinnt die Pixel;
+zusaetzlich verbietet er die Warnfarbe im ganzen Band y=52..57.
+
+Gegenproben mit exakter Attribution:
+- Validator-Assertion deaktiviert -> genau 1 Unittest-FAIL im neuen
+  Rahmentest, 38 Tests mit `FAILED (failures=1)` und keinem ERROR.
+- Rahmenhoehe y=1..4 auf y=2..4 mutiert -> genau 5 Behavior-FAILs (Zaehler
+  gate=18, finale Textur und drei Tore), 729/734.
+- Gegenseitenregistrierung auf die S-Zelle mutiert -> genau 5 Behavior-FAILs
+  (Zaehler gate=12, finale Textur und drei Tore), 729/734.
+- Gelbe Pixel bei (0,54) und in der verstaerkten Bandprobe bei (63,57)
+  eingefuegt -> je genau 1 Unittest-FAIL im Texturtest, 38 Tests mit
+  `FAILED (failures=1)` und keinem ERROR.
+
+Alle Restores waren byteidentisch und danach gruen; der gesamte versionierte
+Stand nach allen Proben entsprach exakt dem gruenen Fix. Native Luanti ist
+fuer eine neue Sichtpruefung nicht verfuegbar; Geometrie und Material wurden
+mit Lupa und Projekt-Stubs verifiziert, nicht als neuer nativer Screenshot.

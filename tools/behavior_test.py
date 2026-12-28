@@ -706,8 +706,8 @@ check("Industrie: Fabrikfassaden und Sheddach vorhanden",
   string.format("factory=%d roof=%d",
     count_in(ind_counts, "agitator_nodes:factory_wall"),
     count_in(ind_counts, "agitator_nodes:roof_shed")))
-check("Industrie: Drei Hallentore als Spruehflaechen",
-  count_in(ind_counts, "agitator_nodes:gate_metal") == 9,
+check("Industrie: Hallentor-Rahmen beidseitig vier Nodes hoch",
+  count_in(ind_counts, "agitator_nodes:gate_metal") == 24,
   "gate=" .. count_in(ind_counts, "agitator_nodes:gate_metal"))
 check("Industrie: Backstein-Perimeter vorhanden",
   count_in(ind_counts, "agitator_nodes:perimeter_brick") > 1000,
@@ -9993,12 +9993,15 @@ do
       tostring(nm_actual(64, 19, 20))))
 
   local gates_actual = true
-  for _, pos in ipairs({{64, 74}, {22, 60}, {80, 47}}) do
-    if nm_actual(pos[1], 2, pos[2]) ~= "agitator_nodes:gate_metal" then
-      gates_actual = false
+  for _, pos in ipairs({{64, 74, 60, 74}, {22, 60, 22, 64}, {80, 47, 84, 47}}) do
+    for y = 1, 4 do
+      if nm_actual(pos[1], y, pos[2]) ~= "agitator_nodes:gate_metal"
+        or nm_actual(pos[3], y, pos[4]) ~= "agitator_nodes:gate_metal" then
+        gates_actual = false
+      end
     end
   end
-  check("Issue #103: Alle drei Hallentore nutzen die finale Textur",
+  check("Issue #103: Hallentor-Rahmen beidseitig ab Boden mit finaler Textur",
     gates_actual, tostring(gates_actual))
 
   vm_last = saved_vm_actual
@@ -10177,10 +10180,14 @@ do
       beyond = { 84, 47 } },
   }
   for _, case in ipairs(cases) do
-    local open = nm_gate(case.sx, 2, case.sz) == "agitator_nodes:gate_metal"
-      and nm_gate(case.sx + case.ox, 1, case.sz + case.oz) == "air"
+    local open = nm_gate(case.sx + case.ox, 1, case.sz + case.oz) == "air"
       and nm_gate(case.sx + case.ox, 2, case.sz + case.oz) == "air"
-      and nm_gate(case.beyond[1], 1, case.beyond[2]) ~= "air"
+    for y = 1, 4 do
+      open = open and nm_gate(case.sx, y, case.sz) == "agitator_nodes:gate_metal"
+        and nm_gate(case.beyond[1], y, case.beyond[2]) == "agitator_nodes:gate_metal"
+    end
+    open = open and nm_gate(case.sx, 5, case.sz) ~= "agitator_nodes:gate_metal"
+      and nm_gate(case.beyond[1], 5, case.beyond[2]) ~= "agitator_nodes:gate_metal"
     for index, cell in ipairs(case.cells) do
       local inside = case.inward[index]
       local deep = case.deep[index]
@@ -10192,7 +10199,7 @@ do
       open = open and nm_gate(cell[1], 0, cell[2]) == "agitator_nodes:concrete"
         and nm_gate(cell[1], 5, cell[2]) ~= "air"
     end
-    check("Review PR #106 P2: Hallentor " .. case.name .. " ist 3x4 begehbar",
+    check("Review PR #106 P2: Hallentor " .. case.name .. " ist 3x4 begehbar und beidseitig 4 hoch",
       open, case.name)
   end
   vm_last = saved_vm_gates

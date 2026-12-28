@@ -543,8 +543,9 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   offenen Außen-Nachbar und sechs passende F-Zellen (drei breit, zwei tief)
   auf einer Seite. Sie schneidet drei Nodes breit und vier Nodes hoch
   (`y=1..4`) sowie zwei Nodes tief frei; `y=5` bleibt Sturz. Die `S`-Säule
-  bleibt mit `spray_base`/`spray_wall` als Sprühfläche am Torrahmen stehen
-  (Review PR #106 P2).
+  und ihre gegenüberliegende F-Rahmenzelle werden nach dem Freischnitt auf
+  `y=1..4` mit `pal.spray_wall` belegt (Industrie: durchgehend `gate_metal`).
+  Die `S`-Säule bleibt Sprühfläche; `y=5` wird nicht Teil des Metallrahmens.
 - `R` (Issue #103) erzeugt einen voxel-runden Schornstein: Schaft mit
   Radius 3 (`dx*dx + dz*dz <= 9`) auf y=1..16, dunkles Band mit Radius 3
   auf y=17 und Kranz mit Radius 4 (`d2 <= 16`) auf y=18. Im Kranz nutzt

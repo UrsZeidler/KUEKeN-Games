@@ -87,7 +87,11 @@ class IndustriebracheGeneratorTests(unittest.TestCase):
             (81, 47), (82, 47), (83, 47),
             (81, 48), (82, 48), (83, 48),
         }
+        expected_frames = {
+            (64, 74), (60, 74), (22, 60), (22, 64), (80, 47), (84, 47),
+        }
         self.assertEqual(gen_industriebrache.gate_openings(grid), expected)
+        self.assertEqual(gen_industriebrache.gate_frames(grid), expected_frames)
         self.assertEqual(len(gen_industriebrache.factory_walls(grid) & expected), 9)
         hollow = gen_industriebrache.factory_hollow_cells(grid, expected)
         self.assertIn((64, 60), hollow)
@@ -128,6 +132,11 @@ class IndustriebracheGeneratorTests(unittest.TestCase):
         grid = gen_industriebrache.make_grid()
         grid[74][63] = "."
         self.assert_validation_error(grid, "Hallentor-Oeffnungen")
+
+    def test_validator_erkennt_fehlenden_hallentor_rahmen(self):
+        grid = gen_industriebrache.make_grid()
+        grid[74][60] = "."
+        self.assert_validation_error(grid, "Hallentor-Rahmen")
 
     def test_validator_erkennt_unerreichbares_hallentor(self):
         grid = gen_industriebrache.make_grid()
@@ -397,15 +406,18 @@ class IndustrieTextureTests(unittest.TestCase):
                 self.assertEqual(len(re.findall(r"<" + kind + " ", svg)),
                                  gezeichnet[kind], name + " " + kind + "s")
 
-    def test_gate_metal_ecke_und_warnstreifen(self):
+    def test_gate_metal_ecke_und_unterer_abschluss(self):
         _w, _h, px = gen_textures.read_png(os.path.join(
             gen_industrie_texturen.TEX_DIR, "agitator_gate_metal.png"))
         self.assertEqual(px[0][0], (67, 72, 80, 255))
         self.assertEqual(px[1][1], (70, 74, 82, 255))
         self.assertEqual(px[3][7], (87, 92, 100, 255))
-        self.assertEqual(px[54][0], (216, 177, 42, 255))
-        self.assertEqual(px[54][4], (38, 38, 42, 255))
+        self.assertEqual(px[54][0], (116, 131, 144, 255))
+        self.assertEqual(px[54][4], (130, 141, 150, 255))
         self.assertEqual(px[16][4], (52, 56, 62, 255))
+        for y in range(52, 58):
+            for x in range(64):
+                self.assertNotEqual(px[y][x], (216, 177, 42, 255), (x, y))
 
     def test_embedded_wrapper_sind_pixelidentisch_zu_den_vorlagen(self):
         sources = {

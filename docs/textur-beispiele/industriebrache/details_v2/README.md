@@ -52,8 +52,8 @@ Datei als Vergleich erhalten.
 
 Fuer **Hallentor** liegt inzwischen eine aus der Openclipart-Vorlage
 "Ribbed concrete" von Firkin abgeleitete Version unter `../hallentor_v2/`
-vor. Die Hauptvariante ergaenzt eigene Rahmen, Schrauben, Paneelfugen und
-einen Warnstreifen; die Alternative enthaelt nur das abgeleitete Material.
+vor. Die Hauptvariante ergaenzt eigene Rahmen, Schrauben und Paneelfugen
+ohne Warnstreifen; die Alternative enthaelt nur das abgeleitete Material.
 Auch hier bleibt die prozedurale Datei als Vergleich erhalten.
 
 Die **alte Backsteinmauer** ist separat unter `../alte_mauer/` aus

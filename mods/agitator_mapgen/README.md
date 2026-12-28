@@ -20,9 +20,11 @@ Die Level liegen als Textkarten in `levels/level<N>.txt`:
 hoch, zusammenhängende Grundrisse ab 30×20 Nodes sind 10 Nodes hoch. Regionen
 mit einem gültigen `S`-Tor werden hohl gebaut und erhalten eine drei Nodes
 breite, vier Nodes hohe und zwei Nodes tiefe Öffnung; Regionen ohne gültiges
-Tor bleiben massiv. Die `S`-Säule bleibt als Sprühfläche am Torrahmen
-erhalten. Darauf liegen eine durchgehende Dachplatte und zweistufige
-Dachstreifen; hohe Fensterbänder sitzen nur an den
+Tor bleiben massiv. Die `S`-Säule und ihre Gegenseite bilden beidseitige
+Rahmen aus vier Nodes Höhe ab dem Boden; in der Industrie-Palette verwenden
+beide durchgehend `gate_metal`, und die `S`-Säule bleibt Sprühfläche. Darauf
+liegen eine durchgehende Dachplatte und zweistufige Dachstreifen; hohe
+Fensterbänder sitzen nur an den
 Aussenwänden. `R` erzeugt einen
 voxel-runden Schornstein mit Radius 3, 16 Nodes Schaft, dunklem Band auf
 Node 17 und einem Kranz mit Radius 4 auf Node 18. Materialien kommen aus

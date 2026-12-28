@@ -12,9 +12,10 @@
 --   G  Gras
 --   H  Haus: zusammenhaengende Region wird zu einem Gebaeude (Mauern
 --      mit Sockel, Fensterraster, Gesims, Mansard-Dachrand, Hof innen)
---   F  Fabrikhalle: mit gueltigem S-Tor hohl und 3x4x2-Oeffnung, sonst massiv
+--   F  Fabrikhalle: mit gueltigem S-Tor hohl und 3x4x2-Oeffnung,
+--      beidseitigem Rahmen ab Boden (4 hoch), sonst massiv
 --   R  Runder Schornstein: Radius 3, Band auf Node 17, Kranz auf Node 18
---   S  Spruehwand: niedrige Fassade (4 Nodes hoch), gut spraybar
+--   S  Spruehwand am Tor-Rahmen (4 Nodes hoch), gut spraybar
 --   T  Baum
 --   L  Laterne
 --   C  Polizist-Spawn / N  Passanten-Spawn (Boden wie Asphalt)
@@ -792,6 +793,7 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 		end
 
 		local factory_gate_cells, factory_gate_seeds = {}, {}
+		local factory_gate_frame_cells = {}
 		local gate_directions = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
 		local gate_open = { ["."] = true, [","] = true, ["X"] = true,
 			["-"] = true, ["G"] = true, ["P"] = true,
@@ -829,6 +831,12 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 								end
 								local seed = cells[2]
 								factory_gate_seeds[key(seed[1], seed[2])] = true
+								local frame = { x + perp_x * side * 4,
+									z + perp_z * side * 4 }
+								if grid_char(map, frame[1], frame[2]) == "F" then
+									factory_gate_frame_cells[#factory_gate_frame_cells + 1] = { x, z }
+									factory_gate_frame_cells[#factory_gate_frame_cells + 1] = frame
+								end
 								break
 							end
 						end
@@ -892,6 +900,13 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 		for _, cell in ipairs(factory_gate_cells) do
 			for hh = 1, 4 do
 				set(lx(cell[1]), ground_y + hh, lz(cell[2]), cid.air)
+			end
+		end
+
+		for _, cell in ipairs(factory_gate_frame_cells) do
+			for hh = 1, 4 do
+				set(lx(cell[1]), ground_y + hh, lz(cell[2]),
+					cid[pal.spray_wall])
 			end
 		end
 

@@ -41,9 +41,10 @@ reproduzierbar ist.
   Erst danach folgt die Skalierung auf 64x64 mit LANCZOS.
 - **Hauptvariante:** `beispiel_hallentor_v2.png` und `.svg` ergaenzen das
   abgeleitete Material um eigene Torelemente: oben und unten liegende
-  Rahmen, Paneelfugen bei y=16/32/48, Verschraubungen, dezente
-  Schmutzlaeufer und einen gelb-schwarzen Warnstreifen bei y=52..57.
-  Diese Torelemente stammen nicht aus der Openclipart-Vorlage.
+  Rahmen, Paneelfugen bei y=16/32/48, Verschraubungen und dezente
+  Schmutzlaeufer. Der fruehere gelb-schwarze Warnstreifen bei y=52..57 ist
+  auf Nutzerwunsch entfernt. Diese Torelemente stammen nicht aus der
+  Openclipart-Vorlage.
 - **Alternative:** `alternativ_ohne_tor_elemente.png` und `.svg` zeigen
   ausschliesslich das abgeleitete RibbedConcrete-Material ohne zusaetzliche
   Torelemente.
