@@ -22,6 +22,16 @@ Mechaniken getestet werden. Alle Pfade relativ zum Repo-Root.
 | `gen_billboards.py` | Propaganda-Werbetafeln (`mods/agitator_nodes/textures/agitator_billboard_*.png`) |
 | `upgrade_city_textures.py` | überträgt ein SharpNet-Texturenpack auf die Stadt-Nodes (Herkunft: `docs/TEXTURE_SOURCES.md`) |
 
+## Statische Analyse
+
+- Lua: `luacheck --no-color --codes $(git ls-files '*.lua')`. Die
+  `.luacheckrc` verwendet `lua54c` und erlaubt die Spiel-Globals `minetest`,
+  `core`, `vector`, `TagAgitator`, `agitator`, `agitator_mapgen` und
+  `agitator_npcs`.
+- Python: `pyflakes $(git ls-files '*.py')`.
+- Beide Checks laufen in `.github/workflows/tests.yml`. Getestet sind Luacheck
+  1.2.0 und Pyflakes 4.1.0; die CI installiert diese Versionen.
+
 ## Konventionen
 
 - Deterministisch halten: Karten/Texturen werden committet, aber jede Änderung

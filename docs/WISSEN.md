@@ -50,7 +50,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Werbetafeln (#90, inkl. Review PR #95 P2) und Spieler-Cop-Regeln
   (#84, inkl. Review PR #96 P3) und Polizei-Tempo als Level-Parameter
   (#91), Level-Skins (#104) und Industriebrache als Level 1 (#103):
-  Funktionen 288/288 (100 %), Zeilen 4548/4587 (99 %). Der Zeilen-Nenner kommt
+  Funktionen 288/288 (100 %), Zeilen 4551/4590 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -1133,7 +1133,7 @@ Behavior-Checks und Coverage bleiben unverändert.
 ## Level 5 Stadtpark: produktiv aktiviert
 
 Aktueller Stand: 744/744 Behavior-Checks und 46/46 Unittests; Coverage
-Funktionen 288/288 (100 %), Zeilen 4548/4587 (99 %). Die 39 bekannten
+Funktionen 288/288 (100 %), Zeilen 4551/4590 (99 %). Die 39 bekannten
 Restzeilen sind unveraendert.
 
 Der Stadtpark ist als finales Level 5 produktiv eingebunden. `tools/gen_stadtpark.py`

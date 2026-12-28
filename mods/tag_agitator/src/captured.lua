@@ -189,7 +189,7 @@ end
 -- GRUEN-Alarm weiter. Danach kann die KI das Opfer bei Sicht neu
 -- akquirieren (Verdacht -> Verfolgung mit frischer Registrierung).
 function TagAgitator.captured.reset_cop_chases()
-	for name, st in pairs(captured) do
+	for _, st in pairs(captured) do
 		if st.mode == "cop" and st.ai and st.ai.state ~= "patrol" then
 			cop_ai.end_chase(st.ai)
 		end
@@ -260,7 +260,8 @@ function TagAgitator.captured.start(player, extra_seconds, mode)
 		-- Globalstep die Bewegung, der Spieler ist nur Zuschauer.
 		TagAgitator.hud.set_alarm(player, "cop")
 		minetest.chat_send_player(name, minetest.colorize("#66aaff",
-			S("Du bist jetzt Polizist! Keine eigene Bewegung – die Dienst-KI führt dich inkl. Blick, Springen bleibt möglich – Dienst endet in @1:@2 Minuten.",
+			S("Du bist jetzt Polizist! Keine eigene Bewegung – die Dienst-KI führt dich " ..
+				"inkl. Blick, Springen bleibt möglich – Dienst endet in @1:@2 Minuten.",
 				math.floor(duration / 60),
 				string.format("%02d", math.floor(duration % 60)))))
 	else

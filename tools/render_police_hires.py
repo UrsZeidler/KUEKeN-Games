@@ -168,7 +168,7 @@ def render_front(path, scale):
 
     navy, navy_l, vest, vest_l = hexcol("#1d3557"), hexcol("#2f5487"), \
         hexcol("#16283f"), hexcol("#22406b")
-    dark, gold, gold_l = hexcol("#10151c"), hexcol("#d9a52a"), hexcol("#f4d572")
+    gold, gold_l = hexcol("#d9a52a"), hexcol("#f4d572")
     pants, boot = hexcol("#233043"), hexcol("#10151c")
 
     # Beine + Stiefel

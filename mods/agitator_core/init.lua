@@ -305,7 +305,7 @@ end
 -- Mod-Sounds nur aus sounds/ des Mods, deshalb liegen Kopien dort
 -- (win_theme, win_theme_1, win_theme_2).
 local win_sound_candidates = {}
-for i, base in ipairs({ "win_theme", "win_theme_1", "win_theme_2" }) do
+for _, base in ipairs({ "win_theme", "win_theme_1", "win_theme_2" }) do
 	local path = modpath .. "/sounds/" .. base .. ".ogg"
 	local file = io.open(path, "rb")
 	if file then

@@ -19,10 +19,19 @@ jobs:
           python-version: "3.12"
 
       - name: Abhaengigkeiten installieren
-        run: pip install lupa pillow
+        run: pip install lupa pillow pyflakes==4.1.0
 
-      - name: Lua einrichten
-        run: sudo apt-get update && sudo apt-get install -y lua5.4
+      - name: Lua und Luacheck einrichten
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lua5.4 luarocks liblua5.4-dev
+          sudo luarocks --lua-version=5.4 install luacheck 1.2.0-1
+
+      - name: Luacheck
+        run: luacheck --no-color --codes $(git ls-files '*.lua')
+
+      - name: Pyflakes
+        run: pyflakes $(git ls-files '*.py')
 
       - name: Lua-Unit-Test (Detection)
         run: lua5.4 mods/tag_agitator/tests/detection.lua
