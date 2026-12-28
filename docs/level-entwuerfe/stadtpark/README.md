@@ -139,8 +139,8 @@ Umgebung. Die Marker-Anzahlen entsprechen genau den Metadaten.
 | `polizei_tempo` | 2.0 | wie der globale Default, hier explizit am Level fixiert |
 | `skin` | default | vorhandene Stadtmaterialien |
 
-Diese Werte sind produktiv eingestellt; ein Feintuning nach einem nativen
-Spieltest bleibt möglich.
+Diese Werte sind produktiv eingestellt und vom User als spielbar bestätigt;
+weiteres Feintuning bleibt möglich.
 
 ## Verwendete Kartenzeichen
 
@@ -194,9 +194,11 @@ Gesamtlauf aktuell: **742/742 Behavior-Checks und 47/47 Unittests**.
   Café-/Pavillon-/Gartenhaus-Builder sind nicht enthalten, weil dafür derzeit
   keine Kartenzeichen bzw. Builder existieren. Alle drei Gebäude nutzen
   bewusst die vorhandenen `H`-Häuser.
-- **Kein nativer Luanti-Lauf:** Geometrie und Erreichbarkeit wurden mit dem
+- **User-Playtest:** Der User hat den Stadtpark als spielbar bestätigt.
+  Zusätzliche native Collision-, Lighting- oder automatisierte Gameplay-Tests
+  wurden nicht von mir durchgeführt; Geometrie und Erreichbarkeit sind mit dem
   Python-Validator, den Lupa-Behavior-Checks und dem produktiven Minimap-Renderer
-  geprüft, nicht mit einem nativen Collision-, Lighting- oder Gameplay-Test.
+  geprüft.
 
 Kartenänderungen gehören ausschließlich in `tools/gen_stadtpark.py`. Der
 Generator schreibt Produktiv- und Doku-TXT gemeinsam; `tools/gen_minimap.py`

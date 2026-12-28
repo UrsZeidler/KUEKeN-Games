@@ -1167,6 +1167,7 @@ Sprühwände, drei Gebäude samt Gartenhausweg, Menu/Minimap und Auto-Advance.
 Die vier Bestands-TXTs und Minimaps blieben bei der Aktivierung byteidentisch.
 
 Wasser, Spielgeräte, Bänke und eigene Café-/Pavillon-/Gartenhaus-Builder sind
-bewusst nicht enthalten. Ein nativer Luanti-Lauf blieb ebenfalls aus; Geometrie
-und Ablauf sind mit Python, Lupa und dem produktiven Minimap-Renderer geprüft,
-ohne native Collision-, Lighting- oder Gameplay-Tests.
+bewusst nicht enthalten. Der User hat den Stadtpark inzwischen als spielbar
+bestätigt. Zusätzliche native Collision-, Lighting- oder automatisierte
+Gameplay-Tests wurden nicht von mir durchgeführt; Geometrie und Ablauf sind mit
+Python, Lupa und dem produktiven Minimap-Renderer geprüft.
