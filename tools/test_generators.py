@@ -1,4 +1,5 @@
 import contextlib
+import importlib.util
 import io
 import os
 import re
@@ -24,6 +25,11 @@ import shutil
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LEVELS = os.path.join(ROOT, "mods", "agitator_mapgen", "levels")
+STADTPARK_DIR = os.path.join(ROOT, "docs", "level-entwuerfe", "stadtpark")
+STADTPARK_SPEC = importlib.util.spec_from_file_location(
+    "stadtpark_entwurf", os.path.join(STADTPARK_DIR, "gen_stadtpark.py"))
+stadtpark = importlib.util.module_from_spec(STADTPARK_SPEC)
+STADTPARK_SPEC.loader.exec_module(stadtpark)
 
 
 class LevelGeneratorTests(unittest.TestCase):
@@ -60,6 +66,35 @@ class LevelGeneratorTests(unittest.TestCase):
                     text = fh.read()
                 for header in headers:
                     self.assertIn(header + "\n", text)
+
+
+class StadtparkEntwurfTests(unittest.TestCase):
+    def test_karte_ist_reproduzierbar_und_valide(self):
+        grid = stadtpark.make_grid()
+        stadtpark.validate(grid)
+        with open(os.path.join(STADTPARK_DIR, "stadtpark_128.txt"),
+                  encoding="ascii") as fh:
+            self.assertEqual(stadtpark.make_map(), fh.read())
+
+    def test_preview_ist_pixelidentisch_reproduzierbar(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = os.path.join(tmp, "stadtpark.png")
+            stadtpark.render_preview(stadtpark.make_grid()).save(output)
+            with Image.open(output) as actual, Image.open(
+                    os.path.join(STADTPARK_DIR, "stadtpark_128.png")) as expected:
+                self.assertEqual(actual.size, expected.size)
+                self.assertEqual(actual.convert("RGBA").tobytes(),
+                                 expected.convert("RGBA").tobytes())
+
+    def test_produktiv_minimap_renderer_akzeptiert_den_entwurf(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = os.path.join(tmp, "minimap.png")
+            with contextlib.redirect_stdout(io.StringIO()):
+                gen_minimap.render_map(
+                    os.path.join(STADTPARK_DIR, "stadtpark_128.txt"), output)
+            width, height, pixels = gen_textures.read_png(output)
+        self.assertEqual((width, height), (384, 384))
+        self.assertEqual(pixels[0][0][:3], gen_minimap.PALETTE["#"])
 
 
 class IndustriebracheGeneratorTests(unittest.TestCase):

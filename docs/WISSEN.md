@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 736/736 Behavior-Checks und 43/43 Unittests grün.
+  Stand: 736/736 Behavior-Checks und 46/46 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -1107,8 +1107,8 @@ nicht verfuegbar.
 
 ## Review PR #106: Fussabdruck-Regressionstest
 
-Aktueller Stand: 736/736 Behavior-Checks und 43/43 Unittests; Coverage
-Funktionen 288/288 (100 %), Zeilen 4548/4587 (99 %). Die 39 bekannten
+Stand nach dem Fussabdruck-Fix: 736/736 Behavior-Checks und 43/43 Unittests;
+Coverage Funktionen 288/288 (100 %), Zeilen 4548/4587 (99 %). Die 39 bekannten
 Restzeilen sind unveraendert.
 
 Das intensive Re-Review zu Head `4354053` fand kein P2-Korrekturproblem, aber
@@ -1128,3 +1128,32 @@ aller versionierten Dateien zeigte keine Abweichung.
 
 Nur der Python-Test und die Doku wurden geändert. Karte, Lua-Builder,
 Behavior-Checks und Coverage bleiben unverändert.
+
+## Level 5 Stadtpark: Kartenvorschlag
+
+Aktueller Stand: 736/736 Behavior-Checks und 46/46 Unittests; Coverage
+Funktionen 288/288 (100 %), Zeilen 4548/4587 (99 %). Die 39 bekannten
+Restzeilen sind unveraendert.
+
+Unter `docs/level-entwuerfe/stadtpark/` liegt ein eigenständiger Entwurf für
+Level 5 auf `main` `e70f6fe`. Er enthält einen deterministischen Generator,
+die 128×128-TXT, eine Preview und eine Konzeptdoku. Produktive Level-Dateien,
+Minimap, Menu und Siegfolge wurden nicht geändert.
+
+Das Layout nutzt vorhandene Kartenzeichen: asphaltierter Patrouillenring und
+zwei Kreuzachsen, Wiesen, 29 Bäume, runder Zentralplatz, Rund- und
+Diagonalwege, Café/Pavillon als zwei H-Regionen sowie sechs verteilte
+Sprühwände. Der Spawn liegt bei `(64,88)`. Die Metadaten schlagen 420 Sekunden,
+6 Symbole, 7 Cops, 18 Passanten, Abstand 24, 2–6 Spieler, Seed 5, Mittag,
+Polizei-Tempo 2.0 und den Default-Skin vor.
+
+Der Validator bestätigt 4.800 zusammenhängende Asphaltzellen und 15.595
+zusammenhängend begehbare Zellen, freie 5×5-Umgebungen aller C/N/P-Marker,
+erreichbare Sprühziele und Laternen sowie einen kleinsten Sprühzielabstand von
+etwa 26,25 Nodes. Drei neue Tests sichern TXT-Reproduzierbarkeit,
+pixelidentische Preview und die Verarbeitung durch den produktiven
+Minimap-Renderer.
+
+Wasser, Spielgeräte, Bänke und eigene Café-/Pavillon-Builder sind bewusst
+nicht enthalten. Ein nativer Luanti-Lauf blieb ebenfalls aus; der Vorschlag
+ist noch nicht spielgetestet.
