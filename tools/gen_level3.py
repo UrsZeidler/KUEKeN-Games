@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Erzeugt mods/agitator_mapgen/levels/level2.txt als "Marktviertel".
+"""Erzeugt mods/agitator_mapgen/levels/level3.txt als "Marktviertel".
 
 Layout (Sicht von oben, 1 Zeichen = 1 Node, Legende in
 mods/agitator_mapgen/init.lua):
@@ -13,8 +13,8 @@ mods/agitator_mapgen/init.lua):
 - Dazwischen Haeuserblocks (H), geschnitten von schmalen
   Kopfsteinlaenen (2 breit) und vier Gras-Innenhoefen mit Baeumen.
 
-tools/gen_level_maps.py erzeugt nur Level 1 und 3 - fuer Level 2 ist
-dieses Skript massgeblich.
+tools/gen_level_maps.py erzeugt Level 2 und 4 - fuer Level 3 ist
+dieses Skript massgeblich. Der Karteninhalt bleibt beim Shift unveraendert.
 """
 import os
 
@@ -23,7 +23,7 @@ LEVELS_DIR = os.path.join(HERE, "..", "mods", "agitator_mapgen", "levels")
 
 SIZE = 128
 META = {"zeit": 360, "symbole": 5, "cops": 6, "passanten": 20,
-        "abstand": 20, "spieler_min": 2, "spieler_max": 6}
+        "abstand": 20, "spieler_min": 2, "spieler_max": 6, "seed": 2}
 
 # Patrouillenring: 8 breit, symmetrisch (127-15=112, 127-8=119)
 RING_LO, RING_HI = 8, 15
@@ -168,9 +168,10 @@ def main():
              "! passanten: %d" % META["passanten"],
              "! abstand: %d" % META["abstand"],
              "! spieler_min: %d" % META["spieler_min"],
-             "! spieler_max: %d" % META["spieler_max"]]
+             "! spieler_max: %d" % META["spieler_max"],
+             "! seed: %d" % META["seed"]]
     lines += ["".join(row) for row in g]
-    path = os.path.join(LEVELS_DIR, "level2.txt")
+    path = os.path.join(LEVELS_DIR, "level3.txt")
     with open(path, "w") as f:
         f.write("\n".join(lines) + "\n")
     print("schrieb", path)

@@ -6,11 +6,12 @@ PNGs, Konvention wie spray_can.svg / HUD-Icons).
 
 - Vektor-SVGs (rect/circle/ellipse + Warnstreifen-Pattern) werden mit
   einem kleinen deterministischen PIL-Rasterizer auf 64x64 gezeichnet.
-- Der Betonplatten-Wrapper (agitator_concrete.svg) bettet sein PNG als
-  base64 ein; dieses wird dekodiert und 1:1 uebernommen. Ableitung aus
-  "Concrete texture" von rejon/Openclipart (Public Domain), siehe
-  docs/textur-beispiele/industriebrache/beton_v2/QUELLE.md - bei
-  Aenderungen den Quellenverweis mitfuehren.
+- PNG-Wrapper (Beton, Schotter, Hallentor, Sheddach) betten ihr PNG als
+  base64 ein; dieses wird dekodiert und 1:1 uebernommen. Die Klinkerfassade
+  und die Backstein-Perimetermauer bleiben editierbare Vektor-SVGs.
+  Quellen und Ableitungen liegen in docs/textur-beispiele/industriebrache/
+  (beton_v2, schotter_v2, details_v2, hallentor_v2, sheddach_v2,
+  alte_mauer); die Quellenverweise sind mitzufuehren.
 
 Ausgabe ueber write_png aus gen_textures.py (reines Python,
 deterministisch, byte-genau reproduzierbar; Test in test_generators.py).
@@ -39,6 +40,7 @@ TEXTUREN = [
     "agitator_factory_wall",
     "agitator_gate_metal",
     "agitator_roof_shed",
+    "agitator_perimeter_brick",
 ]
 
 WARN_RECT = re.compile(

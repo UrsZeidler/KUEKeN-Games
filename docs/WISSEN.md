@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 705/705 Behavior-Checks und 21/21 Unittests grün.
+  Stand: 736/736 Behavior-Checks und 43/43 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -49,8 +49,8 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   und Polizei-Lauflogik (#85, inkl. Review PR #94 P2) und
   Werbetafeln (#90, inkl. Review PR #95 P2) und Spieler-Cop-Regeln
   (#84, inkl. Review PR #96 P3) und Polizei-Tempo als Level-Parameter
-  (#91) und Level-Skins (#104):
-  Funktionen 286/286 (100 %), Zeilen 4386/4425 (99 %). Der Zeilen-Nenner kommt
+  (#91), Level-Skins (#104) und Industriebrache als Level 1 (#103):
+  Funktionen 288/288 (100 %), Zeilen 4548/4587 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -505,11 +505,12 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Optionales Meta `! tageszeit` pro Level (Default 0.5, geclamped 0..1),
   gesetzt wird sie beim Levelstart, die Lobby-Rueckkehr stellt Mittag wieder
   her; Nachzuegler im laufenden Level und im Bau-Fenster aendern die Zeit
-  nicht (agitator.level.time_locked). Level 3 spielt bei Nacht (0.95) -
+  nicht (agitator.level.time_locked). Level 4 spielt bei Nacht (0.95) -
   Laternen (light 14) und erleuchtete Fenster (6) tragen die Beleuchtung.
   `/agitator lightdebug` liefert Licht-Werte an der Blickposition.
   **Issue #29 erledigt (PR #30, geschlossen 2026-12-21):** Die Zeit wird
-  pro Level stillgestellt (time_locked), Level 3 spielt bei Nacht (0.95).
+  pro Level stillgestellt (time_locked); ursprünglich spielte Level 3 bei
+  Nacht (0.95), seit dem Level-Shift in Issue #103 ist es Level 4.
   Die alte Arbeits-Hypothese ('Beleuchtung spinnt' durch Tag/Nacht-Zyklus
   unter plain-Himmel) ist damit gegenstandslos; `/agitator lightdebug`
   liefert weiterhin Licht-Werte an der Blickposition zur Diagnose.
@@ -637,7 +638,7 @@ Spiel neu nach `games/k_agitator` kopieren, Welten neu anlegen.
     Strähnen).
 16. `7e8f584` traurige Passanten mit echten hängenden Mundwinkeln.
 
-## Level 2: "Marktviertel" (neu designt, tools/gen_level2.py)
+## Level 3: "Marktviertel" (neu designt, tools/gen_level3.py)
 
 Groesster Umbau der Karte: zentraler Marktplatz (23x23 Asphalt, P im
 Zentrum, 4 Grasecken mit Baeumen), 8 Radialgassen (2 breit, abwechselnd
@@ -647,8 +648,9 @@ x/z = 30/31 und 92/93) und vier Gras-Innenhoefen. Passanten 16 -> 20
 (Meta im Level-File). Validiert: 55 5x5-Strassenzonen (vorher 29), alle
 per Patrouillen-BFS ab P erreichbar, 22 Haeuserregionen (kleinste Kante
 10), Rand/Start unveraendert. Minimap neu generiert (tools/gen_minimap.py).
-tools/gen_level_maps.py schreibt Level 1 und 3 als Strassengitter -
-Level 2 nur ueber tools/gen_level2.py neu erzeugen.
+tools/gen_level_maps.py schreibt Level 2 und 4 als Strassengitter -
+Level 3 nur ueber tools/gen_level3.py neu erzeugen; Level 1 kommt aus
+tools/gen_industriebrache.py.
 
 ## Spawn-Marker im Kartenformat (C / N)
 
@@ -656,19 +658,21 @@ Level-Dateien koennen Spawnpunkte direkt festlegen: `C` = Polizist,
 `N` = Passant (Boden wird wie Asphalt gebaut, zaehlt als Strasse fuer
 Patrouillen-BFS, 5x5-Spawnzonen und Bordsteine). API:
 `agitator_mapgen.cop_spawns(level)` / `.civilian_spawns(level)` –
-Marker-Punkte, sonst Fallback auf `street_points()` (Level 1/3
-funktionieren unveraendert). Level 2 nutzt 6 C-Marker (4 am Ring, je 1 in den
+Marker-Punkte, sonst Fallback auf `street_points()`. Level 1 nutzt
+3 C- und 6 N-Marker, Level 3 weiterhin 6 C-Marker (4 am Ring, je 1 in den
 Asphalt-Radialgassen Ost/West – User-Edit dde1312; statt vormals 2 am Marktplatz,
 4 am Ring) und 20 N-Marker (Platz-Kreuz, Radialgassen, Ring verteilt);
-gesetzt in tools/gen_level2.py (COP_SPAWNS/PASSANT_SPAWNS, nur auf
-Asphaltzellen, Laternen haben Vorrang). Verteilung: Cops/Passanten
+gesetzt in tools/gen_industriebrache.py bzw. tools/gen_level3.py
+(COPS/PASSANTS bzw. COP_SPAWNS/PASSANT_SPAWNS, nur auf
+Asphaltzellen, Laternen haben Vorrang). Level 2 und 4 haben keine C/N-Marker
+und verwenden die Streetpoint-Punkte. Verteilung: Cops/Passanten
 laufen die Punktliste zyklisch durch, mehr Marker als Entities ist
 sinnvoll. Minimap-Palette kennt C/N (Asphalt-Farbe).
 
 ## Symbol-Abstand (Level-Meta "! abstand")
 
 Ein Symbol zaehlt nur in den Score, wenn kein GEZAEHLTES Symbol im
-Umkreis liegt (alle drei Level: `! abstand: 20`, Default 0). Nur die
+Umkreis liegt (alle vier Level: `! abstand: 20`, Default 0). Nur die
 Zaehlung ist betroffen (Decal/Passanten/Maler/Befreiung unveraendert).
 Buchhaltung: `agitator.counted_symbols` in agitator_core, gefuellt im
 place_graffiti-Wrapper; `agitator.remove_symbol(pos)` senkt den Score
@@ -700,7 +704,8 @@ police.lua, Sicht-/Hoerwerte Settings.
 ## Polizei-Tempo als Level-Parameter (Issue #91)
 
 `! polizei_tempo: <nodes/s>` in der Level-Datei setzt das Patrouillen-
-Tempo fuer dieses Level (Level 3/Nachtlevel: 2,6). Kette: Mapgen parst
+Tempo fuer dieses Level (Level 1: 1,8; Level 4/Nachtlevel: 2,6). Kette:
+Mapgen parst
 das Meta nach `LEVELS[i].police_speed` (nil = kein Override),
 `agitator_core.spawn_cops` reicht es als drittes Argument an
 `TagAgitator.police.spawn` durch, das es als `luaentity.patrol_speed`
@@ -711,11 +716,12 @@ statt modul-global: White-Box-Cops (add_entity) und der
 `/tag_agitator spawn`-Befehl behalten die Config-Fallback-Kette,
 Bestands-Checks bleiben unveraendert. Chase-Tempo bleibt bewusst
 global (Issue #91: "erstmal nur Patrol-Tempo"). Level-Dateien sind
-generiert (tools/gen_level_maps.py, Reproduzierbarkeits-Unittest):
-das Meta gehoert in deren META-Tabelle, nicht von Hand in die .txt.
+generiert (Reproduzierbarkeits-Unittest): das Meta gehoert in die META-Tabelle
+von tools/gen_level_maps.py (Level 4) bzw. in META von
+tools/gen_industriebrache.py (Level 1), nicht von Hand in die .txt.
 Tests: 6 Checks (Meta geparst/nil, Feld-Config-Default-Dreistufigung
 in PATROL + RETURN-Zweig, spawn-Feld, start_level-Integration mit
-echter Level-3-Karte bei Config 5,0 -> Feld 3,0 und v~3,0 in
+echter Level-4-Karte bei Config 5,0 -> Feld 3,0 und v~3,0 in
 Luft-Welt). Gegenproben mit exakter Attribution: Mapgen-Parsing
 raus -> nur Meta-Check FAIL (nil); Helper ignoriert Feld ->
 PATROL-/RETURN-/Integrations-Check FAIL (jeweils v=5,0 statt 3,0);
@@ -737,8 +743,8 @@ und Dach (`pal.roof`) aus der Palette. Default-Skin = exakt das bisherige
 Mapping (Bestandslevel unveraendert, Regression-Check). Bewusst NICHT
 skin-gesteuert (Funktion, Follow-up): Bordsteine, Tuer-Pflasterweg,
 Innenhof-Gras, Werbetafeln, Fensterraster. Erste Skin `industrie`
-(Betonplatten/Schotter/Klinker/Hallentor/Sheddach) mit fuenf neuen Nodes
-in `agitator_nodes`; Texturen aus SVG-Quellen via
+(Betonplatten/Schotter/Klinker/Hallentor/Sheddach/Backstein-Perimeter)
+mit sechs neuen Nodes in `agitator_nodes`; Texturen aus SVG-Quellen via
 `tools/gen_industrie_texturen.py` (Reproduzierbarkeits-Unittest),
 Minimap-Farben pro Skin in `tools/gen_minimap.py` (`read_skin`/
 `palette_for`). Betonplatte abgeleitet aus "Concrete texture" von
@@ -801,3 +807,324 @@ mit 'industrie' != ''; Restores diff-verifiziert. Die toten Einzel-Regexe
 RECT/CIRCLE/ELLIPSE sind jetzt tatsaechlich entfernt; die Regeneration
 aller fuenf Industrie-PNGs blieb byteidentisch. Zaehler unveraendert:
 705/705 Behavior-Checks und 21/21 Unittests.
+
+## Industriebrache als produktives Level 1 (Issue #103)
+
+Der freigegebene 128x128-Entwurf ist produktiv integriert. Level 1 hat
+480 s, 3 Symbole, 3 Cops, 6 Passanten, 1-4 Spieler, `polizei_tempo: 1.8`
+und `skin: industrie`. `tools/gen_industriebrache.py` validiert Dimensionen,
+Marker, zusammenhaengende begehbare Flaechen, das Strassennetz und beide
+Umgehungsrouten. Die zentrale Halle `(38,47)-(89,74)` ist 10 Nodes hoch,
+West `(8,48)-(22,72)` und Ost `(105,48)-(119,72)` sind 8 Nodes hoch. Der
+runde Schornstein steht auf dem Betonpad `(60,16)-(68,24)` mit `R=(64,20)`;
+die drei Spruehziele des Levels sind `S=(64,74),(22,60),(80,47)`.
+
+Bestandslevel-Shift (Nutzdaten unveraendert, nach Review PR #106 P2 auch
+normalisierte Node-Namen-Streams und Routen): alt Level 1 -> neu Level 2
+(Stadtviertel), alt Level 2 -> neu Level 3 (Marktviertel), alt Level 3 ->
+neu Level 4 (Nachtlevel). `tools/gen_level_maps.py` schreibt weiterhin
+`make_level(variant)` mit den Varianten 1 und 3, nur die Ausgaben sind 2 und
+4; `tools/gen_level2.py` wurde zu `tools/gen_level3.py` umbenannt.
+Nutzdaten-Hashes vor dem ! seed-Nachtrag:
+alt 1 `f419638283884706a70c5b61faa94663ca6296a2daf010ad21c9eb0442b0249f`
+= neu 2, alt 2 `85d37ad77de46859651dbfec35ce5a7acbd90c1fcc352fd174fc0b4c13fb8f18`
+= neu 3, alt 3 `beae1b9ea77255f3b8d08cf2703e2952144a8bf49d5cb01d71ff1e1c4de6132c`
+= neu 4. Minimap-Hashes ebenfalls exakt verschoben:
+`264e5a43a9a7725fd639e2f6fb16cf8f60b905e8c2c78eb315373f3db811ebb2` -> Level 2,
+`1eca83f61ff2feabace4e516ec06299440433654946870e79b3dc572c9a2c9e4` -> Level 3,
+`0680568fd8451c78c45d04c60b4129040bee30b57e34e829474430d009f8548e` -> Level 4.
+
+`F` und `R` werden in `agitator_mapgen/init.lua` aus der Level-Palette gebaut
+und verbrauchen kein `math.random`; Geometrie und Materialien stehen in SPEC
+12.7. `tools/gen_minimap.py` kennt F-Farben sowie `R`/`R_rim` und zeichnet den
+Kranz mit Radius 4 und Zentrum `d2 <= 4`. `street_points()` verwendet zuerst
+`collect(4)` und nur bei leerem Ergebnis `collect(0)`; Bestandslevel mit
+vorhandenen Punkten bleiben unveraendert. Die Docs-Vorschau unter
+`docs/level-entwuerfe/industriebrache/` rendert direkt aus dem Produktiv-
+generator; Docs-TXT und produktives Level 1 sind byteidentisch.
+
+Testzahl: 705/705 und 21/21 zu Beginn, 706/706 und 23/23 nach den finalen
+Texturen, 712/712 nach F/R, 726/726 und 28/28 nach Level-Shift und End-to-end-
+Checks, Stand vor Review PR #106: 729/729 und 28/28. Coverage damals:
+Funktionen 288/288 (100 %), Zeilen 4465/4504 (99 %). Gegenueber dem Parent
+432fe88 (712 Checks, 4459/4498) sind Nenner und abgedeckte Zeilen je um 6
+gestiegen; die 39 bekannten
+Restzeilen sind unveraendert. Der Vergleich hatte zuerst echte Shift-
+Regressionen an Haus-Tuer, Maler-Seitenschritt und Cop-Wegpunktwechsel
+gezeigt; drei gezielte Checks schlossen sie.
+
+Gegenproben mit exakter Attribution und diff-verifizierten Restores:
+- Industrie-Perimeter auf alten Node -> genau 1 FAIL (`Industrie-Perimeter
+  nutzt Backsteinmauer`), Restore 706/706. Altes Main-Hallentor -> genau 2
+  Unittest-FAILs (Gate-Ecke/Warnstreifen + Embedded-Wrapper), Restore 23/23.
+- F-Hoehe 8 -> 7 -> genau 3 F-FAILs; R-Schaft `<= 9` -> `< 9` -> genau 3
+  R-FAILs; R-Kranz y18 -> y19 -> genau 3 R-FAILs; Restores 712/712.
+- Streetpoint-Fallback entfernt -> genau 2 FAILs (`Abstand Level 1:
+  Test-Punkte gefunden` und `Issue #103: Streetpoint-Fallback und Marker am
+  echten Level`); `draw_chimneys()` entfernt -> genau 2 Unittest-FAILs
+  (Committed-Minimaps + Render Factory/Schornstein); falscher Shift
+  `((1,1),(3,4))` -> genau 1 Unittest-FAIL (Committed-Levels); Restores
+  726/726 und 28/28.
+- Haus-Tuer `if door` -> `if false` -> genau 1 FAIL (Haus-Tuer/Pflasterweg,
+  tuer=rusticated/facade2); Maler `if pp.free_spot(alt)` -> `if false` ->
+  genau 1 FAIL (pos=6000.000,6000.000); Cop-Wegpunkt-Schwelle
+  `< COP_WAYPOINT_REACH` -> `< 0` -> genau 1 FAIL (index=1);
+  Restores jeweils 729/729.
+
+Deterministischer Komplettlauf ueber `gen_industriebrache.py`,
+`gen_level_maps.py`, `gen_level3.py`, `gen_minimap.py` und den Docs-Preview-
+Renderer: alle 14 generierten Dateien byteidentisch, keine zusaetzlichen
+Aenderungen. Die finalen Industrietexturen und ihre Quellen sind im Commit
+5e927ff und in `docs/TEXTURE_SOURCES.md` dokumentiert.
+
+## Review PR #106: vier Befunde behoben
+
+Stand nach diesen vier Review-Fixes: 734/734 Behavior-Checks und 35/35
+Unittests; Coverage Funktionen 288/288 (100 %), Zeilen 4512/4551 (99 %).
+Die 39 bekannten Restzeilen sind unveraendert, der neue Torcode ist vollstaendig
+ausgefuehrt.
+
+**P2 Kartenseeds (Commit 4bd57be):** `! seed` ist ein optionaler, pro Karte
+stabiler prozeduraler Seed. Industriebrache/Stadtviertel/Marktviertel/
+Nachtlevel tragen 1/1/2/3; H-Bau, Baeume und Patrouillenrouten verwenden
+`cfg.seed or level_index`, damit Fake-Karten ohne Feld kompatibel bleiben.
+Die gepinnten rollierenden Hashes aus main 114bc79 sind Geometrie
+2052678371/526787882/1865919884 und Routen 598861076/1894994976/470504527
+fuer alt1/neu2, alt2/neu3 und alt3/neu4. Ein zusaetzlicher voller Vergleich
+aller normalisierten Node-Namen und Wegpunkte ergab 0 Abweichungen; SHA-256
+der Geometriestroeme alt1/neu2 `8e8bd0ae0e963e5ee5385f907ff839404ddb89d62b2357e0cf71b531504afd76`,
+alt2/neu3 `b574b3087776d8185d578fca83b766062045ca6917bba9ed340e6592943fec10`,
+alt3/neu4 `96c07146cb02c83ce78e84c5e1ab9b8169c32896b51351faaa9a6212dca61c0f`.
+Gegenproben: Baum-, Haus- und Routen-Seed auf Index -> je genau 1 FAIL
+(Geometrie/Routen); Meta ignorieren -> genau 2 FAILs (Seed-Meta +
+Geometrie/Routen); Restores jeweils 731/731.
+
+**P2 Hallentore (Commit 7379530):** Nur F-Regionen mit gueltigem S-Tor werden
+hohl gebaut; das Ostwerk ohne S-Tor bleibt massiv. Die Torfindung verlangt
+genau einen offenen Aussen-Nachbar und sechs passende F-Zellen (drei breit,
+zwei tief) auf einer Seite. Sie schneidet drei Nodes breit, vier Nodes hoch
+(`y=1..4`) und zwei Nodes tief frei; `y=5` bleibt Sturz. Die S-Saeule bleibt
+als Spruehflaeche erhalten (Industrie: factory_wall auf Node 1, gate_metal auf
+Nodes 2-4). Reale Oeffnungen: Sued `(61..63,73..74)`, West `(21..22,61..63)`,
+Nord `(81..83,47..48)`. Behavior-Checks pruefen Approach, Boden, Sturz, Breite,
+Hoehe, die zwei Tiefenzellen und die solid bleibende vierte seitliche Zelle.
+Der Python-Validator spiegelt 18 Tor-/Durchgangszellen und die Regionenlogik. Gegenproben: Massivbau oder Torfindung aus -> je 4 FAILs;
+Freischnitt aus, Breite 2, Hoehe 3 oder alle Regionen hohl -> je 3 FAILs;
+Restores jeweils 734/734.
+
+**P3 Validator (Commit 48026a7):** Neue Invalid-Grid-Tests fuer
+Schornsteinpad, Spruehziel-Erreichbarkeit, Strassennetz, Ost-/Westumgehung
+und Hallentor-Oeffnungen. Jede der sechs zugehoerigen Assertions wurde
+einzeln deaktiviert; jeweils genau der benannte Test schlug fehl, nach jedem
+Restore liefen 35/35 Tests. Zusaetzlich existiert ein Torgeometrie-Test mit
+den 18 erwarteten Zellen und der Unterscheidung: Zentral-/Westwerk hohl,
+Ostwerk massiv.
+
+**P3 Preview (Commit 48026a7):** Die Legende heisst jetzt `Schotter` statt
+`Pflaster`; das PNG wurde neu erzeugt und die Beschriftung bildlich geprueft.
+Docs-TXT und produktives Level 1 sind byteidentisch.
+
+Der finale Generatorlauf ueber alle fuenf Skripte veraenderte keine
+versionierte Datei; saemtliche Ausgaben blieben byteidentisch.
+
+## Review PR #106 Re-Review: spezifische Tor-Diagnose abgesichert
+
+Stand nach dem Re-Review-Fix: 734/734 Behavior-Checks und 36/36
+Unittests; Coverage Funktionen 288/288 (100 %), Zeilen 4512/4551 (99 %). Die Coverage ist
+unveraendert, weil dieser Fix nur den Python-Validator und seine Tests betrifft.
+
+Die spezifische Pruefung aller 18 Torzellen steht jetzt nach der
+Spruehzielpruefung und vor `assert seen == walkable`. Dadurch bleibt die
+Spruehziel-Attribution erhalten, waehrend `Hallentor nicht erreichbar` vor der
+generischen Mengen-Gleichheit gemeldet werden kann.
+
+Der neue Invalid-Grid-Test `test_validator_erkennt_unerreichbares_hallentor`
+blockiert die aeusseren Westwerk-Zugaenge `(23,61..63)` mit `#`, stellt
+sicher, dass weiterhin alle 18 Torzellen gefunden werden, und erwartet genau
+`Hallentor nicht erreichbar`. Vor dem Fix reproduzierte derselbe Fall die
+generische Diagnose `Nicht erreichbare begehbare Zellen (301)`; nach dem Fix
+kommt die spezifische Tor-Diagnose.
+
+Gegenprobe: `assert cell in seen` auf `assert True` mutiert -> genau 1 FAIL,
+naemlich `test_validator_erkennt_unerreichbares_hallentor`; 36 Tests mit
+`FAILED (failures=1)` und keinem ERROR. Restore byteidentisch, danach 36/36
+Tests OK. Der komplette Lauf aller fuenf Generatoren veraenderte erneut keine
+versionierte Datei; Docs-TXT und produktives Level 1 blieben byteidentisch.
+
+## Doku-Audit PR #106: Legende und SVG-Quellenmetadaten
+
+Stand nach dem Doku-Audit: 734/734 Behavior-Checks und 37/37 Unittests; Coverage
+Funktionen 288/288 (100 %), Zeilen 4512/4551 (99 %). Die Lua-Coverage ist
+unveraendert, weil dieser Fix nur Doku, SVG-Metadaten und Python-Tests betrifft.
+
+In `docs/level-entwuerfe/industriebrache/README.md` heißt `F` jetzt Fabrikhalle
+mit Sheddach, mit gueltigem S-Tor hohl und sonst massiv; `S` ist als
+Spruehflaeche am Hallentor mit erhaltener S-Saeule beschrieben.
+
+Die vier Ableitungsskripte fuer Beton, Schotter, Hallentor und Sheddach
+schreiben die Quellen jetzt dauerhaft in `title`/`desc`: Beton mit rejon,
+Openclipart-URL, Künstler-URL und Public Domain; Schotter, Hallentor und
+Sheddach zusaetzlich mit dem Hinweis "From an image on opengameart.org shared
+by Scouser". Die Backstein-Textur hatte die Pflichtangaben bereits. Die
+Haupt-Wrapper aller vier Ableitungen sowie die Alternativ-Wrapper bei Hallentor
+und Sheddach wurden regeneriert; die produktiven Haupt-SVGs sind byteidentisch
+mit ihren Wrappern. Saemtliche PNG-Payloads, produktiven PNGs,
+Vorschaubilder und Original-SVGs blieben unveraendert. Ein zweiter kompletter
+Regenerationslauf veraenderte keine versionierte Datei.
+
+Der neue Test `test_sqlquellenmetadaten_in_title_und_desc` prueft die
+Pflichtangaben in `title`/`desc` fuer fuenf extern abgeleitete Texturen, jeweils
+in produktiver SVG und Wrapper. Gegenproben: `rejon` im produktiven
+Beton-SVG entfernt -> genau 1 FAIL im neuen Test; `Scouser` im Schotter-Wrapper
+entfernt -> genau 1 FAIL im neuen Test. Beide Laeufe: 37 Tests mit
+`FAILED (failures=1)` und keinem ERROR. Restores byteidentisch, danach 37/37
+Tests OK.
+
+## Nutzer-Feedback PR #106: beidseitige Hallentor-Rahmen ohne Warnstreifen
+
+Stand nach dem Hallentor-Feedback: 734/734 Behavior-Checks und 38/38
+Unittests; Coverage Funktionen 288/288 (100 %), Zeilen 4523/4562 (99 %).
+Die 39 bekannten Restzeilen sind unveraendert.
+
+Auf das native Bildschirmfoto hin entfaellt der gelb-schwarze Warnstreifen
+bei y=52..57 aus `hallentor_v2`. Die `S`-Saeulen `(64,74)`, `(22,60)` und
+`(80,47)` sowie ihre Gegenseiten `(60,74)`, `(22,64)` und `(84,47)` bestehen
+jetzt auf y=1..4 durchgehend aus `gate_metal`: drei Tore, zwei Seiten und
+vier Nodes ergeben 24 Metall-Nodes. Die 18 Durchgangszellen bleiben als
+3x4x2-Oeffnungen frei und erreichbar; y=5 gehoert nicht zum Metallrahmen.
+
+`gate_geometry` im Python-Generator liefert Oeffnungen und sechs Rahmenzellen;
+der Validator verlangt beide Anzahlen. Der neue Test
+`test_validator_erkennt_fehlenden_hallentor_rahmen` setzt `(60,74)` auf `.` und
+erwartet `Hallentor-Rahmen` mit vier statt sechs Zellen. Der Texturtest heisst
+jetzt `test_gate_metal_ecke_und_unterer_abschluss` und pinnt die Pixel;
+zusaetzlich verbietet er die Warnfarbe im ganzen Band y=52..57.
+
+Gegenproben mit exakter Attribution:
+- Validator-Assertion deaktiviert -> genau 1 Unittest-FAIL im neuen
+  Rahmentest, 38 Tests mit `FAILED (failures=1)` und keinem ERROR.
+- Rahmenhoehe y=1..4 auf y=2..4 mutiert -> genau 5 Behavior-FAILs (Zaehler
+  gate=18, finale Textur und drei Tore), 729/734.
+- Gegenseitenregistrierung auf die S-Zelle mutiert -> genau 5 Behavior-FAILs
+  (Zaehler gate=12, finale Textur und drei Tore), 729/734.
+- Gelbe Pixel bei (0,54) und in der verstaerkten Bandprobe bei (63,57)
+  eingefuegt -> je genau 1 Unittest-FAIL im Texturtest, 38 Tests mit
+  `FAILED (failures=1)` und keinem ERROR.
+
+Alle Restores waren byteidentisch und danach gruen; der gesamte versionierte
+Stand nach allen Proben entsprach exakt dem gruenen Fix. Native Luanti ist
+fuer eine neue Sichtpruefung nicht verfuegbar; Geometrie und Material wurden
+mit Lupa und Projekt-Stubs verifiziert, nicht als neuer nativer Screenshot.
+
+## Nutzer-Feedback PR #106: vier Schotterhügel als Sichtschutz
+
+Stand nach den vier äußeren Hügeln: 735/735 Behavior-Checks und 40/40
+Unittests; Coverage Funktionen 288/288 (100 %), Zeilen 4542/4581 (99 %).
+Die 39 bekannten Restzeilen sind unveraendert.
+
+In den freigegebenen vier äußeren Kartenecken liegen jetzt Schotterhügel mit
+Zentren `(14,18)`, `(114,18)`, `(14,110)` und `(114,110)`, Radius 6 und
+113 Zellen je Kegel (452 insgesamt). Das neue Kartenzeichen `h` wandelt
+nur bisherige `.`-Zellen um; Straßen, Grünflächen, Marker und Perimeter
+blieben kollisionsfrei. Default-Skin und Industrie-Skin verwenden `cobble`
+bzw. `gravel`. Lua und Python berechnen die Höhe übereinstimmend als
+Manhattan-Abstand zum nächsten Nicht-`h`-Nachbarn, begrenzt auf 6.
+`BUILD_MAX_Y=21` lässt auch den Raum über den Hügeln zu.
+
+Der Validator verlangt vier Komponenten, den exakten Fussabdruck und
+Maximalhöhe 6. Für die 2D-Reachability zählt `h` nicht als frei begehbare
+Fläche; die bestehenden Road-/Reachability-Prüfungen bleiben grün. Minimap
+und Preview haben eigene `h`-Farben. Der
+Preview-Text verwendet ASCII `Schotterhuegel`, weil die Fallback-Schrift das ü
+als Fehlersymbol darstellte.
+
+Neu sind zwei Unittests für die Geometrie und die Erkennung eines
+fehlenden Hügels sowie ein Behavior-Check für alle vier Zentren, Kanten und
+die Luft ab y=7. Ein
+unabhängiger temporärer Vollvergleich prüfte alle 452 Spalten: Boden und
+jede Höhe bestand aus `gravel`, direkt darüber lag Luft; der erweiterte
+Lauf endete mit 736/736 inklusive dieses Zusatzchecks.
+
+Gegenproben mit exakter Attribution:
+- Komponenten-Assertion deaktiviert -> genau 1 Unittest-FAIL im neuen
+  Fehlender-Hügel-Test, 40 Tests mit `FAILED (failures=1)` und keinem ERROR.
+- Lua-Standardhöhe 6 auf 7 mutiert -> genau 1 Behavior-FAIL im Hügelcheck,
+  734/735.
+- Hügelmaterial auf `ground_default` mutiert -> genau 1 Behavior-FAIL,
+  734/735.
+- Hügelbau mit `if false` deaktiviert -> genau 1 Behavior-FAIL, 734/735.
+
+Alle Restores waren byteidentisch und danach gruen. Preview und Minimap
+wurden bildlich geprüft; eine neue native Luanti-Sichtprüfung war nicht
+verfuegbar.
+
+## Nutzer-Feedback PR #106: zwei kleinere Schotterhügel beim Spawn
+
+Stand nach den zwei kleinen Hügeln: 736/736 Behavior-Checks und 42/42
+Unittests; Coverage Funktionen 288/288 (100 %), Zeilen 4548/4587 (99 %).
+Die 39 bekannten Restzeilen sind unveraendert.
+
+In den beiden Betonflächen links und rechts von `P=(64,104)` liegen jetzt
+zwei zusätzliche kleine Hügel mit Zentren `(46,95)` und `(82,95)`. Das neue
+Kartenzeichen `k` steht für Radius 4, maximal 4 Nodes Höhe und 49 Zellen je
+Hügel (98 zusätzlich). Zusammen mit den vier unveränderten `h`-Hügeln sind
+es 550 Zellen in sechs Komponenten. Nur bisherige `.`-Zellen wurden
+umgewandelt; die Fussabdrücke hatten keine Kollisionen. Spawn, Straßen,
+Grünflächen, Marker und Perimeter bleiben unverändert.
+
+Lua und Python verwenden für `h` und `k` dieselben Materialien, aber
+zeichenabhängige Höhenlimits 6 beziehungsweise 4. Der Validator meldet
+fehlende große und kleine Hügel getrennt (`Vier grosse Schotterhuegel` und
+`Zwei kleine Schotterhuegel`), prüft die exakten Fussabdrücke und beide
+Höhenlimits. Für die 2D-Reachability zählt weder `h` noch `k` als frei
+begehbare Fläche; die Road-/Reachability-Prüfungen bleiben grün. Minimap
+und Preview haben Farben für beide Zeichen; der kleine Preview-Eintrag
+lautet ASCII `kleiner Huegel`.
+
+Der Geometrie-Test wurde auf alle sechs Hügel erweitert. Neu sind
+Invalid-Grid-Tests für einen fehlenden und einen zu hohen kleinen Hügel, ein
+Behavior-Check für beide kleinen Zentren, Kanten und Luft ab y=5 sowie
+`k`-Prüfungen im Minimap-Skintest. Ein unabhängiger temporärer
+Vollvergleich prüfte alle 550 Spalten: Boden und jede Höhe bestanden aus
+`gravel`, direkt darüber lag Luft; der erweiterte Lauf endete mit 737/737
+inklusive dieses Zusatzchecks.
+
+Gegenproben mit exakter Attribution:
+- Große Komponenten-Assertion deaktiviert -> genau 1 Unittest-FAIL im
+  Fehlender-großer-Hügel-Test, ohne ERROR.
+- Kleine Komponenten-Assertion deaktiviert -> genau 1 Unittest-FAIL im
+  Fehlender-kleiner-Hügel-Test, ebenfalls ohne ERROR.
+- Validator-Höhenlimit `k` von 4 auf 5 mutiert -> genau 1 Unittest-FAIL
+  im Zu-hoher-kleiner-Hügel-Test.
+- Lua-Höhenlimit `k` von 4 auf 5, Material auf `concrete` oder Bau nur für
+  `h` mutiert -> jeweils genau 1 Behavior-FAIL im Kleine-Hügel-Check, 735/736.
+
+Nach jeder Probe folgte ein grüner Restore; damals waren 42/42 Unittests
+und 736/736 Behavior-Checks grün. Der Hash-Vergleich aller versionierten
+Dateien war nach allen Proben byteidentisch mit dem grünen Fix. Preview und
+Minimap wurden bildlich geprüft; eine neue native Luanti-Sichtprüfung war
+nicht verfuegbar.
+
+## Review PR #106: Fussabdruck-Regressionstest
+
+Aktueller Stand: 736/736 Behavior-Checks und 43/43 Unittests; Coverage
+Funktionen 288/288 (100 %), Zeilen 4548/4587 (99 %). Die 39 bekannten
+Restzeilen sind unveraendert.
+
+Das intensive Re-Review zu Head `4354053` fand kein P2-Korrekturproblem, aber
+eine P3-Testluecke: Das Deaktivieren der exakten Fussabdruck-Assertion blieb
+bisher ohne Testfehler. Ein neuer Invalid-Grid-Test verschiebt deshalb den
+ersten großen Hügel von `(14,18)` nach `(15,18)`. Dabei bleiben 113 Zellen
+dieses Hügels, insgesamt 452 `h`- und 98 `k`-Zellen, vier große und zwei
+kleine Komponenten sowie 550 Höhenzellen erhalten. Der aktuelle Validator
+meldet dazu exakt `Schotterhuegel-Fussabdruecke`.
+
+Gegenprobe: Die Mengenprüfung wurde durch eine blosse Prüfung auf 550
+Höhenzellen ersetzt. Die direkte Probe endete dann mit `VALIDATION_ACCEPTED`;
+die vollständige Suite meldete genau einen FAIL im neuen Test für den
+verschobenen Fussabdruck, `FAILED (failures=1)` und kein ERROR. Der
+Restore war byteidentisch und anschließend 43/43 grün; der Hash-Vergleich
+aller versionierten Dateien zeigte keine Abweichung.
+
+Nur der Python-Test und die Doku wurden geändert. Karte, Lua-Builder,
+Behavior-Checks und Coverage bleiben unverändert.

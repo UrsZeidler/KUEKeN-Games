@@ -9,10 +9,13 @@ import tempfile
 import unittest
 import zlib
 
+from PIL import Image
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import gen_industrie_texturen
-import gen_level2
+import gen_industriebrache
+import gen_level3
 import gen_level_maps
 import gen_minimap
 import gen_textures
@@ -25,30 +28,218 @@ LEVELS = os.path.join(ROOT, "mods", "agitator_mapgen", "levels")
 
 class LevelGeneratorTests(unittest.TestCase):
     def test_committed_levels_are_reproducible(self):
-        old_maps_dir = gen_level_maps.LEVELS_DIR
-        old_level2_dir = gen_level2.LEVELS_DIR
-        self.addCleanup(setattr, gen_level_maps, "LEVELS_DIR", old_maps_dir)
-        self.addCleanup(setattr, gen_level2, "LEVELS_DIR", old_level2_dir)
+        modules = (gen_industriebrache, gen_level_maps, gen_level3)
+        old_dirs = {module: module.LEVELS_DIR for module in modules}
+        for module, old_dir in old_dirs.items():
+            self.addCleanup(setattr, module, "LEVELS_DIR", old_dir)
 
         with tempfile.TemporaryDirectory() as tmp:
-            gen_level_maps.LEVELS_DIR = tmp
-            gen_level2.LEVELS_DIR = tmp
+            for module in modules:
+                module.LEVELS_DIR = tmp
             with contextlib.redirect_stdout(io.StringIO()):
-                gen_level_maps.main()
-
-            self.assertFalse(os.path.exists(os.path.join(tmp, "level2.txt")))
-            for level in (1, 3):
+                for module in modules:
+                    module.main()
+            self.assertEqual(sorted(os.listdir(tmp)),
+                             [f"level{i}.txt" for i in (1, 2, 3, 4)])
+            for level in (1, 2, 3, 4):
                 with open(os.path.join(LEVELS, f"level{level}.txt")) as fh:
                     expected = fh.read()
                 with open(os.path.join(tmp, f"level{level}.txt")) as fh:
-                    self.assertEqual(fh.read(), expected)
+                    self.assertEqual(fh.read(), expected, f"level{level}")
 
+    def test_level_reihenfolge_und_industrie_meta(self):
+        expected = {
+            1: ("! zeit: 480", "! skin: industrie", "! polizei_tempo: 1.8", "! seed: 1"),
+            2: ("! zeit: 300", "! symbole: 4", "! cops: 5", "! seed: 1"),
+            3: ("! zeit: 360", "! symbole: 5", "! cops: 6", "! seed: 2"),
+            4: ("! zeit: 420", "! tageszeit: 0.95", "! polizei_tempo: 2.6", "! seed: 3"),
+        }
+        for level, headers in expected.items():
+            with self.subTest(level=level):
+                with open(os.path.join(LEVELS, f"level{level}.txt")) as fh:
+                    text = fh.read()
+                for header in headers:
+                    self.assertIn(header + "\n", text)
+
+
+class IndustriebracheGeneratorTests(unittest.TestCase):
+    def assert_validation_error(self, grid, message):
+        with self.assertRaises(AssertionError) as caught:
+            gen_industriebrache.validate(grid)
+        self.assertIn(message, str(caught.exception))
+
+    def test_marker_und_erreichbarkeit(self):
+        grid = gen_industriebrache.make_grid()
+        gen_industriebrache.validate(grid)
+        self.assertEqual(len(grid), 128)
+        self.assertTrue(all(len(row) == 128 for row in grid))
+        for char, count in {"P": 1, "R": 1, "S": 3, "C": 3, "N": 6, "L": 8}.items():
+            self.assertEqual(sum(row.count(char) for row in grid), count, char)
+        self.assertIn("! skin: industrie\n", gen_industriebrache.make_map())
+
+    def test_schotterhuegel_sind_gestuft_und_hoehenbegrenzt(self):
+        grid = gen_industriebrache.make_grid()
+        heights = gen_industriebrache.hill_heights(grid)
+        self.assertEqual(len(heights), 550)
+        self.assertEqual(set(heights), gen_industriebrache.hill_footprint())
+        self.assertEqual(len(gen_industriebrache.hill_components(grid)), 6)
+        self.assertEqual(max(heights.values()), 6)
+        self.assertEqual(min(heights.values()), 1)
+        self.assertEqual(sum(row.count("h") for row in grid), 452)
+        self.assertEqual(sum(row.count("k") for row in grid), 98)
+        for (cx, cz), char, radius in gen_industriebrache.HILL_SPECS:
+            limit = gen_industriebrache.HILL_HEIGHT_LIMITS[char]
+            self.assertEqual(grid[cz][cx], char)
+            self.assertEqual(heights[(cx, cz)], limit)
+            self.assertEqual(heights[(cx + radius, cz)], 1)
+            self.assertNotIn((cx + radius + 1, cz), heights)
+        self.assertEqual(heights[(46, 95)], 4)
+        self.assertEqual(heights[(82, 95)], 4)
+        gen_industriebrache.validate(grid)
+
+    def test_validator_erkennt_zu_hohe_kleine_schotterhuegel(self):
+        original = gen_industriebrache.HILL_HEIGHT_LIMITS["k"]
+        gen_industriebrache.HILL_HEIGHT_LIMITS["k"] = 5
+        try:
+            grid = gen_industriebrache.make_grid()
+            heights = gen_industriebrache.hill_heights(grid)
+            self.assertEqual(heights[(46, 95)], 5)
+            self.assertEqual(heights[(82, 95)], 5)
+            self.assert_validation_error(grid, "Huegelhoehe")
+        finally:
+            gen_industriebrache.HILL_HEIGHT_LIMITS["k"] = original
+
+    def test_validator_erkennt_fehlenden_grossen_schotterhuegel(self):
+        grid = gen_industriebrache.make_grid()
+        for x, z in gen_industriebrache.hill_footprint(
+                gen_industriebrache.HILL_CENTERS[0]):
+            grid[z][x] = "."
+        self.assert_validation_error(grid, "Vier grosse Schotterhuegel")
+
+    def test_validator_erkennt_fehlenden_kleinen_schotterhuegel(self):
+        grid = gen_industriebrache.make_grid()
+        for x, z in gen_industriebrache.hill_footprint((46, 95)):
+            grid[z][x] = "."
+        self.assert_validation_error(grid, "Zwei kleine Schotterhuegel")
+
+    def test_validator_erkennt_verschobenen_schotterhuegel_fussabdruck(self):
+        grid = gen_industriebrache.make_grid()
+        source_cells = gen_industriebrache.hill_footprint((14, 18))
+        target_cells = {(x + 1, z) for x, z in source_cells}
+        self.assertEqual(len(target_cells), 113)
+        for x, z in source_cells:
+            self.assertEqual(grid[z][x], "h")
+            grid[z][x] = "."
+        for x, z in target_cells:
+            self.assertEqual(grid[z][x], ".")
+            grid[z][x] = "h"
+        self.assertEqual(sum(row.count("h") for row in grid), 452)
+        self.assertEqual(sum(row.count("k") for row in grid), 98)
+        self.assertEqual(len(gen_industriebrache.hill_components(grid, "h")), 4)
+        self.assertEqual(len(gen_industriebrache.hill_components(grid, "k")), 2)
+        self.assertEqual(len(gen_industriebrache.hill_heights(grid)), 550)
+        self.assert_validation_error(grid, "Schotterhuegel-Fussabdruecke")
+
+    def test_hallentore_haben_begehbare_oefnungen(self):
+        grid = gen_industriebrache.make_grid()
+        expected = {
+            (63, 74), (62, 74), (61, 74),
+            (63, 73), (62, 73), (61, 73),
+            (22, 61), (22, 62), (22, 63),
+            (21, 61), (21, 62), (21, 63),
+            (81, 47), (82, 47), (83, 47),
+            (81, 48), (82, 48), (83, 48),
+        }
+        expected_frames = {
+            (64, 74), (60, 74), (22, 60), (22, 64), (80, 47), (84, 47),
+        }
+        self.assertEqual(gen_industriebrache.gate_openings(grid), expected)
+        self.assertEqual(gen_industriebrache.gate_frames(grid), expected_frames)
+        self.assertEqual(len(gen_industriebrache.factory_walls(grid) & expected), 9)
+        hollow = gen_industriebrache.factory_hollow_cells(grid, expected)
+        self.assertIn((64, 60), hollow)
+        self.assertNotIn((112, 60), hollow)
+        gen_industriebrache.validate(grid)
+
+    def test_validator_erkennt_ungueltiges_schornsteinpad(self):
+        grid = gen_industriebrache.make_grid()
+        x, z = gen_industriebrache.CHIMNEY
+        grid[z + 1][x] = ","
+        self.assert_validation_error(grid, "Schornsteinpad")
+
+    def test_validator_erkennt_unerreichbares_spruehziel(self):
+        grid = gen_industriebrache.make_grid()
+        for x in range(1, gen_industriebrache.SIZE - 1):
+            grid[76][x] = "#"
+        self.assert_validation_error(grid, "Spruehziel nicht erreichbar")
+
+    def test_validator_erkennt_getrenntes_strassennetz(self):
+        grid = gen_industriebrache.make_grid()
+        for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            grid[30 + dz][64 + dx] = "."
+        self.assert_validation_error(grid, "Strassennetz nicht zusammenhaengend")
+
+    def test_validator_erkennt_fehlende_ostumgehung(self):
+        grid = gen_industriebrache.make_grid()
+        for x in range(96, 101):
+            grid[60][x] = "."
+        self.assert_validation_error(grid, "Ostumgehung nicht erreichbar")
+
+    def test_validator_erkennt_fehlende_westumgehung(self):
+        grid = gen_industriebrache.make_grid()
+        for x in range(27, 32):
+            grid[60][x] = "."
+        self.assert_validation_error(grid, "Westumgehung nicht erreichbar")
+
+    def test_validator_erkennt_ungueltiges_hallentor(self):
+        grid = gen_industriebrache.make_grid()
+        grid[74][63] = "."
+        self.assert_validation_error(grid, "Hallentor-Oeffnungen")
+
+    def test_validator_erkennt_fehlenden_hallentor_rahmen(self):
+        grid = gen_industriebrache.make_grid()
+        grid[74][60] = "."
+        self.assert_validation_error(grid, "Hallentor-Rahmen")
+
+    def test_validator_erkennt_unerreichbares_hallentor(self):
+        grid = gen_industriebrache.make_grid()
+        for z in range(61, 64):
+            grid[z][23] = "#"
+        self.assertEqual(len(gen_industriebrache.gate_openings(grid)), 18)
+        self.assert_validation_error(grid, "Hallentor nicht erreichbar")
+
+    def test_validator_erkennt_isolierten_spawn(self):
+        grid = gen_industriebrache.make_grid()
+        x, z = gen_industriebrache.SPAWN
+        for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            grid[z + dz][x + dx] = "F"
+        with self.assertRaises(AssertionError):
+            gen_industriebrache.validate(grid)
+
+
+class MinimapGeneratorTests(unittest.TestCase):
+    def test_committed_minimaps_sind_reproduzierbar(self):
+        old_mapgen = gen_minimap.MAPGEN_TEX
+        old_core = gen_minimap.CORE_TEX
+        self.addCleanup(setattr, gen_minimap, "MAPGEN_TEX", old_mapgen)
+        self.addCleanup(setattr, gen_minimap, "CORE_TEX", old_core)
+        with tempfile.TemporaryDirectory() as tmp:
+            gen_minimap.MAPGEN_TEX = os.path.join(tmp, "mapgen")
+            gen_minimap.CORE_TEX = os.path.join(tmp, "core")
             with contextlib.redirect_stdout(io.StringIO()):
-                gen_level2.main()
-            with open(os.path.join(LEVELS, "level2.txt")) as fh:
-                expected = fh.read()
-            with open(os.path.join(tmp, "level2.txt")) as fh:
-                self.assertEqual(fh.read(), expected)
+                gen_minimap.main()
+            for level in (1, 2, 3, 4):
+                name = f"agitator_mapgen_minimap_level{level}.png"
+                with open(os.path.join(old_mapgen, name), "rb") as fh:
+                    expected = fh.read()
+                with open(os.path.join(gen_minimap.MAPGEN_TEX, name), "rb") as fh:
+                    self.assertEqual(fh.read(), expected, name)
+            for name in ("self", "police", "player", "tag"):
+                filename = f"agitator_core_minimap_dot_{name}.png"
+                with open(os.path.join(old_core, filename), "rb") as fh:
+                    expected = fh.read()
+                with open(os.path.join(gen_minimap.CORE_TEX, filename), "rb") as fh:
+                    self.assertEqual(fh.read(), expected, filename)
 
 
 class HudIconGeneratorTests(unittest.TestCase):
@@ -278,20 +469,80 @@ class IndustrieTextureTests(unittest.TestCase):
                 self.assertEqual(len(re.findall(r"<" + kind + " ", svg)),
                                  gezeichnet[kind], name + " " + kind + "s")
 
-    def test_gate_metal_ecke_und_warnstreifen(self):
-        # Self-Review PR #105: die Pattern-Definitions-Rects aus <defs>
-        # duerfen nicht als sichtbare Formen in der Bildecke landen.
-        # Vorher war (0,0) Warnstreifen-Gelb (216,177,42); korrekt ist
-        # der obere Rahmen #3f434a bzw. das Hintergrundgrau #6b7078.
+    def test_gate_metal_ecke_und_unterer_abschluss(self):
         _w, _h, px = gen_textures.read_png(os.path.join(
             gen_industrie_texturen.TEX_DIR, "agitator_gate_metal.png"))
-        self.assertEqual(px[0][0], (63, 67, 74, 255))    # #3f434a Rahmen
-        self.assertEqual(px[1][1], (63, 67, 74, 255))    # #3f434a Rahmen
-        self.assertEqual(px[7][3], (107, 112, 120, 255))  # #6b7078 Grund
-        # Warnstreifen (url(#warn), diagonal (dx+dy)%8) muss weiterhin
-        # gerendert werden: (0,54) gelb, (4,54) dunkel.
-        self.assertEqual(px[54][0], (216, 177, 42, 255))  # #d8b12a
-        self.assertEqual(px[54][4], (38, 38, 42, 255))    # #26262a
+        self.assertEqual(px[0][0], (67, 72, 80, 255))
+        self.assertEqual(px[1][1], (70, 74, 82, 255))
+        self.assertEqual(px[3][7], (87, 92, 100, 255))
+        self.assertEqual(px[54][0], (116, 131, 144, 255))
+        self.assertEqual(px[54][4], (130, 141, 150, 255))
+        self.assertEqual(px[16][4], (52, 56, 62, 255))
+        for y in range(52, 58):
+            for x in range(64):
+                self.assertNotEqual(px[y][x], (216, 177, 42, 255), (x, y))
+
+    def test_embedded_wrapper_sind_pixelidentisch_zu_den_vorlagen(self):
+        sources = {
+            "agitator_concrete": "beton_v2/beispiel_boden_betonplatten_v2.png",
+            "agitator_gravel": "schotter_v2/beispiel_boden_schotter_v2.png",
+            "agitator_gate_metal": "hallentor_v2/beispiel_hallentor_v2.png",
+            "agitator_roof_shed": "sheddach_v2/beispiel_dach_sheddach_v2.png",
+        }
+        for name, relative in sources.items():
+            with self.subTest(name=name):
+                productive = Image.open(os.path.join(
+                    gen_industrie_texturen.TEX_DIR, name + ".png")).convert("RGBA")
+                source = Image.open(os.path.join(
+                    gen_industrie_texturen.ROOT, "docs", "textur-beispiele",
+                    "industriebrache", relative)).convert("RGBA")
+                self.assertEqual(productive.tobytes(), source.tobytes())
+
+    def test_sqlquellenmetadaten_in_title_und_desc(self):
+        sources = {
+            "agitator_concrete": (
+                "beton_v2/beispiel_boden_betonplatten_v2.svg",
+                ("rejon", "https://openclipart.org/detail/182001/concrete-texture",
+                 "public domain"),
+            ),
+            "agitator_gravel": (
+                "schotter_v2/beispiel_boden_schotter_v2.svg",
+                ("firkin", "https://openclipart.org/detail/264715/stones",
+                 "scouser", "opengameart.org"),
+            ),
+            "agitator_gate_metal": (
+                "hallentor_v2/beispiel_hallentor_v2.svg",
+                ("firkin", "https://openclipart.org/detail/265263/ribbed-concrete",
+                 "scouser", "opengameart.org"),
+            ),
+            "agitator_roof_shed": (
+                "sheddach_v2/beispiel_dach_sheddach_v2.svg",
+                ("firkin", "https://openclipart.org/detail/264812/corrugated-asbestos",
+                 "scouser", "opengameart.org"),
+            ),
+            "agitator_perimeter_brick": (
+                "alte_mauer/beispiel_mauer_alte_backsteine.svg",
+                ("firkin", "https://openclipart.org/detail/264781/old-brick-wall-3",
+                 "cc0"),
+            ),
+        }
+        for name, (relative, terms) in sources.items():
+            paths = (
+                os.path.join(gen_industrie_texturen.TEX_DIR, name + ".svg"),
+                os.path.join(gen_industrie_texturen.ROOT, "docs",
+                             "textur-beispiele", "industriebrache", relative),
+            )
+            for path in paths:
+                with self.subTest(name=name, path=path):
+                    with open(path, encoding="utf-8") as fh:
+                        svg = fh.read()
+                    title = re.search(r"<title>(.*?)</title>", svg, flags=re.S)
+                    desc = re.search(r"<desc>(.*?)</desc>", svg, flags=re.S)
+                    self.assertIsNotNone(title, path)
+                    self.assertIsNotNone(desc, path)
+                    metadata = (title.group(1) + " " + desc.group(1)).lower()
+                    for term in terms:
+                        self.assertIn(term.lower(), metadata, path)
 
     def test_render_vector_dokumentreihenfolge(self):
         # Self-Review PR #105: Formen muessen in Dokumentreihenfolge
@@ -316,14 +567,22 @@ class IndustrieTextureTests(unittest.TestCase):
         self.assertEqual(img.getpixel((0, 0)), (0, 0, 255))
 
     def test_factory_wall_randpixel_aus_quelle(self):
-        # Review PR #105 P2: unabhaengige Pixel-Erwartung aus der SVG-
-        # Quelle statt nur Byte-Reproduzierbarkeit. (0,9) liegt im
-        # Rand-Ziegel mit negativem x (SVG: rect x="-7" y="9" ...)
-        # fill="#74382c"); vor dem Fix wurde die Form uebersprungen und
-        # das Pixel zeigte Moertel (184,176,164).
         _w, _h, px = gen_textures.read_png(os.path.join(
             gen_industrie_texturen.TEX_DIR, "agitator_factory_wall.png"))
-        self.assertEqual(px[9][0], (116, 56, 44, 255))  # #74382c Ziegel
+        self.assertEqual(px[9][0], (145, 79, 61, 255))
+        with open(os.path.join(gen_industrie_texturen.TEX_DIR,
+                               "agitator_factory_wall.svg"), encoding="utf-8") as fh:
+            svg = fh.read()
+        self.assertIn('x="-7" y="9" width="14" height="6" fill="#914f3d"', svg)
+
+    def test_perimeter_brick_randpixel_aus_quelle(self):
+        _w, _h, px = gen_textures.read_png(os.path.join(
+            gen_industrie_texturen.TEX_DIR, "agitator_perimeter_brick.png"))
+        self.assertEqual(px[0][0], (138, 75, 58, 255))
+        with open(os.path.join(gen_industrie_texturen.TEX_DIR,
+                               "agitator_perimeter_brick.svg"), encoding="utf-8") as fh:
+            svg = fh.read()
+        self.assertIn('x="0" y="0" width="15" height="7" fill="#8a4b3a"', svg)
 
 
 class MinimapSkinTests(unittest.TestCase):
@@ -376,7 +635,7 @@ class MinimapSkinTests(unittest.TestCase):
     def test_render_map_nutzt_skin_farben(self):
         # Issue #104: '.' wird mit Skin "industrie" beton-grau, ohne
         # Skin buergersteig-grau gefaerbt; '-' bleibt in beiden Asphalt.
-        rows = ["...", ".-.", ".P."]
+        rows = ["..hk", ".-..", ".P.."]
         with tempfile.TemporaryDirectory() as tmp:
             with_skin = self._write_level(tmp, "! skin: industrie\n", rows,
                                           "mit_skin.txt")
@@ -399,3 +658,24 @@ class MinimapSkinTests(unittest.TestCase):
         self.assertEqual(pa[6][3][:3], gen_minimap.PALETTE["P"])
         self.assertEqual(pb[6][3][:3], gen_minimap.PALETTE["P"])
         self.assertEqual(pa[6][3][:3], (90, 150, 235))
+        self.assertEqual(pa[0][6][:3], gen_minimap.INDUSTRIE_PALETTE["h"])
+        self.assertEqual(pb[0][6][:3], gen_minimap.PALETTE["h"])
+        self.assertEqual(pa[0][9][:3], gen_minimap.INDUSTRIE_PALETTE["k"])
+        self.assertEqual(pb[0][9][:3], gen_minimap.PALETTE["k"])
+
+    def test_render_map_factory_und_runder_schornstein(self):
+        rows = [list("...........") for _ in range(11)]
+        rows[2][2] = "F"
+        rows[5][5] = "R"
+        rows = ["".join(row) for row in rows]
+        with tempfile.TemporaryDirectory() as tmp:
+            source = self._write_level(tmp, "! skin: industrie\n", rows)
+            output = os.path.join(tmp, "map.png")
+            gen_minimap.render_map(source, output)
+            _w, _h, pixels = gen_textures.read_png(output)
+        pal = gen_minimap.INDUSTRIE_PALETTE
+        self.assertEqual(pixels[6][6][:3], pal["F"])
+        self.assertEqual(pixels[15][15][:3], pal["R"])
+        self.assertEqual(pixels[15][27][:3], pal["R_rim"])
+        self.assertEqual(pixels[15][30][:3], pal["."])
+        self.assertEqual(pixels[24][24][:3], pal["."])

@@ -8,12 +8,37 @@ Spawn-Marker für Polizei und Passanten.
 Die Level liegen als Textkarten in `levels/level<N>.txt`:
 
 - **Meta-Zeilen** (beginnen mit `!`): `zeit`, `symbole`, `cops`, `passanten`,
-  `abstand`, `spieler_min`, `spieler_max`, `tageszeit` (0–1, 0.5 = Mittag;
-  `agitator_core` setzt sie beim Levelstart per `set_timeofday`) — siehe
+  `abstand`, `spieler_min`, `spieler_max`, `seed` (stabiler prozeduraler
+  Seed, Default Level-Index), `tageszeit` (0–1, 0.5 = Mittag),
+  `polizei_tempo` und `skin` (`default` oder `industrie`) — siehe
   `parse_level_file` in `init.lua`.
 - **Karte:** ein Zeichen pro Node (`#` Mauer, `-`/`,` Strassen/Pflaster, `H` Haus,
-  `G` Gras, `T` Baum, `L` Laterne, `C` Polizist-Spawn, `N` Passant-Spawn, …),
-  128×128.
+  `F` Fabrikhalle, `R` runder Schornstein, `h`/`k` Schotterhügel,
+  `G` Gras, `T` Baum, `L` Laterne,
+  `C` Polizist-Spawn, `N` Passant-Spawn, …), 128×128.
+
+`F`-Regionen werden als Fabrikhallen gebaut: kleine Hallen sind 8 Nodes
+hoch, zusammenhängende Grundrisse ab 30×20 Nodes sind 10 Nodes hoch. Regionen
+mit einem gültigen `S`-Tor werden hohl gebaut und erhalten eine drei Nodes
+breite, vier Nodes hohe und zwei Nodes tiefe Öffnung; Regionen ohne gültiges
+Tor bleiben massiv. Die `S`-Säule und ihre Gegenseite bilden beidseitige
+Rahmen aus vier Nodes Höhe ab dem Boden; in der Industrie-Palette verwenden
+beide durchgehend `gate_metal`, und die `S`-Säule bleibt Sprühfläche. Darauf
+liegen eine durchgehende Dachplatte und zweistufige Dachstreifen; hohe
+Fensterbänder sitzen nur an den
+Aussenwänden.
+
+`h` und `k` erzeugen gestufte Schotterhügel als Sichtschutz. Die Höhe
+einer Zelle ist ihr Manhattan-Abstand zur nächsten Zelle, die weder `h` noch
+`k` ist, für `h` auf sechs und für `k` auf vier Nodes begrenzt. Default-Skin
+und Industrie-Skin verwenden `cobble` beziehungsweise `gravel`; die vier
+großen Hügel der Industriebrache haben Radius 6, die zwei kleinen beim
+Spawn Radius 4.
+
+`R` erzeugt einen voxel-runden Schornstein mit Radius 3, 16 Nodes Schaft,
+dunklem Band auf Node 17 und einem Kranz mit Radius 4 auf Node 18.
+Materialien kommen aus der Level-Palette; ohne industrielle Palette
+gelten die Bestandsmaterialien.
 - **Anordnung:** Level i liegt bei Origin `x = (i-1) * 300`;
   `agitator_mapgen.level_origin(i)` liefert den Origin und
   `agitator_mapgen.level_size(level)` Kartenbreite/-höhe.
@@ -21,13 +46,20 @@ Die Level liegen als Textkarten in `levels/level<N>.txt`:
 ## Regeneration
 
 ```bash
-python3 tools/gen_level_maps.py   # Level 1 und 3
-python3 tools/gen_level2.py       # Level 2 "Marktviertel"
+python3 tools/gen_industriebrache.py  # Level 1 "Industriebrache"
+python3 tools/gen_level_maps.py       # Level 2 "Stadtviertel", Level 4 "Nachtlevel"
+python3 tools/gen_level3.py           # Level 3 "Marktviertel"
+python3 tools/gen_minimap.py          # Minimaps fuer Level 1 bis 4
 ```
 
 Die Generatoren schreiben Meta + Karte deterministisch; Änderungen immer im
 Generator machen, nicht von Hand in `levels/*.txt`. So erzeugt der
-Reproduzierbarkeitstest die committeten Dateien weiterhin exakt.
+Reproduzierbarkeitstest die committeten Dateien weiterhin exakt. Beim Shift
+auf vier Level bleiben Karten-Nutzdaten und Minimaps byteidentisch. Die
+Bestandslevel tragen ihre ursprünglichen `! seed`-Werte 1/2/3; dadurch sind
+auch die normalisierten Node-Namen-Streams und Patrouillenrouten unverändert.
+Gegenüber den alten TXT-Dateien kommt nur die jeweilige `! seed`-Kopfzeile
+hinzu.
 
 ## Sonstiges
 

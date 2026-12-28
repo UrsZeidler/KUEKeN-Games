@@ -491,41 +491,88 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
 
 - 1 Zeichen = 1 Node, Draufsicht; Meta-Zeilen als `! schluessel: wert`
   (zeit, symbole, cops, passanten, abstand, spieler_min, spieler_max,
-  tageszeit, polizei_tempo, skin).
-  Neue Level = neue Datei `levels/level<N>.txt`.
+  seed, tageszeit, polizei_tempo, skin).
+  Neue Level = neue Datei `levels/level<N>.txt`; die reproduzierbare
+  Erzeugung liegt in `tools/gen_industriebrache.py` (Level 1),
+  `tools/gen_level_maps.py` (Level 2/4) und `tools/gen_level3.py` (Level 3).
 - `spieler_min` (Default 1) / `spieler_max` (Default 0 = keine
   Obergrenze): Notiz, fuer wie viele Spieler die Karte ausgelegt ist.
   Beim Levelstart Info-Zeile; liegt die anwesende Spielerzahl
   daneben, zusaetzlich eine Warnung (kein Abbruch).
+- `seed` (Default numerischer Level-Index): stabiler prozeduraler Seed pro
+  Karte. H-Bau, Baeume und Patrouillenrouten verwenden `cfg.seed`;
+  Karten ohne das Feld fallen auf den Index zurueck. Beim Shift auf vier
+  Level tragen Stadtviertel/Marktviertel/Nachtlevel die Original-Seeds 1/2/3,
+  die Industriebrache 1. Normalisierte Node-Namen- und Routenvergleiche gegen
+  `main` sind in `tools/behavior_test.py` gepinnt (Review PR #106 P2).
 - `polizei_tempo` (Issue #91, ohne Angabe kein Override): Patrouillen-
   Tempo der Polizei in Nodes/s fuer dieses Level. `agitator_core.
   spawn_cops` reicht den Wert als drittes Argument an
   `TagAgitator.police.spawn` durch, das ihn als `luaentity.patrol_speed`
   am Cop setzt; `patrol_step`/`search_step`/`return_step` lesen ueber
   `current_patrol_speed(self)` — Feld schlaegt die globale Config
-  `police_patrol_speed`, diese schlaegt den Default 2,0. Level 3
+  `police_patrol_speed`, diese schlaegt den Default 2,0. Level 4
   (Nachtlevel) setzt `! polizei_tempo: 2.6` (Generator:
-  `tools/gen_level_maps.py` META-Tabelle).
+  `tools/gen_level_maps.py` META-Tabelle), Level 1 (Industriebrache)
+  `! polizei_tempo: 1.8` (`tools/gen_industriebrache.py`).
 - `skin` (Issue #104, ohne Angabe `default`): Material-Skin des Levels.
   Die Karten-Zeichen behalten ihre Funktion, nur die Node-Auswahl kommt
   aus einer Palette (`resolve_skin`/`skin_palette` in `agitator_mapgen`):
-  Boden je Zeichen, H-Wandmaterial, Sockel/Gesims, Spruehwand
-  (`spray_base`/`spray_wall`) und Dach. Default-Skin = bisheriges
+  Boden je Zeichen, H-/F-Wandmaterial, Sockel/Gesims, Spruehwand
+  (`spray_base`/`spray_wall`), Dach, Perimeter (`perimeter`) und
+  Schornstein (`chimney`/`chimney_cap`). Default-Skin = bisheriges
   Mapping (Bestandslevel unveraendert). Nicht skin-gesteuert bleiben
   Bordsteine, Tuer-Pflasterweg, Innenhof-Gras, Werbetafeln und das
   Fensterraster (Funktion). Bekannte Skins: `default`, `industrie`
-  (Betonplatten/Schotter/Klinker/Hallentor/Sheddach, Nodes in
-  `agitator_nodes`, Texturen via `tools/gen_industrie_texturen.py`).
+  (Betonplatten/Schotter/Klinker/Hallentor/Sheddach/Backstein-Perimeter,
+  sechs Nodes in `agitator_nodes`, Texturen via
+  `tools/gen_industrie_texturen.py`). Level 1 verwendet `industrie`.
   Minimap-Farben pro Skin: `tools/gen_minimap.py` (`read_skin`/
   `palette_for`). Material-Mix innerhalb eines Levels ist bewusst
   nicht Teil des Skins (dafuer waeren neue Zeichen noetig).
 - `H`-Regionen werden zu Gebäuden (Sockel/Fenster/Gesims/Mansard-Dach/Hof),
   Bordsteine setzt der Generator automatisch an Straßenkanten.
+- `F`-Regionen (Issue #103) werden zu Fabrikhallen: kleine Hallen sind
+  8 Nodes hoch, zusammenhängende Grundrisse ab 30×20 Nodes 10 Nodes.
+  Außenwände erhalten Sockel und Cornice; Fenster sitzen nur auf
+  `hh == height - 2` und `along % 6 == 0`. Auf `height + 1` liegt eine
+  durchgehende Dachplatte, auf `height + 2` erhoehen Streifen mit
+  `(x - minx) % 8 < 2` das Sheddach. Material kommt aus der Level-Palette.
+  Nur Regionen mit einer gültigen `S`-Toröffnung werden hohl gebaut; Regionen
+  ohne gültiges Tor bleiben massiv. Die Torfindung verlangt genau einen
+  offenen Außen-Nachbar und sechs passende F-Zellen (drei breit, zwei tief)
+  auf einer Seite. Sie schneidet drei Nodes breit und vier Nodes hoch
+  (`y=1..4`) sowie zwei Nodes tief frei; `y=5` bleibt Sturz. Die `S`-Säule
+  und ihre gegenüberliegende F-Rahmenzelle werden nach dem Freischnitt auf
+  `y=1..4` mit `pal.spray_wall` belegt (Industrie: durchgehend `gate_metal`).
+  Die `S`-Säule bleibt Sprühfläche; `y=5` wird nicht Teil des Metallrahmens.
+- `R` (Issue #103) erzeugt einen voxel-runden Schornstein: Schaft mit
+  Radius 3 (`dx*dx + dz*dz <= 9`) auf y=1..16, dunkles Band mit Radius 3
+  auf y=17 und Kranz mit Radius 4 (`d2 <= 16`) auf y=18. Im Kranz nutzt
+  das Zentrum (`d2 <= 4`) `chimney_cap`, der uebrige Ring `cornice`;
+  y=19 bleibt Luft. Der Schaft nutzt `chimney`.
+- `h` und `k` (Nutzer-Feedback PR #106) markieren große beziehungsweise
+  kleine Schotterhügel als Sichtschutz. Der Boden kommt aus der Skin-Palette
+  (`cobble` im Default, `gravel` in der Industrie). Für jede Hügelzelle wird
+  die Höhe als Manhattan-Abstand zur nächsten Zelle berechnet, die weder `h`
+  noch `k` ist; das zeichenabhängige Limit beträgt 6 für `h` und 4 für `k`.
+  Gebaut werden `y=1..height`. Der Industrie-Generator setzt vier `h`-Kegel
+  mit Radius 6 um `(14,18)`, `(114,18)`, `(14,110)` und `(114,110)` sowie
+  zwei `k`-Kegel mit Radius 4 um `(46,95)` und `(82,95)`. Er wandelt dafür
+  nur bisherige `.`-Zellen um; insgesamt sind es 550 Hügelzellen. Minimap
+  und Preview besitzen eigene Farben für beide Zeichen.
+- `street_points()` sammelt zuerst 5×5-Strassenzonen im Raster ab Offset 4.
+  Nur wenn das leer bleibt, verwendet es dasselbe Raster ab Offset 0
+  (Issue #103, fuer die Industriebrache). Bestandslevel mit vorhandenen
+  Punkten behalten dadurch ihre bisherige Punktfolge.
 - Patrouillen-Routen: Breitensuche über `-`- sowie die als Straße
   behandelten Spawnmarker `C`/`N`-Zellen, Ecken als Wegpunkte; Hin- und
   Rückweg bilden eine geschlossene Route – kein Quadrat mehr.
 - Karten-Draufsicht fürs HUD kommt aus **derselben** Textkarte
   (`tools/gen_minimap.py`): Level und Karte können nicht auseinanderlaufen.
+  `F` besitzt eigene Farben in Default- und Industrie-Palette; `draw_chimneys()`
+  zeichnet zu jedem `R` den Kranz mit Radius 4 und das Zentrum `d2 <= 4`
+  (Issue #103).
 - Level-Menue (`agitator_core`, Formspec `agitator:levels`): `/agitator`
   bzw. `/agitator menu` oeffnet es (Privileg `server`). **Auto-Anzeige im
   Server-Betrieb:** Beim Join oeffnet es sich automatisch fuer Spieler mit
@@ -586,7 +633,7 @@ Ergänzend zu Abschnitt 11:
 9. Hauptmenü-Asset ergänzt? → Nur Datei ablegen und committen (12.3), kein Code.
 10. Textkarten-Charakter ergänzt? → Legende im Kopf von
     `agitator_mapgen/init.lua`, Palette in `tools/gen_minimap.py` und
-    Renderer in `tools/gen_level_maps.py` pflegen.
+    Renderer im jeweiligen Level-Generator pflegen.
 11. Neues Deko-Node mit Text? → Poster-Textur mit PIL generieren
     (`tools/gen_billboards.py` als Muster: Amtsstil, `fit_font` gegen
     Abschneidung). Wandmontage ohne Karten-Zeichen: der Mapgen sucht pro
@@ -815,7 +862,7 @@ den Maler ruft (Abschnitt 16).
 
 Level-Meta `! abstand: <nodes>` (Default 0 = keine Sperre): Ein neu
 gesprühtes Symbol zählt **nur** in den Level-Score, wenn kein bereits
-GEZAEHLTEN Symbol im Umkreis liegt. Alle drei Level: 20 Nodes
+GEZAEHLTEN Symbol im Umkreis liegt. Alle vier Level: 20 Nodes
 (`! abstand: 20` in `levels/level*.txt`).
 
 - **Nur die Zählung** ist betroffen: Decal, Storage, Passanten-Glück,
@@ -841,7 +888,7 @@ Singlenode hat keinen Boden: ohne Level fielen Spieler ins Leere. Beim
 Serverstart baut `agitator_mapgen.build_lobby()` daher eine 25x25-
 Plattform (Kopfsteinpflaster, Rand aus `cobble_trim` + 1 Node Wand)
 bei `LOBBY_ORIGIN` (-LEVEL_SPACING, 0, 0), also weit abseits der
-Level-Inseln (die liegen bei x = 0/300/600). WICHTIG: `emerge_area` ist
+Level-Inseln (die liegen bei x = 0/300/600/900). WICHTIG: `emerge_area` ist
 waehrend des Script-Init verboten („Calling this function during script
 init is disallowed", Luanti verwirft den Bau kommentarlos) – der Bau
 lief zuerst verdeckt schief und steht jetzt in `register_on_mods_loaded`

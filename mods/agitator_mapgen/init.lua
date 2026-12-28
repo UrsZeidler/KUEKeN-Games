@@ -10,11 +10,17 @@
 --   X  Pflaster-Rand (Kante eines Platzes)
 --   -  Strasse (Asphalt; Bordsteine setzt der Generator automatisch)
 --   G  Gras
+--   h  Grosser Schotterhuegel: gestufter Sichtschutz, maximal 6 Nodes hoch
+--   k  Kleiner Schotterhuegel: gestufter Sichtschutz, maximal 4 Nodes hoch
 --   H  Haus: zusammenhaengende Region wird zu einem Gebaeude (Mauern
 --      mit Sockel, Fensterraster, Gesims, Mansard-Dachrand, Hof innen)
---   S  Spruehwand: niedrige Fassade (4 Nodes hoch), gut spraybar
+--   F  Fabrikhalle: mit gueltigem S-Tor hohl und 3x4x2-Oeffnung,
+--      beidseitigem Rahmen ab Boden (4 hoch), sonst massiv
+--   R  Runder Schornstein: Radius 3, Band auf Node 17, Kranz auf Node 18
+--   S  Spruehwand am Tor-Rahmen (4 Nodes hoch), gut spraybar
 --   T  Baum
 --   L  Laterne
+--   C  Polizist-Spawn / N  Passanten-Spawn (Boden wie Asphalt)
 --   (Werbetafeln haengt der Generator zufaellig an Hauswaende - kein
 --   Karten-Zeichen noetig)
 --   P  Spieler-Spawn
@@ -26,6 +32,9 @@
 --   ! abstand: 20      Mindestabstand gezaehlter Symbole in Nodes (0 = aus)
 --   ! spieler_min: 1   Karte fuer mindestens so viele Spieler ausgelegt
 --   ! spieler_max: 4   Obergrenze (0 = keine)
+--   ! seed: 1        prozeduraler Seed pro Karte (Default Level-Index;
+--                    bei einem Shift Original-Seed fuer gleiche Geometrie
+--                    und Patrouillenrouten eintragen)
 --   ! polizei_tempo: 2.0  Patrouillen-Tempo in Nodes/s (ohne Angabe:
 --                      globale Config tag_agitator.police_patrol_speed)
 --   ! skin: industrie  Material-Skin (Issue #104): nur die Node-
@@ -194,8 +203,10 @@ local SKINS = {
 		ground = {
 			["-"] = "asphalt", ["C"] = "asphalt", ["N"] = "asphalt",
 			[","] = "cobble", ["X"] = "cobble_trim",
+			["h"] = "cobble", ["k"] = "cobble",
 			["G"] = "grass", ["T"] = "grass",
-			["H"] = "courtyard", ["#"] = "base",
+			["H"] = "courtyard", ["F"] = "courtyard", ["R"] = "courtyard",
+			["#"] = "base",
 		},
 		walls = { "wall_cream", "wall_ochre", "wall_terra", "wall_slate",
 			"facade", "facade2" },
@@ -204,6 +215,9 @@ local SKINS = {
 		spray_base = "rusticated",
 		spray_wall = "facade",
 		roof = "roof",
+		perimeter = "perimeter",
+		chimney = "rusticated",
+		chimney_cap = "asphalt",
 	},
 	-- Erste Skin fuers Industriebrachen-Level (#103): Betonplatten,
 	-- Schotterhoefe, Klinker-Fabrikfassaden, Hallentore als Spruehflaeche,
@@ -213,8 +227,10 @@ local SKINS = {
 		ground = {
 			["-"] = "asphalt", ["C"] = "asphalt", ["N"] = "asphalt",
 			[","] = "gravel", ["X"] = "gravel",
+			["h"] = "gravel", ["k"] = "gravel",
 			["G"] = "grass", ["T"] = "grass",
-			["H"] = "concrete", ["#"] = "base",
+			["H"] = "concrete", ["F"] = "concrete", ["R"] = "concrete",
+			["#"] = "base",
 		},
 		walls = { "factory_wall" },
 		sockel = "factory_wall",
@@ -222,6 +238,9 @@ local SKINS = {
 		spray_base = "factory_wall",
 		spray_wall = "gate_metal",
 		roof = "roof_shed",
+		perimeter = "perimeter_brick",
+		chimney = "factory_wall",
+		chimney_cap = "asphalt",
 	},
 }
 
@@ -277,6 +296,7 @@ local function load_levels()
 			-- Fehlt die Angabe (nil), gilt am Cop die globale Config
 			-- tag_agitator.police_patrol_speed, dann Default 2.0.
 			police_speed = num("polizei_tempo", nil),
+			seed = num("seed", i),
 			-- Material-Skin des Levels (Issue #104): "! skin: <name>".
 			-- Nur Material, keine Funktion; ohne Angabe/unbekannt
 			-- gilt "default" (bisheriges Mapping).
@@ -419,6 +439,7 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 			factory_wall = N .. "factory_wall",
 			gate_metal = N .. "gate_metal",
 			roof_shed = N .. "roof_shed",
+			perimeter_brick = N .. "perimeter_brick",
 			grass = N .. "grass",
 			trunk = N .. "tree_trunk",
 			leaves = N .. "tree_leaves",
@@ -490,7 +511,7 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 		local lx = function(v) return origin.x + v end
 		local lz = function(v) return origin.z + v end
 
-		local rng = rng_for(level_index, 0, 0)
+		local rng = rng_for(cfg.seed or level_index, 0, 0)
 
 		local function place_tree(x, z)
 			local s = 1 + rng(3) -- 1..3 hoch (r liefert 0..n-1)
@@ -551,13 +572,46 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 			end
 		end
 
+		for z = 0, h - 1 do
+			for x = 0, w - 1 do
+				local c = grid_char(map, x, z)
+				if c == "h" or c == "k" then
+					local max_height = 6
+					if c == "k" then
+						max_height = 4
+					end
+					local height = max_height
+					for distance = 1, max_height do
+						local outside = false
+						for dx = -distance, distance do
+							local dz = distance - math.abs(dx)
+							local plus = grid_char(map, x + dx, z + dz)
+							local minus = grid_char(map, x + dx, z - dz)
+							if (plus ~= "h" and plus ~= "k")
+								or (minus ~= "h" and minus ~= "k") then
+								outside = true
+							end
+						end
+						if outside then
+							height = distance
+							break
+						end
+					end
+					local g = cid[pal.ground[c] or pal.ground_default]
+					for y = 1, height do
+						set(lx(x), ground_y + y, lz(z), g)
+					end
+				end
+			end
+		end
+
 		-- Perimeter-Mauern, Spruehwaende, Baeume, Laternen
 		for z = 0, h - 1 do
 			for x = 0, w - 1 do
 				local c = grid_char(map, x, z)
 				if c == "#" then
 					for hh = 1, wall_h do
-						set(lx(x), ground_y + hh, lz(z), cid.perimeter)
+						set(lx(x), ground_y + hh, lz(z), cid[pal.perimeter])
 					end
 				elseif c == "S" then
 					set(lx(x), ground_y + 1, lz(z), cid[pal.spray_base])
@@ -578,36 +632,40 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 		-- Haeuser: zusammenhaengende H-Regionen flutfuellen; Zellen mit
 		-- Nicht-H-Nachbar werden Mauern (Sockel, Fensterraster, Gesims,
 		-- Dachfirst), innere Randzellen der zweite Dachring, innen Hof.
-		local seen, regions = {}, {}
-		for z = 0, h - 1 do
-			for x = 0, w - 1 do
-				if grid_char(map, x, z) == "H" and not seen[key(x, z)] then
-					local cells = { { x, z } }
-					seen[key(x, z)] = true
-					local queue = { { x, z } }
-					while #queue > 0 do
-						local cur = table.remove(queue)
-						for _, n in ipairs({ { cur[1] - 1, cur[2] },
-								{ cur[1] + 1, cur[2] },
-								{ cur[1], cur[2] - 1 },
-								{ cur[1], cur[2] + 1 } }) do
-							local nx, nz = n[1], n[2]
-							if nx >= 0 and nx < w and nz >= 0 and nz < h
-								and grid_char(map, nx, nz) == "H"
-								and not seen[key(nx, nz)] then
-								seen[key(nx, nz)] = true
-								queue[#queue + 1] = { nx, nz }
-								cells[#cells + 1] = { nx, nz }
+		local function find_regions(char)
+			local seen, regions = {}, {}
+			for z = 0, h - 1 do
+				for x = 0, w - 1 do
+					if grid_char(map, x, z) == char and not seen[key(x, z)] then
+						local cells = { { x, z } }
+						seen[key(x, z)] = true
+						local queue = { { x, z } }
+						while #queue > 0 do
+							local cur = table.remove(queue)
+							for _, n in ipairs({ { cur[1] - 1, cur[2] },
+									{ cur[1] + 1, cur[2] },
+									{ cur[1], cur[2] - 1 },
+									{ cur[1], cur[2] + 1 } }) do
+								local nx, nz = n[1], n[2]
+								if nx >= 0 and nx < w and nz >= 0 and nz < h
+									and grid_char(map, nx, nz) == char
+									and not seen[key(nx, nz)] then
+									seen[key(nx, nz)] = true
+									queue[#queue + 1] = { nx, nz }
+									cells[#cells + 1] = { nx, nz }
+								end
 							end
 						end
+						regions[#regions + 1] = cells
 					end
-					regions[#regions + 1] = cells
 				end
 			end
+			return regions
 		end
+		local regions = find_regions("H")
 
 		for _, cells in ipairs(regions) do
-			local r = rng_for(level_index, cells[1][1] * 97 + cells[1][2], 7)
+			local r = rng_for(cfg.seed or level_index, cells[1][1] * 97 + cells[1][2], 7)
 			local wall = wall_ids[r(#wall_ids) + 1]
 			local height = (2 + r(3)) * 4 -- 2-4 Stockwerke a 4 Nodes
 			local minx, minz = cells[1][1], cells[1][2]
@@ -766,6 +824,155 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 					local more = bb_cand[r(#bb_cand) + 1]
 					if more.x ~= first.x or more.z ~= first.z then
 						pick(more)
+					end
+				end
+			end
+		end
+
+		local factory_gate_cells, factory_gate_seeds = {}, {}
+		local factory_gate_frame_cells = {}
+		local gate_directions = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
+		local gate_open = { ["."] = true, [","] = true, ["X"] = true,
+			["-"] = true, ["G"] = true, ["P"] = true,
+			["C"] = true, ["N"] = true }
+		for z = 0, h - 1 do
+			for x = 0, w - 1 do
+				if grid_char(map, x, z) == "S" then
+					local outward = {}
+					for _, d in ipairs(gate_directions) do
+						if gate_open[grid_char(map, x + d[1], z + d[2])] then
+							outward[#outward + 1] = d
+						end
+					end
+					if #outward == 1 then
+						local out = outward[1]
+						local ix, iz = -out[1], -out[2]
+						local perp_x, perp_z = -out[2], out[1]
+						for _, side in ipairs({ 1, -1 }) do
+							local cells, valid = {}, true
+							for step = 1, 3 do
+								local bx = x + perp_x * side * step
+								local bz = z + perp_z * side * step
+								for d = 0, 1 do
+									local cx = bx + ix * d
+									local cz = bz + iz * d
+									if grid_char(map, cx, cz) ~= "F" then
+										valid = false
+									end
+									cells[#cells + 1] = { cx, cz }
+								end
+							end
+							if valid then
+								for _, cell in ipairs(cells) do
+									factory_gate_cells[#factory_gate_cells + 1] = cell
+								end
+								local seed = cells[2]
+								factory_gate_seeds[key(seed[1], seed[2])] = true
+								local frame = { x + perp_x * side * 4,
+									z + perp_z * side * 4 }
+								if grid_char(map, frame[1], frame[2]) == "F" then
+									factory_gate_frame_cells[#factory_gate_frame_cells + 1] = { x, z }
+									factory_gate_frame_cells[#factory_gate_frame_cells + 1] = frame
+								end
+								break
+							end
+						end
+					end
+				end
+			end
+		end
+
+		for _, cells in ipairs(find_regions("F")) do
+			local minx, minz = cells[1][1], cells[1][2]
+			local maxx, maxz = minx, minz
+			local inregion, is_wall = {}, {}
+			for _, c in ipairs(cells) do
+				inregion[key(c[1], c[2])] = true
+				if c[1] < minx then minx = c[1] end
+				if c[1] > maxx then maxx = c[1] end
+				if c[2] < minz then minz = c[2] end
+				if c[2] > maxz then maxz = c[2] end
+			end
+			local cw, cd = maxx - minx + 1, maxz - minz + 1
+			for _, c in ipairs(cells) do
+				local x, z = c[1], c[2]
+				if not inregion[key(x - 1, z)] or not inregion[key(x + 1, z)]
+					or not inregion[key(x, z - 1)] or not inregion[key(x, z + 1)] then
+					is_wall[key(x, z)] = true
+				end
+			end
+			local hollow = false
+			for _, c in ipairs(cells) do
+				if factory_gate_seeds[key(c[1], c[2])] then
+					hollow = true
+					break
+				end
+			end
+			local height = (cw >= 30 and cd >= 20) and 10 or 8
+			local wall = wall_ids[1]
+			for _, c in ipairs(cells) do
+				local x, z = c[1], c[2]
+				local boundary = is_wall[key(x, z)]
+				local along = (z == minz or z == maxz) and x or z
+				for hh = 1, height do
+					local node = (boundary or not hollow) and wall or cid.air
+					if boundary then
+						if hh == 1 then
+							node = cid[pal.sockel]
+						elseif hh == height then
+							node = cid[pal.cornice]
+						elseif hh == height - 2 and along % 6 == 0 then
+							node = cid.window
+						end
+					end
+					set(lx(x), ground_y + hh, lz(z), node)
+				end
+				set(lx(x), ground_y + height + 1, lz(z), cid[pal.roof])
+				if (x - minx) % 8 < 2 then
+					set(lx(x), ground_y + height + 2, lz(z), cid[pal.roof])
+				end
+			end
+		end
+
+		for _, cell in ipairs(factory_gate_cells) do
+			for hh = 1, 4 do
+				set(lx(cell[1]), ground_y + hh, lz(cell[2]), cid.air)
+			end
+		end
+
+		for _, cell in ipairs(factory_gate_frame_cells) do
+			for hh = 1, 4 do
+				set(lx(cell[1]), ground_y + hh, lz(cell[2]),
+					cid[pal.spray_wall])
+			end
+		end
+
+		for z = 0, h - 1 do
+			for x = 0, w - 1 do
+				if grid_char(map, x, z) == "R" then
+					for hh = 1, 16 do
+						for dz = -3, 3 do
+							for dx = -3, 3 do
+								if dx * dx + dz * dz <= 9 then
+									set(lx(x + dx), ground_y + hh, lz(z + dz),
+										cid[pal.chimney])
+								end
+							end
+						end
+					end
+					for dz = -4, 4 do
+						for dx = -4, 4 do
+							local d2 = dx * dx + dz * dz
+							if d2 <= 9 then
+								set(lx(x + dx), ground_y + 17, lz(z + dz),
+									cid[pal.chimney_cap])
+							end
+							if d2 <= 16 then
+								local node = (d2 <= 4) and cid[pal.chimney_cap]
+								or cid[pal.cornice]
+								set(lx(x + dx), ground_y + 18, lz(z + dz), node)
+							end
+						end
 					end
 				end
 			end
@@ -986,7 +1193,7 @@ function agitator_mapgen.patrol_route(level_index, start, seed)
 
 	-- Ziel: Strassenzelle in sinnvoller Entfernung (24-48 Nodes BFS-Distanz),
 	-- sonst die am weitesten entfernte Zelle.
-	local r = rng_for(level_index, seed or 1, 11)
+	local r = rng_for(cfg.seed or level_index, seed or 1, 11)
 	local candidates, far, fard = {}, nil, -1
 	for z = 1, h - 2 do
 		for x = 1, w - 2 do
@@ -1053,25 +1260,33 @@ function agitator_mapgen.street_points(level_index)
 		local c = grid_char(map, x, z)
 		return c == "-" or c == "C" or c == "N"
 	end
-	for z = 4, h - 5, 8 do
-		for x = 4, w - 5, 8 do
-			local open = true
-			for dx = -2, 2 do
-				for dz = -2, 2 do
-					if not road(x + dx, z + dz) then
-						open = false
+	local function collect(offset)
+		local found = {}
+		for z = offset, h - 5, 8 do
+			for x = offset, w - 5, 8 do
+				local open = true
+				for dx = -2, 2 do
+					for dz = -2, 2 do
+						if not road(x + dx, z + dz) then
+							open = false
+							break
+						end
+					end
+					if not open then
 						break
 					end
 				end
-				if not open then
-					break
+				if open then
+					found[#found + 1] = vector.new(origin.x + x,
+						agitator_mapgen.GROUND_Y + 1, origin.z + z)
 				end
 			end
-			if open then
-				points[#points + 1] = vector.new(origin.x + x,
-					agitator_mapgen.GROUND_Y + 1, origin.z + z)
-			end
 		end
+		return found
+	end
+	points = collect(4)
+	if #points == 0 then
+		points = collect(0)
 	end
 	return points
 end

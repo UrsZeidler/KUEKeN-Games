@@ -25,11 +25,14 @@ teilweise aus dem Texturenpack **SharpNet Photo-Realism** (Unlicense); die
 Werbetafel-Poster sind eigens generierte 256×256-PNGs. Herkunftstabelle und Regeneration:
 `../../docs/TEXTURE_SOURCES.md`, `tools/upgrade_city_textures.py`.
 
-- **Industrie-Skin (Issue #104):** `concrete` (Betonplatten), `gravel`
-  (Schotter), `factory_wall` (Klinker), `gate_metal` (Hallentor),
-  `roof_shed` (Sheddach) - Materialien des Level-Skins `industrie`.
-  Texturen aus den SVG-Quellen nebenan via `tools/gen_industrie_texturen.py`.
-  Betonplatte abgeleitet aus "Concrete texture" von rejon/Openclipart
-  (Public Domain) - Quelle in `../../docs/TEXTURE_SOURCES.md`.
+- **Industrie-Skin (Issue #104/#103):** `concrete` (Betonplatten), `gravel`
+  (Schotter), `factory_wall` (detaillierte Klinkerfassade), `gate_metal`
+  (Hallentor mit Rahmen und Paneelfugen ohne Warnstreifen), `roof_shed`
+  (Sheddach) und `perimeter_brick` (unzerstörbare Backstein-Levelmauer). Die finalen
+  SVG-Quellen liegen neben den PNGs und werden mit
+  `tools/gen_industrie_texturen.py` reproduziert. Beton stammt von
+  rejon/Openclipart; Schotter, Hallentor, Sheddach und Backsteinmauer von
+  Firkin/Openclipart (CC0 1.0). Alle Quellen und Ableitungen sind in
+  `../../docs/TEXTURE_SOURCES.md` und den QUELLE.md-Dateien dokumentiert.
 
 Beschreibungen sind übersetzt (`locale/*.tr`, Deutsch = Quellsprache).

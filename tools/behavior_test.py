@@ -505,7 +505,7 @@ local ok, err = agitator.start_level(1)
 check("start_level(1) ok", ok == true, tostring(err))
 check("vm_written >= 1", vm_written >= 1, "vm_written=" .. vm_written)
 check("running", agitator.level.running == true)
-check("time_left = 300", math.abs(agitator.level.time_left - 300) < 0.001,
+check("time_left = 480", math.abs(agitator.level.time_left - 480) < 0.001,
   tostring(agitator.level.time_left))
 check("symbols = 0", agitator.level.symbols == 0)
 check("Spieler teleportiert", urs.pos.y == agitator.level.spawn_pos.y,
@@ -628,7 +628,7 @@ check("Passanten: Spawnpunkte frei", spawn_ok)
 -- Die Fuss-Sonde darf bei Ruhehoehe y=0.5 (Entities ruhen halb in der
 -- Strassenplatte, wie die Polizisten im Spiel-Log) nicht auf der
 -- Strasse selbst anschlagen, sonst bleiben alle stehen.
-local sp = agitator_mapgen.street_points(1)[1]
+local sp = agitator_mapgen.cop_spawns(1)[1]
 local low_o = minetest.add_entity({x=sp.x, y=0.5, z=sp.z}, "agitator_npcs:passant",
   ("%d,%d,%d"):format(sp.x, sp.y, sp.z))
 local low_ent = low_o and low_o:get_luaentity()
@@ -646,7 +646,7 @@ local origin = agitator_mapgen.level_origin(1)
 local s = agitator_mapgen.LEVEL_SIZE
 local perimeter_cid = 0
 for cid, name in pairs(cid_name) do
-  if name == "agitator_nodes:perimeter" then perimeter_cid = cid end
+  if name == "agitator_nodes:perimeter_brick" then perimeter_cid = cid end
 end
 local wall_found = false
 for x = 0, s do
@@ -661,7 +661,7 @@ for cid, name in pairs(cid_name) do
   if name == "agitator_nodes:asphalt" then asphalt_cid = cid end
 end
 local route = agitator_mapgen.patrol_route(1,
-  agitator_mapgen.street_points(1)[1], 7)
+  agitator_mapgen.cop_spawns(1)[1], 7)
 check("Patrouillenroute vorhanden", route ~= nil and #route >= 4,
   route and tostring(#route) or "nil")
 local route_on_street, route_axis = true, true
@@ -683,12 +683,48 @@ check("Route nur auf Strassen", route_on_street)
 check("Route ohne Diagonalen (inkl. Rueckweg zum Start)", route_axis)
 
 -- Stadt-Details (Amenaza-Stil): neue Nodes im gebauten Level vorhanden?
-local node_counts = {}
-for cid, name in pairs(cid_name) do node_counts[name] = 0 end
-for _, c in ipairs(vm_last.data) do
-  local n = cid_name[c]
-  if n and node_counts[n] then node_counts[n] = node_counts[n] + 1 end
+local function count_nodes(vm)
+  local counts = {}
+  for cid, name in pairs(cid_name) do counts[name] = 0 end
+  for _, c in ipairs(vm.data) do
+    local n = cid_name[c]
+    if n and counts[n] then counts[n] = counts[n] + 1 end
+  end
+  return counts
 end
+local function count_in(counts, name) return counts[name] or 0 end
+local ind_counts = count_nodes(vm_last)
+check("Industrie: Beton und Schotter vorhanden",
+  count_in(ind_counts, "agitator_nodes:concrete") > 1000
+    and count_in(ind_counts, "agitator_nodes:gravel") > 100,
+  string.format("concrete=%d gravel=%d",
+    count_in(ind_counts, "agitator_nodes:concrete"),
+    count_in(ind_counts, "agitator_nodes:gravel")))
+check("Industrie: Fabrikfassaden und Sheddach vorhanden",
+  count_in(ind_counts, "agitator_nodes:factory_wall") > 1000
+    and count_in(ind_counts, "agitator_nodes:roof_shed") > 1000,
+  string.format("factory=%d roof=%d",
+    count_in(ind_counts, "agitator_nodes:factory_wall"),
+    count_in(ind_counts, "agitator_nodes:roof_shed")))
+check("Industrie: Hallentor-Rahmen beidseitig vier Nodes hoch",
+  count_in(ind_counts, "agitator_nodes:gate_metal") == 24,
+  "gate=" .. count_in(ind_counts, "agitator_nodes:gate_metal"))
+check("Industrie: Backstein-Perimeter vorhanden",
+  count_in(ind_counts, "agitator_nodes:perimeter_brick") > 1000,
+  "brick=" .. count_in(ind_counts, "agitator_nodes:perimeter_brick"))
+check("Industrie: Acht Laternen vorhanden",
+  count_in(ind_counts, "agitator_nodes:lantern_on") == 8,
+  "lantern=" .. count_in(ind_counts, "agitator_nodes:lantern_on"))
+check("Industrie: Gruenflaechen ohne Baeume",
+  count_in(ind_counts, "agitator_nodes:grass") > 0
+    and count_in(ind_counts, "agitator_nodes:tree_leaves") == 0,
+  string.format("grass=%d leaves=%d",
+    count_in(ind_counts, "agitator_nodes:grass"),
+    count_in(ind_counts, "agitator_nodes:tree_leaves")))
+
+local vm_industry = vm_last
+agitator_mapgen.build_level(2, function() end)
+local node_counts = count_nodes(vm_last)
 local function count_of(n) return node_counts[n] or 0 end
 check("Bordsteine vorhanden", count_of("agitator_nodes:curb") > 100,
   "curb=" .. count_of("agitator_nodes:curb"))
@@ -714,6 +750,7 @@ check("Sockel vorhanden", count_of("agitator_nodes:rusticated") > 50,
   "rusticated=" .. count_of("agitator_nodes:rusticated"))
 check("Gesims vorhanden", count_of("agitator_nodes:cornice") > 50,
   "cornice=" .. count_of("agitator_nodes:cornice"))
+vm_last = vm_industry
 
 -- Graffiti-Zaehlung: innerhalb Level
 local inside = vector.new(origin.x + 20, 1, origin.z + 20)
@@ -853,12 +890,12 @@ if themef then themef:close() end
 -- Uebersichtskarte: HUD-Bild beim Join, Karten-Grundriss + Markierungen
 -- (Polizisten, andere Spieler) im Wahrnehmungsradius, Update per Globalstep.
 local map_base_ok = true
-for i = 1, 3 do
+for i = 1, 4 do
   local mf = io.open(minetest.get_modpath("agitator_mapgen")
     .. "/textures/agitator_mapgen_minimap_level" .. i .. ".png", "rb")
   if not mf then map_base_ok = false else mf:close() end
 end
-check("Karten-Grundriss-Texturen vorhanden (Level 1-3)", map_base_ok)
+check("Karten-Grundriss-Texturen vorhanden (Level 1-4)", map_base_ok)
 local map_player = make_player("map_test", {x=12, y=1, z=12})
 players_list[#players_list+1] = map_player
 for _, f in ipairs(registered_on_join) do f(map_player) end
@@ -1491,24 +1528,24 @@ TagAgitator.graffiti.clear_all()
 agitator.level.running = false
 TagAgitator.hud.hide_captured(urs)
 
--- Spawn-Marker: C/N in der Karte (Level 2), Fallback auf
--- Strassenpunkte ohne Marker (Level 1)
-check("Spawn-Marker: 6 Cops-Punkte in Level 2",
-  #agitator_mapgen.cop_spawns(2) == 6,
-  tostring(#agitator_mapgen.cop_spawns(2)))
-check("Spawn-Marker: 20 Passanten-Punkte in Level 2",
-  #agitator_mapgen.civilian_spawns(2) == 20,
-  tostring(#agitator_mapgen.civilian_spawns(2)))
-check("Spawn-Marker: Fallback Level 1",
-  #agitator_mapgen.cop_spawns(1) == #agitator_mapgen.street_points(1)
-  and #agitator_mapgen.civilian_spawns(1)
-  == #agitator_mapgen.street_points(1))
+-- Spawn-Marker: C/N in der Karte (Level 3), Fallback auf
+-- Strassenpunkte ohne Marker (Level 2)
+check("Spawn-Marker: 6 Cops-Punkte in Level 3",
+  #agitator_mapgen.cop_spawns(3) == 6,
+  tostring(#agitator_mapgen.cop_spawns(3)))
+check("Spawn-Marker: 20 Passanten-Punkte in Level 3",
+  #agitator_mapgen.civilian_spawns(3) == 20,
+  tostring(#agitator_mapgen.civilian_spawns(3)))
+check("Spawn-Marker: Fallback Level 2",
+  #agitator_mapgen.cop_spawns(2) == #agitator_mapgen.street_points(2)
+  and #agitator_mapgen.civilian_spawns(2)
+  == #agitator_mapgen.street_points(2))
 local nset = {}
-for _, p in ipairs(agitator_mapgen.civilian_spawns(2)) do
+for _, p in ipairs(agitator_mapgen.civilian_spawns(3)) do
   nset[minetest.pos_to_string(p)] = true
 end
 local n_before = #objects_list
-agitator_npcs.spawn_civilians(2, 2)
+agitator_npcs.spawn_civilians(3, 2)
 local n_on_marker = 0
 for i = n_before + 1, #objects_list do
   local e = objects_list[i]:get_luaentity()
@@ -2212,15 +2249,15 @@ end
 
 -- Spielerzahl-Hinweis: Karten notieren Min/Max (spieler_min/spieler_max)
 check("Level-Meta spieler_min/max gelesen",
-  agitator_mapgen.LEVELS[1].players_min == 1
-    and agitator_mapgen.LEVELS[1].players_max == 4
-    and agitator_mapgen.LEVELS[3].players_min == 3
-    and agitator_mapgen.LEVELS[3].players_max == 8,
-  ("L1: %s-%s, L3: %s-%s"):format(
-    tostring(agitator_mapgen.LEVELS[1].players_min),
-    tostring(agitator_mapgen.LEVELS[1].players_max),
-    tostring(agitator_mapgen.LEVELS[3].players_min),
-    tostring(agitator_mapgen.LEVELS[3].players_max)))
+  agitator_mapgen.LEVELS[2].players_min == 1
+    and agitator_mapgen.LEVELS[2].players_max == 4
+    and agitator_mapgen.LEVELS[4].players_min == 3
+    and agitator_mapgen.LEVELS[4].players_max == 8,
+  ("L2: %s-%s, L4: %s-%s"):format(
+    tostring(agitator_mapgen.LEVELS[2].players_min),
+    tostring(agitator_mapgen.LEVELS[2].players_max),
+    tostring(agitator_mapgen.LEVELS[4].players_min),
+    tostring(agitator_mapgen.LEVELS[4].players_max)))
 
 local function chat_contains(part)
   for _, l in ipairs(chat_lines) do
@@ -2232,9 +2269,9 @@ end
 -- Warnung bei zu wenigen Spielern (Level 3: min 3, aktuell 0)
 players_list = {}
 chat_lines = {}
-agitator.start_level(3)
+agitator.start_level(4)
 for _, p in ipairs(pending) do p.f() end
-check("Spielerinfo Level 3", chat_contains("Karte fuer 3 bis 8 Spieler ausgelegt."))
+check("Spielerinfo Level 4", chat_contains("Karte fuer 3 bis 8 Spieler ausgelegt."))
 check("Warnung bei zu wenigen Spielern",
   chat_contains("Nur 0 Spieler anwesend - Karte ist fuer mindestens 3 ausgelegt."))
 
@@ -2285,7 +2322,7 @@ check("Dropdown-Auswahl uebernommen", menu_handled and last2 ~= nil
   and last2.spec:find("agitator_mapgen_minimap_level2.png", 1, true) ~= nil,
   tostring(last2 and last2.spec:sub(1, 120)))
 check("Menue zeigt Level-2-Zeit", last2 ~= nil
-  and last2.spec:find("Zeit: 6:00", 1, true) ~= nil)
+  and last2.spec:find("Zeit: 5:00", 1, true) ~= nil)
 check("Menue zeigt Level-2-Tageszeit (Tag)", last2 ~= nil
   and last2.spec:find("Tageszeit: Tag", 1, true) ~= nil,
   tostring(last2 and last2.spec:sub(1, 200)))
@@ -2310,7 +2347,7 @@ for _, f in ipairs(registered_on_receive) do
 end
 check("Menue-Start-Button startet Level 2", agitator.current_level == 2,
   tostring(agitator.current_level))
-check("Menue-Start-Meldung", chat_contains("Karte fuer 2 bis 6 Spieler ausgelegt."))
+check("Menue-Start-Meldung", chat_contains("Karte fuer 1 bis 4 Spieler ausgelegt."))
 check("Start trotz mitgesendetem Dropdown", #shown_formspecs == 0)
 
 -- Esc (quit ohne Button) schliesst, ohne neu anzuzeigen / zu starten
@@ -2338,7 +2375,7 @@ do
   agitator.show_level_menu("urs")
   local last3 = shown_formspecs[#shown_formspecs]
   check("Esc vergisst Dropdown-Auswahl (menu_sel aufgeraeumt)", last3 ~= nil
-    and last3.spec:find("level_sel;Level 1,Level 2,Level 3;2]", 1, true) ~= nil,
+    and last3.spec:find("level_sel;Level 1,Level 2,Level 3,Level 4;2]", 1, true) ~= nil,
     tostring(last3 and last3.spec:sub(1, 200)))
 end
 
@@ -2725,7 +2762,7 @@ end
 -- Meta "! abstand" gilt in ALLEN Levels (Regression 2026-12-19: vorher
 -- hatte nur Level 2 das Meta, Level 1/3 zaehlten ohne Mindestabstand).
 do
-for _, lvl in ipairs({1, 3}) do
+for _, lvl in ipairs({1, 3, 4}) do
   TagAgitator.graffiti.clear_all()
   agitator.level.running = true
   agitator.level.symbols = 0
@@ -3965,11 +4002,11 @@ check("Tageszeit: Join in der Lobby stellt Mittag",
 -- ! tageszeit: Meta wird geparst (Default 0.5, geclamped 0..1),
 -- Levelstart setzt die Level-Zeit, finaler Sieg laesst sie stehen.
 check("Tageszeit: Level-Meta geparst",
-  agitator_mapgen.LEVELS[1].tageszeit == 0.5,
-  tostring(agitator_mapgen.LEVELS[1].tageszeit))
-check("Tageszeit: Level 3 ist Nacht (0.95)",
-  agitator_mapgen.LEVELS[3].tageszeit == 0.95,
-  tostring(agitator_mapgen.LEVELS[3].tageszeit))
+  agitator_mapgen.LEVELS[2].tageszeit == 0.5,
+  tostring(agitator_mapgen.LEVELS[2].tageszeit))
+check("Tageszeit: Level 4 ist Nacht (0.95)",
+  agitator_mapgen.LEVELS[4].tageszeit == 0.95,
+  tostring(agitator_mapgen.LEVELS[4].tageszeit))
 local log_len2 = #timeofday_log
 agitator.level.running = false
 agitator.start_level(1)
@@ -4004,7 +4041,7 @@ local orig_emerge = minetest.emerge_area
 local held_cb
 minetest.emerge_area = function(p1, p2, cb) held_cb = cb end
 agitator.level.running = false
-agitator.start_level(3)
+agitator.start_level(4)
 check("Bau-Fenster: running false, Zeit gebunden",
   agitator.level.running == false and agitator.level.time_locked == true,
   tostring(agitator.level.time_locked))
@@ -6294,10 +6331,10 @@ do
   -- Verstaerkungsruf: Radius 0 -> niemanden; Escalation auf Alarm-Radius,
   -- wenn im Ruf-Radius keine Patrouille steht.
   local called0, female0 = TagAgitator.police.call_reinforcements(
-    {x=100, y=1, z=100}, 0)
+    {x=-5000, y=1, z=-5000}, 0)
   check("Police Ruf: Radius 0 ruft niemanden", called0 == 0 and female0 == false,
     string.format("called=%s female=%s", tostring(called0), tostring(female0)))
-  local or_ = minetest.add_entity({x=140, y=1, z=100}, "tag_agitator:police")
+  local or_ = minetest.add_entity({x=-4960, y=1, z=-5000}, "tag_agitator:police")
   local er = or_ and or_:get_luaentity()
   if er then
     er.state = "PATROL"
@@ -6305,11 +6342,11 @@ do
     er.waypoints = nil
     local nlog = #log_lines
     local called, any_female = TagAgitator.police.call_reinforcements(
-      {x=100, y=1, z=100}, 30)
+      {x=-5000, y=1, z=-5000}, 30)
     check("Police Ruf: Escalation auf Alarm-Radius erreicht entfernte Patrouille",
       called == 1 and any_female == false and er.state == "CHASE"
-        and er.last_known ~= nil and er.last_known.x == 100
-        and er.last_known.z == 100 and er.lost_timer == -10
+        and er.last_known ~= nil and er.last_known.x == -5000
+        and er.last_known.z == -5000 and er.lost_timer == -10
         and log_contains("erweitert auf 60", nlog + 1),
       string.format("called=%s state=%s lost=%.1f log=%s", tostring(called),
         tostring(er.state), er.lost_timer or 0,
@@ -6683,7 +6720,7 @@ do
   -- Coverage Batch 3g: agitator_core — start_level-Validierung (Z262),
   -- player_gender ohne Spieler (Z519), Gender-Dialog (Meta + Chat +
   -- close_formspec Z635-649) und Nacht-Label im Level-Menue (Z779,
-  -- Level 3 hat tageszeit 0.95).
+  -- Level 4 hat tageszeit 0.95).
   local ok99, err99 = agitator.start_level(99)
   check("Core start_level: unbekanntes Level wird abgelehnt",
     ok99 == false and err99 == "Unbekanntes Level: 99", tostring(err99))
@@ -6741,10 +6778,10 @@ do
   players_by_name["menun"] = pm
   shown_formspecs = {}
   for _, f in ipairs(registered_on_receive) do
-    f(pm, "agitator:levels", { level_sel = "Level 3" })
+    f(pm, "agitator:levels", { level_sel = "Level 4" })
   end
   local last = shown_formspecs[#shown_formspecs]
-  check("Core Level-Menue: Level 3 zeigt Nacht-Label (tageszeit 0.95)",
+  check("Core Level-Menue: Level 4 zeigt Nacht-Label (tageszeit 0.95)",
     last ~= nil and last.spec:find("Tageszeit: Nacht", 1, true) ~= nil,
     tostring(last and last.spec:sub(1, 120)))
   players_by_name["genderp"] = nil
@@ -7829,7 +7866,7 @@ do
   local mg = agitator_mapgen
   local saved_vm = vm_last
 
-  -- 1) Index 42 ist ungueltig (es gibt nur Level 1..3): alle oeffentlichen
+  -- 1) Index 42 ist ungueltig (es gibt nur Level 1..4): alle oeffentlichen
   -- Abfragen liefern nil/leer, build_level ruft on_done nicht auf.
   local w42, h42 = mg.level_size(42)
   local called42 = false
@@ -9514,14 +9551,14 @@ do
   vm_last = nil
   TagAgitator.graffiti.clear_all()
 
-  -- A) Mapgen: Meta geparst (Level 3 hat ! polizei_tempo: 2.6),
-  -- ohne Angabe nil (Level 1) — kein Override.
-  check("Issue #91: Level-Meta polizei_tempo geparst (Level 3 = 2.6)",
-    agitator_mapgen.LEVELS[3].police_speed == 2.6,
-    tostring(agitator_mapgen.LEVELS[3].police_speed))
-  check("Issue #91: Level ohne Tempo ohne Override (Level 1 = nil)",
-    agitator_mapgen.LEVELS[1].police_speed == nil,
-    tostring(agitator_mapgen.LEVELS[1].police_speed))
+  -- A) Mapgen: Meta geparst (Level 4 hat ! polizei_tempo: 2.6),
+  -- ohne Angabe nil (Level 2) — kein Override.
+  check("Issue #91: Level-Meta polizei_tempo geparst (Level 4 = 2.6)",
+    agitator_mapgen.LEVELS[4].police_speed == 2.6,
+    tostring(agitator_mapgen.LEVELS[4].police_speed))
+  check("Issue #91: Level ohne Tempo ohne Override (Level 2 = nil)",
+    agitator_mapgen.LEVELS[2].police_speed == nil,
+    tostring(agitator_mapgen.LEVELS[2].police_speed))
 
   -- B) Weiss-Box am Cop (Luft): Feld schlaegt Config, Config schlaegt
   -- Default — dreistufig in PATROL, zusaetzlich der RETURN-Zweig.
@@ -9565,7 +9602,7 @@ do
   if ok_c and o91 then o91:remove() end
 
   -- D) Integration ueber start_level: fake LEVELS[97] mit der echten
-  -- Level-3-Karte, aber police_speed=3.0 und cops=1; die globale Config
+  -- Level-4-Karte, aber police_speed=3.0 und cops=1; die globale Config
   -- steht auf 5.0. Der gespawnte Cop muss das Level-Tempo tragen
   -- (Feld 3.0) und in der Luft-Welt damit laufen (v ~ 3.0, nicht 5.0).
   TagAgitator.config.police_patrol_speed = 5.0
@@ -9573,7 +9610,7 @@ do
     time_limit = 60, required_symbols = 1, cops = 1, civilians = 0,
     symbol_abstand = 0, players_min = 1, players_max = 0,
     police_speed = 3.0,
-    map = agitator_mapgen.LEVELS[3].map,
+    map = agitator_mapgen.LEVELS[4].map,
   }
   agitator.level.running = false
   local ok91, started91 = pcall(agitator.start_level, 97)
@@ -9659,8 +9696,8 @@ do
       and pal.ground["#"] == "base"
       and pal.spray_base == "rusticated" and pal.spray_wall == "facade"
       and pal.sockel == "rusticated" and pal.cornice == "cornice"
-      and pal.roof == "roof" and #pal.walls == 6
-      and pal.walls[1] == "wall_cream",
+      and pal.roof == "roof" and pal.perimeter == "perimeter"
+      and #pal.walls == 6 and pal.walls[1] == "wall_cream",
     string.format("default=%s spray=%s roof=%s walls=%d",
       tostring(pal.ground_default), tostring(pal.spray_wall),
       tostring(pal.roof), #pal.walls))
@@ -9704,6 +9741,7 @@ do
       s_sockel = nm(3, 1, 4),  -- 'S' Basis (ground_y+1)
       s_wand = nm(3, 2, 4),    -- 'S' Spruehflaeche (ground_y+2)
       h_saeule = col,
+      perimeter = nm(0, 1, 0),
     }
     mg.LEVELS[idx] = nil
     return erg
@@ -9747,8 +9785,13 @@ do
       tostring(colhat(ind.h_saeule, "agitator_nodes:roof_shed")),
       tostring(hat_wohnwand(ind.h_saeule))))
 
+  check("Issue #103: Industrie-Perimeter nutzt Backsteinmauer",
+    ind.perimeter == "agitator_nodes:perimeter_brick",
+    tostring(ind.perimeter))
+
   check("Issue #104: Ohne Skin bleibt Bestands-Mapping (Regression)",
     def.ret == true
+      and def.perimeter == "agitator_nodes:perimeter"
       and def.punkt == "agitator_nodes:sidewalk"
       and def.strasse == "agitator_nodes:asphalt"
       and def.platz == "agitator_nodes:cobble"
@@ -9758,13 +9801,436 @@ do
       and def.s_wand == "agitator_nodes:facade"
       and hat_wohnwand(def.h_saeule)
       and colhat(def.h_saeule, "agitator_nodes:roof"),
-    string.format("ret=%s .=%s ,=%s S=%s/%s wohnwand=%s dach=%s",
+    string.format("ret=%s .=%s ,=%s S=%s/%s wohnwand=%s dach=%s rand=%s",
       tostring(def.ret), tostring(def.punkt), tostring(def.platz),
       tostring(def.s_sockel), tostring(def.s_wand),
       tostring(hat_wohnwand(def.h_saeule)),
-      tostring(colhat(def.h_saeule, "agitator_nodes:roof"))))
+      tostring(colhat(def.h_saeule, "agitator_nodes:roof")),
+      tostring(def.perimeter)))
 
   vm_last = saved_vm_104
+end
+
+do
+  local mg = agitator_mapgen
+  local saved_vm_fr = vm_last
+  local rows_fr = {}
+  for z = 0, 16 do
+    local row = {}
+    for x = 0, 16 do row[x + 1] = "." end
+    rows_fr[z + 1] = table.concat(row)
+  end
+  local function put_fr(x, z, c)
+    local row = rows_fr[z + 1]
+    rows_fr[z + 1] = row:sub(1, x) .. c .. row:sub(x + 2)
+  end
+  for i = 0, 16 do
+    put_fr(i, 0, "#")
+    put_fr(i, 16, "#")
+    put_fr(0, i, "#")
+    put_fr(16, i, "#")
+  end
+  for z = 2, 4 do
+    for x = 2, 8 do put_fr(x, z, "F") end
+  end
+  put_fr(8, 3, "S")
+  put_fr(10, 10, "R")
+
+  local function bau_fr(idx, skin)
+    mg.LEVELS[idx] = { skin = skin,
+      map = { w = 17, h = 17, meta = {}, rows = rows_fr } }
+    local ret = mg.build_level(idx, function() end)
+    local o = mg.level_origin(idx)
+    local function nm(x, y, z)
+      return minetest.get_node(vector.new(o.x + x, y, o.z + z)).name
+    end
+    local erg = {
+      ret = ret,
+      f_ground = nm(5, 0, 3), f_wall = nm(5, 7, 3),
+      f_cornice = nm(6, 8, 2), f_roof = nm(5, 9, 3),
+      f_air = nm(5, 10, 3), f_raised = nm(3, 10, 3),
+      f_window = nm(6, 6, 2), s_gate = nm(8, 2, 3),
+      r_ground = nm(10, 0, 10), r_shaft = nm(10, 16, 10),
+      r_edge = nm(13, 1, 10), r_corner = nm(13, 1, 13),
+      r_band = nm(10, 17, 10), r_cap = nm(10, 18, 10),
+      r_rim = nm(14, 18, 10), r_out = nm(15, 18, 10),
+      r_above = nm(10, 19, 10),
+    }
+    mg.LEVELS[idx] = nil
+    return erg
+  end
+  local ind_fr = bau_fr(94, "industrie")
+  local def_fr = bau_fr(93, nil)
+
+  check("Issue #103: F baut Fabrikmaterialien und Sheddach",
+    ind_fr.ret == true
+      and ind_fr.f_ground == "agitator_nodes:concrete"
+      and ind_fr.f_wall == "agitator_nodes:factory_wall"
+      and ind_fr.f_cornice == "agitator_nodes:factory_wall"
+      and ind_fr.f_roof == "agitator_nodes:roof_shed"
+      and ind_fr.f_raised == "agitator_nodes:roof_shed"
+      and ind_fr.s_gate == "agitator_nodes:gate_metal",
+    string.format("ret=%s boden=%s wand=%s dach=%s tor=%s",
+      tostring(ind_fr.ret), tostring(ind_fr.f_ground),
+      tostring(ind_fr.f_wall), tostring(ind_fr.f_roof),
+      tostring(ind_fr.s_gate)))
+
+  check("Issue #103: F Default bleibt im Bestands-Material",
+    def_fr.ret == true
+      and def_fr.f_ground == "agitator_nodes:courtyard"
+      and def_fr.f_wall == "agitator_nodes:wall_cream"
+      and def_fr.f_cornice == "agitator_nodes:cornice"
+      and def_fr.f_roof == "agitator_nodes:roof"
+      and def_fr.f_raised == "agitator_nodes:roof"
+      and def_fr.s_gate == "agitator_nodes:facade",
+    string.format("ret=%s boden=%s wand=%s krans=%s dach=%s tor=%s",
+      tostring(def_fr.ret), tostring(def_fr.f_ground),
+      tostring(def_fr.f_wall), tostring(def_fr.f_cornice),
+      tostring(def_fr.f_roof), tostring(def_fr.s_gate)))
+
+  check("Issue #103: F Geometrie mit Fensterband und Dachstaffel",
+    ind_fr.f_air == "air" and def_fr.f_air == "air"
+      and ind_fr.f_window == "agitator_nodes:window"
+      and def_fr.f_window == "agitator_nodes:window"
+      and ind_fr.f_raised == "agitator_nodes:roof_shed"
+      and def_fr.f_raised == "agitator_nodes:roof",
+    string.format("luft=%s/%s fenster=%s/%s staffel=%s/%s",
+      tostring(ind_fr.f_air), tostring(def_fr.f_air),
+      tostring(ind_fr.f_window), tostring(def_fr.f_window),
+      tostring(ind_fr.f_raised), tostring(def_fr.f_raised)))
+
+  check("Issue #103: R baut runden Industrieschornstein",
+    ind_fr.r_ground == "agitator_nodes:concrete"
+      and ind_fr.r_shaft == "agitator_nodes:factory_wall"
+      and ind_fr.r_edge == "agitator_nodes:factory_wall"
+      and ind_fr.r_band == "agitator_nodes:asphalt"
+      and ind_fr.r_cap == "agitator_nodes:asphalt"
+      and ind_fr.r_rim == "agitator_nodes:factory_wall",
+    string.format("boden=%s schaft=%s band=%s kappe=%s kranz=%s",
+      tostring(ind_fr.r_ground), tostring(ind_fr.r_shaft),
+      tostring(ind_fr.r_band), tostring(ind_fr.r_cap),
+      tostring(ind_fr.r_rim)))
+
+  check("Issue #103: R Default nutzt Bestands-Material",
+    def_fr.r_ground == "agitator_nodes:courtyard"
+      and def_fr.r_shaft == "agitator_nodes:rusticated"
+      and def_fr.r_edge == "agitator_nodes:rusticated"
+      and def_fr.r_band == "agitator_nodes:asphalt"
+      and def_fr.r_cap == "agitator_nodes:asphalt"
+      and def_fr.r_rim == "agitator_nodes:cornice",
+    string.format("boden=%s schaft=%s band=%s kappe=%s kranz=%s",
+      tostring(def_fr.r_ground), tostring(def_fr.r_shaft),
+      tostring(def_fr.r_band), tostring(def_fr.r_cap),
+      tostring(def_fr.r_rim)))
+
+  check("Issue #103: R Kreisform und Hoehenlimit",
+    ind_fr.r_corner == "air" and def_fr.r_corner == "air"
+      and ind_fr.r_out == "air" and def_fr.r_out == "air"
+      and ind_fr.r_above == "air" and def_fr.r_above == "air"
+      and ind_fr.r_edge == "agitator_nodes:factory_wall"
+      and def_fr.r_edge == "agitator_nodes:rusticated",
+    string.format("ecke=%s/%s ausserhalb=%s/%s darueber=%s/%s",
+      tostring(ind_fr.r_corner), tostring(def_fr.r_corner),
+      tostring(ind_fr.r_out), tostring(def_fr.r_out),
+      tostring(ind_fr.r_above), tostring(def_fr.r_above)))
+
+  vm_last = saved_vm_fr
+end
+
+do
+  local mg = agitator_mapgen
+  local saved_vm_actual = vm_last
+  local cfg1 = mg.LEVELS[1]
+  check("Issue #103: Levelreihenfolge und Tutorial-Meta",
+    cfg1.time_limit == 480 and cfg1.required_symbols == 3
+      and cfg1.cops == 3 and cfg1.civilians == 6
+      and cfg1.skin == "industrie" and cfg1.police_speed == 1.8
+      and mg.LEVELS[2].time_limit == 300
+      and mg.LEVELS[3].time_limit == 360
+      and mg.LEVELS[4].time_limit == 420
+      and mg.LEVELS[4].tageszeit == 0.95,
+    string.format("L1=%d/%s/%.1f L2=%d L3=%d L4=%d/%.2f",
+      cfg1.time_limit, tostring(cfg1.skin), cfg1.police_speed,
+      mg.LEVELS[2].time_limit, mg.LEVELS[3].time_limit,
+      mg.LEVELS[4].time_limit, mg.LEVELS[4].tageszeit))
+
+  mg.build_level(1, function() end)
+  local origin_actual = mg.level_origin(1)
+  local function nm_actual(x, y, z)
+    return minetest.get_node(vector.new(
+      origin_actual.x + x, y, origin_actual.z + z)).name
+  end
+  local points_actual = mg.street_points(1)
+  local first_actual = points_actual[1]
+  check("Issue #103: Streetpoint-Fallback und Marker am echten Level",
+    #points_actual > 0 and first_actual ~= nil
+      and minetest.get_node(vector.new(first_actual.x, 0, first_actual.z)).name
+        == "agitator_nodes:asphalt"
+      and #mg.cop_spawns(1) == 3 and #mg.civilian_spawns(1) == 6,
+    string.format("points=%d first=%s cops=%d passanten=%d",
+      #points_actual, tostring(first_actual and minetest.pos_to_string(first_actual)),
+      #mg.cop_spawns(1), #mg.civilian_spawns(1)))
+
+  check("Issue #103: Grosse Fabrikhalle ist 10 Nodes hoch und hohl",
+    nm_actual(64, 10, 47) == "agitator_nodes:factory_wall"
+      and nm_actual(64, 10, 60) == "air"
+      and nm_actual(112, 7, 60) == "agitator_nodes:factory_wall"
+      and nm_actual(64, 11, 60) == "agitator_nodes:roof_shed"
+      and nm_actual(64, 12, 60) == "air",
+    string.format("wand=%s innen=%s dach=%s darueber=%s",
+      tostring(nm_actual(64, 10, 47)), tostring(nm_actual(64, 10, 60)),
+      tostring(nm_actual(64, 11, 60)), tostring(nm_actual(64, 12, 60))))
+
+  check("Issue #103: Schornstein am echten Level bis Node 18",
+    nm_actual(64, 16, 20) == "agitator_nodes:factory_wall"
+      and nm_actual(64, 17, 20) == "agitator_nodes:asphalt"
+      and nm_actual(64, 18, 20) == "agitator_nodes:asphalt"
+      and nm_actual(68, 18, 20) == "agitator_nodes:factory_wall"
+      and nm_actual(64, 19, 20) == "air",
+    string.format("y16=%s y17=%s y18=%s rim=%s y19=%s",
+      tostring(nm_actual(64, 16, 20)), tostring(nm_actual(64, 17, 20)),
+      tostring(nm_actual(64, 18, 20)), tostring(nm_actual(68, 18, 20)),
+      tostring(nm_actual(64, 19, 20))))
+
+  local gates_actual = true
+  for _, pos in ipairs({{64, 74, 60, 74}, {22, 60, 22, 64}, {80, 47, 84, 47}}) do
+    for y = 1, 4 do
+      if nm_actual(pos[1], y, pos[2]) ~= "agitator_nodes:gate_metal"
+        or nm_actual(pos[3], y, pos[4]) ~= "agitator_nodes:gate_metal" then
+        gates_actual = false
+      end
+    end
+  end
+  check("Issue #103: Hallentor-Rahmen beidseitig ab Boden mit finaler Textur",
+    gates_actual, tostring(gates_actual))
+
+  vm_last = saved_vm_actual
+end
+
+do
+  local mg = agitator_mapgen
+  local saved_vm_shift = vm_last
+  local saved_players_shift = players_list
+  local saved_objects_shift = #objects_list
+  local saved_painter_speed = TagAgitator.config.painter_speed
+
+  mg.build_level(3, function() end)
+  local origin_shift = mg.level_origin(3)
+  local function node_shift(x, y, z)
+    return minetest.get_node(vector.new(
+      origin_shift.x + x, y, origin_shift.z + z)).name
+  end
+  check("Issue #103: Haus-Tuer und Pflasterweg am Marktviertel",
+    node_shift(22, 1, 29) == "air"
+      and node_shift(22, 2, 29) == "air"
+      and node_shift(22, 0, 30) == "agitator_nodes:cobble"
+      and node_shift(22, 0, 31) == "agitator_nodes:cobble",
+    string.format("tuer=%s/%s weg=%s/%s",
+      node_shift(22, 1, 29), node_shift(22, 2, 29),
+      node_shift(22, 0, 30), node_shift(22, 0, 31)))
+
+  local cobble_shift
+  for id, name in pairs(cid_name) do
+    if name == "agitator_nodes:cobble" then cobble_shift = id end
+  end
+  local vm_shift = minetest.get_voxel_manip(
+    {x=5980, y=0, z=5980}, {x=6120, y=4, z=6120})
+  local emin_shift, emax_shift = vm_shift:get_emerged_area()
+  local data_shift = vm_shift:get_data()
+  local w_shift = emax_shift.x - emin_shift.x + 1
+  local h_shift = emax_shift.y - emin_shift.y + 1
+  local function set_shift(x, y, z, cid)
+    data_shift[(z - emin_shift.z) * w_shift * h_shift
+      + (y - emin_shift.y) * w_shift + (x - emin_shift.x) + 1] = cid
+  end
+  for x = 5980, 6120 do
+    for z = 5980, 6120 do
+      set_shift(x, 0, z, cobble_shift)
+    end
+  end
+  set_shift(6000, 1, 6001, cobble_shift)
+  set_shift(6000, 2, 6001, cobble_shift)
+  vm_shift:set_data(data_shift)
+  vm_shift:write_to_map()
+
+  TagAgitator.config.painter_speed = 1.6
+  local key_shift = minetest.pos_to_string(vector.new(6000, 1, 6001))
+  TagAgitator.graffiti.storage[key_shift] = {
+    pos = vector.new(6000, 1, 6001), dir = vector.new(0, 0, 1),
+  }
+  local painter_object_shift = minetest.add_entity(
+    {x=6000, y=1, z=6000}, "tag_agitator:painter", key_shift)
+  local painter_shift = painter_object_shift:get_luaentity()
+  registered_entities["tag_agitator:painter"].on_step(painter_shift, 0.5)
+  local painter_pos_shift = painter_object_shift:get_pos()
+  check("Issue #103: Maler weicht seitlich aus",
+    math.abs(painter_pos_shift.x - 5999.2) < 0.001
+      and math.abs(painter_pos_shift.z - 6000) < 0.001,
+    string.format("pos=%.3f,%.3f", painter_pos_shift.x, painter_pos_shift.z))
+  TagAgitator.graffiti.storage[key_shift] = nil
+  TagAgitator.painter.clear_summon(key_shift)
+
+  players_list = {}
+  local cop_shift = make_player("copshift", {x=6100, y=1, z=6100})
+  local state_shift = {ai = {
+    state = "patrol", yaw = 0, wp_index = 1,
+    waypoints = {vector.new(6100, 1, 6100), vector.new(6100, 1, 6110)},
+    lost_timer = 0, suspicion_timer = 0, target_name = nil,
+    last_known = nil, target = nil, target_age = 0,
+  }}
+  TagAgitator.cop_ai.ai_step(cop_shift, state_shift, 0.1)
+  local cop_pos_shift = cop_shift:get_pos()
+  check("Issue #103: Cop-Wegpunktwechsel bei Nulldistanz",
+    state_shift.ai.wp_index == 2
+      and math.abs(cop_pos_shift.x - 6100) < 0.001
+      and math.abs(cop_pos_shift.z - 6100) < 0.001,
+    string.format("index=%d pos=%.3f,%.3f", state_shift.ai.wp_index,
+      cop_pos_shift.x, cop_pos_shift.z))
+
+  for i = #objects_list, saved_objects_shift + 1, -1 do
+    objects_list[i]:remove()
+    objects_list[i] = nil
+  end
+  players_list = saved_players_shift
+  TagAgitator.config.painter_speed = saved_painter_speed
+  vm_last = saved_vm_shift
+end
+
+do
+  local mg = agitator_mapgen
+  local saved_vm_seed = vm_last
+  local function geometry_hash_seed(level)
+    mg.build_level(level, function() end)
+    local origin = mg.level_origin(level)
+    local hash, modulus = 12345, 2147483647
+    for z = 0, 127 do
+      for y = -1, 21 do
+        for x = 0, 127 do
+          local cid = node_at(origin.x + x, y, origin.z + z)
+          local name = cid_name[cid] or "air"
+          for i = 1, #name do
+            hash = (hash * 65599 + name:byte(i)) % modulus
+          end
+          hash = (hash * 65599 + 45) % modulus
+        end
+      end
+    end
+    return hash
+  end
+  local function route_hash_seed(level)
+    local origin = mg.level_origin(level)
+    local route = mg.patrol_route(level,
+      vector.new(origin.x + 2, 1, origin.z + 1), 1)
+    local text = tostring(route and #route or -1) .. ";"
+    if route then
+      for _, waypoint in ipairs(route) do
+        text = text .. string.format("%.0f,%.0f;",
+          waypoint.x - origin.x, waypoint.z - origin.z)
+      end
+    end
+    local hash, modulus = 12345, 2147483647
+    for i = 1, #text do
+      hash = (hash * 65599 + text:byte(i)) % modulus
+    end
+    return hash
+  end
+  check("Review PR #106 P2: Kartenseeds fuer Bestandslevel",
+    mg.LEVELS[1].seed == 1 and mg.LEVELS[2].seed == 1
+      and mg.LEVELS[3].seed == 2 and mg.LEVELS[4].seed == 3,
+    string.format("seeds=%s/%s/%s/%s", tostring(mg.LEVELS[1].seed),
+      tostring(mg.LEVELS[2].seed), tostring(mg.LEVELS[3].seed),
+      tostring(mg.LEVELS[4].seed)))
+  local geometry2, geometry3, geometry4 = geometry_hash_seed(2),
+    geometry_hash_seed(3), geometry_hash_seed(4)
+  local route2, route3, route4 = route_hash_seed(2),
+    route_hash_seed(3), route_hash_seed(4)
+  check("Review PR #106 P2: Shift erhaelt Voxel-Geometrie und Routen",
+    geometry2 == 2052678371 and geometry3 == 526787882
+      and geometry4 == 1865919884 and route2 == 598861076
+      and route3 == 1894994976 and route4 == 470504527,
+    string.format("geo=%d/%d/%d route=%d/%d/%d",
+      geometry2, geometry3, geometry4, route2, route3, route4))
+  vm_last = saved_vm_seed
+end
+
+do
+  local mg = agitator_mapgen
+  local saved_vm_gates = vm_last
+  mg.build_level(1, function() end)
+  local origin_gates = mg.level_origin(1)
+  local function nm_gate(x, y, z)
+    return minetest.get_node(vector.new(
+      origin_gates.x + x, y, origin_gates.z + z)).name
+  end
+  local cases = {
+    { name = "Sued", sx = 64, sz = 74, ox = 0, oz = 1,
+      cells = { { 63, 74 }, { 62, 74 }, { 61, 74 } },
+      inward = { { 63, 73 }, { 62, 73 }, { 61, 73 } },
+      deep = { { 63, 72 }, { 62, 72 }, { 61, 72 } },
+      beyond = { 60, 74 } },
+    { name = "West", sx = 22, sz = 60, ox = 1, oz = 0,
+      cells = { { 22, 61 }, { 22, 62 }, { 22, 63 } },
+      inward = { { 21, 61 }, { 21, 62 }, { 21, 63 } },
+      deep = { { 20, 61 }, { 20, 62 }, { 20, 63 } },
+      beyond = { 22, 64 } },
+    { name = "Nord", sx = 80, sz = 47, ox = 0, oz = -1,
+      cells = { { 81, 47 }, { 82, 47 }, { 83, 47 } },
+      inward = { { 81, 48 }, { 82, 48 }, { 83, 48 } },
+      deep = { { 81, 49 }, { 82, 49 }, { 83, 49 } },
+      beyond = { 84, 47 } },
+  }
+  for _, case in ipairs(cases) do
+    local open = nm_gate(case.sx + case.ox, 1, case.sz + case.oz) == "air"
+      and nm_gate(case.sx + case.ox, 2, case.sz + case.oz) == "air"
+    for y = 1, 4 do
+      open = open and nm_gate(case.sx, y, case.sz) == "agitator_nodes:gate_metal"
+        and nm_gate(case.beyond[1], y, case.beyond[2]) == "agitator_nodes:gate_metal"
+    end
+    open = open and nm_gate(case.sx, 5, case.sz) ~= "agitator_nodes:gate_metal"
+      and nm_gate(case.beyond[1], 5, case.beyond[2]) ~= "agitator_nodes:gate_metal"
+    for index, cell in ipairs(case.cells) do
+      local inside = case.inward[index]
+      local deep = case.deep[index]
+      for y = 1, 4 do
+        open = open and nm_gate(cell[1], y, cell[2]) == "air"
+          and nm_gate(inside[1], y, inside[2]) == "air"
+          and nm_gate(deep[1], y, deep[2]) == "air"
+      end
+      open = open and nm_gate(cell[1], 0, cell[2]) == "agitator_nodes:concrete"
+        and nm_gate(cell[1], 5, cell[2]) ~= "air"
+    end
+    check("Review PR #106 P2: Hallentor " .. case.name .. " ist 3x4 begehbar und beidseitig 4 hoch",
+      open, case.name)
+  end
+
+  local hills_ok = true
+  for _, center in ipairs({{14, 18}, {114, 18}, {14, 110}, {114, 110}}) do
+    for y = 0, 6 do
+      hills_ok = hills_ok and nm_gate(center[1], y, center[2])
+        == "agitator_nodes:gravel"
+    end
+    hills_ok = hills_ok and nm_gate(center[1], 7, center[2]) == "air"
+      and nm_gate(center[1] + 6, 1, center[2]) == "agitator_nodes:gravel"
+      and nm_gate(center[1] + 6, 2, center[2]) == "air"
+      and nm_gate(center[1] + 7, 1, center[2]) == "air"
+  end
+  check("Industrie: Vier Schotterhuegel maximal sechs Nodes hoch",
+    hills_ok, tostring(hills_ok))
+
+  local small_hills_ok = true
+  for _, center in ipairs({{46, 95}, {82, 95}}) do
+    for y = 0, 4 do
+      small_hills_ok = small_hills_ok and nm_gate(center[1], y, center[2])
+        == "agitator_nodes:gravel"
+    end
+    small_hills_ok = small_hills_ok and nm_gate(center[1], 5, center[2]) == "air"
+      and nm_gate(center[1] + 4, 1, center[2]) == "agitator_nodes:gravel"
+      and nm_gate(center[1] + 4, 2, center[2]) == "air"
+      and nm_gate(center[1] + 5, 1, center[2]) == "air"
+  end
+  check("Industrie: Zwei kleine Schotterhuegel maximal vier Nodes hoch",
+    small_hills_ok, tostring(small_hills_ok))
+  vm_last = saved_vm_gates
 end
 
 do

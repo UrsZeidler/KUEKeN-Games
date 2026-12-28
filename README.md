@@ -100,25 +100,31 @@ Die Level werden aus Textkarten gelesen: `mods/agitator_mapgen/levels/level<N>.t
 beschreibt die Sicht von oben (1 Zeichen = 1 Node, Legende siehe Kopf von
 `mods/agitator_mapgen/init.lua`). Zeitlimit, Symbole, Cops, Passanten, die
 Spielzahl, für die die Karte ausgelegt ist (`! spieler_min` / `! spieler_max`),
-und die Tageszeit des Levels (`! tageszeit`, 0–1, 0.5 = Mittag; Level 3
+und die Tageszeit des Levels (`! tageszeit`, 0–1, 0.5 = Mittag; Level 4
 spielt bei Nacht) sowie das Patrouillen-Tempo der Polizei
-(`! polizei_tempo`, Nodes/s; Level 3 fährt mit 2,6 statt der globalen
-Config-Vorgabe) sowie der Material-Skin (`! skin`, z. B. `industrie` –
-nur die Node-Auswahl ändert sich, die Karten-Zeichen behalten ihre
-Funktion; Issue #104) stehen als `!-Zeilen` im Kopf der Datei. **Neues Level anfügen = neue Datei
-`level<N>.txt`**, mehr ist nicht nötig. Die drei Startlevel (je 128×128 Nodes,
-umgeben von einer unüberwindbaren Perimeter-Mauer: Strassengitter mit breiten
-Boulevards, Häuserblocks mit Kopfsteinpflaster-Gassen, 2–4 Stockwerke hohe
-Häuser mit Sockel/Fenstern/Gesims/Dachrand, Parks, zentraler Platz) lassen sich
-mit `python3 tools/gen_level_maps.py` (Level 1 und 3) sowie
-`python3 tools/gen_level2.py` (Level 2) neu erzeugen; Änderungen gehören in
-die Generatoren.
+(`! polizei_tempo`, Nodes/s; Level 1 fährt mit 1,8 und Level 4 mit 2,6 statt
+der globalen Config-Vorgabe) sowie der Material-Skin (`! skin`, z. B.
+`industrie` – nur die Node-Auswahl ändert sich, die Karten-Zeichen behalten
+ihre Funktion; Issue #104) stehen als `!-Zeilen` im Kopf der Datei. Der optionale
+Eintrag `! seed` hält die prozedurale Zufallsfolge einer Karte auch bei einer
+verschobenen Level-Nummer stabil. Neue Level werden in den Generatoren
+gepflegt und als Textkarte plus Minimap erzeugt.
+Die vier Startlevel sind je 128×128 Nodes groß und von einer unüberwindbaren
+Perimeter-Mauer umgeben: Level 1 ist die Industriebrache mit Fabrikhallen,
+rundem Schornstein und wenigen Gegnern zum Üben; Level 2 das Stadtviertel,
+Level 3 das Marktviertel und Level 4 das Nachtlevel. Sie lassen sich mit
+`python3 tools/gen_industriebrache.py` (Level 1),
+`python3 tools/gen_level_maps.py` (Level 2 und 4) sowie
+`python3 tools/gen_level3.py` (Level 3) neu erzeugen; anschließend schreibt
+`python3 tools/gen_minimap.py` alle vier Minimaps. Änderungen gehören in die
+Generatoren.
 
 | Level | Zeitlimit | Symbole | Cops | Passanten | Spieler (Min–Max) |
 |-------|-----------|---------|------|-----------|-------------------|
-| 1     | 5:00      | 4       | 5    | 15        | 1–4               |
-| 2 (Marktviertel) | 6:00 | 5  | 6    | 20        | 2–6               |
-| 3     | 7:00      | 6       | 10   | 28        | 3–8               |
+| 1 (Industriebrache) | 8:00 | 3 | 3  | 6         | 1–4               |
+| 2 (Stadtviertel) | 5:00  | 4       | 5    | 15        | 1–4               |
+| 3 (Marktviertel) | 6:00 | 5  | 6    | 20        | 2–6               |
+| 4 (Nachtlevel) | 7:00    | 6       | 10   | 28        | 3–8               |
 
 Beim Levelstart wird angezeigt, für wie viele Spieler die Karte ausgelegt ist;
 weicht die anwesende Spielerzahl ab (zu wenige oder zu viele), gibt es zusätzlich
@@ -126,7 +132,7 @@ eine Warnung – gespielt werden kann trotzdem.
 
 Ziel: gemeinsam die geforderte Anzahl Symbole sprühen, bevor die Zeit abläuft –
 der Zähler ist ein Team-Fortschritt, jeder gesprühte Symbolpunkt zählt für
-alle. In **allen drei Leveln** zählt ein Symbol nur, wenn kein anderes
+alle. In **allen vier Leveln** zählt ein Symbol nur, wenn kein anderes
 gezähltes Symbol in 20 Nodes Umkreis liegt (`! abstand` in der Karten-Datei,
 pro Level einstellbar)
 – Symbole müssen über die Karte verteilt werden. Zu nah gesprühte Symbole
@@ -134,7 +140,7 @@ bleiben sichtbar (Passanten, Maler, Befreiung), zählen aber nicht.
 Bei einem normalen Levelsieg und bei einer Niederlage werden Polizei, Passanten
 und Maler entfernt, Gefangene freigelassen, Alarme zurückgesetzt und alle Spieler
 auf die Lobby teleportiert. Nach einem normalen Sieg startet das nächste Level
-automatisch nach 4 s. Alle drei Level geschafft → gemeinsamer Sieg; dann bleiben
+automatisch nach 4 s. Alle vier Level geschafft → gemeinsamer Sieg; dann bleiben
 die Spieler in der Stadt und können risikofrei weiter sprühen.
 Erwischt → Rückteleport zum Spawnpunkt, Absitzenzeit als
 Passant – die gesprühten Symbole bleiben erhalten, die anderen können
