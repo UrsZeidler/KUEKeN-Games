@@ -106,7 +106,7 @@ def write_wrapper(path, png_path, title, description):
     encoded = base64.b64encode(png_path.read_bytes()).decode("ascii")
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="64" height="64" viewBox="0 0 64 64">
   <title>{title}</title>
-  <desc>{description} Quelle: Ribbed concrete, Firkin, Openclipart 265263, CC0 1.0. Abgeleitetes PNG als eingebettetes Bild; keine eigenstaendige Vektorzeichnung.</desc>
+  <desc>{description} Quelle: Ribbed concrete, Firkin, Openclipart, https://openclipart.org/detail/265263/ribbed-concrete, CC0 1.0. Die Detailseite nennt "From an image on opengameart.org shared by scouser". Abgeleitetes PNG als eingebettetes Bild; keine eigenstaendige Vektorzeichnung.</desc>
   <image x="0" y="0" width="64" height="64" xlink:href="data:image/png;base64,{encoded}"/>
 </svg>
 '''

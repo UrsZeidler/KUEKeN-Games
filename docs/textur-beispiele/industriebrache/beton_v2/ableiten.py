@@ -194,6 +194,12 @@ def main():
         '<svg xmlns="http://www.w3.org/2000/svg" '
         'xmlns:xlink="http://www.w3.org/1999/xlink" width="64" height="64" '
         'viewBox="0 0 64 64">\n'
+        "  <title>Betonplatten v2 - aus Concrete texture von rejon abgeleitet</title>\n"
+        "  <desc>64x64-Betontextur fuer Issue #103. Quelle: Concrete texture "
+        "von rejon, Openclipart, "
+        "https://openclipart.org/detail/182001/concrete-texture "
+        "(Kuenstler: https://openclipart.org/artist/rejon, Public Domain). "
+        "Crop \"oben\", Offset-Blend, LANCZOS.</desc>\n"
         "  <!-- Abgeleitet aus quelle_beton_original.svg via ableiten.py;\n"
         "       das eingebettete PNG ist die 64x64-Textur selbst. -->\n"
         '  <image x="0" y="0" width="64" height="64" '

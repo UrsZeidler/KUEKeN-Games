@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="64" height="64" viewBox="0 0 64 64">
 <title>Schotter v2 - aus Stones von Firkin abgeleitet</title>
-<desc>64x64-Schottertextur fuer Issue #103. Quelle: Stones von Firkin, Openclipart, https://openclipart.org/detail/264715/stones (CC0 1.0). Mittiger 512er-Crop, Offset-Blend, LANCZOS.</desc>
+<desc>64x64-Schottertextur fuer Issue #103. Quelle: Stones von Firkin, Openclipart, https://openclipart.org/detail/264715/stones (CC0 1.0). Mittiger 512er-Crop, Offset-Blend, LANCZOS. Die Detailseite nennt zusaetzlich "From an image on opengameart.org shared by Scouser".</desc>
 <!-- Original: https://openclipart.org/download/264715/Stones.svg
      Lizenz: https://creativecommons.org/publicdomain/zero/1.0/
      Reproduktion: ableiten.py; Original wegen 13,3 MB nicht committed. -->

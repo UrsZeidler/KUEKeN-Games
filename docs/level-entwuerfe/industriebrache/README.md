@@ -33,8 +33,8 @@ Mapgen-Builder erzeugt daraus Schaft, Band und Kranz.
 | `.` | Betonplatten, auch Schornsteinpad |
 | `,` | Schotterhof |
 | `G` | Kleine Grünfläche |
-| `F` | Solide Fabrikhalle mit Sheddach |
-| `S` | Hallentor als Sprühziel, genau drei Ziele |
+| `F` | Fabrikhalle mit Sheddach (mit gültigem S-Tor hohl, sonst massiv) |
+| `S` | Sprühfläche am Hallentor, genau drei Ziele; S-Säule bleibt erhalten |
 | `P` | Spieler-Spawn |
 | `C` | Cop-Spawn, genau drei Marker |
 | `N` | Passanten-Spawn, genau sechs Marker |

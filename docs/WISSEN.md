@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 734/734 Behavior-Checks und 36/36 Unittests grün.
+  Stand: 734/734 Behavior-Checks und 37/37 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -929,8 +929,8 @@ versionierte Datei; saemtliche Ausgaben blieben byteidentisch.
 
 ## Review PR #106 Re-Review: spezifische Tor-Diagnose abgesichert
 
-Aktueller Stand: 734/734 Behavior-Checks und 36/36 Unittests; Coverage
-Funktionen 288/288 (100 %), Zeilen 4512/4551 (99 %). Die Coverage ist
+Stand nach dem Re-Review-Fix: 734/734 Behavior-Checks und 36/36
+Unittests; Coverage Funktionen 288/288 (100 %), Zeilen 4512/4551 (99 %). Die Coverage ist
 unveraendert, weil dieser Fix nur den Python-Validator und seine Tests betrifft.
 
 Die spezifische Pruefung aller 18 Torzellen steht jetzt nach der
@@ -950,3 +950,32 @@ naemlich `test_validator_erkennt_unerreichbares_hallentor`; 36 Tests mit
 `FAILED (failures=1)` und keinem ERROR. Restore byteidentisch, danach 36/36
 Tests OK. Der komplette Lauf aller fuenf Generatoren veraenderte erneut keine
 versionierte Datei; Docs-TXT und produktives Level 1 blieben byteidentisch.
+
+## Doku-Audit PR #106: Legende und SVG-Quellenmetadaten
+
+Aktueller Stand: 734/734 Behavior-Checks und 37/37 Unittests; Coverage
+Funktionen 288/288 (100 %), Zeilen 4512/4551 (99 %). Die Lua-Coverage ist
+unveraendert, weil dieser Fix nur Doku, SVG-Metadaten und Python-Tests betrifft.
+
+In `docs/level-entwuerfe/industriebrache/README.md` heißt `F` jetzt Fabrikhalle
+mit Sheddach, mit gueltigem S-Tor hohl und sonst massiv; `S` ist als
+Spruehflaeche am Hallentor mit erhaltener S-Saeule beschrieben.
+
+Die vier Ableitungsskripte fuer Beton, Schotter, Hallentor und Sheddach
+schreiben die Quellen jetzt dauerhaft in `title`/`desc`: Beton mit rejon,
+Openclipart-URL, Künstler-URL und Public Domain; Schotter, Hallentor und
+Sheddach zusaetzlich mit dem Hinweis "From an image on opengameart.org shared
+by Scouser". Die Backstein-Textur hatte die Pflichtangaben bereits. Die
+Haupt-Wrapper aller vier Ableitungen sowie die Alternativ-Wrapper bei Hallentor
+und Sheddach wurden regeneriert; die produktiven Haupt-SVGs sind byteidentisch
+mit ihren Wrappern. Saemtliche PNG-Payloads, produktiven PNGs,
+Vorschaubilder und Original-SVGs blieben unveraendert. Ein zweiter kompletter
+Regenerationslauf veraenderte keine versionierte Datei.
+
+Der neue Test `test_sqlquellenmetadaten_in_title_und_desc` prueft die
+Pflichtangaben in `title`/`desc` fuer fuenf extern abgeleitete Texturen, jeweils
+in produktiver SVG und Wrapper. Gegenproben: `rejon` im produktiven
+Beton-SVG entfernt -> genau 1 FAIL im neuen Test; `Scouser` im Schotter-Wrapper
+entfernt -> genau 1 FAIL im neuen Test. Beide Laeufe: 37 Tests mit
+`FAILED (failures=1)` und keinem ERROR. Restores byteidentisch, danach 37/37
+Tests OK.

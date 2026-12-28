@@ -101,7 +101,8 @@ Sechs 64x64-Texturen fuer den Skin `industrie` (Level #103), erzeugt aus
 den SVG-Quellen in `mods/agitator_nodes/textures/` durch
 `python3 tools/gen_industrie_texturen.py` (deterministischer PIL-Rasterizer
 bzw. base64-Dekodierung, Ausgabe ueber `gen_textures.write_png`;
-Reproduzierbarkeits- und Quellenpixel-Tests in `tools/test_generators.py`):
+Reproduzierbarkeits-, Quellenpixel- und SVG-Metadaten-Tests in
+`tools/test_generators.py`):
 
 | Agitator-Datei | Herkunft und Ableitung |
 |---|---|

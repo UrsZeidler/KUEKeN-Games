@@ -110,7 +110,10 @@ def write_wrapper(tile, stem, title, description):
         '<svg xmlns="http://www.w3.org/2000/svg" '
         'xmlns:xlink="http://www.w3.org/1999/xlink" width="64" height="64" '
         'viewBox="0 0 64 64">\n'
-        "<title>%s</title>\n<desc>%s</desc>\n"
+        "<title>%s</title>\n<desc>%s Openclipart: "
+        "https://openclipart.org/detail/264812/corrugated-asbestos. "
+        "Die Detailseite nennt \"From an image on opengameart.org "
+        "shared by Scouser\".</desc>\n"
         "<!-- Quelle: Corrugated asbestos von Firkin, Openclipart,\n"
         "     https://openclipart.org/detail/264812/corrugated-asbestos\n"
         "     Lizenz: CC0 1.0,\n"

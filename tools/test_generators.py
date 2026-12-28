@@ -423,6 +423,52 @@ class IndustrieTextureTests(unittest.TestCase):
                     "industriebrache", relative)).convert("RGBA")
                 self.assertEqual(productive.tobytes(), source.tobytes())
 
+    def test_sqlquellenmetadaten_in_title_und_desc(self):
+        sources = {
+            "agitator_concrete": (
+                "beton_v2/beispiel_boden_betonplatten_v2.svg",
+                ("rejon", "https://openclipart.org/detail/182001/concrete-texture",
+                 "public domain"),
+            ),
+            "agitator_gravel": (
+                "schotter_v2/beispiel_boden_schotter_v2.svg",
+                ("firkin", "https://openclipart.org/detail/264715/stones",
+                 "scouser", "opengameart.org"),
+            ),
+            "agitator_gate_metal": (
+                "hallentor_v2/beispiel_hallentor_v2.svg",
+                ("firkin", "https://openclipart.org/detail/265263/ribbed-concrete",
+                 "scouser", "opengameart.org"),
+            ),
+            "agitator_roof_shed": (
+                "sheddach_v2/beispiel_dach_sheddach_v2.svg",
+                ("firkin", "https://openclipart.org/detail/264812/corrugated-asbestos",
+                 "scouser", "opengameart.org"),
+            ),
+            "agitator_perimeter_brick": (
+                "alte_mauer/beispiel_mauer_alte_backsteine.svg",
+                ("firkin", "https://openclipart.org/detail/264781/old-brick-wall-3",
+                 "cc0"),
+            ),
+        }
+        for name, (relative, terms) in sources.items():
+            paths = (
+                os.path.join(gen_industrie_texturen.TEX_DIR, name + ".svg"),
+                os.path.join(gen_industrie_texturen.ROOT, "docs",
+                             "textur-beispiele", "industriebrache", relative),
+            )
+            for path in paths:
+                with self.subTest(name=name, path=path):
+                    with open(path, encoding="utf-8") as fh:
+                        svg = fh.read()
+                    title = re.search(r"<title>(.*?)</title>", svg, flags=re.S)
+                    desc = re.search(r"<desc>(.*?)</desc>", svg, flags=re.S)
+                    self.assertIsNotNone(title, path)
+                    self.assertIsNotNone(desc, path)
+                    metadata = (title.group(1) + " " + desc.group(1)).lower()
+                    for term in terms:
+                        self.assertIn(term.lower(), metadata, path)
+
     def test_render_vector_dokumentreihenfolge(self):
         # Self-Review PR #105: Formen muessen in Dokumentreihenfolge
         # gezeichnet werden, nicht in Typ-Gruppen (erst alle Rects, dann
