@@ -122,6 +122,24 @@ class IndustriebracheGeneratorTests(unittest.TestCase):
             grid[z][x] = "."
         self.assert_validation_error(grid, "Zwei kleine Schotterhuegel")
 
+    def test_validator_erkennt_verschobenen_schotterhuegel_fussabdruck(self):
+        grid = gen_industriebrache.make_grid()
+        source_cells = gen_industriebrache.hill_footprint((14, 18))
+        target_cells = {(x + 1, z) for x, z in source_cells}
+        self.assertEqual(len(target_cells), 113)
+        for x, z in source_cells:
+            self.assertEqual(grid[z][x], "h")
+            grid[z][x] = "."
+        for x, z in target_cells:
+            self.assertEqual(grid[z][x], ".")
+            grid[z][x] = "h"
+        self.assertEqual(sum(row.count("h") for row in grid), 452)
+        self.assertEqual(sum(row.count("k") for row in grid), 98)
+        self.assertEqual(len(gen_industriebrache.hill_components(grid, "h")), 4)
+        self.assertEqual(len(gen_industriebrache.hill_components(grid, "k")), 2)
+        self.assertEqual(len(gen_industriebrache.hill_heights(grid)), 550)
+        self.assert_validation_error(grid, "Schotterhuegel-Fussabdruecke")
+
     def test_hallentore_haben_begehbare_oefnungen(self):
         grid = gen_industriebrache.make_grid()
         expected = {

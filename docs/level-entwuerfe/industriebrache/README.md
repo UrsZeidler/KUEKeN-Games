@@ -113,8 +113,9 @@ kleinen Zentren bis y=4 sowie Kanten und die Luft darüber; die Generator-Tests
 die Reproduzierbarkeit aller vier Level und Minimaps. Invalid-Grid-Tests
 sichern Schornsteinpad, Sprühziele, Straßennetz, beide Umgehungen,
 Toröffnungen, Torrahmen, die spezifische Tor-Erreichbarkeitsdiagnose sowie
-fehlende große und kleine Hügel sowie zu hohe kleine Hügel ab. Die neuen
-Validator-, Höhen-, Material- und Bau-Gegenproben haben jeweils genau den
+fehlende große und kleine Hügel, zu hohe kleine Hügel und einen verschobenen
+Hügel mit unveränderten Zell- und Komponentenzahlen ab. Die Validator-,
+Höhen-, Material-, Bau- und Fussabdruck-Gegenproben haben jeweils genau den
 zugehörigen Check getroffen; alle Restores waren byteidentisch und grün.
 
 Reproduktion vom Repository-Root:

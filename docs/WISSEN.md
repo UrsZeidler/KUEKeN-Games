@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 736/736 Behavior-Checks und 42/42 Unittests grün.
+  Stand: 736/736 Behavior-Checks und 43/43 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -1060,9 +1060,9 @@ verfuegbar.
 
 ## Nutzer-Feedback PR #106: zwei kleinere Schotterhügel beim Spawn
 
-Aktueller Stand: 736/736 Behavior-Checks und 42/42 Unittests; Coverage
-Funktionen 288/288 (100 %), Zeilen 4548/4587 (99 %). Die 39 bekannten
-Restzeilen sind unveraendert.
+Stand nach den zwei kleinen Hügeln: 736/736 Behavior-Checks und 42/42
+Unittests; Coverage Funktionen 288/288 (100 %), Zeilen 4548/4587 (99 %).
+Die 39 bekannten Restzeilen sind unveraendert.
 
 In den beiden Betonflächen links und rechts von `P=(64,104)` liegen jetzt
 zwei zusätzliche kleine Hügel mit Zentren `(46,95)` und `(82,95)`. Das neue
@@ -1086,8 +1086,8 @@ Invalid-Grid-Tests für einen fehlenden und einen zu hohen kleinen Hügel, ein
 Behavior-Check für beide kleinen Zentren, Kanten und Luft ab y=5 sowie
 `k`-Prüfungen im Minimap-Skintest. Ein unabhängiger temporärer
 Vollvergleich prüfte alle 550 Spalten: Boden und jede Höhe bestanden aus
-`gravel`, direkt darüber lag Luft;
-der erweiterte Lauf endete mit 737/737 inklusive dieses Zusatzchecks.
+`gravel`, direkt darüber lag Luft; der erweiterte Lauf endete mit 737/737
+inklusive dieses Zusatzchecks.
 
 Gegenproben mit exakter Attribution:
 - Große Komponenten-Assertion deaktiviert -> genau 1 Unittest-FAIL im
@@ -1099,7 +1099,32 @@ Gegenproben mit exakter Attribution:
 - Lua-Höhenlimit `k` von 4 auf 5, Material auf `concrete` oder Bau nur für
   `h` mutiert -> jeweils genau 1 Behavior-FAIL im Kleine-Hügel-Check, 735/736.
 
-Nach jeder Probe folgte ein grüner Restore; final sind 42/42 Unittests
+Nach jeder Probe folgte ein grüner Restore; damals waren 42/42 Unittests
 und 736/736 Behavior-Checks grün. Der Hash-Vergleich aller versionierten
-Dateien war nach allen Proben byteidentisch mit dem grünen Fix. Preview und Minimap wurden bildlich
-geprüft; eine neue native Luanti-Sichtprüfung war nicht verfuegbar.
+Dateien war nach allen Proben byteidentisch mit dem grünen Fix. Preview und
+Minimap wurden bildlich geprüft; eine neue native Luanti-Sichtprüfung war
+nicht verfuegbar.
+
+## Review PR #106: Fussabdruck-Regressionstest
+
+Aktueller Stand: 736/736 Behavior-Checks und 43/43 Unittests; Coverage
+Funktionen 288/288 (100 %), Zeilen 4548/4587 (99 %). Die 39 bekannten
+Restzeilen sind unveraendert.
+
+Das intensive Re-Review zu Head `4354053` fand kein P2-Korrekturproblem, aber
+eine P3-Testluecke: Das Deaktivieren der exakten Fussabdruck-Assertion blieb
+bisher ohne Testfehler. Ein neuer Invalid-Grid-Test verschiebt deshalb den
+ersten großen Hügel von `(14,18)` nach `(15,18)`. Dabei bleiben 113 Zellen
+dieses Hügels, insgesamt 452 `h`- und 98 `k`-Zellen, vier große und zwei
+kleine Komponenten sowie 550 Höhenzellen erhalten. Der aktuelle Validator
+meldet dazu exakt `Schotterhuegel-Fussabdruecke`.
+
+Gegenprobe: Die Mengenprüfung wurde durch eine blosse Prüfung auf 550
+Höhenzellen ersetzt. Die direkte Probe endete dann mit `VALIDATION_ACCEPTED`;
+die vollständige Suite meldete genau einen FAIL im neuen Test für den
+verschobenen Fussabdruck, `FAILED (failures=1)` und kein ERROR. Der
+Restore war byteidentisch und anschließend 43/43 grün; der Hash-Vergleich
+aller versionierten Dateien zeigte keine Abweichung.
+
+Nur der Python-Test und die Doku wurden geändert. Karte, Lua-Builder,
+Behavior-Checks und Coverage bleiben unverändert.
