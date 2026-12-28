@@ -852,11 +852,20 @@ Kommt ein Polizist an einem gesprühten Symbol vorbei, ruft er den Maler
   (Anfahrtsweg ~20 Blöcke) und läuft per `set_pos`-Schritten mit
   Fuss/Kopf-Sonden. Findet er keinen freien Spawnpunkt, wird kein Maler
   erzeugt; der Polizist kann beim nächsten Check erneut rufen. Es gibt
-  keinen Spawn direkt am Symbol. **Route per Breitensuche:** beim Ruf wird
-  eine BFS-Route über begehbare Zellen (`free_spot`, eine Ebene, Rechteck
-  Start↔Ziel +2 Rand, max. 80×80 Zellen) berechnet
-  (`TagAgitator.painter.find_path`) und als Ecken-Wegpunkte im Entity
-  hinterlegt; ohne Route läuft er direkt. Kein Fortschritt über 3 s →
+  keinen Spawn direkt am Symbol. **Route per Breitensuche:** `summon_near`
+  ruft `find_spawn_pos` mit Route-Präferenz auf. Innerhalb von bis zu 48
+  Spawn-Versuchen wird jeder freie Kandidat zusätzlich mit einer BFS über
+  begehbare Zellen (`free_spot`, eine Ebene, Rechteck Start↔Ziel +2 Rand,
+  max. 80×80 Zellen) geprüft. Der erste Kandidat mit Route wird samt
+  Ecken-Wegpunkten im Entity hinterlegt; dieselbe BFS ist über
+  `TagAgitator.painter.find_path` sichtbar. Das verwirft freie Spawns ohne
+  lokale Route, wenn ein späterer Kandidat eine Route hat – etwa in großen
+  H-Innenräumen mit Ausgang außerhalb dieser Box. Hat keiner der 48
+  Kandidaten eine Route, bleibt der erste freie Kandidat mit Direktlauf und
+  Timeout-Fallback erhalten. Der bisherige Aufruf von `find_spawn_pos` ohne
+  Route-Präferenz verwendet weiterhin 24 Versuche und liefert den ersten freien
+  Kandidaten.
+  Kein Fortschritt über 3 s →
   Route vom aktuellen Standpunkt neu berechnen. (Früher nur ein
   Seitwärtsschritt bei Blockade – Simulation auf den Levelkarten: nur
   ~47–60 % Ankunft vor dem 60-s-Timeout, der Maler blieb unsichtbar an

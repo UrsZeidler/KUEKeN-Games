@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 755/755 Behavior-Checks und 52/52 Unittests grün.
+  Stand: 758/758 Behavior-Checks und 52/52 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -49,8 +49,9 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   und Polizei-Lauflogik (#85, inkl. Review PR #94 P2) und
   Werbetafeln (#90, inkl. Review PR #95 P2) und Spieler-Cop-Regeln
   (#84, inkl. Review PR #96 P3) und Polizei-Tempo als Level-Parameter
-  (#91), Level-Skins (#104) und Industriebrache als Level 1 (#103):
-  Funktionen 288/288 (100 %), Zeilen 4551/4590 (99 %). Der Zeilen-Nenner kommt
+  (#91), Level-Skins (#104), Industriebrache als Level 1 (#103), Level 5/6
+  sowie Maler-Routen-Review (PR #110):
+  Funktionen 288/288 (100 %), Zeilen 4557/4596 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -375,8 +376,11 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Rufweite (3 Blöcke), ruft dann den Maler + spielt `ich_ruf_den_maler`.
   Maler spawnt **garantiert** 18–22 Blöcke entfernt (Y-Scan, kein
   Am-Symbol-Fallback – findet er keinen Punkt, wird der Anruf schlicht
-  später wiederholt), läuft zum Zielpunkt = Symbol-Front (`pos + dir`,
-  damit er nicht halb in der Wand steht), hält < 0,8 Blöcke, übermalt
+  später wiederholt). `summon_near` bevorzugt innerhalb von bis zu 48
+  Spawn-Versuchen freie Kandidaten mit lokaler BFS-Route; hat keiner eine
+  Route, bleibt der erste freie Kandidat mit Direktlauf und Timeout-Fallback.
+  Er läuft zum Zielpunkt = Symbol-Front (`pos + dir`, damit er nicht halb in
+  der Wand steht), hält < 0,8 Blöcke, übermalt
   **20 s** (`tag_agitator.painter_paint_time`), entfernt dann Decal +
   Storage + **Level-Score** (`agitator.remove_symbol`). TIMEOUT 60 s
   (malt notfalls aus der Entfernung). Nur der Maler dekrementiert den
@@ -1185,9 +1189,9 @@ Python, Lupa und dem produktiven Minimap-Renderer geprüft.
 
 ## Level 6 Altstadt: produktiv aktiviert
 
-Aktueller Stand: 755/755 Behavior-Checks und 52/52 Unittests; Coverage
-Funktionen 288/288 (100 %), Zeilen 4551/4590 (99 %). Die 39 bekannten
-Restzeilen sind unveraendert.
+Stand vor dem Maler-Review in PR #110: 755/755 Behavior-Checks und 52/52
+Unittests; Coverage Funktionen 288/288 (100 %), Zeilen 4551/4590 (99 %). Die
+39 bekannten Restzeilen sind unveraendert.
 
 Die Altstadt ist als finales Level 6 produktiv eingebunden. `tools/gen_altstadt.py`
 schreibt ausschließlich `mods/agitator_mapgen/levels/level6.txt`; `tools/gen_minimap.py`
@@ -1228,3 +1232,44 @@ Minimap wurde bildlich geprüft. Native Luanti-, Collision-, Lighting- und
 automatisierte Gameplay-Tests wurden nicht durchgeführt; Geometrie und Ablauf
 stammen aus Python, Lupa und den Projekt-Stubs. Ein User-Playtest der Altstadt
 steht noch aus.
+
+## Review PR #110: Maler-Spawn mit lokaler Route
+
+Aktueller Stand: 758/758 Behavior-Checks und 52/52 Unittests; Coverage
+Funktionen 288/288 (100 %), Zeilen 4557/4596 (99 %). Die 39 bekannten
+Restzeilen sind unveraendert, `painter_path.lua` ist mit 102/102 Zeilen wieder
+vollstaendig ausgefuehrt.
+
+Der Review reproduzierte an Level 6 freie Maler-Spawns in großen H-Innenräumen.
+Bei diesen lag der einzige Ausgang außerhalb der lokalen Start-/Ziel-Box. Die
+globale Voxel-Konnektivität war trotz fehlender lokaler Route gegeben; nach 60 s
+entfernte der Timeout-Fallback das Symbol aus der Entfernung. `summon_near`
+ruft `find_spawn_pos` deshalb jetzt mit Route-Präferenz auf. Innerhalb von bis
+zu 48 Spawn-Versuchen wird jeder freie Kandidat mit der realen BFS geprüft und
+der erste Kandidat mit Route verwendet. Hat keiner eine Route, bleibt der erste
+freie Kandidat mit Direktlauf und Timeout-Fallback erhalten. Der bisherige
+Aufruf ohne dritten Parameter verwendet weiterhin 24 Versuche und liefert den
+ersten freien Kandidaten. Karten und Generatoren wurden nicht geändert.
+
+Drei neue Behavior-Checks verwenden die gebaute Level-6-Voxelwelt und die
+produktive `summon_near`-/`on_step`-Logik. Deterministische Zufallswerte erzeugen
+zuerst den Review-Spawn `(4.194982, 28.726544)` im H-Inneren ohne Lokalroute,
+danach den freien Ersatzspawn `(21, 9)` mit einer 19 Nodes langen Route. Die
+Fixture prüft auch den Legacy-Aufruf ohne Route-Präferenz. Die Anfahrtssimulation
+verlangt das Übertünchen in weniger als 0,8 Nodes Abstand und vor dem
+60-s-Timeout statt der bisherigen Fernlöschung.
+
+Eine zusätzliche gepaarte Probe der Spawn-Funktion über alle 28 S-Fassaden mit
+je 100 deterministischen Versuchen (2.800 Paare) reduzierte fehlende Lokalrouten
+von 1.322 auf 0; alle 1.322 früheren Fehlerfälle fanden eine Route. Die längste
+neue Route maß 47,999 Nodes, keine überschritt 96 Nodes (60 s bei Tempo 1,6).
+Damit bleiben auch Anfahrt und 20 s Malzeit im bisherigen Timeout-Rahmen.
+
+Gegenproben am finalen Teststand: Sowohl die produktiven Dateien vor dem Fix
+als auch die Mutation der Route-Versuchszahl auf einen einzigen Versuch
+erzeugten genau dieselben zwei FAILs (756/758): Spawnwechsel und Nah-Anfahrt
+schlugen fehl, die Fixture blieb grün. Die Fernlöschung erfolgte bei 7,701594
+Nodes nach 60 s. Beide Restores waren byteidentisch, danach wieder 758/758 grün.
+Native Luanti-Collision- oder Gameplay-Tests wurden nicht durchgeführt; Tests
+und Probe stammen aus Lupa und den Projekt-Stubs, ein User-Playtest steht weiter
+aus.
