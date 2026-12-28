@@ -51,6 +51,7 @@ python3 tools/gen_level_maps.py       # Level 2 "Stadtviertel", Level 4 "Nachtle
 python3 tools/gen_level3.py           # Level 3 "Marktviertel"
 python3 tools/gen_stadtpark.py        # Level 5 "Stadtpark"
 python3 tools/gen_altstadt.py         # Level 6 "Altstadt"
+python3 tools/gen_altstadt_texturen.py # zweiteilige Altstadt-Haustür
 python3 tools/gen_minimap.py          # Minimaps fuer Level 1 bis 6
 ```
 
@@ -58,9 +59,11 @@ Die Generatoren schreiben Meta + Karte deterministisch; Änderungen immer im
 Generator machen, nicht von Hand in `levels/*.txt`. So erzeugt der
 Reproduzierbarkeitstest die committeten Dateien weiterhin exakt. `gen_stadtpark.py`
 schreibt ausschließlich die produktive `level5.txt`; `gen_altstadt.py` schreibt
-`level6.txt` und zerlegt die Altstadt-Blöcke in 41 rechteckige H-Regionen mit
-posterfreien `X`-Türanflügen. `gen_minimap.py` erzeugt die Minimaps aller sechs
-Level.
+`level6.txt`, schließt alle Ein-Zellen-Lücken zwischen H-Blöcken und erzeugt
+16 H-Regionen mit 10.060 H-Zellen. `house_doors: closed` ersetzt die echten
+Eingänge durch 16 solide, zweiteilige Türtexturen ohne `X`-Anflüge.
+`gen_altstadt_texturen.py` reproduziert beide Tür-PNGs aus ihren SVG-Quellen.
+`gen_minimap.py` erzeugt die Minimaps aller sechs Level.
 Beim damaligen Shift auf vier Level blieben Karten-Nutzdaten und Minimaps
 byteidentisch. Industriebrache und Stadtviertel verwenden Seed 1,
 Marktviertel Seed 2, Nachtlevel Seed 3, Stadtpark Seed 5 und Altstadt Seed 6;

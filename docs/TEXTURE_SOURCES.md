@@ -113,6 +113,16 @@ Reproduzierbarkeits-, Quellenpixel- und SVG-Metadaten-Tests in
 | agitator_roof_shed.png | **"Corrugated asbestos" von Firkin**, 24.10.2016, https://openclipart.org/detail/264812/corrugated-asbestos, **CC0 1.0**. Die Detailseite nennt zusaetzlich "From an image on opengameart.org shared by Scouser". Ableitung in `sheddach_v2/`: 296x296-Crops mit acht Sickenperioden, Plateau-Blend und LANCZOS. |
 | agitator_perimeter_brick.png | **"Old brick wall 3" von Firkin**, 24.10.2016, https://openclipart.org/detail/264781/old-brick-wall-3, **CC0 1.0**. Eigene Abstraktion in `alte_mauer/` mit 200 Rechtecken und 12 Fill-Farben statt 28.348 Originalpfaden. Als `perimeter_brick` unzerstoerbar registriert. |
 
+## Altstadt-Haustüren
+
+`agitator_door_lower.png` und `agitator_door_upper.png` sind eigene
+64x64-Vektorzeichnungen ohne externe Bildquelle. Die untere Hälfte enthält
+Holzfelder und einen Messinggriff, die obere ein Vierfachfenster; Steinrahmen
+und Holzplanken sind aufeinander abgestimmt. `python3 tools/gen_altstadt_texturen.py`
+rasterisiert beide SVG-Quellen deterministisch über den vorhandenen
+SVG-Rasterizer und `gen_textures.write_png`. Level 6 setzt die beiden soliden
+Nodes mit `house_doors: closed` nach den Werbetafeln ein.
+
 CC-Lizenz: https://creativecommons.org/publicdomain/zero/1.0/
 Die Quellenverweise und die Hinweise auf Scouser/opengameart.org sind bei
 jeder Weiterverwendung mitzufuehren. Sie stehen zusaetzlich in den SVG-

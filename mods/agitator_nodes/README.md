@@ -8,6 +8,10 @@ Laternen, Bäume, Rasen.
 
 - Alle Nodes entstehen über den Helfer `city_node(name, description, texture, extra)`
   — einheitliche Registrierung inkl. deutscher Beschreibung per `S()`.
+- **Haustüren:** `door_lower` und `door_upper` sind solide volle Nodes mit
+  eigener zweiteiliger Holz-/Steintextur. Level 6 setzt sie mit
+  `house_doors: closed` nach den Postern ein; andere Level behalten offene
+  Türen. SVG-Quellen und PNGs erzeugt `tools/gen_altstadt_texturen.py`.
 - **Laternen:** `lantern_post` (Mast, begehbar, schmale Node-Box gegen Tunneling)
   und `lantern_on` (`light_source = 14` — einzelne Laterne leuchtet weit).
 - **Werbetafeln (Issue #90):** drei staatliche Propaganda-Poster
@@ -34,5 +38,8 @@ Werbetafel-Poster sind eigens generierte 256×256-PNGs. Herkunftstabelle und Reg
   rejon/Openclipart; Schotter, Hallentor, Sheddach und Backsteinmauer von
   Firkin/Openclipart (CC0 1.0). Alle Quellen und Ableitungen sind in
   `../../docs/TEXTURE_SOURCES.md` und den QUELLE.md-Dateien dokumentiert.
+
+Die Altstadt-Türtexturen sind eigene Vektorzeichnungen ohne SharpNet- oder
+sonstige Fremdquelle; Details stehen in `../../docs/TEXTURE_SOURCES.md`.
 
 Beschreibungen sind übersetzt (`locale/*.tr`, Deutsch = Quellsprache).

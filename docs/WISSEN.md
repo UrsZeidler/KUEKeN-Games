@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 758/758 Behavior-Checks und 52/52 Unittests grün.
+  Stand: 759/759 Behavior-Checks und 54/54 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -50,8 +50,8 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Werbetafeln (#90, inkl. Review PR #95 P2) und Spieler-Cop-Regeln
   (#84, inkl. Review PR #96 P3) und Polizei-Tempo als Level-Parameter
   (#91), Level-Skins (#104), Industriebrache als Level 1 (#103), Level 5/6
-  sowie Maler-Routen-Review (PR #110):
-  Funktionen 288/288 (100 %), Zeilen 4557/4596 (99 %). Der Zeilen-Nenner kommt
+  sowie Maler-Routen-Review und geschlossene Altstadt-Türen (PR #110):
+  Funktionen 288/288 (100 %), Zeilen 4574/4613 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -376,7 +376,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Rufweite (3 Blöcke), ruft dann den Maler + spielt `ich_ruf_den_maler`.
   Maler spawnt **garantiert** 18–22 Blöcke entfernt (Y-Scan, kein
   Am-Symbol-Fallback – findet er keinen Punkt, wird der Anruf schlicht
-  später wiederholt). `summon_near` bevorzugt innerhalb von bis zu 48
+  später wiederholt). `summon_near` bevorzugt innerhalb von bis zu 96
   Spawn-Versuchen freie Kandidaten mit lokaler BFS-Route; hat keiner eine
   Route, bleibt der erste freie Kandidat mit Direktlauf und Timeout-Fallback.
   Er läuft zum Zielpunkt = Symbol-Front (`pos + dir`, damit er nicht halb in
@@ -1189,9 +1189,9 @@ Python, Lupa und dem produktiven Minimap-Renderer geprüft.
 
 ## Level 6 Altstadt: produktiv aktiviert
 
-Stand vor dem Maler-Review in PR #110: 755/755 Behavior-Checks und 52/52
-Unittests; Coverage Funktionen 288/288 (100 %), Zeilen 4551/4590 (99 %). Die
-39 bekannten Restzeilen sind unveraendert.
+Historischer Stand vor Maler-Review und Türschließung: 755/755 Behavior-Checks
+und 52/52 Unittests; Coverage Funktionen 288/288 (100 %), Zeilen 4551/4590
+(99 %). Die 39 bekannten Restzeilen sind unveraendert.
 
 Die Altstadt ist als finales Level 6 produktiv eingebunden. `tools/gen_altstadt.py`
 schreibt ausschließlich `mods/agitator_mapgen/levels/level6.txt`; `tools/gen_minimap.py`
@@ -1235,10 +1235,11 @@ steht noch aus.
 
 ## Review PR #110: Maler-Spawn mit lokaler Route
 
-Aktueller Stand: 758/758 Behavior-Checks und 52/52 Unittests; Coverage
-Funktionen 288/288 (100 %), Zeilen 4557/4596 (99 %). Die 39 bekannten
-Restzeilen sind unveraendert, `painter_path.lua` ist mit 102/102 Zeilen wieder
-vollstaendig ausgefuehrt.
+Historischer Stand nach dem Maler-Review, vor der Türschließung: 758/758
+Behavior-Checks und 52/52 Unittests; Coverage Funktionen 288/288 (100 %),
+Zeilen 4557/4596 (99 %). Die 39 bekannten Restzeilen sind unveraendert,
+`painter_path.lua` ist mit 102/102 Zeilen wieder vollstaendig ausgefuehrt.
+Die folgende 28-Fassaden-Probe bezieht sich auf diese damalige Kartengeometrie.
 
 Der Review reproduzierte an Level 6 freie Maler-Spawns in großen H-Innenräumen.
 Bei diesen lag der einzige Ausgang außerhalb der lokalen Start-/Ziel-Box. Die
@@ -1273,3 +1274,45 @@ Nodes nach 60 s. Beide Restores waren byteidentisch, danach wieder 758/758 grün
 Native Luanti-Collision- oder Gameplay-Tests wurden nicht durchgeführt; Tests
 und Probe stammen aus Lupa und den Projekt-Stubs, ein User-Playtest steht weiter
 aus.
+
+## Nutzer-Feedback PR #110: Engstellen und Haustüren geschlossen
+
+Aktueller Stand: 759/759 Behavior-Checks und 54/54 Unittests; Coverage
+Funktionen 288/288 (100 %), Zeilen 4574/4613 (99 %). Die 39 bekannten
+Restzeilen sind unveraendert.
+
+Der Generator schließt jetzt alle Ein-Zellen-Lücken zwischen H-Blöcken in
+beiden Richtungen. Zwei Durchläufe füllen 312 plus 8 Zellen, insgesamt 320.
+Aus 41 Rechtecken werden 16 zusammengezogene H-Regionen mit 10.060 H-Zellen;
+vier Regionen bleiben rechteckig. Die 28 S-Fassaden, 14 Laternen, 34 P/C/N-
+Marker und 24 Kapazitätszeugen bleiben erhalten. Das Zeichenraster ist mit
+5.774 Zellen vollständig zusammenhängend, `X`-Türanflüge entfallen vollständig.
+
+Das neue Meta `house_doors` hat Default `open`, wodurch die Bestandslevel ihre
+bisherige Geometrie behalten. Level 6 verwendet `closed`: Statt Luftöffnungen
+und Pflasterwegen setzt der Mapgen 16 solide Türpaare aus `door_lower` und
+`door_upper` erst nach den Werbetafeln. Eigene SVG-Quellen und der deterministische
+Generator `tools/gen_altstadt_texturen.py` erzeugen die beiden 64x64-PNGs; die
+Bildprüfung bestätigt eine geschlossene Holztür mit Steinrahmen, Vierfachfenster
+und genau einem Griff. Deutsch und Englisch sind in `locale/*.tr` ergänzt.
+
+Nur elf Regionen haben einen Stamm und eine vollständige 3x3-Krone innerhalb
+ihrer H-Region und behalten ihren Hofbaum. Der Post-Build-BFS zählt 13.953
+freie Voxelzellen: 5.774 erreichte Außen-/Wegzellen und 8.179 absichtlich
+geschlossene H-Innenzellen. Keine Außenzelle ist unerreichbar. Die drei
+Maler-Regressionstests aus dem vorherigen Review bleiben grün. Für die neue
+Geometrie verwendet die Route-Suche 96 statt 48 Versuche; die wiederholte
+28-Fassaden-Probe reduziert fehlende Lokalrouten von 1.715 auf 0 von 2.800,
+bei maximal 36,792 Nodes und keiner Route über 96 Nodes. Der Legacy-Aufruf
+bleibt bei 24 Versuchen.
+
+Mutationsproben: Das Deaktivieren von `close_narrow_gaps` scheitert im
+Generator mit `Enge H-Luecken`, ohne die TXT zu schreiben. Das Öffnen einer
+einzelnen Zelle `(41,1)` erzeugt genau zwei FAILs für H-Zellen/Lücken und
+Außen-BFS (757/759). `door_lower` zu `air` erzeugt genau einen FAIL im
+Türcheck (758/759). Deaktivierte Baum-Sicherheit erzeugt genau drei FAILs für
+S-Wand, Baumzahl 16 statt 11 und Außen-BFS (756/759). `tries = 1` erzeugt
+genau zwei Maler-FAILs (757/759). Alle Restores waren byteidentisch, danach
+wieder 759/759 grün. Zwei Bildprüfungen bestätigen die
+Türtextur und die Minimap ohne schmale Restwege. Native Luanti-Tests und der
+User-Playtest stehen weiter aus.

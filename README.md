@@ -107,18 +107,21 @@ Level 6 mit 3,0 statt der globalen Config-Vorgabe) sowie der Material-Skin (`! s
 `industrie` – nur die Node-Auswahl ändert sich, die Karten-Zeichen behalten
 ihre Funktion; Issue #104) stehen als `!-Zeilen` im Kopf der Datei. Der optionale
 Eintrag `! seed` hält die prozedurale Zufallsfolge einer Karte auch bei einer
-verschobenen Level-Nummer stabil. Neue Level werden in den Generatoren
+verschobenen Level-Nummer stabil. `! house_doors: closed` ersetzt offene
+Haustür-Öffnungen durch solide, zweiteilige Türtexturen; ohne den Eintrag bleibt
+der bisherige offene Tür-Modus aktiv. Neue Level werden in den Generatoren
 gepflegt und als Textkarte plus Minimap erzeugt.
 Die sechs Level sind je 128×128 Nodes groß und von einer unüberwindbaren
 Perimeter-Mauer umgeben: Level 1 ist die Industriebrache mit Fabrikhallen,
 rundem Schornstein und wenigen Gegnern zum Üben; Level 2 das Stadtviertel,
 Level 3 das Marktviertel, Level 4 das Nachtlevel, Level 5 der Stadtpark mit
 Café, Pavillon, Gartenhaus, Baumgruppen und acht Sprühwänden sowie Level 6 die
-Altstadt mit verwinkelten Gassen, 41 rechteckigen H-Blöcken, 28 S-Fassaden und
-14 Laternen. Sie lassen sich mit `python3 tools/gen_industriebrache.py` (Level 1),
+Altstadt mit verwinkelten Gassen, 16 zusammengezogenen H-Blöcken ohne
+Ein-Zellen-Lücken, 28 S-Fassaden, 14 Laternen und 16 geschlossenen Haustüren. Sie lassen sich mit `python3 tools/gen_industriebrache.py` (Level 1),
 `python3 tools/gen_level_maps.py` (Level 2 und 4),
 `python3 tools/gen_level3.py` (Level 3), `python3 tools/gen_stadtpark.py`
 (Level 5) sowie `python3 tools/gen_altstadt.py` (Level 6) neu erzeugen;
+`python3 tools/gen_altstadt_texturen.py` erzeugt die Altstadt-Türtexturen,
 anschließend schreibt `python3 tools/gen_minimap.py` alle sechs Minimaps.
 Änderungen gehören in die Generatoren.
 

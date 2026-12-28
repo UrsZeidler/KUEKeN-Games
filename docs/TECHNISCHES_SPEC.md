@@ -491,7 +491,7 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
 
 - 1 Zeichen = 1 Node, Draufsicht; Meta-Zeilen als `! schluessel: wert`
   (zeit, symbole, cops, passanten, abstand, spieler_min, spieler_max,
-  seed, tageszeit, polizei_tempo, skin).
+  seed, tageszeit, polizei_tempo, skin, house_doors).
   Neue Level = neue Datei `levels/level<N>.txt`; die reproduzierbare
   Erzeugung liegt in `tools/gen_industriebrache.py` (Level 1),
   `tools/gen_level_maps.py` (Level 2/4), `tools/gen_level3.py` (Level 3),
@@ -520,6 +520,11 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   `! polizei_tempo: 1.8` (`tools/gen_industriebrache.py`), Level 5
   (Stadtpark) explizit `! polizei_tempo: 2.0` (`tools/gen_stadtpark.py`) und
   Level 6 (Altstadt) `! polizei_tempo: 3.0` (`tools/gen_altstadt.py`).
+- `house_doors` (Default `open`): `open` schneidet die bisherigen zwei Nodes
+  hohen Haustür-Öffnungen samt Pflasterweg frei. `closed` lässt die Wand
+  geschlossen und setzt erst nach den Werbetafeln die soliden Nodes
+  `door_lower` und `door_upper` mit eigener zweiteiliger Textur. Level 6
+  verwendet `closed`; alle Bestandslevel bleiben bei `open`.
 - `skin` (Issue #104, ohne Angabe `default`): Material-Skin des Levels.
   Die Karten-Zeichen behalten ihre Funktion, nur die Node-Auswahl kommt
   aus einer Palette (`resolve_skin`/`skin_palette` in `agitator_mapgen`):
@@ -548,17 +553,18 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   unterscheiden sind die 15.450 zusammenhängenden Zellen des Python-
   Zeichenrasters, das Bäume und H-Innenräume nicht als Voxelgeometrie abbildet.
 - Level 6 „Altstadt“ nutzt sechs versetzte, fünf Nodes breite `-`-Gassenzüge,
-  41 rechteckige H-Regionen mit 9.740 H-Zellen, 28 `S`-Fassaden, 14 Laternen,
-  acht C- und 25 N-Markern sowie den zentralen Spawn `(66,64)`. Die
-  Rechteckzerlegung verhindert mehrzellige Wandringe. Hofbaumberechtigte
-  Rechtecke haben keine Seite von genau fünf Nodes, damit das 3×3-Laub keine
-  Innenhöfe abriegelt. Gewählte Türanflüge verwenden `X` statt `,`; die
-  Türsuche akzeptiert beide Zeichen, die Poster-Kandidaten nur `,`, sodass
-  Werbetafeln die Türen nicht auf y=2 versperren. Der Validator bestätigt
-  6.094 zusammenhängende Zeichenraster-Zellen und 24 Kapazitätszeugen mit
-  paarweise strikt mehr als 20 Nodes Abstand für sieben Symbole. Der
-  Post-Build-BFS bestätigt 41 Türen, 35 Innenraumzeugen und 13.390 freie,
-  vollständig erreichbare Voxelzellen.
+  16 H-Regionen mit 10.060 H-Zellen, 28 `S`-Fassaden, 14 Laternen, acht C-
+  und 25 N-Markern sowie den zentralen Spawn `(66,64)`. Der Generator
+  schließt 320 Ein-Zellen-Lücken in beiden Richtungen; nur vier der 16
+  Regionen bleiben rechteckig. `house_doors: closed` verhindert echte
+  Eingänge und setzt 16 Türpaare aus `door_lower`/`door_upper` erst nach den
+  Postern, sodass die Textur sichtbar bleibt. `X`-Türanflüge entfallen.
+  Elf Hofbäume bleiben nur in Regionen mit Stamm und vollständiger 3×3-Krone
+  innerhalb der H-Region. Der Validator bestätigt 5.774 zusammenhängende
+  Zeichenraster-Zellen und 24 Kapazitätszeugen mit paarweise strikt mehr als
+  20 Nodes Abstand für sieben Symbole. Der Post-Build-BFS zählt 13.953 freie
+  Voxelzellen: 5.774 erreicht er vom Spawn, 8.179 bleiben absichtlich in
+  geschlossenen H-Innenräumen; keine Außenzelle ist unerreichbar.
 - `F`-Regionen (Issue #103) werden zu Fabrikhallen: kleine Hallen sind
   8 Nodes hoch, zusammenhängende Grundrisse ab 30×20 Nodes 10 Nodes.
   Außenwände erhalten Sockel und Cornice; Fenster sitzen nur auf
@@ -853,7 +859,7 @@ Kommt ein Polizist an einem gesprühten Symbol vorbei, ruft er den Maler
   Fuss/Kopf-Sonden. Findet er keinen freien Spawnpunkt, wird kein Maler
   erzeugt; der Polizist kann beim nächsten Check erneut rufen. Es gibt
   keinen Spawn direkt am Symbol. **Route per Breitensuche:** `summon_near`
-  ruft `find_spawn_pos` mit Route-Präferenz auf. Innerhalb von bis zu 48
+  ruft `find_spawn_pos` mit Route-Präferenz auf. Innerhalb von bis zu 96
   Spawn-Versuchen wird jeder freie Kandidat zusätzlich mit einer BFS über
   begehbare Zellen (`free_spot`, eine Ebene, Rechteck Start↔Ziel +2 Rand,
   max. 80×80 Zellen) geprüft. Der erste Kandidat mit Route wird samt
