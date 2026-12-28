@@ -13,8 +13,8 @@ Die Level liegen als Textkarten in `levels/level<N>.txt`:
   `polizei_tempo` und `skin` (`default` oder `industrie`) — siehe
   `parse_level_file` in `init.lua`.
 - **Karte:** ein Zeichen pro Node (`#` Mauer, `-`/`,` Strassen/Pflaster, `H` Haus,
-  `F` Fabrikhalle, `R` runder Schornstein, `h` Schotterhügel, `G` Gras,
-  `T` Baum, `L` Laterne,
+  `F` Fabrikhalle, `R` runder Schornstein, `h`/`k` Schotterhügel,
+  `G` Gras, `T` Baum, `L` Laterne,
   `C` Polizist-Spawn, `N` Passant-Spawn, …), 128×128.
 
 `F`-Regionen werden als Fabrikhallen gebaut: kleine Hallen sind 8 Nodes
@@ -28,15 +28,17 @@ liegen eine durchgehende Dachplatte und zweistufige Dachstreifen; hohe
 Fensterbänder sitzen nur an den
 Aussenwänden.
 
-`h` erzeugt gestufte Schotterhügel als Sichtschutz. Die Höhe einer Zelle ist
-ihr Manhattan-Abstand zum nächsten Nicht-`h`-Nachbarn, begrenzt auf sechs
-Nodes. Default-Skin und Industrie-Skin verwenden `cobble` beziehungsweise
-`gravel`; die vier Hügel der Industriebrache haben Radius 6.
+`h` und `k` erzeugen gestufte Schotterhügel als Sichtschutz. Die Höhe
+einer Zelle ist ihr Manhattan-Abstand zur nächsten Zelle, die weder `h` noch
+`k` ist, für `h` auf sechs und für `k` auf vier Nodes begrenzt. Default-Skin
+und Industrie-Skin verwenden `cobble` beziehungsweise `gravel`; die vier
+großen Hügel der Industriebrache haben Radius 6, die zwei kleinen beim
+Spawn Radius 4.
 
 `R` erzeugt einen voxel-runden Schornstein mit Radius 3, 16 Nodes Schaft,
 dunklem Band auf Node 17 und einem Kranz mit Radius 4 auf Node 18.
-Materialien kommen aus
-der Level-Palette; ohne industrielle Palette gelten die Bestandsmaterialien.
+Materialien kommen aus der Level-Palette; ohne industrielle Palette
+gelten die Bestandsmaterialien.
 - **Anordnung:** Level i liegt bei Origin `x = (i-1) * 300`;
   `agitator_mapgen.level_origin(i)` liefert den Origin und
   `agitator_mapgen.level_size(level)` Kartenbreite/-höhe.

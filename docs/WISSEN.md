@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 735/735 Behavior-Checks und 40/40 Unittests grün.
+  Stand: 736/736 Behavior-Checks und 42/42 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -50,7 +50,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Werbetafeln (#90, inkl. Review PR #95 P2) und Spieler-Cop-Regeln
   (#84, inkl. Review PR #96 P3) und Polizei-Tempo als Level-Parameter
   (#91), Level-Skins (#104) und Industriebrache als Level 1 (#103):
-  Funktionen 288/288 (100 %), Zeilen 4542/4581 (99 %). Der Zeilen-Nenner kommt
+  Funktionen 288/288 (100 %), Zeilen 4548/4587 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -1018,9 +1018,9 @@ mit Lupa und Projekt-Stubs verifiziert, nicht als neuer nativer Screenshot.
 
 ## Nutzer-Feedback PR #106: vier Schotterhügel als Sichtschutz
 
-Aktueller Stand: 735/735 Behavior-Checks und 40/40 Unittests; Coverage
-Funktionen 288/288 (100 %), Zeilen 4542/4581 (99 %). Die 39 bekannten
-Restzeilen sind unveraendert.
+Stand nach den vier äußeren Hügeln: 735/735 Behavior-Checks und 40/40
+Unittests; Coverage Funktionen 288/288 (100 %), Zeilen 4542/4581 (99 %).
+Die 39 bekannten Restzeilen sind unveraendert.
 
 In den freigegebenen vier äußeren Kartenecken liegen jetzt Schotterhügel mit
 Zentren `(14,18)`, `(114,18)`, `(14,110)` und `(114,110)`, Radius 6 und
@@ -1057,3 +1057,49 @@ Gegenproben mit exakter Attribution:
 Alle Restores waren byteidentisch und danach gruen. Preview und Minimap
 wurden bildlich geprüft; eine neue native Luanti-Sichtprüfung war nicht
 verfuegbar.
+
+## Nutzer-Feedback PR #106: zwei kleinere Schotterhügel beim Spawn
+
+Aktueller Stand: 736/736 Behavior-Checks und 42/42 Unittests; Coverage
+Funktionen 288/288 (100 %), Zeilen 4548/4587 (99 %). Die 39 bekannten
+Restzeilen sind unveraendert.
+
+In den beiden Betonflächen links und rechts von `P=(64,104)` liegen jetzt
+zwei zusätzliche kleine Hügel mit Zentren `(46,95)` und `(82,95)`. Das neue
+Kartenzeichen `k` steht für Radius 4, maximal 4 Nodes Höhe und 49 Zellen je
+Hügel (98 zusätzlich). Zusammen mit den vier unveränderten `h`-Hügeln sind
+es 550 Zellen in sechs Komponenten. Nur bisherige `.`-Zellen wurden
+umgewandelt; die Fussabdrücke hatten keine Kollisionen. Spawn, Straßen,
+Grünflächen, Marker und Perimeter bleiben unverändert.
+
+Lua und Python verwenden für `h` und `k` dieselben Materialien, aber
+zeichenabhängige Höhenlimits 6 beziehungsweise 4. Der Validator meldet
+fehlende große und kleine Hügel getrennt (`Vier grosse Schotterhuegel` und
+`Zwei kleine Schotterhuegel`), prüft die exakten Fussabdrücke und beide
+Höhenlimits. Für die 2D-Reachability zählt weder `h` noch `k` als frei
+begehbare Fläche; die Road-/Reachability-Prüfungen bleiben grün. Minimap
+und Preview haben Farben für beide Zeichen; der kleine Preview-Eintrag
+lautet ASCII `kleiner Huegel`.
+
+Der Geometrie-Test wurde auf alle sechs Hügel erweitert. Neu sind
+Invalid-Grid-Tests für einen fehlenden und einen zu hohen kleinen Hügel, ein
+Behavior-Check für beide kleinen Zentren, Kanten und Luft ab y=5 sowie
+`k`-Prüfungen im Minimap-Skintest. Ein unabhängiger temporärer
+Vollvergleich prüfte alle 550 Spalten: Boden und jede Höhe bestanden aus
+`gravel`, direkt darüber lag Luft;
+der erweiterte Lauf endete mit 737/737 inklusive dieses Zusatzchecks.
+
+Gegenproben mit exakter Attribution:
+- Große Komponenten-Assertion deaktiviert -> genau 1 Unittest-FAIL im
+  Fehlender-großer-Hügel-Test, ohne ERROR.
+- Kleine Komponenten-Assertion deaktiviert -> genau 1 Unittest-FAIL im
+  Fehlender-kleiner-Hügel-Test, ebenfalls ohne ERROR.
+- Validator-Höhenlimit `k` von 4 auf 5 mutiert -> genau 1 Unittest-FAIL
+  im Zu-hoher-kleiner-Hügel-Test.
+- Lua-Höhenlimit `k` von 4 auf 5, Material auf `concrete` oder Bau nur für
+  `h` mutiert -> jeweils genau 1 Behavior-FAIL im Kleine-Hügel-Check, 735/736.
+
+Nach jeder Probe folgte ein grüner Restore; final sind 42/42 Unittests
+und 736/736 Behavior-Checks grün. Der Hash-Vergleich aller versionierten
+Dateien war nach allen Proben byteidentisch mit dem grünen Fix. Preview und Minimap wurden bildlich
+geprüft; eine neue native Luanti-Sichtprüfung war nicht verfuegbar.

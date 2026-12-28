@@ -30,6 +30,7 @@ COLORS = {
     ".": (180, 182, 176),
     ",": (150, 138, 120),
     "h": (95, 82, 65),
+    "k": (95, 82, 65),
     "G": (105, 137, 82),
     "F": (143, 78, 57),
     "S": (238, 190, 45),
@@ -129,7 +130,7 @@ def render_preview(grid):
     entries = [
         ("#", "Perimeter"), ("-", "Strasse"), (".", "Beton"),
         (",", "Schotter"), ("h", "Schotterhuegel"),
-        ("F", "Fabrikhalle"), ("S", "Spruehziel"),
+        ("k", "kleiner Huegel"), ("F", "Fabrikhalle"), ("S", "Spruehziel"),
         ("P", "Spawn"), ("C", "Cop"), ("N", "Passant"),
         ("R", "runder Schornstein"), ("L", "Laterne"), ("G", "Gruenflaeche"),
     ]

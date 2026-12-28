@@ -10,7 +10,8 @@
 --   X  Pflaster-Rand (Kante eines Platzes)
 --   -  Strasse (Asphalt; Bordsteine setzt der Generator automatisch)
 --   G  Gras
---   h  Schotterhuegel: gestufter Sichtschutz, maximal 6 Nodes hoch
+--   h  Grosser Schotterhuegel: gestufter Sichtschutz, maximal 6 Nodes hoch
+--   k  Kleiner Schotterhuegel: gestufter Sichtschutz, maximal 4 Nodes hoch
 --   H  Haus: zusammenhaengende Region wird zu einem Gebaeude (Mauern
 --      mit Sockel, Fensterraster, Gesims, Mansard-Dachrand, Hof innen)
 --   F  Fabrikhalle: mit gueltigem S-Tor hohl und 3x4x2-Oeffnung,
@@ -202,7 +203,7 @@ local SKINS = {
 		ground = {
 			["-"] = "asphalt", ["C"] = "asphalt", ["N"] = "asphalt",
 			[","] = "cobble", ["X"] = "cobble_trim",
-			["h"] = "cobble",
+			["h"] = "cobble", ["k"] = "cobble",
 			["G"] = "grass", ["T"] = "grass",
 			["H"] = "courtyard", ["F"] = "courtyard", ["R"] = "courtyard",
 			["#"] = "base",
@@ -226,7 +227,7 @@ local SKINS = {
 		ground = {
 			["-"] = "asphalt", ["C"] = "asphalt", ["N"] = "asphalt",
 			[","] = "gravel", ["X"] = "gravel",
-			["h"] = "gravel",
+			["h"] = "gravel", ["k"] = "gravel",
 			["G"] = "grass", ["T"] = "grass",
 			["H"] = "concrete", ["F"] = "concrete", ["R"] = "concrete",
 			["#"] = "base",
@@ -573,14 +574,21 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 
 		for z = 0, h - 1 do
 			for x = 0, w - 1 do
-				if grid_char(map, x, z) == "h" then
-					local height = 6
-					for distance = 1, 6 do
+				local c = grid_char(map, x, z)
+				if c == "h" or c == "k" then
+					local max_height = 6
+					if c == "k" then
+						max_height = 4
+					end
+					local height = max_height
+					for distance = 1, max_height do
 						local outside = false
 						for dx = -distance, distance do
 							local dz = distance - math.abs(dx)
-							if grid_char(map, x + dx, z + dz) ~= "h"
-								or grid_char(map, x + dx, z - dz) ~= "h" then
+							local plus = grid_char(map, x + dx, z + dz)
+							local minus = grid_char(map, x + dx, z - dz)
+							if (plus ~= "h" and plus ~= "k")
+								or (minus ~= "h" and minus ~= "k") then
 								outside = true
 							end
 						end
@@ -589,7 +597,7 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 							break
 						end
 					end
-					local g = cid[pal.ground["h"] or pal.ground_default]
+					local g = cid[pal.ground[c] or pal.ground_default]
 					for y = 1, height do
 						set(lx(x), ground_y + y, lz(z), g)
 					end

@@ -15,9 +15,17 @@ SIZE = 128
 SPAWN = (64, 104)
 CHIMNEY = (64, 20)
 CHIMNEY_RADIUS = 3
-HILL_CENTERS = ((14, 18), (114, 18), (14, 110), (114, 110))
-HILL_RADIUS = 6
-HILL_MAX_HEIGHT = 6
+HILL_SPECS = (
+    ((14, 18), "h", 6),
+    ((114, 18), "h", 6),
+    ((14, 110), "h", 6),
+    ((114, 110), "h", 6),
+    ((46, 95), "k", 4),
+    ((82, 95), "k", 4),
+)
+HILL_CENTERS = tuple(center for center, _char, _radius in HILL_SPECS)
+HILL_HEIGHT_LIMITS = {"h": 6, "k": 4}
+HILL_CHARS = frozenset(HILL_HEIGHT_LIMITS)
 
 META = [
     "! zeit: 480",
@@ -87,20 +95,25 @@ def fill_rect(grid, rect, char):
 
 
 def hill_footprint(center=None):
-    centers = (center,) if center is not None else HILL_CENTERS
+    specs = HILL_SPECS
+    if center is not None:
+        specs = tuple(spec for spec in HILL_SPECS if spec[0] == center)
+    assert specs, ("Unbekannter Huegel", center)
     cells = set()
-    for cx, cz in centers:
-        for dz in range(-HILL_RADIUS, HILL_RADIUS + 1):
-            for dx in range(-HILL_RADIUS, HILL_RADIUS + 1):
-                if dx * dx + dz * dz <= HILL_RADIUS * HILL_RADIUS:
+    for (cx, cz), _char, radius in specs:
+        for dz in range(-radius, radius + 1):
+            for dx in range(-radius, radius + 1):
+                if dx * dx + dz * dz <= radius * radius:
                     cells.add((cx + dx, cz + dz))
     return cells
 
 
 def fill_hills(grid):
-    for x, z in hill_footprint():
-        if 0 <= z < len(grid) and 0 <= x < len(grid[z]) and grid[z][x] == ".":
-            grid[z][x] = "h"
+    for center, char, _radius in HILL_SPECS:
+        for x, z in hill_footprint(center):
+            if (0 <= z < len(grid) and 0 <= x < len(grid[z])
+                    and grid[z][x] == "."):
+                grid[z][x] = char
 
 
 def make_grid():
@@ -182,15 +195,15 @@ def hill_heights(grid):
     heights = {}
     for z, row in enumerate(grid):
         for x, char in enumerate(row):
-            if char != "h":
+            if char not in HILL_CHARS:
                 continue
-            height = HILL_MAX_HEIGHT
-            for distance in range(1, HILL_MAX_HEIGHT + 1):
+            height = HILL_HEIGHT_LIMITS[char]
+            for distance in range(1, height + 1):
                 outside = False
                 for dx in range(-distance, distance + 1):
                     dz = distance - abs(dx)
-                    if (grid_char(grid, x + dx, z + dz) != "h"
-                            or grid_char(grid, x + dx, z - dz) != "h"):
+                    if (grid_char(grid, x + dx, z + dz) not in HILL_CHARS
+                            or grid_char(grid, x + dx, z - dz) not in HILL_CHARS):
                         outside = True
                 if outside:
                     height = distance
@@ -199,12 +212,12 @@ def hill_heights(grid):
     return heights
 
 
-def hill_components(grid):
+def hill_components(grid, chars=HILL_CHARS):
     seen = set()
     components = []
     for z, row in enumerate(grid):
         for x, char in enumerate(row):
-            if char != "h" or (x, z) in seen:
+            if char not in chars or (x, z) in seen:
                 continue
             queue = deque([(x, z)])
             seen.add((x, z))
@@ -215,7 +228,7 @@ def hill_components(grid):
                 for dx, dz in GATE_DIRECTIONS:
                     nx, nz = cx + dx, cz + dz
                     if ((nx, nz) not in seen
-                            and grid_char(grid, nx, nz) == "h"):
+                            and grid_char(grid, nx, nz) in chars):
                         seen.add((nx, nz))
                         queue.append((nx, nz))
             components.append(component)
@@ -307,12 +320,19 @@ def validate(grid):
         assert actual == count, (char, actual, count)
 
     heights = hill_heights(grid)
-    components = hill_components(grid)
-    assert len(components) == 4, ("Vier Schotterhuegel", len(components))
+    big_components = hill_components(grid, "h")
+    small_components = hill_components(grid, "k")
+    assert len(big_components) == 4, ("Vier grosse Schotterhuegel",
+                                      len(big_components))
+    assert len(small_components) == 2, ("Zwei kleine Schotterhuegel",
+                                        len(small_components))
     assert set(heights) == hill_footprint(), ("Schotterhuegel-Fussabdruecke",
                                                len(heights))
-    assert heights and max(heights.values()) <= 6, ("Huegelhoehe",
-                                                   max(heights.values()))
+    expected_limits = {"h": 6, "k": 4}
+    for (x, z), height in heights.items():
+        char = grid[z][x]
+        limit = expected_limits[char]
+        assert height <= limit, ("Huegelhoehe", char, x, z, height, limit)
 
     for x, z in COPS + PASSANTS:
         assert in_any(x, z, ROADS), ("NPC-Marker nicht auf Strasse", x, z)

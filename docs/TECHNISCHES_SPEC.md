@@ -551,13 +551,16 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   auf y=17 und Kranz mit Radius 4 (`d2 <= 16`) auf y=18. Im Kranz nutzt
   das Zentrum (`d2 <= 4`) `chimney_cap`, der uebrige Ring `cornice`;
   y=19 bleibt Luft. Der Schaft nutzt `chimney`.
-- `h` (Nutzer-Feedback PR #106) markiert Schotterhügel als Sichtschutz.
-  Der Boden kommt aus der Skin-Palette (`cobble` im Default, `gravel` in der
-  Industrie). Für jede `h`-Zelle wird die Höhe als Manhattan-Abstand zum
-  nächsten Nicht-`h`-Nachbarn berechnet und auf 6 begrenzt; gebaut werden
-  `y=1..height`. Der Industrie-Generator setzt vier Kegel mit Radius 6 um
-  `(14,18)`, `(114,18)`, `(14,110)` und `(114,110)` und wandelt dafür nur
-  bisherige `.`-Zellen um. Minimap und Preview besitzen eigene `h`-Farben.
+- `h` und `k` (Nutzer-Feedback PR #106) markieren große beziehungsweise
+  kleine Schotterhügel als Sichtschutz. Der Boden kommt aus der Skin-Palette
+  (`cobble` im Default, `gravel` in der Industrie). Für jede Hügelzelle wird
+  die Höhe als Manhattan-Abstand zur nächsten Zelle berechnet, die weder `h`
+  noch `k` ist; das zeichenabhängige Limit beträgt 6 für `h` und 4 für `k`.
+  Gebaut werden `y=1..height`. Der Industrie-Generator setzt vier `h`-Kegel
+  mit Radius 6 um `(14,18)`, `(114,18)`, `(14,110)` und `(114,110)` sowie
+  zwei `k`-Kegel mit Radius 4 um `(46,95)` und `(82,95)`. Er wandelt dafür
+  nur bisherige `.`-Zellen um; insgesamt sind es 550 Hügelzellen. Minimap
+  und Preview besitzen eigene Farben für beide Zeichen.
 - `street_points()` sammelt zuerst 5×5-Strassenzonen im Raster ab Offset 4.
   Nur wenn das leer bleibt, verwendet es dasselbe Raster ab Offset 0
   (Issue #103, fuer die Industriebrache). Bestandslevel mit vorhandenen

@@ -77,26 +77,50 @@ class IndustriebracheGeneratorTests(unittest.TestCase):
             self.assertEqual(sum(row.count(char) for row in grid), count, char)
         self.assertIn("! skin: industrie\n", gen_industriebrache.make_map())
 
-    def test_schotterhuegel_sind_gestuft_und_max_sechs_hoch(self):
+    def test_schotterhuegel_sind_gestuft_und_hoehenbegrenzt(self):
         grid = gen_industriebrache.make_grid()
         heights = gen_industriebrache.hill_heights(grid)
-        self.assertEqual(len(heights), 452)
+        self.assertEqual(len(heights), 550)
         self.assertEqual(set(heights), gen_industriebrache.hill_footprint())
-        self.assertEqual(len(gen_industriebrache.hill_components(grid)), 4)
+        self.assertEqual(len(gen_industriebrache.hill_components(grid)), 6)
         self.assertEqual(max(heights.values()), 6)
         self.assertEqual(min(heights.values()), 1)
-        for cx, cz in gen_industriebrache.HILL_CENTERS:
-            self.assertEqual(heights[(cx, cz)], 6)
-            self.assertEqual(heights[(cx + 6, cz)], 1)
-            self.assertNotIn((cx + 7, cz), heights)
+        self.assertEqual(sum(row.count("h") for row in grid), 452)
+        self.assertEqual(sum(row.count("k") for row in grid), 98)
+        for (cx, cz), char, radius in gen_industriebrache.HILL_SPECS:
+            limit = gen_industriebrache.HILL_HEIGHT_LIMITS[char]
+            self.assertEqual(grid[cz][cx], char)
+            self.assertEqual(heights[(cx, cz)], limit)
+            self.assertEqual(heights[(cx + radius, cz)], 1)
+            self.assertNotIn((cx + radius + 1, cz), heights)
+        self.assertEqual(heights[(46, 95)], 4)
+        self.assertEqual(heights[(82, 95)], 4)
         gen_industriebrache.validate(grid)
 
-    def test_validator_erkennt_fehlenden_schotterhuegel(self):
+    def test_validator_erkennt_zu_hohe_kleine_schotterhuegel(self):
+        original = gen_industriebrache.HILL_HEIGHT_LIMITS["k"]
+        gen_industriebrache.HILL_HEIGHT_LIMITS["k"] = 5
+        try:
+            grid = gen_industriebrache.make_grid()
+            heights = gen_industriebrache.hill_heights(grid)
+            self.assertEqual(heights[(46, 95)], 5)
+            self.assertEqual(heights[(82, 95)], 5)
+            self.assert_validation_error(grid, "Huegelhoehe")
+        finally:
+            gen_industriebrache.HILL_HEIGHT_LIMITS["k"] = original
+
+    def test_validator_erkennt_fehlenden_grossen_schotterhuegel(self):
         grid = gen_industriebrache.make_grid()
         for x, z in gen_industriebrache.hill_footprint(
                 gen_industriebrache.HILL_CENTERS[0]):
             grid[z][x] = "."
-        self.assert_validation_error(grid, "Vier Schotterhuegel")
+        self.assert_validation_error(grid, "Vier grosse Schotterhuegel")
+
+    def test_validator_erkennt_fehlenden_kleinen_schotterhuegel(self):
+        grid = gen_industriebrache.make_grid()
+        for x, z in gen_industriebrache.hill_footprint((46, 95)):
+            grid[z][x] = "."
+        self.assert_validation_error(grid, "Zwei kleine Schotterhuegel")
 
     def test_hallentore_haben_begehbare_oefnungen(self):
         grid = gen_industriebrache.make_grid()
@@ -593,7 +617,7 @@ class MinimapSkinTests(unittest.TestCase):
     def test_render_map_nutzt_skin_farben(self):
         # Issue #104: '.' wird mit Skin "industrie" beton-grau, ohne
         # Skin buergersteig-grau gefaerbt; '-' bleibt in beiden Asphalt.
-        rows = ["..h", ".-.", ".P."]
+        rows = ["..hk", ".-..", ".P.."]
         with tempfile.TemporaryDirectory() as tmp:
             with_skin = self._write_level(tmp, "! skin: industrie\n", rows,
                                           "mit_skin.txt")
@@ -618,6 +642,8 @@ class MinimapSkinTests(unittest.TestCase):
         self.assertEqual(pa[6][3][:3], (90, 150, 235))
         self.assertEqual(pa[0][6][:3], gen_minimap.INDUSTRIE_PALETTE["h"])
         self.assertEqual(pb[0][6][:3], gen_minimap.PALETTE["h"])
+        self.assertEqual(pa[0][9][:3], gen_minimap.INDUSTRIE_PALETTE["k"])
+        self.assertEqual(pb[0][9][:3], gen_minimap.PALETTE["k"])
 
     def test_render_map_factory_und_runder_schornstein(self):
         rows = [list("...........") for _ in range(11)]

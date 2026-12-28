@@ -10216,6 +10216,20 @@ do
   end
   check("Industrie: Vier Schotterhuegel maximal sechs Nodes hoch",
     hills_ok, tostring(hills_ok))
+
+  local small_hills_ok = true
+  for _, center in ipairs({{46, 95}, {82, 95}}) do
+    for y = 0, 4 do
+      small_hills_ok = small_hills_ok and nm_gate(center[1], y, center[2])
+        == "agitator_nodes:gravel"
+    end
+    small_hills_ok = small_hills_ok and nm_gate(center[1], 5, center[2]) == "air"
+      and nm_gate(center[1] + 4, 1, center[2]) == "agitator_nodes:gravel"
+      and nm_gate(center[1] + 4, 2, center[2]) == "air"
+      and nm_gate(center[1] + 5, 1, center[2]) == "air"
+  end
+  check("Industrie: Zwei kleine Schotterhuegel maximal vier Nodes hoch",
+    small_hills_ok, tostring(small_hills_ok))
   vm_last = saved_vm_gates
 end
 
