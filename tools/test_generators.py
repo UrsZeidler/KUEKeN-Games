@@ -76,6 +76,13 @@ class StadtparkEntwurfTests(unittest.TestCase):
                   encoding="ascii") as fh:
             self.assertEqual(stadtpark.make_map(), fh.read())
 
+    def test_spruehflaeche_hat_abstand_und_reserve(self):
+        grid = stadtpark.make_grid()
+        seen = stadtpark.reachable(grid, stadtpark.SPAWN, stadtpark.WALKABLE)
+        witness = stadtpark.spray_capacity_witness(grid, seen)
+        self.assertEqual(len(witness), 9)
+        self.assertGreater(len(witness), stadtpark.META["symbole"])
+
     def test_preview_ist_pixelidentisch_reproduzierbar(self):
         with tempfile.TemporaryDirectory() as tmp:
             output = os.path.join(tmp, "stadtpark.png")

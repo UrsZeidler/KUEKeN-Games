@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 736/736 Behavior-Checks und 46/46 Unittests grün.
+  Stand: 736/736 Behavior-Checks und 47/47 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -1131,7 +1131,7 @@ Behavior-Checks und Coverage bleiben unverändert.
 
 ## Level 5 Stadtpark: Kartenvorschlag
 
-Aktueller Stand: 736/736 Behavior-Checks und 46/46 Unittests; Coverage
+Aktueller Stand: 736/736 Behavior-Checks und 47/47 Unittests; Coverage
 Funktionen 288/288 (100 %), Zeilen 4548/4587 (99 %). Die 39 bekannten
 Restzeilen sind unveraendert.
 
@@ -1141,19 +1141,22 @@ die 128×128-TXT, eine Preview und eine Konzeptdoku. Produktive Level-Dateien,
 Minimap, Menu und Siegfolge wurden nicht geändert.
 
 Das Layout nutzt vorhandene Kartenzeichen: asphaltierter Patrouillenring und
-zwei Kreuzachsen, Wiesen, 29 Bäume, runder Zentralplatz, Rund- und
-Diagonalwege, Café/Pavillon als zwei H-Regionen sowie sechs verteilte
-Sprühwände. Der Spawn liegt bei `(64,88)`. Die Metadaten schlagen 420 Sekunden,
-6 Symbole, 7 Cops, 18 Passanten, Abstand 24, 2–6 Spieler, Seed 5, Mittag,
-Polizei-Tempo 2.0 und den Default-Skin vor.
+zwei Kreuzachsen, Wiesen, 27 Bäume, runder Zentralplatz, Rund- und
+Diagonalwege, Café/Pavillon/Gartenhaus als drei H-Regionen sowie acht
+verteilte Sprühwände und 14 Laternen. Der Spawn liegt bei `(64,88)`. Die
+Metadaten schlagen 420 Sekunden, 8 Symbole, 7 Cops, 18 Passanten, Abstand 24,
+2–6 Spieler, Seed 5, Mittag, Polizei-Tempo 2.0 und den Default-Skin vor.
 
-Der Validator bestätigt 4.800 zusammenhängende Asphaltzellen und 15.595
-zusammenhängend begehbare Zellen, freie 5×5-Umgebungen aller C/N/P-Marker,
-erreichbare Sprühziele und Laternen sowie einen kleinsten Sprühzielabstand von
-etwa 26,25 Nodes. Drei neue Tests sichern TXT-Reproduzierbarkeit,
-pixelidentische Preview und die Verarbeitung durch den produktiven
-Minimap-Renderer.
+Der Validator bestätigt 4.800 zusammenhängende Asphaltzellen und 15.450
+zusammenhängend begehbare Zellen, freie 5×5-Umgebungen aller C/N/P-Marker und
+erreichbare Sprühziele und Laternen. Die acht S-Marker haben mindestens 25,08
+Nodes Abstand. Ein fester Kapazitätszeuge mit drei Haus-Eckzellen und sechs
+S-Positionen belegt neun gültige Wandplätze mit mindestens 24,41 Nodes Abstand;
+bei acht erforderlichen Symbolen bleibt damit eine Reserve. Die Abstandsregel
+ist strikt `> 24`, weil das Spiel auch genau 24 ablehnt. Vier Tests sichern
+TXT-Reproduzierbarkeit, Sprühflächen-Reserve, pixelidentische Preview und die
+Verarbeitung durch den produktiven Minimap-Renderer.
 
-Wasser, Spielgeräte, Bänke und eigene Café-/Pavillon-Builder sind bewusst
-nicht enthalten. Ein nativer Luanti-Lauf blieb ebenfalls aus; der Vorschlag
-ist noch nicht spielgetestet.
+Wasser, Spielgeräte, Bänke und eigene Café-/Pavillon-/Gartenhaus-Builder sind
+bewusst nicht enthalten. Ein nativer Luanti-Lauf blieb ebenfalls aus; der
+Vorschlag ist noch nicht spielgetestet.

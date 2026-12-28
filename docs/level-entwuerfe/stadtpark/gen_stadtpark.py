@@ -10,7 +10,7 @@ CENTER = (64, 64)
 SPAWN = (64, 88)
 META = {
     "zeit": 420,
-    "symbole": 6,
+    "symbole": 8,
     "cops": 7,
     "passanten": 18,
     "abstand": 24,
@@ -36,11 +36,19 @@ ROAD_RECTS = (
 BUILDINGS = (
     (38, 20, 50, 28),
     (78, 20, 90, 28),
+    (38, 93, 50, 103),
 )
-SPRAY_TARGETS = (
-    (44, 31), (84, 31),
+BUILDING_SPRAY_TARGETS = ((44, 31), (84, 31))
+PLAZA_SPRAY_TARGETS = ((54, 54), (74, 74))
+OUTER_SPRAY_TARGETS = (
     (24, 48), (104, 48),
     (24, 80), (104, 80),
+)
+SPRAY_TARGETS = (BUILDING_SPRAY_TARGETS + PLAZA_SPRAY_TARGETS
+                 + OUTER_SPRAY_TARGETS)
+CAPACITY_WITNESS = (
+    (24, 48), (24, 80), (50, 28), (50, 103), (54, 54),
+    (74, 74), (90, 28), (104, 48), (104, 80),
 )
 COP_SPAWNS = (
     (11, 32), (116, 32),
@@ -59,8 +67,9 @@ LANTERNS = (
     (38, 32), (50, 32), (78, 32), (90, 32),
     (54, 50), (74, 50), (54, 78), (74, 78),
     (22, 46), (106, 46), (22, 82), (106, 82),
+    (36, 104), (52, 104),
 )
-PLAZA_TREES = ((54, 54), (74, 54), (54, 74), (74, 74))
+PLAZA_TREES = ((74, 54), (54, 74))
 TREE_CLUSTERS = (
     (30, 34), (98, 34), (30, 94), (98, 94),
     (40, 44), (88, 44), (40, 84), (88, 84),
@@ -164,10 +173,11 @@ def make_grid():
     for rect in (
         (36, 30, 52, 33), (76, 30, 92, 33),
         (52, 30, 59, 32), (68, 30, 76, 32),
+        (36, 104, 52, 107), (51, 96, 59, 98), (44, 108, 46, 111),
     ):
         fill_rect(grid, rect, ",", only=("G", "X"))
 
-    for x, z in SPRAY_TARGETS[2:]:
+    for x, z in OUTER_SPRAY_TARGETS:
         fill_rect(grid, (x - 2, z - 2, x + 2, z + 2), ",", only=("G", "X"))
         if x < cx:
             connector = (16, z - 1, x - 2, z + 1)
@@ -249,6 +259,34 @@ def regions(grid, char):
     return result
 
 
+def building_boundary_cells():
+    cells = set()
+    for rect in BUILDINGS:
+        x0, z0, x1, z1 = rect
+        for x, z in rect_cells(rect):
+            if x in (x0, x1) or z in (z0, z1):
+                cells.add((x, z))
+    return cells
+
+
+def spray_capacity_witness(grid, seen):
+    walls = set(SPRAY_TARGETS) | building_boundary_cells()
+    witness = set(CAPACITY_WITNESS)
+    assert witness <= walls, ("Kapazitaetszeuge keine Wand", witness - walls)
+    for x, z in witness:
+        assert grid[z][x] in ("S", "H"), ("Kapazitaetszeuge ohne Wand", (x, z))
+        assert any((x + dx, z + dz) in seen
+                   for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1))), \
+            ("Kapazitaetszeuge nicht erreichbar", (x, z))
+    ordered = sorted(witness)
+    for index, (x, z) in enumerate(ordered):
+        for ox, oz in ordered[index + 1:]:
+            distance = math.sqrt((x - ox) ** 2 + (z - oz) ** 2)
+            assert distance > META["abstand"], ("Kapazitaetszeuge zu nah", (x, z), (ox, oz))
+    assert len(witness) > META["symbole"], ("Keine Spruehflaechen-Reserve", len(witness))
+    return witness
+
+
 def validate(grid):
     assert len(grid) == SIZE
     assert all(len(row) == SIZE for row in grid)
@@ -277,7 +315,7 @@ def validate(grid):
     expected_halls = set().union(*(rect_cells(rect) for rect in BUILDINGS))
     actual_halls = {(x, z) for z in range(SIZE) for x in range(SIZE) if grid[z][x] == "H"}
     assert actual_halls == expected_halls, ("Gebaeudeflaechen", len(actual_halls))
-    assert len(regions(grid, "H")) == 2, ("Gebaeudekomponenten", len(regions(grid, "H")))
+    assert len(regions(grid, "H")) == len(BUILDINGS), ("Gebaeudekomponenten", len(regions(grid, "H")))
     for x, z in PLAZA_TREES:
         assert grid[z][x] == "T", ("Plaza-Baum fehlt", (x, z))
     assert sum(row.count("T") for row in grid) >= 24, "Zu wenige Baeume"
@@ -298,10 +336,11 @@ def validate(grid):
         assert any((x + dx, z + dz) in seen
                    for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1))), ("Ziel nicht erreichbar", (x, z))
 
+    spray_capacity_witness(grid, seen)
     for index, (x, z) in enumerate(SPRAY_TARGETS):
         for ox, oz in SPRAY_TARGETS[index + 1:]:
             distance = math.sqrt((x - ox) ** 2 + (z - oz) ** 2)
-            assert distance >= META["abstand"], ("Spruehziele zu nah", (x, z), (ox, oz), distance)
+            assert distance > META["abstand"], ("Spruehziele zu nah", (x, z), (ox, oz), distance)
 
 
 def load_font(size):
@@ -347,7 +386,7 @@ def render_preview(grid):
                ox + (x1 + 1) * scale - 1, oy + (z1 + 1) * scale - 1)
         draw.rectangle(box, outline=(80, 45, 38), width=3)
         draw.text(((box[0] + box[2]) // 2, (box[1] + box[3]) // 2),
-                  ("Cafe", "Pavillon")[index], fill=(255, 244, 230),
+                  ("Cafe", "Pavillon", "Gartenhaus")[index], fill=(255, 244, 230),
                   font=label_font, anchor="mm")
 
     for z in range(SIZE):
@@ -406,7 +445,8 @@ def main():
     render_preview(grid).save(preview_path)
     trees = sum(row.count("T") for row in grid)
     walkable = sum(char in WALKABLE for row in grid for char in row)
-    print(f"Validiert: 128x128, 1 P, 7 C, 18 N, 6 S, 12 L, {trees} T")
+    print(f"Validiert: 128x128, 1 P, {len(COP_SPAWNS)} C, {len(PASSANT_SPAWNS)} N, "
+          f"{len(SPRAY_TARGETS)} S, {len(LANTERNS)} L, {trees} T")
     print(f"Zusammenhaengend: {walkable} begehbare Zellen und das Strassennetz")
     print("Geschrieben:", map_path.name, preview_path.name)
 

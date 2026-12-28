@@ -29,8 +29,9 @@ und als Ring um den Zentralplatz. So wechseln sich offene Sichtachsen und
 Deckung durch Bäume ab, ohne die Polizei nur auf den Außenring zu beschränken.
 
 Der Spielstart liegt südlich der Mitte auf der Nord-Süd-Achse. Café und
-Pavillon flankieren den nördlichen Zugang. Sechs einzeln stehende Sprühwände
-sind über den Park verteilt und bilden die vorgeschlagenen Zielbereiche.
+Pavillon flankieren den nördlichen Zugang, ein Gartenhaus ergänzt den
+südwestlichen Parkbereich. Acht einzeln stehende Sprühwände und die
+Hausfassaden bilden die vorgeschlagenen Zielbereiche.
 
 ## Kartenaufbau
 
@@ -49,8 +50,11 @@ Alle Koordinaten sind nullbasiert als `(x,z)`; Rechtecke werden als
   nach `(111,111)`.
 - **Café und Pavillon:** zwei `H`-Rechtecke `(38,20,50,28)` und
   `(78,20,90,28)` mit Kopfstein-Vorfeldern und Verbindung zur Nordachse.
-- **Bäume:** 29 `T`-Zellen, davon vier auf dem Zentralplatz und der Rest in
-  acht aufgelockerten Gruppen. Wege und Asphalt bleiben frei.
+- **Gartenhaus:** `H`-Rechteck `(38,93,50,103)` mit Südvorfeld
+  `(36,104,52,107)`, Ostverbindung `(51,96,59,98)` zur Nord-Süd-Achse und
+  Südverbindung `(44,108,46,111)` zum Patrouillenring.
+- **Bäume:** 27 `T`-Zellen, davon zwei auf dem Zentralplatz und 25 in acht
+  aufgelockerten Gruppen. Wege und Asphalt bleiben frei.
 - **Spawn:** `P=(64,88)` auf Asphalt.
 
 ### Sprühziele
@@ -59,14 +63,46 @@ Alle Koordinaten sind nullbasiert als `(x,z)`; Rechtecke werden als
 |---|---|---|
 | Café | `(44,31)` | Kopfstein-Vorfeld an der Nordachse |
 | Pavillon | `(84,31)` | Kopfstein-Vorfeld an der Nordachse |
+| Plaza Nordwest | `(54,54)` | Zentralplatz, ersetzt einen Plaza-Baum |
+| Plaza Südost | `(74,74)` | Zentralplatz, ersetzt einen Plaza-Baum |
 | Nordwest | `(24,48)` | Kurzer Parkweg zum Westring |
 | Nordost | `(104,48)` | Kurzer Parkweg zum Ostring |
 | Südwest | `(24,80)` | Kurzer Parkweg zum Westring |
 | Südost | `(104,80)` | Kurzer Parkweg zum Ostring |
 
-Der kleinste paarweise Abstand beträgt etwa **26,25 Nodes** und erfüllt damit
-das vorgeschlagene `! abstand: 24`. Jede Sprühwand und jede Laterne hat einen
-erreichbaren benachbarten Weg.
+Die beiden anderen Plaza-Bäume bleiben bei `(74,54)` und `(54,74)` erhalten.
+Der kleinste paarweise Abstand der acht `S`-Marker beträgt etwa **25,08 Nodes**
+und erfüllt damit die strenge Regel **mehr als 24 Nodes**. Jede Sprühwand und
+jede Laterne hat einen erreichbaren benachbarten Weg.
+
+### Sprühflächen und Reserve
+
+Die erste Fassung bot bei gut erreichbaren `S`- und Hauswandpositionen auf
+gleicher Höhe maximal sechs paarweise gültige Symbole – genau den damaligen
+Bedarf, aber keine Reserve. Die erweiterte Fassung hat:
+
+- **8 `S`-Marker**, die bereits paarweise mehr als 24 Nodes Abstand haben;
+- **9 nachgewiesene Wandpositionen** einschließlich dreier Haus-Eckzellen.
+
+Der feste Kapazitätszeuge `CAPACITY_WITNESS` enthält:
+
+```text
+(24,48) (24,80) (50,28) (50,103) (54,54)
+(74,74) (90,28) (104,48) (104,80)
+```
+
+Die Positionen `(50,28)` und `(90,28)` liegen an Café beziehungsweise
+Pavillon, `(50,103)` am Gartenhaus. Der kleinste Abstand im Zeugen beträgt
+etwa **24,41 Nodes**. Validator und ein eigener Test prüfen für alle neun
+Positionen Wandmaterial, direkten erreichbaren Nachbar und paarweise einen
+Abstand von strikt mehr als 24 Nodes. Bei `! symbole: 8` bleibt damit
+**eine Reserve**.
+
+Die separate Maximumsanalyse aller zugänglichen `S`- und Haus-Randzellen kam
+für diese Variante ebenfalls auf **9 Positionen**. Das ist eine konservative
+Betrachtung sichtbarer Wände auf gleicher Höhe, nicht die theoretische
+Gesamtkapazität: Das Spiel erlaubt derzeit auch das Besprühen anderer Nodes
+wie Boden oder Perimeter und unterschiedliche Höhen.
 
 ### Polizei, Passanten und Laternen
 
@@ -75,8 +111,8 @@ erreichbaren benachbarten Weg.
 - `N`: 18 Marker – vier am West-/Ostring, vier am Nord-/Südring, vier an der
   Nord-Süd-Achse und sechs an der Ost-West-Achse; die vollständigen Koordinaten
   stehen in `gen_stadtpark.py`
-- `L`: 12 Laternen – je vier an Café/Pavillon und Zentralplatz sowie vier
-  an den äußeren Sprühzielen
+- `L`: 14 Laternen – vier an Café/Pavillon, vier am Zentralplatz, vier an den
+  äußeren Sprühzielen und zwei am Gartenhaus
 
 Alle `C`-, `N`- und `P`-Marker besitzen eine vollständig asphaltierte 5×5-
 Umgebung. Die Marker-Anzahlen entsprechen genau den Metadaten.
@@ -86,10 +122,10 @@ Umgebung. Die Marker-Anzahlen entsprechen genau den Metadaten.
 | Parameter | Wert | Begründung |
 |---|---:|---|
 | `zeit` | 420 | 7 Minuten für die größeren Wege |
-| `symbole` | 6 | sechs verteilte Sprühziele |
+| `symbole` | 8 | acht Ziele, neunter Wandplatz als Reserve |
 | `cops` | 7 | Patrouillen auf Ring und beiden Achsen |
 | `passanten` | 18 | belebter Park, weniger als im Nachtlevel |
-| `abstand` | 24 | Verteilung über den ganzen Park |
+| `abstand` | 24 | Verteilung über den ganzen Park; genau 24 zählt nicht |
 | `spieler_min` / `spieler_max` | 2 / 6 | kooperatives Level für mittlere Gruppen |
 | `seed` | 5 | stabiler kartenspezifischer Zufallsseed |
 | `tageszeit` | 0.5 | Mittag, gute Lesbarkeit von Wegen und Deckung |
@@ -109,7 +145,7 @@ abgestimmt.
 | `X` | Platzrand |
 | `G` | Wiese |
 | `T` | Baum und Sichtschutz |
-| `H` | Café/Pavillon über den vorhandenen Haus-Builder |
+| `H` | Café, Pavillon und Gartenhaus über den vorhandenen Haus-Builder |
 | `S` | vier Nodes hohe Sprühwand |
 | `L` | Laterne |
 | `P` | Spieler-Spawn |
@@ -122,30 +158,31 @@ Der Generator prüft bei jedem Lauf:
 
 - 128×128-Maße, geschlossener Perimeter und ausschließlich bekannte Zeichen;
 - exakte Marker-, Gebäude-, Laternen- und Sprühzielpositionen;
-- zwei `H`-Komponenten und mindestens 24 Bäume;
+- drei `H`-Komponenten und mindestens 24 Bäume;
 - freie 5×5-Umgebung für alle `C`-, `N`- und `P`-Marker;
 - zusammenhängendes Asphalt-Netz und zusammenhängende begehbare Parkflächen;
 - erreichbare Nachbarn für alle Sprühwände und Laternen;
-- paarweisen Mindestabstand der sechs Sprühziele.
+- paarweise Abstände von strikt mehr als 24 Nodes bei allen `S`-Markern;
+- den neunpositionigen Kapazitätszeugen mit einer Reserve über den Metadaten.
 
-Aktueller Stand: **4.800 zusammenhängende asphaltierte Zellen**, **15.595
-zusammenhängend begehbare Zellen**, **29 Bäume**, **234 `H`-Zellen** in zwei
-Gebäuden und **6 Sprühziele**.
+Aktueller Stand: **4.800 zusammenhängende asphaltierte Zellen**, **15.450
+zusammenhängend begehbare Zellen**, **27 Bäume**, **377 `H`-Zellen** in drei
+Gebäuden, **8 Sprühziele** und **14 Laternen**.
 
-Die Tests in `tools/test_generators.py` prüfen zusätzlich die reproduzierbare
-TXT, die pixelidentische Preview und die Verarbeitung durch den produktiven
-Minimap-Renderer (384×384 Pixel). Die Preview verwendet ausschließlich die
-von Pillow mitgelieferte Schrift und hängt damit nicht von Systemfonts ab.
-Gesamtlauf aktuell: **46/46 Unittests**.
+Vier Tests in `tools/test_generators.py` prüfen die reproduzierbare TXT, die
+Sprühflächen-Reserve, die pixelidentische Preview und die Verarbeitung durch
+den produktiven Minimap-Renderer (384×384 Pixel). Die Preview verwendet
+ausschließlich die von Pillow mitgelieferte Schrift und hängt damit nicht von
+Systemfonts ab. Gesamtlauf aktuell: **47/47 Unittests**.
 
 ## Bewusst offen
 
 - **Kein produktiver Level-5-Eingriff:** keine Datei unter
   `mods/agitator_mapgen/levels/`, keine produktive Minimap und keine Änderung
   an Level-Menü oder Siegfolge in diesem Vorschlag.
-- **Keine neuen Builder:** Wasser, Spielplatzgeräte, Bänke, Beete und ein
-  eigene Café-/Pavillon-Builder sind nicht enthalten, weil dafür derzeit
-  keine Kartenzeichen bzw. Builder existieren. Café und Pavillon nutzen
+- **Keine neuen Builder:** Wasser, Spielplatzgeräte, Bänke, Beete und eigene
+  Café-/Pavillon-/Gartenhaus-Builder sind nicht enthalten, weil dafür derzeit
+  keine Kartenzeichen bzw. Builder existieren. Alle drei Gebäude nutzen
   bewusst die vorhandenen `H`-Häuser.
 - **Kein nativer Luanti-Lauf:** Geometrie und Erreichbarkeit wurden mit dem
   Python-Validator und dem produktiven Minimap-Renderer geprüft, nicht mit
