@@ -176,6 +176,25 @@ Reproduzierbarkeit, Größe, Farbzahl und das Fehlen von `<path>`-Elementen
 sind in `tools/test_generators.py` gepinnt. Level 7 verwendet die Textur für
 H-Außenwände und S-Sprühflächen im Skin `plattenbau`.
 
+## Stadionzaun (Level 8)
+
+`agitator_fence.png` ist eine originale geometrische Metallgittertextur des
+KUEKeN-Projekts ohne externe Bildquelle. Die 64×64-RGBA-Textur ist 204 Bytes
+groß und hat SHA-256
+`bb6170c8b44ad7feacad643fac00041f74d9e9f081c16b640b936251514dea54`.
+Drei vertikale und drei horizontale Streben in Dunkelgrau mit Highlight
+formen ein transparentes Gitter. Der 646 Bytes große SVG-Wrapper hat SHA-256
+`462dbf4902a57da174a2e77e68b93c6a46b60ef18c75d13b43e69d44a0325a7b`.
+Herkunft und Transformationskette stehen in
+`docs/textur-beispiele/stadion/QUELLE.md`.
+
+`python3 tools/gen_stadion_texturen.py` reproduziert das PNG deterministisch
+aus dem Wrapper über `gen_industrie_texturen.generate` und
+`gen_textures.write_png`. Tests pinnen Reproduktion und Alpha-Transparenz.
+Level 8 verwendet die Textur für den zwölf Nodes hohen, voll kollisionsaktiven
+und nicht kletterbaren `fence`-Node. Beton und Schotter des Stadions stammen
+aus den oben dokumentierten Industrie-Texturen.
+
 Für die oben genannten Industrie-Fremdquellen gilt:
 CC-Lizenz: https://creativecommons.org/publicdomain/zero/1.0/
 Die Quellenverweise und die Hinweise auf Scouser/opengameart.org sind bei

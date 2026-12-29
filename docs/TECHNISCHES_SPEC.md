@@ -499,8 +499,7 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
 
 - 1 Zeichen = 1 Node, Draufsicht; Meta-Zeilen als `! schluessel: wert`
   (zeit, symbole, cops, passanten, abstand, spieler_min, spieler_max,
-  seed, tageszeit, polizei_tempo, skin, house_doors, house_floors,
-  house_solid).
+  seed, tageszeit, polizei_tempo, skin, house_doors, house_floors).
   Neue Level = neue Datei `levels/level<N>.txt`; die reproduzierbare
   Erzeugung liegt in `tools/gen_industriebrache.py` (Level 1),
   `tools/gen_level_maps.py` (Level 2/4), `tools/gen_level3.py` (Level 3),
@@ -534,22 +533,18 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
 - `house_doors` (Default `open`): `open` schneidet die bisherigen zwei Nodes
   hohen Haustür-Öffnungen samt Pflasterweg frei. `closed` lässt die Wand
   geschlossen und setzt erst nach den Werbetafeln die soliden Nodes
-  `door_lower` und `door_upper` mit eigener zweiteiliger Textur. Level 6 und
-  Level 8 verwenden `closed`; alle anderen Level bleiben bei `open`. Level 7 setzt
-  zusätzlich die Palette-Option `keep_doors_clear`: Werbetafeln dürfen die
+  `door_lower` und `door_upper` mit eigener zweiteiliger Textur. Level 6
+  verwendet `closed`; alle anderen H-Bebauungen bleiben bei `open`. Level 8
+  enthält keine H-Regionen und daher keine Türen. Level 7 setzt zusätzlich die
+  Palette-Option `keep_doors_clear`: Werbetafeln dürfen die
   freien Türzellen auf y=2 nicht wieder verschließen. Andere Skins behalten
   ihre bisherige Poster-Auswahl und damit ihre Bestandsgeometrie.
 - `house_floors` (ohne Angabe `nil`): feste Stockwerkszahl zu je vier Nodes.
   Der Zufallswert für zwei bis vier Standardgeschosse wird trotzdem gelesen,
   damit Wandfarben, Werbetafeln und Folge-Zufall stabil bleiben. Level 6 setzt
   `2`: Außenwände enden auf y=8 mit dem Gesims, y=9/10 tragen das Dach und
-  y=11 ist Luft. Level 8 setzt `1` für vier Nodes hohe, massive Ränge. Alle
-  anderen Level behalten die Zufallshöhe.
-- `house_solid` (Default `false`): Nach der normalen Außenwand-Erkennung werden
-  bei `true` sämtliche Zellen einer H-Region als Wand markiert. Dadurch baut
-  der vorhandene Mauer-/Dachcode den gesamten Grundriss massiv statt nur seine
-  Außenhülle. Level 8 nutzt das für die Oval-Ränge; alle Bestandslevel behalten
-  `false` und damit ihre gepinnte Geometrie und Zufallsfolge.
+  y=11 ist Luft. Alle anderen H-Bebauungen behalten die Zufallshöhe. Level 8
+  verwendet statt Hausgeschossen die ausdrücklich codierten Stadionstufen.
 - `skin` (Issue #104, ohne Angabe `default`): Material-Skin des Levels.
   Die Karten-Zeichen behalten ihre Funktion, nur die Node-Auswahl kommt
   aus einer Palette (`resolve_skin`/`skin_palette` in `agitator_mapgen`):
@@ -563,12 +558,12 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   `industrie` (Betonplatten/Schotter/Klinker/Hallentor/Sheddach/
   Backstein-Perimeter, Texturen via `tools/gen_industrie_texturen.py`),
   `altstadt` (Fachwerk sowie vier Fensterarten via
-  `tools/gen_altstadt_texturen.py`) und `plattenbau` (reduzierte 64×64-
-  Fassade mit 16 Farben via `tools/gen_plattenbau_texturen.py`). Level 1
-  verwendet `industrie`, Level 6 `altstadt` und Level 7 `plattenbau`; Level 8
-  bleibt beim Default-Skin und benötigt keine neue Node-Textur. Die
-  Altstadt- und Stadion-Minimaps nutzen bewusst die Default-Farben, Level 7
-  eine eigene Plattenbau-Palette.
+  `tools/gen_altstadt_texturen.py`), `plattenbau` (reduzierte 64×64-Fassade
+  mit 16 Farben via `tools/gen_plattenbau_texturen.py`) und `stadion` (Beton,
+  Schotter und transparenter Zaun via `tools/gen_stadion_texturen.py`). Level 1
+  verwendet `industrie`, Level 6 `altstadt`, Level 7 `plattenbau` und Level 8
+  `stadion`. Die Altstadt-Minimap nutzt die Default-Farben, Level 7 und 8
+  jeweils eine eigene Palette.
   Minimap-Farben pro Skin: `tools/gen_minimap.py` (`read_skin`/
   `palette_for`). Freie Material-Zuordnung pro Kartenzeichen und funktionale
   Neu-Zeichen bleiben bewusst außerhalb des Skins.
@@ -622,28 +617,39 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   6,5×6,5; der HUD-Basisausschnitt an der 192er-Ecke ist ebenfalls gepinnt.
   Level 1–6 bleiben bei 128×128 und ihre TXT-
   Dateien, Minimaps sowie die gepinnte Shift-Geometrie unverändert.
-- Level 8 „Stadion“ ist ebenfalls 192×192 Nodes groß und verwendet `seed: 8`,
-  `skin: default`, 600 Sekunden, zehn Symbole, 15 Cops, 50 Passanten, fünf bis
-  zwölf Spieler und `abstand: 15`. Um das Zentrum `(95.5,95.5)` liegen zwei
-  ovale H-Ränge: der äußere Ring aus den Ellipsen 76/58 minus 72/54 und der
-  innere Ring aus 68/50 minus 64/46. Der G-Innenraum folgt der Ellipse 64/46
-  und umfasst 8.252 Zellen; ein Straßenring aus 88/70 minus 81/63 umgibt die
-  Anlage. Acht radiale Gänge teilen beide Ringe in 16 zusammenhängende
-  Segmente mit 154/176/188/218 Zellen (je vier Segmente). Insgesamt enthält
-  die Karte 2.944 H-Zellen, 32 S-Ziele, 24 Laternen sowie 1 P-, 15 C- und
-  50 N-Marker; Spawn ist `(96,96)`. Je 25 Passanten spawnen innerhalb und
-  außerhalb der äußeren Rangellipse. Alle 32 S-Positionen bilden einen
-  Kapazitätszeugen mit paarweise strikt mehr als 15 Nodes Abstand.
-  `house_solid: true`, `house_floors: 1` und `house_doors: closed` machen die
-  vier Nodes dicken Ränge vollständig massiv und verhindern versiegelte
-  H-Innenräume. Der Validator bestätigt 33.100 zusammenhängende
-  Zeichenraster-Zellen; der Post-Build-BFS erreicht ebenfalls alle 33.100
-  freien Voxelzellen vom Spawn, mit null versiegelten Zellen. Level 8 beginnt
-  bei Origin x=2100 und endet bei x=2291, nach Level 7 bei x=1800 bis 1991.
-  Menü und HUD verwenden die 192er-Grenzen und die 576×576-Minimap; der
-  Entity-Cleanup erreicht `(191,191)`. Nach Level 7 folgt automatisch Level 8,
-  nach Level 8 gibt es den finalen Sieg ohne Auto-Advance. Die TXT-Dateien,
-  Minimaps, Seeds und Shift-Geometrie der Level 1–7 bleiben unverändert.
+- Level 8 „Stadion“ ist 192×192 Nodes groß und verwendet `seed: 8`,
+  `skin: stadion`, 600 Sekunden, zehn Symbole, 15 Cops, **keine Passanten**,
+  fünf bis zwölf Spieler und `abstand: 15`. Der Spawn `(96,12)` liegt außerhalb
+  der äußeren Rangellipse 88/70 und ist über einen Betonweg mit dem äußeren
+  Straßennetz verbunden.
+  Um das Zentrum `(95.5,95.5)` liegen zwei durch einen Weg getrennte Ränge mit
+  je sechs Treppenstufen. Der innere Rang verwendet die Höhen 1–6; seine Ringe
+  bilden sich aus `60+2h/42+2h` minus `58+2h/40+2h`. Der äußere Rang setzt mit
+  Höhen 7–12 fort und nutzt `64+2h/46+2h` minus `62+2h/44+2h`. Der Weg zwischen
+  den Rängen folgt 76/58 minus 72/54, der äußere Straßenring 92/74 minus 88/70.
+  Acht radiale Wege durchqueren beide Ränge, enden aber am Zaun.
+  Die Kartenzeichen `1`–`9` sowie `a`–`c` kodieren die exakten Höhen 1–12.
+  Insgesamt entstehen 9.384 Stufen-Zellen: Der Rangkörper besteht aus
+  `gravel`, jede oberste Trittfläche aus `concrete`. Wege und S-Sprühwände
+  verwenden ebenfalls Beton. Da keine H-/F-Regionen vorhanden sind, baut der
+  Mapgen keine Fenster, Türen oder Werbetafeln.
+  Der Rasen folgt der Ellipse 58/40 und umfasst 7.300 Zellen. Ein
+  durchgehender Zaun aus 624 `Z`-Zellen umschließt ihn als Ellipse 60/42 minus
+  58/40. Der transparente Metallgitter-Zaun ist 12 Nodes hoch, voll
+  kollisionsaktiv und nicht kletterbar; auch die radialen Wege öffnen ihn
+  nicht. Neben 32 S-Zielen und 24 Laternen gibt es 1 P- und 15 C-Marker, aber
+  kein N-Marker. `passanten: 0` deaktiviert auch den Spawn-Fallback. Alle 32
+  S-Positionen bilden einen Kapazitätszeugen mit paarweise strikt mehr als 15
+  Nodes Abstand.
+  Der Validator bestätigt 18.736 zusammenhängende begehbare Außen-Zellen.
+  Der Post-Build-BFS zählt 26.036 freie Voxelzellen: 18.736 erreicht er vom
+  Außen-Spawn, genau die 7.300 Rasen-Zellen bleiben unerreichbar; keine andere
+  Zelle ist versiegelt. Level 8 beginnt bei Origin x=2100 und endet bei x=2291,
+  nach Level 7 bei x=1800 bis 1991. Menü und HUD verwenden die 192er-Grenzen
+  und die 576×576-Minimap mit eigener Stadion-Palette; der Entity-Cleanup
+  erreicht `(191,191)`. Nach Level 7 folgt automatisch Level 8, nach Level 8
+  gibt es den finalen Sieg ohne Auto-Advance. Die TXT-Dateien, Minimaps, Seeds
+  und Shift-Geometrie der Level 1–7 bleiben unverändert.
 - `F`-Regionen (Issue #103) werden zu Fabrikhallen: kleine Hallen sind
   8 Nodes hoch, zusammenhängende Grundrisse ab 30×20 Nodes 10 Nodes.
   Außenwände erhalten Sockel und Cornice; Fenster sitzen nur auf

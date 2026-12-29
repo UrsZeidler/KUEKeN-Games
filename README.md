@@ -113,9 +113,8 @@ verschobenen Level-Nummer stabil. `! house_doors: closed` ersetzt offene
 Haustür-Öffnungen durch solide, zweiteilige Türtexturen; ohne den Eintrag bleibt
 der bisherige offene Tür-Modus aktiv. `! house_floors: 2` legt zwei Geschosse
 zu je vier Nodes fest; ohne den Eintrag bleiben zwei bis vier zufällige
-Geschosse. `! house_solid: true` baut alle Zellen einer H-Region massiv;
-Level 8 nutzt das für seine zusammenhängenden Stadion-Ränge. Neue Level werden
-in den Generatoren gepflegt und als Textkarte plus Minimap erzeugt.
+Geschosse. Neue Level werden in den Generatoren gepflegt und als Textkarte
+plus Minimap erzeugt.
 Die Level 1–6 sind je 128×128 Nodes groß, Level 7 und 8 sind 192×192 Nodes groß;
 alle sind von einer unüberwindbaren Perimeter-Mauer umgeben: Level 1 ist die
 Industriebrache mit Fabrikhallen, rundem Schornstein und wenigen Gegnern zum
@@ -127,9 +126,13 @@ und 16 geschlossenen Haustüren. Ihre Häuser haben zwei Fachwerk-Geschosse und
 vier Altstadt-Fensterarten. Level 7 ist die Plattenbau-Siedlung mit 25
 rechteckigen H-Blöcken, engen Höfen, 13.539 Platzzellen, 32 S-Fassaden,
 20 Laternen und 25 offenen, von Werbetafeln freigehaltenen Haustüren.
-Level 8 ist das Stadion mit zwei ovalen, vollständig massiven H-Rängen um
-einen G-Innenraum mit 8.252 Zellen, acht radialen Gängen, 16 Rangsegmenten,
-32 S-Zielen und 24 Laternen.
+Level 8 ist das Stadion mit zwei durch einen Weg getrennten ovalen
+Treppenrändern: Der innere Rang steigt von 1 auf 6 Nodes, der äußere von 7 auf
+12 Nodes. Schotter bildet die Rangkörper, Beton Wege und Trittflächen; Fenster,
+Türen und Werbetafeln entfallen. Der Spawn `(96,12)` liegt außerhalb. Ein
+durchgehender 12 Nodes hoher Zaun mit 624 Zellen schirmt den Rasen mit 7.300
+Zellen vollständig ab. Es gibt keine Passanten, wohl aber 32 S-Ziele und 24
+Laternen.
 Sie lassen sich mit `python3 tools/gen_industriebrache.py` (Level 1),
 `python3 tools/gen_level_maps.py` (Level 2 und 4),
 `python3 tools/gen_level3.py` (Level 3), `python3 tools/gen_stadtpark.py`
@@ -138,7 +141,8 @@ Sie lassen sich mit `python3 tools/gen_industriebrache.py` (Level 1),
 `python3 tools/gen_stadion.py` (Level 8) neu erzeugen;
 `python3 tools/gen_altstadt_texturen.py` erzeugt Fachwerk-, Fenster- und
 Türtexturen der Altstadt, `python3 tools/gen_plattenbau_texturen.py` die
-reduzierte Plattenbaufassade; anschließend schreibt
+reduzierte Plattenbaufassade und `python3 tools/gen_stadion_texturen.py` die
+transparente Stadion-Zauntextur; anschließend schreibt
 `python3 tools/gen_minimap.py` alle acht Minimaps.
 Änderungen gehören in die Generatoren.
 
@@ -151,7 +155,7 @@ reduzierte Plattenbaufassade; anschließend schreibt
 | 5 (Stadtpark) | 7:00    | 8       | 7    | 18        | 2–6               |
 | 6 (Altstadt) | 7:00    | 7       | 8    | 25        | 3–8               |
 | 7 (Plattenbau-Siedlung) | 9:00 | 9       | 12   | 35        | 4–10              |
-| 8 (Stadion) | 10:00 | 10 | 15 | 50 | 5–12 |
+| 8 (Stadion) | 10:00 | 10 | 15 | 0 | 5–12 |
 
 Beim Levelstart wird angezeigt, für wie viele Spieler die Karte ausgelegt ist;
 weicht die anwesende Spielerzahl ab (zu wenige oder zu viele), gibt es zusätzlich

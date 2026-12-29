@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 789/789 Behavior-Checks und 73/73 Unittests grün.
+  Stand: 789/789 Behavior-Checks und 75/75 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -53,7 +53,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   sowie Maler-Routen-Review, geschlossene Altstadt-Türen und zweigeschossige
   Fachwerkaltstadt, NPC-Reachability (PR #110), Plattenbau-Siedlung
   als Level 7 und Stadion als Level 8: Funktionen 296/296 (100 %), Zeilen
-  4758/4797 (99 %).
+  4802/4841 (99 %).
   Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
@@ -1512,70 +1512,71 @@ Lighting- und automatisierte Gameplay-Tests wurden nicht durchgefuehrt;
 Geometrie und Ablauf stammen aus Python, Lupa und den Projekt-Stubs. Ein
 User-Playtest der Plattenbau-Siedlung steht noch aus.
 
-## Level 8 Stadion: ovale Raenge produktiv aktiviert
+## Level 8 Stadion: Treppenraenge, Zaun und Aussen-Spawn
 
-Aktueller Stand: 789/789 Behavior-Checks und 73/73 Unittests (67 Generator-
+Aktueller Stand: 789/789 Behavior-Checks und 75/75 Unittests (69 Generator-
 und Decoder-Tests plus 6 Coverage-Tests); Coverage Funktionen 296/296
-(100 %), Zeilen 4758/4797 (99 %). Die 39 bekannten Restzeilen sind
-unveraendert; `agitator_mapgen/init.lua` ist mit 939/942 Zeilen erfasst.
-Luacheck meldet 0 Warnungen/0 Fehler in 24 Dateien, Pyflakes ist sauber und
-der native Lua-Detection-Test besteht 12/12.
+(100 %), Zeilen 4802/4841 (99 %). Die 39 bekannten Restzeilen sind
+unveraendert; `agitator_mapgen/init.lua` ist mit 971/974,
+`agitator_nodes/init.lua` mit 118/118 und `agitator_npcs/init.lua` mit
+149/160 Zeilen erfasst. Luacheck meldet 0 Warnungen/0 Fehler in 24 Dateien,
+Pyflakes ist sauber und der native Lua-Detection-Test besteht 12/12.
 
 `tools/gen_stadion.py` schreibt ausschliesslich `level8.txt` mit 600 s,
-10 Symbolen, 15 Cops, 50 Passanten, 5-12 Spielern, `abstand: 15`, Seed 8,
-Default-Skin, `house_floors: 1`, `house_doors: closed` und
-`house_solid: true`. Um `(95.5,95.5)` liegen der aeussere H-Ring aus den
-Ellipsen 76/58 minus 72/54 und der innere Ring aus 68/50 minus 64/46. Der
-G-Innenraum folgt 64/46 und hat 8.252 Zellen; der Strassenring nutzt 88/70
-minus 81/63. Acht radiale Gaenge teilen die Ringe in 16 Segmente mit je vier
-Regionen der Groessen 154/176/188/218. Die Karte hat 2.944 H-Zellen, 32
-S-Ziele, 24 Laternen und 66 P/C/N-Marker; Spawn ist `(96,96)`. Je 25
-Passanten liegen innerhalb und ausserhalb der aeusseren Rangellipse. Alle 32
-S-Positionen bilden einen Kapazitaetszeugen mit paarweise strikt mehr als 15
-Nodes Abstand. Sechs Stadion-Generator-Tests pinnen Reproduktion, Ovale,
-Symmetrie, Marker, Wege, Reserve, Validatoren und die 576x576-Minimap.
+10 Symbolen, 15 Cops, **0 Passanten**, 5-12 Spielern, `abstand: 15`, Seed 8
+und `skin: stadion`. Der Spawn `(96,12)` liegt ausserhalb der aeusseren
+Rangellipse 88/70 und ist über einen Betonweg angebunden. Zwei durch einen
+Weg getrennte Raenge bestehen aus je sechs Treppenstufen: innen Hoehen 1-6,
+aussen 7-12. Die Zeichen `1`-`9` und `a`-`c` kodieren die exakten Hoehen.
+Acht radiale Wege bleiben erhalten, enden aber am Zaun.
 
-Das neue Meta `house_solid` markiert nach der normalen Aussenwand-Erkennung
-alle Zellen einer H-Region als Wand. Damit sind die vier Nodes dicken Raenge
-vollstaendig massiv; es gibt keine versiegelten H-Innenraeume. Die Option
-veraendert bei den Bestandsleveln weder Zufallsaufrufe noch Geometrie. Der
-Python-Validator und der Post-Build-BFS bestaetigen jeweils 33.100
-zusammenhaengende freie Zellen; der Voxel-BFS erreicht alle 33.100 vom Spawn,
-mit null versiegelten Zellen. Level 8 beginnt bei Origin x=2100 und endet bei
-2291, nach Level 7 bei 1800 bis 1991. Elf neue Behavior-Checks decken Meta,
-Marker/Routen, Massivbau H/G/S/L, Origins, Fluchtwege, 50 NPC-Spawns, 1.000
-Wanderziele, 192er-Grenzen/HUD, Menu/Minimap, finalen Sieg und Cleanup an
-`(191,191)` ab. Level 7 schaltet jetzt automatisch zu Level 8 um; erst
-Level 8 hat den finalen Sieg ohne Auto-Advance.
+Die Karte enthaelt 9.384 Stufen-Zellen, 7.300 G-Rasenzellen, 624 Z-Zaunzellen,
+32 S-Ziele, 24 Laternen sowie 1 P- und 15 C-Marker ohne N-Marker. Der
+Rangkörper besteht aus `gravel`, jede Trittfläche und die Wege aus `concrete`.
+Da keine H-/F-Regionen vorhanden sind, baut der Mapgen keine Fenster, Tueren
+oder Werbetafeln. Alle 32 S-Positionen bilden einen Kapazitaetszeugen mit
+paarweise strikt mehr als 15 Nodes Abstand.
+
+Der Rasen folgt 58/40; der durchgehende Zaun folgt 60/42 minus 58/40. Der
+neue `fence`-Node nutzt eine originale transparente Metallgittertextur,
+`glasslike`, volle Kollision und `climbable = false`; der Mapgen baut ihn
+12 Nodes hoch. `passanten: 0` liefert auch aus `civilian_spawns` keine
+Fallback-Punkte, und `spawn_civilians(..., 0)` kehrt ohne Warnung zurück.
+Textur-Herkunft und Hashes stehen in `docs/textur-beispiele/stadion/QUELLE.md`
+und `docs/TEXTURE_SOURCES.md`; `gen_stadion_texturen.py` reproduziert das PNG.
+
+Der Python-Validator bestaetigt 18.736 zusammenhaengende begehbare
+Aussen-Zellen. Der Post-Build-BFS zaehlt 26.036 freie Voxelzellen: 18.736
+erreicht er vom Aussen-Spawn, genau die 7.300 Rasenzellen bleiben
+unerreichbar, keine andere Zelle ist versiegelt. Elf Behavior-Checks decken
+Meta, Cops/Routen, jede Stufe und Zaunzelle, Materialverbote, Zaun-Kollision,
+Origins, BFS, Nullspawn inklusive Warnungsfreiheit, 192er-Grenzen/HUD,
+Menu/Minimap, finalen Sieg und Cleanup an `(191,191)` ab.
 
 Mutationsmatrix mit byteidentischen Restores und jeweils anschliessend
 789/789 gruen:
-- `house_solid` deaktiviert -> genau 2 FAILs (Geometrie und BFS), 787/789;
-  der BFS findet wieder 1.556 versiegelte H-Zellen.
-- Level-8-Skin `plattenbau` statt `default` -> genau 2 FAILs (Produktivpruefung
-  und Geometrie), 787/789.
-- `in_level_area` auf maximal 128 begrenzt -> genau 2 FAILs fuer Level 7/8,
-  787/789.
-- Cleanup-Radius auf maximal 128 begrenzt -> genau 2 FAILs fuer Level 7/8,
-  787/789.
-- `level_origin(8)` auf 1800 gesetzt -> genau 1 FAIL fuer die Origins,
+- `rank_top = "gravel"` -> genau 1 FAIL fuer die Stufengeometrie, 788/789.
+- Z-Bau deaktiviert -> genau 2 FAILs (Geometrie und BFS), 787/789; der BFS
+  erreicht dann 26.660 freie Zellen und findet keinen versiegelten Rasen.
+- Spawn nach `(96,96)` versetzt -> genau 2 FAILs (Geometrie und BFS), 787/789;
+  7.299 G-Zellen und eine andere P-Zelle bleiben unerreichbar.
+- `skin: default` statt `stadion` -> genau 2 FAILs (Produktivpruefung und
+  Geometrie), 787/789.
+- Nullspawn-Guard in `civilian_spawns` deaktiviert -> genau 2 FAILs
+  (Marker/Routen und Nullspawn), 787/789; der Fallback liefert einen Punkt.
+- Früher Return in `spawn_civilians` deaktiviert -> genau 1 FAIL fuer die
+  unerwuenschte Spawn-Warnung, 788/789.
+- `walkable = false` am Zaun -> genau 1 FAIL fuer die Kollisionspruefung,
   788/789.
 
-Neun Generatorlaeufe fuer Level 1-8, Minimaps und die Plattenbau-Textur
-veraenderten im Hash-Vergleich keine der 271 erfassten Dateien
+Zehn Generatorlaeufe fuer Level 1-8, Minimaps, Plattenbau- und Stadion-Textur
+veraenderten im Hash-Vergleich keine der 276 erfassten Dateien
 (REGENERIERUNGS-DIFF: 0). Level 1-7 einschliesslich TXT und Minimaps sind
-byteidentisch zu `origin/main`; die gepinnte Shift-Geometrie und die
-Patrouillenrouten bleiben gruen. Die Stadion-Minimap wurde bildgeprueft; sie
-verwendet die Default-Palette, daher waren keine neuen Node-Texturen
-noetig.
+byteidentisch zu `origin/main`; Shift-Geometrie und Patrouillenrouten bleiben
+gruen. Stadion-Minimap und Zauntextur wurden bildgeprueft.
 
-Der Coverage-Hook zwischenspeichert Source, Definitionszeile und Activelines
-jetzt pro Funktion. Ein vollstaendiger Alt-/Neu-Vergleich desselben
-789-Check-Laufs lieferte identische Dumps in 23 Mod-Dateien: 319 Call-Eintraege, 4.758
-ausgefuehrte Zeilen und 4.797 Activelines sowie identische PASS/FAIL-Listen.
-Der optimierte Lauf dauerte 345 s, der Standard-Coverage-Lauf 347,253 s; der
-alte Hook lag ueber zehn Minuten. Die Messung ist damit semantisch
-unveraendert, aber wieder im 570-s-Limit. Native Luanti-, Collision-,
-Lighting- und automatisierte Gameplay-Tests wurden nicht durchgefuehrt;
-Geometrie und Ablauf stammen aus Python, Lupa und den Projekt-Stubs. Ein
-User-Playtest des Stadions steht noch aus.
+Der bereits alt/neu verifizierte Coverage-Funktions-Cache bleibt unveraendert.
+Der finale Standard-Coverage-Lauf dauerte 358 s und bleibt damit im 570-s-Limit.
+Native Luanti-, Collision-, Lighting- und automatisierte Gameplay-Tests wurden
+nicht durchgefuehrt; Geometrie und Ablauf stammen aus Python, Lupa und den
+Projekt-Stubs. Ein User-Playtest des überarbeiteten Stadions steht noch aus.

@@ -51,6 +51,12 @@ Werbetafel-Poster sind eigens generierte 256×256-PNGs. Herkunftstabelle und Reg
   Firkin/Openclipart (CC0 1.0). Alle Quellen und Ableitungen sind in
   `../../docs/TEXTURE_SOURCES.md` und den QUELLE.md-Dateien dokumentiert.
 
+- **Stadion (Level 8):** `concrete` bildet Wege, Trittflächen und
+  Spraywände, `gravel` die Rangkörper der zwölf Stufenringe. `fence` ist ein
+  transparenter Metallgitter-Zaun mit voller Kollision, ohne Klettermöglichkeit
+  und ohne externe Bildquelle; `tools/gen_stadion_texturen.py` reproduziert
+  seine 64×64-Textur aus dem danebenstehenden SVG-Wrapper.
+
 Die Altstadt-Fachwerk-, Fenster- und Türtexturen sind eigene
 Vektorzeichnungen ohne SharpNet- oder sonstige Fremdquelle. Sie greifen den
 Stil der vom User gelieferten Fotovorlage auf, ohne Bildpixel zu übernehmen;

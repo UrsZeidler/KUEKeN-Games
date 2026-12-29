@@ -10,12 +10,13 @@ Die Level liegen als Textkarten in `levels/level<N>.txt`:
 - **Meta-Zeilen** (beginnen mit `!`): `zeit`, `symbole`, `cops`, `passanten`,
   `abstand`, `spieler_min`, `spieler_max`, `seed` (stabiler prozeduraler
   Seed, Default Level-Index), `tageszeit` (0–1, 0.5 = Mittag),
-  `polizei_tempo`, `house_doors`, `house_floors`, `house_solid` und `skin` (`default`,
-  `industrie`, `altstadt` oder `plattenbau`) — siehe `parse_level_file` in
-  `init.lua`.
+  `polizei_tempo`, `house_doors`, `house_floors` und `skin` (`default`,
+  `industrie`, `altstadt`, `plattenbau` oder `stadion`) — siehe
+  `parse_level_file` in `init.lua`.
 - **Karte:** ein Zeichen pro Node (`#` Mauer, `-`/`,` Strassen/Pflaster, `H` Haus,
   `F` Fabrikhalle, `R` runder Schornstein, `h`/`k` Schotterhügel,
-  `G` Gras, `T` Baum, `L` Laterne,
+  `G` Gras, `T` Baum, `L` Laterne, `1`–`9`/`a`–`c` Stadionstufen mit
+  1–12 Nodes Höhe, `Z` Stadionzaun,
   `C` Polizist-Spawn, `N` Passant-Spawn, …). Level 1–6 sind 128×128,
   Level 7 und 8 sind 192×192.
 
@@ -54,12 +55,13 @@ Wände und S-Sprühflächen tragen die reduzierte Plattenbaufassade über einem
 rustizierten Sockel. Die Palette-Option `keep_doors_clear` nimmt die 25 offenen
 Türzellen aus den Werbetafel-Kandidaten aus, damit kein Poster eine Tür auf
 y=2 wieder verschließt; andere Skins behalten ihr bisheriges Verhalten.
-`house_solid: true` markiert nach der normalen Außenwand-Erkennung zusätzlich
-alle Zellen der H-Region als Wand. Level 8 setzt das zusammen mit
-`house_floors: 1` und `house_doors: closed` ein: Die beiden vier Nodes dicken
-ovalen Ränge werden vollständig massiv, es gibt keine H-Innenräume und keine
-versiegelten Restzellen. Acht radiale Gänge teilen die Ringe in 16 Segmente;
-der G-Innenraum umfasst 8.252 Zellen.
+Die Stadionzeichen `1`–`9` sowie `a`–`c` bauen Stufen mit exakt 1–12 Nodes
+Höhe. Ihr Körper besteht aus `gravel`, die oberste Trittfläche aus `concrete`.
+`Z` baut einen 12 Nodes hohen, voll kollisionsaktiven und nicht kletterbaren
+Stadionzaun. Level 8 verwendet `skin: stadion`: Wege und Spraywände bestehen
+aus Beton, die Rangkörper aus Schotter. Da die Karte keine H-/F-Regionen
+enthält, laufen weder Fenster- und Tür- noch Werbetafel-Logik. Acht radiale
+Wege durchqueren die Ränge, enden aber am durchgehenden Zaun um den Rasen.
 - **Anordnung:** Level i liegt bei Origin `x = (i-1) * 300`;
   `agitator_mapgen.level_origin(i)` liefert den Origin und
   `agitator_mapgen.level_size(level)` Kartenbreite/-höhe. Level 7 beginnt
@@ -79,6 +81,7 @@ python3 tools/gen_altstadt_texturen.py # Altstadt-Fachwerk, Fenster und Haustür
 python3 tools/gen_plattenbau.py       # Level 7 "Plattenbau-Siedlung" (192x192)
 python3 tools/gen_plattenbau_texturen.py # reduzierte Plattenbaufassade
 python3 tools/gen_stadion.py         # Level 8 "Stadion" (192x192)
+python3 tools/gen_stadion_texturen.py # transparente Stadion-Zauntextur
 python3 tools/gen_minimap.py          # Minimaps fuer Level 1 bis 8
 ```
 
@@ -96,12 +99,13 @@ den eigenen SVG-Quellen. `gen_plattenbau.py` schreibt ausschließlich
 Platzzellen, 32 S-Ziele, 20 Laternen und 48 P/C/N-Marker auf 192×192.
 `gen_plattenbau_texturen.py` reproduziert das 64×64-PNG aus dem committeten
 PNG-Wrapper-SVG. `gen_stadion.py` schreibt ausschließlich `level8.txt`:
-2.944 H-Zellen in 16 ovalen Rangsegmenten, 8.252 G-Innenraumzellen, 32
-S-Ziele, 24 Laternen und 66 P/C/N-Marker auf 192×192. Alle 32 S-Positionen
-bilden einen Kapazitätszeugen mit paarweise strikt mehr als 15 Nodes Abstand.
-`gen_minimap.py` erzeugt die Minimaps aller acht Level; Level 7 und 8 haben
-576×576 Pixel. Level 7 verwendet eine eigene Plattenbau-Palette, Level 8 die
-Default-Palette.
+9.384 Stufen-Zellen in zwölf ovalen Ringen mit Höhen 1–6 und 7–12, 7.300
+G-Innenraumzellen, 624 Z-Zaunzellen, 32 S-Ziele, 24 Laternen und 16 P/C-Marker
+ohne N-Marker auf 192×192. Der Spawn `(96,12)` liegt außerhalb. Alle 32
+S-Positionen bilden einen Kapazitätszeugen mit paarweise strikt mehr als 15
+Nodes Abstand. `gen_stadion_texturen.py` reproduziert die transparente
+Zauntextur. `gen_minimap.py` erzeugt die Minimaps aller acht Level; Level 7
+und 8 haben 576×576 Pixel und jeweils eine eigene Palette.
 Beim damaligen Shift auf vier Level blieben Karten-Nutzdaten und Minimaps
 byteidentisch. Industriebrache und Stadtviertel verwenden Seed 1,
 Marktviertel Seed 2, Nachtlevel Seed 3, Stadtpark Seed 5, Altstadt Seed 6
