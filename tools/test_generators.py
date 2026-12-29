@@ -23,6 +23,7 @@ import gen_minimap
 import gen_plattenbau as plattenbau
 import gen_plattenbau_texturen
 import gen_stadion as stadion
+import gen_stadion_texturen
 import gen_stadtpark as stadtpark
 import gen_textures
 import make_hud_icons
@@ -71,10 +72,9 @@ class LevelGeneratorTests(unittest.TestCase):
             7: ("! zeit: 540", "! symbole: 9", "! cops: 12", "! passanten: 35",
                 "! abstand: 15", "! spieler_min: 4", "! spieler_max: 10",
                 "! seed: 7", "! skin: plattenbau"),
-            8: ("! zeit: 600", "! symbole: 10", "! cops: 15", "! passanten: 50",
+            8: ("! zeit: 600", "! symbole: 10", "! cops: 15", "! passanten: 0",
                 "! abstand: 15", "! spieler_min: 5", "! spieler_max: 12",
-                "! seed: 8", "! skin: default", "! house_floors: 1",
-                "! house_doors: closed", "! house_solid: true"),
+                "! seed: 8", "! skin: stadion"),
         }
         for level, headers in expected.items():
             with self.subTest(level=level):
@@ -591,33 +591,39 @@ class StadionGeneratorTests(unittest.TestCase):
         with open(os.path.join(LEVELS, "level8.txt"), encoding="ascii") as fh:
             self.assertEqual(stadion.make_map(), fh.read())
         self.assertEqual((len(grid), len(grid[0])), (192, 192))
-        expected = {"P": 1, "C": 15, "N": 50, "S": 32, "L": 24,
-                    "H": 2944, "G": 8252, ",": 21493, "-": 3289}
+        expected = {
+            "P": 1, "C": 15, "N": 0, "S": 32, "L": 24,
+            ",": 14614, "-": 4106, "G": 7300, "Z": 624,
+            "1": 608, "2": 652, "3": 668, "4": 700,
+            "5": 716, "6": 740, "7": 828, "8": 836,
+            "9": 876, "a": 876, "b": 948, "c": 936,
+        }
         for char, count in expected.items():
             self.assertEqual(sum(row.count(char) for row in grid), count, char)
 
-    def test_ovale_rangen_und_radiale_wege(self):
+    def test_stufen_zaun_aussen_spawn_und_wege(self):
         grid = stadion.make_grid()
-        house_regions = stadion.regions(grid, "H")
-        self.assertEqual(len(house_regions), 16)
-        self.assertEqual(sorted(len(region) for region in house_regions),
-                         [154] * 4 + [176] * 4 + [188] * 4 + [218] * 4)
-        house_cells = stadion.cells_with_char(grid, "H")
-        for x, z in house_cells:
-            self.assertIn((191 - x, z), house_cells)
-            self.assertIn((x, 191 - z), house_cells)
+        for char, height in stadion.RANK_HEIGHTS.items():
+            cells = stadion.cells_with_char(grid, char)
+            expected = {cell for cell in stadion.rank_ring(height)
+                        if not stadion.is_radial_gap(*cell)}
+            self.assertEqual(cells, expected, char)
+            self.assertEqual(len(stadion.regions(grid, char)), 8, char)
+            for x, z in cells:
+                self.assertIn((191 - x, z), cells)
+                self.assertIn((x, 191 - z), cells)
+        self.assertEqual(stadion.cells_with_char(grid, "Z"), stadion.fence_cells())
+        self.assertEqual(stadion.cells_with_char(grid, "G"), stadion.field_cells())
+        self.assertEqual(stadion.cells_with_char(grid, "N"), set())
+        self.assertFalse(stadion.inside_ellipse(*stadion.SPAWN, 88, 70))
         seen = stadion.reachable(grid, stadion.SPAWN, stadion.WALKABLE)
-        self.assertEqual(len(seen), 33100)
-        road_cells = stadion.cells_with_char(grid, ",")
-        for char in "-CN":
+        self.assertEqual(len(seen), 18736)
+        self.assertFalse(any(grid[z][x] in "GZ" for x, z in seen))
+        road_cells = set()
+        for char in ",-CN":
             road_cells |= stadion.cells_with_char(grid, char)
         cop_start = min(stadion.cells_with_char(grid, "C"))
         self.assertEqual(stadion.reachable(grid, cop_start, stadion.ROAD), road_cells)
-        passants = stadion.cells_with_char(grid, "N")
-        self.assertEqual(sum(stadion.inside_ellipse(x, z, 76, 58)
-                             for x, z in passants), 25)
-        self.assertEqual(sum(not stadion.inside_ellipse(x, z, 76, 58)
-                             for x, z in passants), 25)
 
     def test_spruehflaeche_hat_abstand_und_reserve(self):
         grid = stadion.make_grid()
@@ -630,26 +636,34 @@ class StadionGeneratorTests(unittest.TestCase):
                 self.assertGreater((x - ox) ** 2 + (z - oz) ** 2,
                                    stadion.META["abstand"] ** 2)
 
-    def test_validator_erkennt_fehlende_segmente_und_markerzonen(self):
+    def test_validator_erkennt_stufe_zaun_und_markerzone(self):
         grid = stadion.make_grid()
-        region = stadion.regions(grid, "H")[0]
-        for x, z in region:
-            grid[z][x] = ","
-        self.assert_validation_error(grid, "H-Rangsegmente")
+        x, z = min(stadion.cells_with_char(grid, "1"))
+        grid[z][x] = ","
+        self.assert_validation_error(grid, "Stufe")
+        grid = stadion.make_grid()
+        x, z = min(stadion.cells_with_char(grid, "Z"))
+        grid[z][x] = ","
+        self.assert_validation_error(grid, "Zaun nicht durchgehend")
         grid = stadion.make_grid()
         x, z = min(stadion.cells_with_char(grid, "C"))
         grid[z][x + 1] = ","
         self.assert_validation_error(grid, "Cop-Zone nicht frei")
 
-    def test_validator_erkennt_fehlende_soliditaet_und_reserve(self):
+    def test_validator_erkennt_meta_und_fehlende_reserve(self):
         grid = stadion.make_grid()
-        old_solid = stadion.META["house_solid"]
+        old_skin = stadion.META["skin"]
+        old_passants = stadion.META["passanten"]
         old_abstand = stadion.META["abstand"]
-        self.addCleanup(stadion.META.__setitem__, "house_solid", old_solid)
+        self.addCleanup(stadion.META.__setitem__, "skin", old_skin)
+        self.addCleanup(stadion.META.__setitem__, "passanten", old_passants)
         self.addCleanup(stadion.META.__setitem__, "abstand", old_abstand)
-        stadion.META["house_solid"] = "false"
-        self.assert_validation_error(grid, "House-Solid")
-        stadion.META["house_solid"] = old_solid
+        stadion.META["skin"] = "default"
+        self.assert_validation_error(grid, "Stadion-Skin")
+        stadion.META["skin"] = old_skin
+        stadion.META["passanten"] = 50
+        self.assert_validation_error(grid, "Passanten")
+        stadion.META["passanten"] = old_passants
         stadion.META["abstand"] = 1000
         self.assert_validation_error(grid, "Zu wenig verteilte Spruehflaeche")
 
@@ -661,10 +675,43 @@ class StadionGeneratorTests(unittest.TestCase):
                     os.path.join(LEVELS, "level8.txt"), output)
             width, height, pixels = gen_textures.read_png(output)
         self.assertEqual((width, height), (576, 576))
-        self.assertEqual(pixels[96 * 3][96 * 3][:3], gen_minimap.PALETTE["P"])
         grid = stadion.make_grid()
-        x, z = min(stadion.cells_with_char(grid, "G"))
-        self.assertEqual(pixels[z * 3][x * 3][:3], gen_minimap.PALETTE["G"])
+        for char in ("P", "G", "Z", "1", "6", "7", "c"):
+            x, z = min(stadion.cells_with_char(grid, char))
+            self.assertEqual(pixels[z * 3][x * 3][:3],
+                             gen_minimap.STADION_PALETTE[char], char)
+
+
+class StadionTextureTests(unittest.TestCase):
+    def test_committed_zauntextur_ist_reproduzierbar(self):
+        old_dir = gen_stadion_texturen.TEX_DIR
+        self.addCleanup(setattr, gen_stadion_texturen, "TEX_DIR", old_dir)
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in gen_stadion_texturen.TEXTUREN:
+                shutil.copy(os.path.join(old_dir, name + ".svg"), tmp)
+            gen_stadion_texturen.TEX_DIR = tmp
+            with contextlib.redirect_stdout(io.StringIO()):
+                gen_stadion_texturen.main()
+            for name in gen_stadion_texturen.TEXTUREN:
+                with open(os.path.join(old_dir, name + ".png"), "rb") as fh:
+                    expected = fh.read()
+                with open(os.path.join(tmp, name + ".png"), "rb") as fh:
+                    self.assertEqual(fh.read(), expected, name)
+
+    def test_zauntextur_hat_transparenz_und_eigene_quelle(self):
+        name = gen_stadion_texturen.TEXTUREN[0]
+        width, height, rows = gen_textures.read_png(os.path.join(
+            gen_stadion_texturen.TEX_DIR, name + ".png"))
+        self.assertEqual((width, height), (64, 64))
+        pixels = {pixel for row in rows for pixel in row}
+        self.assertTrue(any(pixel[3] == 0 for pixel in pixels))
+        self.assertTrue(any(pixel[3] == 255 for pixel in pixels))
+        svg_path = os.path.join(gen_stadion_texturen.TEX_DIR, name + ".svg")
+        with open(svg_path, encoding="utf-8") as fh:
+            svg = fh.read()
+        self.assertNotIn("<path", svg)
+        self.assertIn("Originaler Stadionzaun", svg)
+        self.assertLess(os.path.getsize(svg_path), 2000)
 
 
 class MinimapGeneratorTests(unittest.TestCase):

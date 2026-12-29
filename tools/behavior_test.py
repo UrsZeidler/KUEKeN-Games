@@ -11334,21 +11334,20 @@ do
   check("Level 8 Stadion: produktiv geladen",
     #mg.LEVELS == 8 and cfg8 ~= nil and cfg8.time_limit == 600
       and cfg8.required_symbols == 10 and cfg8.cops == 15
-      and cfg8.civilians == 50 and cfg8.symbol_abstand == 15
+      and cfg8.civilians == 0 and cfg8.symbol_abstand == 15
       and cfg8.players_min == 5 and cfg8.players_max == 12
-      and cfg8.seed == 8 and cfg8.skin == "default"
-      and cfg8.house_floors == 1 and cfg8.house_doors == "closed"
-      and cfg8.house_solid == true and cfg8.map.w == 192 and cfg8.map.h == 192
+      and cfg8.seed == 8 and cfg8.skin == "stadion"
+      and cfg8.house_solid == nil and cfg8.map.w == 192 and cfg8.map.h == 192
       and mg.LEVELS[7].map.w == 192 and mg.LEVELS[7].skin == "plattenbau",
     string.format("levels=%d cfg=%s", #mg.LEVELS, tostring(cfg8 ~= nil)))
 
   local cops8, civilians8 = mg.cop_spawns(8), mg.civilian_spawns(8)
-  local routes8 = #cops8 == 15 and #civilians8 == 50
+  local routes8 = #cops8 == 15 and #civilians8 == 0
   for index, pos in ipairs(cops8) do
     local route = mg.patrol_route(8, pos, index)
     routes8 = routes8 and route ~= nil and #route >= 2
   end
-  check("Level 8 Stadion: Marker und alle Patrouillenrouten", routes8,
+  check("Level 8 Stadion: 15 Cops, 0 Passanten und alle Patrouillenrouten", routes8,
     string.format("cops=%d civilians=%d routes=%s",
       #cops8, #civilians8, tostring(routes8)))
 
@@ -11363,37 +11362,47 @@ do
     if x < 0 or x >= 192 or z < 0 or z >= 192 then return "#" end
     return cfg8.map.rows[z + 1]:sub(x + 1, x + 1)
   end
+  local spawn_dx8 = (96 - 95.5) / 88
+  local spawn_dz8 = (12 - 95.5) / 70
   local geometry8 = spawn8 ~= nil and vector.distance(spawn8,
-    vector.new(origin8.x + 96, 1, origin8.z + 96)) < 0.01
-  local house_cells8, grass_cells8 = 0, 0
-  local spray_count8, lantern_count8 = 0, 0
-  local geometry_bad8 = "none"
-  local valid_walls8 = {
-    ["agitator_nodes:wall_cream"] = true,
-    ["agitator_nodes:wall_ochre"] = true,
-    ["agitator_nodes:wall_terra"] = true,
-    ["agitator_nodes:wall_slate"] = true,
-    ["agitator_nodes:facade"] = true,
-    ["agitator_nodes:facade2"] = true,
+    vector.new(origin8.x + 96, 1, origin8.z + 12)) < 0.01
+    and spawn_dx8 * spawn_dx8 + spawn_dz8 * spawn_dz8 > 1
+  local step_heights8 = {
+    ["1"] = 1, ["2"] = 2, ["3"] = 3, ["4"] = 4,
+    ["5"] = 5, ["6"] = 6, ["7"] = 7, ["8"] = 8,
+    ["9"] = 9, ["a"] = 10, ["b"] = 11, ["c"] = 12,
   }
+  local step_cells8, grass_cells8, fence_cells8 = 0, 0, 0
+  local spray_count8, lantern_count8 = 0, 0
+  local geometry_bad8, forbidden8 = "none", "none"
   for z = 0, 191 do
     for x = 0, 191 do
       local c = map_char8(x, z)
-      if c == "H" then
-        house_cells8 = house_cells8 + 1
-        local base = nm8(x, 1, z)
-        local face = nm8(x, 2, z)
-        local valid_base = base == "agitator_nodes:rusticated"
-          or base == "agitator_nodes:door_lower"
-        local valid_face = valid_walls8[face]
-          or face == "agitator_nodes:door_upper"
-          or face:find("agitator_nodes:billboard_wall_", 1, true) == 1
-        if (not valid_base or not valid_face
-            or nm8(x, 4, z) ~= "agitator_nodes:cornice"
-            or nm8(x, 5, z) ~= "agitator_nodes:roof")
+      local height = step_heights8[c]
+      if height then
+        step_cells8 = step_cells8 + 1
+        for y = 1, height do
+          local expected = y == height and "agitator_nodes:concrete"
+            or "agitator_nodes:gravel"
+          if nm8(x, y, z) ~= expected and geometry_bad8 == "none" then
+            geometry_bad8 = string.format("Stufe %s %d,%d y=%d %s",
+              c, x, z, y, nm8(x, y, z))
+          end
+        end
+        if nm8(x, height + 1, z) ~= "air" and geometry_bad8 == "none" then
+          geometry_bad8 = string.format("Stufe %s %d,%d Decke", c, x, z)
+        end
+      elseif c == "Z" then
+        fence_cells8 = fence_cells8 + 1
+        for y = 1, 12 do
+          if nm8(x, y, z) ~= "agitator_nodes:fence"
             and geometry_bad8 == "none" then
-          geometry_bad8 = string.format("H %d,%d %s/%s/%s/%s",
-            x, z, base, face, nm8(x, 4, z), nm8(x, 5, z))
+            geometry_bad8 = string.format("Zaun %d,%d y=%d %s",
+              x, z, y, nm8(x, y, z))
+          end
+        end
+        if nm8(x, 13, z) ~= "air" and geometry_bad8 == "none" then
+          geometry_bad8 = string.format("Zaun %d,%d Decke", x, z)
         end
       elseif c == "G" then
         grass_cells8 = grass_cells8 + 1
@@ -11406,10 +11415,10 @@ do
         end
       elseif c == "S" then
         spray_count8 = spray_count8 + 1
-        local valid = nm8(x, 1, z) == "agitator_nodes:rusticated"
+        local valid = nm8(x, 1, z) == "agitator_nodes:gravel"
           and nm8(x, 5, z) == "air"
         for y = 2, 4 do
-          valid = valid and nm8(x, y, z) == "agitator_nodes:facade"
+          valid = valid and nm8(x, y, z) == "agitator_nodes:concrete"
         end
         if not valid and geometry_bad8 == "none" then
           geometry_bad8 = string.format("S %d,%d", x, z)
@@ -11425,14 +11434,40 @@ do
           geometry_bad8 = string.format("L %d,%d", x, z)
         end
       end
+      for y = 1, 12 do
+        local node = nm8(x, y, z)
+        if (node:find("agitator_nodes:window", 1, true) == 1
+          or node:find("agitator_nodes:door_", 1, true) == 1
+          or node:find("agitator_nodes:billboard_", 1, true) == 1)
+          and forbidden8 == "none" then
+          forbidden8 = string.format("%d,%d y=%d %s", x, z, y, node)
+        end
+      end
     end
   end
-  check("Level 8 Stadion: massive H-Ovale, G-Innenraum, 32 S und 24 L",
-    geometry8 and house_cells8 == 2944 and grass_cells8 == 8252
-      and spray_count8 == 32 and lantern_count8 == 24 and geometry_bad8 == "none",
-    string.format("spawn=%s H=%d G=%d S=%d L=%d bad=%s",
-      tostring(spawn8), house_cells8, grass_cells8,
-      spray_count8, lantern_count8, geometry_bad8))
+  check("Level 8 Stadion: Stufen 1-6/7-12 aus Schotter/Beton ohne Fenster/Tueren",
+    geometry8 and step_cells8 == 9384 and grass_cells8 == 7300
+      and fence_cells8 == 624 and spray_count8 == 32 and lantern_count8 == 24
+      and geometry_bad8 == "none" and forbidden8 == "none",
+    string.format("spawn=%s Stufen=%d G=%d Z=%d S=%d L=%d bad=%s verboten=%s",
+      tostring(spawn8), step_cells8, grass_cells8, fence_cells8,
+      spray_count8, lantern_count8, geometry_bad8, forbidden8))
+
+  local fence_def8 = registered_nodes["agitator_nodes:fence"]
+  local fence_box8 = fence_def8 and fence_def8.collision_box
+  local fence_fixed8 = fence_box8 and fence_box8.fixed and fence_box8.fixed[1]
+  local fence_texture8 = io.open(minetest.get_modpath("agitator_nodes")
+    .. "/textures/agitator_fence.png", "rb")
+  if fence_texture8 then fence_texture8:close() end
+  check("Level 8 Stadion: Zaun ist voll kollisionsaktiv und nicht kletterbar",
+    fence_def8 ~= nil and fence_def8.walkable == true
+      and fence_def8.climbable == false and fence_def8.drawtype == "glasslike"
+      and fence_box8 ~= nil and fence_box8.type == "fixed"
+      and fence_fixed8 ~= nil and fence_fixed8[1] == -0.5
+      and fence_fixed8[2] == -0.5 and fence_fixed8[3] == -0.5
+      and fence_fixed8[4] == 0.5 and fence_fixed8[5] == 0.5
+      and fence_fixed8[6] == 0.5 and fence_texture8 ~= nil,
+    tostring(fence_def8 ~= nil))
 
   local origins_ok8 = origin8.x == 2100
   for index, cfg in ipairs(mg.LEVELS) do
@@ -11457,8 +11492,8 @@ do
     end
   end
   local reached_voxels8 = {}
-  local queue8 = {{96, 96}}
-  reached_voxels8[voxel_key8(96, 96)] = true
+  local queue8 = {{96, 12}}
+  reached_voxels8[voxel_key8(96, 12)] = true
   local head8 = 1
   while queue8[head8] do
     local cur = queue8[head8]
@@ -11474,6 +11509,7 @@ do
     end
   end
   local free_count8, reached_count8, sealed_count8 = 0, 0, 0
+  local sealed_grass8, sealed_other8 = 0, 0
   local outside_samples8 = {}
   for z = 0, 191 do
     for x = 0, 191 do
@@ -11484,80 +11520,49 @@ do
           reached_count8 = reached_count8 + 1
         else
           sealed_count8 = sealed_count8 + 1
-          if #outside_samples8 < 12 then
-            outside_samples8[#outside_samples8 + 1] = string.format(
-              "%d,%d:%s", x, z, map_char8(x, z))
+          if map_char8(x, z) == "G" then
+            sealed_grass8 = sealed_grass8 + 1
+          else
+            sealed_other8 = sealed_other8 + 1
+            if #outside_samples8 < 12 then
+              outside_samples8[#outside_samples8 + 1] = string.format(
+                "%d,%d:%s", x, z, map_char8(x, z))
+            end
           end
         end
       end
     end
   end
-  check("Level 8 Stadion: Innenraum und radiale Fluchtwege zusammenhaengend",
-    free_count8 == 33100 and reached_count8 == 33100 and sealed_count8 == 0
-      and #outside_samples8 == 0,
-    string.format("free=%d reached=%d sealed=%d outside=%s",
-      free_count8, reached_count8, sealed_count8,
-      table.concat(outside_samples8, ",")))
+  check("Level 8 Stadion: Aussenwege frei und Rasen durch Zaun unerreichbar",
+    free_count8 == 26036 and reached_count8 == 18736
+      and sealed_count8 == 7300 and sealed_grass8 == 7300
+      and sealed_other8 == 0 and #outside_samples8 == 0,
+    string.format("free=%d reached=%d sealed=%d grass=%d other=%d outside=%s",
+      free_count8, reached_count8, sealed_count8, sealed_grass8,
+      sealed_other8, table.concat(outside_samples8, ",")))
 
-  local saved_random8 = math.random
-  local random_state8 = 1
-  local function random8(a, b)
-    random_state8 = (random_state8 * 74 + 39) % 2147483647
-    local value = random_state8 / 2147483647
-    if a ~= nil and b ~= nil then
-      return a + math.floor(value * (b - a + 1))
-    end
-    if a ~= nil then
-      return 1 + math.floor(value * a)
-    end
-    return value
-  end
-  local function npc_bad8(pos)
-    local x = math.floor(pos.x - origin8.x)
-    local z = math.floor(pos.z - origin8.z)
-    if x < 0 or x >= 192 or z < 0 or z >= 192 then return true end
-    return not reached_voxels8[voxel_key8(x, z)]
-  end
   local saved_objects8 = #objects_list
-  math.random = random8
-  local spawned8 = agitator_npcs.spawn_civilians(8, 50)
-  local spawn_total8, spawn_bad8 = 0, 0
+  local saved_logs8 = #log_lines
+  local spawned8 = agitator_npcs.spawn_civilians(8, 0)
+  local spawn_total8 = 0
   for i = saved_objects8 + 1, #objects_list do
     local obj = objects_list[i]
     local ent = obj and obj:get_luaentity()
     if ent and ent.name == "agitator_npcs:passant" then
       spawn_total8 = spawn_total8 + 1
-      if npc_bad8(obj:get_pos()) then spawn_bad8 = spawn_bad8 + 1 end
     end
   end
-  check("Level 8 Stadion: 50 NPC-Spawns auf erreichbaren Zellen",
-    spawned8 == 50 and spawn_total8 == 50 and spawn_bad8 == 0,
-    string.format("spawned=%d total=%d bad=%d",
-      spawned8, spawn_total8, spawn_bad8))
-  for i = #objects_list, saved_objects8 + 1, -1 do
-    objects_list[i]:remove()
-    objects_list[i] = nil
-  end
-  local wander_total8, wander_bad8, wander_moved8 = 0, 0, 0
-  random_state8 = 991
-  for _, base in ipairs(civilians8) do
-    local entity = {home_origin = base,
-      object = {get_pos = function() return base end}}
-    for _ = 1, 20 do
-      local target = agitator_npcs.wander.wander_target(entity)
-      wander_total8 = wander_total8 + 1
-      if npc_bad8(target) then wander_bad8 = wander_bad8 + 1 end
-      if target.x ~= base.x or target.z ~= base.z then
-        wander_moved8 = wander_moved8 + 1
-      end
+  local no_spawn_warning8 = true
+  for i = saved_logs8 + 1, #log_lines do
+    if log_lines[i]:find("keine Strassenpunkte", 1, true) then
+      no_spawn_warning8 = false
     end
   end
-  math.random = saved_random8
-  agitator_npcs.wander.reset_navigation()
-  check("Level 8 Stadion: 1000 Wanderziele bleiben im 192er-Level",
-    wander_total8 == 1000 and wander_bad8 == 0 and wander_moved8 > 50,
-    string.format("total=%d bad=%d moved=%d",
-      wander_total8, wander_bad8, wander_moved8))
+  check("Level 8 Stadion: keine Passanten und kein Spawn-Fallback",
+    spawned8 == 0 and spawn_total8 == 0 and #civilians8 == 0
+      and cfg8.civilians == 0 and no_spawn_warning8,
+    string.format("spawned=%d total=%d points=%d warning=%s",
+      spawned8, spawn_total8, #civilians8, tostring(no_spawn_warning8)))
 
   local saved_current8 = agitator.current_level
   agitator.current_level = 8
@@ -11588,7 +11593,7 @@ do
       and last8.spec:find("Zeit: 10:00", 1, true) ~= nil
       and last8.spec:find("Symbole: 10", 1, true) ~= nil
       and last8.spec:find("Cops: 15", 1, true) ~= nil
-      and last8.spec:find("Passanten: 50", 1, true) ~= nil
+      and last8.spec:find("Passanten: 0", 1, true) ~= nil
       and last8.spec:find("Karte fuer 5 bis 12 Spieler ausgelegt.", 1, true) ~= nil
       and last8.spec:find("Tageszeit: Tag", 1, true) ~= nil,
     tostring(last8 and last8.spec:sub(1, 240)))
@@ -11597,11 +11602,20 @@ do
 
   local saved_players8, saved_pending8 = players_list, pending
   local saved_random8_final = math.random
+  local saved_objects_final8 = #objects_list
   players_list, pending = {}, {}
   math.random = function(_) return 1 end
   agitator.start_level(8)
   for _, p in ipairs(pending) do p.f() end
   pending = {}
+  local started_civilians8 = 0
+  for i = saved_objects_final8 + 1, #objects_list do
+    local obj = objects_list[i]
+    local ent = obj and obj:get_luaentity()
+    if ent and ent.name == "agitator_npcs:passant" then
+      started_civilians8 = started_civilians8 + 1
+    end
+  end
   local far8 = minetest.add_entity(
     vector.new(origin8.x + 191, 1, origin8.z + 191),
     "agitator_npcs:passant", "2100,1,191")
@@ -11609,10 +11623,11 @@ do
   agitator.level.symbols = cfg8.required_symbols
   agitator.win_level()
   local final8 = agitator.current_level == 8 and agitator.level.running == false
-    and #pending == 0
-  check("Level 8 Stadion: Finaler Sieg ohne Auto-Advance", final8,
-    string.format("current=%s running=%s pending=%d",
-      tostring(agitator.current_level), tostring(agitator.level.running), #pending))
+    and #pending == 0 and started_civilians8 == 0
+  check("Level 8 Stadion: Finaler Sieg ohne Auto-Advance und ohne Passanten", final8,
+    string.format("current=%s running=%s pending=%d civilians=%d",
+      tostring(agitator.current_level), tostring(agitator.level.running),
+      #pending, started_civilians8))
   check("Level 8 Stadion: Cleanup erreicht die 192er-Ecke",
     far8 ~= nil and far8.removed == true, tostring(far8 and far8.removed))
   agitator.start_level(2)

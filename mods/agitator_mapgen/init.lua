@@ -16,6 +16,8 @@
 --      mit Sockel, Fensterraster, Gesims, Mansard-Dachrand, Hof innen)
 --   F  Fabrikhalle: mit gueltigem S-Tor hohl und 3x4x2-Oeffnung,
 --      beidseitigem Rahmen ab Boden (4 hoch), sonst massiv
+--   1..9,a..c  Stadionstufen mit exakt 1..12 Nodes Hoehe
+--   Z  Durchgehender Stadionzaun (12 Nodes hoch, voll kollisionsaktiv)
 --   R  Runder Schornstein: Radius 3, Band auf Node 17, Kranz auf Node 18
 --   S  Spruehwand (4 Nodes hoch); an F-Toren zusaetzlich Rahmen
 --   T  Baum
@@ -41,7 +43,7 @@
 --                      Auswahl aendert sich, die Zeichen behalten ihre
 --                      Funktion. Ohne Angabe gilt "default" (bisheriges
 --                      Mapping). Bekannte Skins: default, industrie, altstadt,
---                      plattenbau.
+--                      plattenbau, stadion.
 --   ! house_floors: 2  Feste Stockwerkszahl a 4 Nodes (Default: 2-4 zufaellig)
 
 agitator_mapgen = {}
@@ -268,6 +270,26 @@ local SKINS = {
 			"window_altstadt_dark" },
 		window_lit = "window_altstadt_lit",
 	},
+	stadion = {
+		ground_default = "concrete",
+		ground = {
+			["-"] = "concrete", ["C"] = "concrete", ["N"] = "concrete",
+			[","] = "concrete", ["X"] = "concrete",
+			["G"] = "grass", ["T"] = "grass", ["#"] = "concrete",
+		},
+		walls = { "gravel" },
+		sockel = "gravel",
+		cornice = "concrete",
+		spray_base = "gravel",
+		spray_wall = "concrete",
+		roof = "concrete",
+		perimeter = "perimeter",
+		chimney = "gravel",
+		chimney_cap = "concrete",
+		rank_body = "gravel",
+		rank_top = "concrete",
+		fence = "fence",
+	},
 	plattenbau = {
 		ground_default = "concrete",
 		ground = {
@@ -346,7 +368,6 @@ local function load_levels()
 			seed = num("seed", i),
 			house_doors = parsed.meta["house_doors"] or "open",
 			house_floors = num("house_floors", nil),
-			house_solid = parsed.meta["house_solid"] == "true",
 			-- Material-Skin des Levels (Issue #104): "! skin: <name>".
 			-- Nur Material, keine Funktion; ohne Angabe/unbekannt
 			-- gilt "default" (bisheriges Mapping).
@@ -494,6 +515,7 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 			-- Industrie-Skin (Issue #104)
 			concrete = N .. "concrete",
 			gravel = N .. "gravel",
+			fence = N .. "fence",
 			factory_wall = N .. "factory_wall",
 			gate_metal = N .. "gate_metal",
 			roof_shed = N .. "roof_shed",
@@ -574,6 +596,11 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 		local lz = function(v) return origin.z + v end
 
 		local rng = rng_for(cfg.seed or level_index, 0, 0)
+		local stadium_step_heights = {
+			["1"] = 1, ["2"] = 2, ["3"] = 3, ["4"] = 4,
+			["5"] = 5, ["6"] = 6, ["7"] = 7, ["8"] = 8,
+			["9"] = 9, ["a"] = 10, ["b"] = 11, ["c"] = 12,
+		}
 
 		local function place_tree(x, z)
 			local s = 1 + rng(3) -- 1..3 hoch (r liefert 0..n-1)
@@ -675,6 +702,16 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 					for hh = 1, wall_h do
 						set(lx(x), ground_y + hh, lz(z), cid[pal.perimeter])
 					end
+				elseif stadium_step_heights[c] then
+					local height = stadium_step_heights[c]
+					for hh = 1, height do
+						set(lx(x), ground_y + hh, lz(z), cid[pal.rank_body or "gravel"])
+					end
+					set(lx(x), ground_y + height, lz(z), cid[pal.rank_top or "concrete"])
+				elseif c == "Z" then
+					for hh = 1, 12 do
+						set(lx(x), ground_y + hh, lz(z), cid[pal.fence or "fence"])
+					end
 				elseif c == "S" then
 					set(lx(x), ground_y + 1, lz(z), cid[pal.spray_base])
 					for hh = 2, 4 do
@@ -751,12 +788,6 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 					is_wall[key(x, z)] = true
 				end
 			end
-			if cfg.house_solid then
-				for _, c in ipairs(cells) do
-					is_wall[key(c[1], c[2])] = true
-				end
-			end
-
 			-- Mauern und Dach (vor dem Tuer-Ausschnitt bauen)
 			for _, c in ipairs(cells) do
 				local x, z = c[1], c[2]
@@ -1415,6 +1446,10 @@ function agitator_mapgen.cop_spawns(level_index)
 end
 
 function agitator_mapgen.civilian_spawns(level_index)
+	local cfg = agitator_mapgen.LEVELS[level_index]
+	if cfg and cfg.civilians == 0 then
+		return {}
+	end
 	local points = marker_spawns(level_index, "N")
 	if #points > 0 then
 		return points

@@ -104,6 +104,17 @@ city_node("agitator_nodes:tree_leaves", S("Laub"), "agitator_tree_leaves.png")
 -- beton_v2/QUELLE.md - bei Aenderungen Quellenverweis mitfuehren.
 city_node("agitator_nodes:concrete", S("Betonplatten"), "agitator_concrete.png")
 city_node("agitator_nodes:gravel", S("Schotter"), "agitator_gravel.png")
+city_node("agitator_nodes:fence", S("Stadionzaun"), "agitator_fence.png", {
+	drawtype = "glasslike",
+	paramtype = "light",
+	sunlight_propagates = true,
+	use_texture_alpha = true,
+	walkable = true,
+	climbable = false,
+	collision_box = { type = "fixed",
+		fixed = { { -0.5, -0.5, -0.5, 0.5, 0.5, 0.5 } } },
+	groups = { cracky = 0, level = 3, unbreakable = 1 },
+})
 city_node("agitator_nodes:factory_wall", S("Fabrikfassade (Klinker)"),
 	"agitator_factory_wall.png")
 city_node("agitator_nodes:gate_metal", S("Hallentor (Metall)"),

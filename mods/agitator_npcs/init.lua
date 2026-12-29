@@ -208,6 +208,9 @@ minetest.register_entity("agitator_npcs:passant", {
 
 -- Spawnt n Passanten auf Spawn-Markern (N) bzw. Strassenpunkten des Levels.
 function agitator_npcs.spawn_civilians(level_index, count)
+	if count <= 0 then
+		return 0
+	end
 	wander.reset_navigation(level_index)
 	local points = agitator_mapgen.civilian_spawns(level_index)
 	if #points == 0 then

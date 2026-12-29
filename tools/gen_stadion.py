@@ -10,35 +10,37 @@ GAME = HERE.parent
 LEVELS_DIR = GAME / "mods" / "agitator_mapgen" / "levels"
 SIZE = 192
 CENTER = (95.5, 95.5)
-SPAWN = (96, 96)
+SPAWN = (96, 12)
 META = {
     "zeit": 600,
     "symbole": 10,
     "cops": 15,
-    "passanten": 50,
+    "passanten": 0,
     "abstand": 15,
     "spieler_min": 5,
     "spieler_max": 12,
     "seed": 8,
-    "skin": "default",
-    "house_floors": 1,
-    "house_doors": "closed",
-    "house_solid": "true",
+    "skin": "stadion",
 }
 META_ORDER = (
     "zeit", "symbole", "cops", "passanten", "abstand", "spieler_min",
-    "spieler_max", "seed", "skin", "house_floors", "house_doors",
-    "house_solid",
+    "spieler_max", "seed", "skin",
 )
 DIRECTIONS = ((1, 0), (-1, 0), (0, 1), (0, -1))
-WALKABLE = frozenset("-,.GCNP")
-OPEN = frozenset("-,.GP")
+WALKABLE = frozenset("-,.PCN")
+OPEN = frozenset("-,.P")
 ROAD = frozenset("-,CN")
 COP_ROAD = frozenset("-CN")
-ALLOWED_CHARS = frozenset("#-,.HGSLPCN")
+RANK_HEIGHTS = {str(height): height for height in range(1, 10)}
+RANK_HEIGHTS.update({"a": 10, "b": 11, "c": 12})
+HEIGHT_CHARS = {height: char for char, height in RANK_HEIGHTS.items()}
+ALLOWED_CHARS = frozenset("#-,.GSLPCNZ123456789abc")
 SPRAY_TARGET_COUNT = 32
 LANTERN_COUNT = 24
 GAP_COUNT = 8
+RADIALS = tuple((math.cos(gap * math.tau / GAP_COUNT),
+                 math.sin(gap * math.tau / GAP_COUNT))
+                for gap in range(GAP_COUNT))
 
 
 def inside_ellipse(x, z, rx, rz):
@@ -50,6 +52,42 @@ def inside_ellipse(x, z, rx, rz):
 def ellipse_cells(rx, rz):
     return {(x, z) for z in range(SIZE) for x in range(SIZE)
             if inside_ellipse(x, z, rx, rz)}
+
+
+def lower_ring(height):
+    return (ellipse_cells(60 + 2 * height, 42 + 2 * height)
+            - ellipse_cells(58 + 2 * height, 40 + 2 * height))
+
+
+def upper_ring(height):
+    return (ellipse_cells(64 + 2 * height, 46 + 2 * height)
+            - ellipse_cells(62 + 2 * height, 44 + 2 * height))
+
+
+def rank_ring(height):
+    return lower_ring(height) if height <= 6 else upper_ring(height)
+
+
+def field_cells():
+    return ellipse_cells(58, 40)
+
+
+def fence_cells():
+    return ellipse_cells(60, 42) - field_cells()
+
+
+def path_cells():
+    return ellipse_cells(76, 58) - ellipse_cells(72, 54)
+
+
+def is_radial_gap(x, z):
+    dx, dz = x - CENTER[0], z - CENTER[1]
+    for ux, uz in RADIALS:
+        along = dx * ux + dz * uz
+        perpendicular = abs(-dx * uz + dz * ux)
+        if 0 < along < 96 and perpendicular <= 1.0:
+            return True
+    return False
 
 
 def distance_squared(a, b):
@@ -80,34 +118,32 @@ def base_grid():
     for i in range(SIZE):
         grid[0][i] = grid[SIZE - 1][i] = "#"
         grid[i][0] = grid[i][SIZE - 1] = "#"
-    road = ellipse_cells(88, 70) - ellipse_cells(81, 63)
-    outer_rank = ellipse_cells(76, 58) - ellipse_cells(72, 54)
-    inner_rank = ellipse_cells(68, 50) - ellipse_cells(64, 46)
-    inner_core = ellipse_cells(64, 46)
-    ranks = outer_rank | inner_rank
+    outer_road = ellipse_cells(92, 74) - ellipse_cells(88, 70)
+    path = path_cells()
+    field = field_cells()
+    fence = fence_cells()
+    rings = {height: rank_ring(height) for height in range(1, 13)}
     for z in range(SIZE):
         for x in range(SIZE):
-            if (x, z) in road:
+            cell = (x, z)
+            if cell in outer_road or cell in path:
                 grid[z][x] = "-"
-            if (x, z) in inner_core:
+            if cell in field:
                 grid[z][x] = "G"
-            if (x, z) in ranks:
-                grid[z][x] = "H"
-            if inside_ellipse(x, z, 10, 8):
-                grid[z][x] = ","
+            if cell in fence:
+                grid[z][x] = "Z"
+            for height, cells in rings.items():
+                if cell in cells:
+                    grid[z][x] = HEIGHT_CHARS[height]
+                    break
     for z in range(1, SIZE - 1):
         for x in range(1, SIZE - 1):
-            if grid[z][x] not in "HG":
-                continue
-            dx, dz = x - CENTER[0], z - CENTER[1]
-            for gap in range(GAP_COUNT):
-                angle = gap * math.tau / GAP_COUNT
-                ux, uz = math.cos(angle), math.sin(angle)
-                along = dx * ux + dz * uz
-                perpendicular = abs(-dx * uz + dz * ux)
-                if 0 < along < 96 and perpendicular <= 1.0:
-                    grid[z][x] = ","
-                    break
+            if grid[z][x] in RANK_HEIGHTS or (x, z) in path:
+                if is_radial_gap(x, z):
+                    grid[z][x] = "-"
+    for z in range(SPAWN[1], 25):
+        for x in range(SPAWN[0] - 3, SPAWN[0] + 4):
+            grid[z][x] = "-"
     grid[SPAWN[1]][SPAWN[0]] = "P"
     return grid
 
@@ -121,20 +157,10 @@ def make_grid():
                                spray_targets)
     for x, z in lanterns:
         grid[z][x] = "L"
-    cop_candidates = spawn_candidates(grid, "-", 2, frozenset("-"))
+    cop_candidates = spawn_candidates(grid, "-", 2, COP_ROAD)
     cops = select_farthest(cop_candidates, META["cops"], {SPAWN})
     for x, z in cops:
         grid[z][x] = "C"
-    selected = {SPAWN} | set(cops)
-    interior = passive_candidates(grid, True)
-    inner_passants = select_farthest(interior - selected, 25, selected)
-    for x, z in inner_passants:
-        grid[z][x] = "N"
-    selected |= set(inner_passants)
-    exterior = passive_candidates(grid, False) - selected
-    outer_passants = select_farthest(exterior, 25, selected)
-    for x, z in outer_passants:
-        grid[z][x] = "N"
     return grid
 
 
@@ -181,13 +207,13 @@ def facade_candidates(grid):
     result = set()
     for z in range(1, SIZE - 1):
         for x in range(1, SIZE - 1):
-            if grid[z][x] not in ",G":
+            if grid[z][x] not in ",-":
                 continue
             neighbors = [grid[z + dz][x + dx] for dx, dz in DIRECTIONS]
             if sum(char in OPEN for char in neighbors) < 3:
                 continue
             for dx, dz in DIRECTIONS:
-                if grid[z + dz][x + dx] != "H":
+                if grid[z + dz][x + dx] not in RANK_HEIGHTS:
                     continue
                 if grid[z - dz][x - dx] in OPEN:
                     result.add((x, z))
@@ -216,20 +242,6 @@ def spawn_candidates(grid, char, radius, allowed):
             if all(grid[z + dz][x + dx] in allowed
                    for dz in range(-radius, radius + 1)
                    for dx in range(-radius, radius + 1)):
-                result.add((x, z))
-    return result
-
-
-def passive_candidates(grid, interior):
-    result = set()
-    for z in range(2, SIZE - 2):
-        for x in range(2, SIZE - 2):
-            if grid[z][x] not in ",-":
-                continue
-            if interior != inside_ellipse(x, z, 76, 58):
-                continue
-            if all(grid[z + dz][x + dx] in WALKABLE
-                   for dz in range(-2, 3) for dx in range(-2, 3)):
                 result.add((x, z))
     return result
 
@@ -267,21 +279,25 @@ def validate(grid):
     for i in range(SIZE):
         assert grid[0][i] == grid[SIZE - 1][i] == "#"
         assert grid[i][0] == grid[i][SIZE - 1] == "#"
+    assert META["skin"] == "stadion", "Stadion-Skin fehlt"
+    assert META["passanten"] == 0, "Passanten muessen ausgeschlossen sein"
     expected_counts = {"P": 1, "C": META["cops"], "N": META["passanten"],
                        "S": SPRAY_TARGET_COUNT, "L": LANTERN_COUNT}
     for char, expected in expected_counts.items():
         actual = sum(row.count(char) for row in grid)
         assert actual == expected, (char, actual, expected)
-    assert META["house_solid"] == "true", "House-Solid fuer massive Raenge fehlt"
-    assert META["house_floors"] == 1 and META["house_doors"] == "closed"
-    house_cells = cells_with_char(grid, "H")
-    house_regions = regions(grid, "H")
-    assert len(house_regions) == 2 * GAP_COUNT, ("H-Rangsegmente", len(house_regions))
-    assert min(len(region) for region in house_regions) >= 20, "Zu kurze Rangsegmente"
-    for x, z in house_cells:
-        assert (SIZE - 1 - x, z) in house_cells, ("Oval nicht X-symmetrisch", (x, z))
-        assert (x, SIZE - 1 - z) in house_cells, ("Oval nicht Z-symmetrisch", (x, z))
-    assert sum(row.count("G") for row in grid) >= 8000, "Zu wenig G-Innenraum"
+    for char, height in RANK_HEIGHTS.items():
+        expected = {cell for cell in rank_ring(height)
+                    if not is_radial_gap(*cell)}
+        actual = cells_with_char(grid, char)
+        assert actual == expected, ("Stufe", char, height,
+                                   len(actual), len(expected))
+        for x, z in actual:
+            assert (SIZE - 1 - x, z) in actual, ("Oval nicht X-symmetrisch", char, x, z)
+            assert (x, SIZE - 1 - z) in actual, ("Oval nicht Z-symmetrisch", char, x, z)
+    assert cells_with_char(grid, "Z") == fence_cells(), "Zaun nicht durchgehend"
+    assert cells_with_char(grid, "G") == field_cells(), "Rasenflaeche veraendert"
+    assert not inside_ellipse(*SPAWN, 88, 70), "Spawn nicht ausserhalb des Stadions"
     for x, z in cells_with_char(grid, "P"):
         for dz in range(-2, 3):
             for dx in range(-2, 3):
@@ -290,15 +306,12 @@ def validate(grid):
         for dz in range(-2, 3):
             for dx in range(-2, 3):
                 assert grid[z + dz][x + dx] in COP_ROAD, ("Cop-Zone nicht frei", (x, z))
-    for x, z in cells_with_char(grid, "N"):
-        for dz in range(-2, 3):
-            for dx in range(-2, 3):
-                assert grid[z + dz][x + dx] in WALKABLE, ("Passanten-Zone nicht frei", (x, z))
     character_cells = {(x, z) for z in range(SIZE) for x in range(SIZE)
                        if grid[z][x] in WALKABLE}
     seen = reachable(grid, SPAWN, WALKABLE)
-    assert seen == character_cells, ("Innenraum oder Wege nicht zusammenhaengend",
+    assert seen == character_cells, ("Wege nicht zusammenhaengend",
                                     len(character_cells - seen))
+    assert not any(grid[z][x] in "GZ" for x, z in seen), "Rasen oder Zaun betretbar"
     road_cells = {(x, z) for z in range(SIZE) for x in range(SIZE)
                   if grid[z][x] in ROAD}
     cop_start = min(cells_with_char(grid, "C"))
@@ -308,8 +321,8 @@ def validate(grid):
     for x, z in cells_with_char(grid, "S"):
         assert any((x + dx, z + dz) in seen for dx, dz in DIRECTIONS), (
             "Spruehziel nicht erreichbar", (x, z))
-        assert any(grid[z + dz][x + dx] == "H" for dx, dz in DIRECTIONS), (
-            "Keine S-Rangfassade", (x, z))
+        assert any(grid[z + dz][x + dx] in RANK_HEIGHTS
+                   for dx, dz in DIRECTIONS), ("Keine S-Rangfassade", (x, z))
     for x, z in cells_with_char(grid, "L"):
         assert any((x + dx, z + dz) in seen for dx, dz in DIRECTIONS), (
             "Laterne nicht erreichbar", (x, z))
@@ -326,9 +339,10 @@ def main():
     seen = reachable(grid, SPAWN, WALKABLE)
     witness = spray_capacity_witness(grid, seen)
     print(f"Validiert: 192x192, 1 P, {META['cops']} C, {META['passanten']} N, "
-          f"{SPRAY_TARGET_COUNT} S, {LANTERN_COUNT} L, {len(regions(grid, 'H'))} Rangsegmente")
-    print(f"H-Flaeche: {sum(row.count('H') for row in grid)}; "
+          f"{SPRAY_TARGET_COUNT} S, {LANTERN_COUNT} L, 12 Stufen")
+    print(f"Stufen-Zellen: {sum(row.count(char) for row in grid for char in RANK_HEIGHTS)}; "
           f"G-Innenraum: {sum(row.count('G') for row in grid)}; "
+          f"Zaun: {sum(row.count('Z') for row in grid)}; "
           f"Zeichenraster zusammenhaengend: {len(seen)}; "
           f"Kapazitaetszeuge: {len(witness)}")
     print("Geschrieben:", level_path)
