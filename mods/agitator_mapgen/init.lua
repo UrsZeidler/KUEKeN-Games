@@ -16,11 +16,15 @@
 --      mit Sockel, Fensterraster, Gesims, Mansard-Dachrand, Hof innen)
 --   F  Fabrikhalle: mit gueltigem S-Tor hohl und 3x4x2-Oeffnung,
 --      beidseitigem Rahmen ab Boden (4 hoch), sonst massiv
+--   1..9,a..c,Q,q  Stadionstufen 1..12; Q/q mit Gitter auf y=13..14
+--   U/n  Begehbarer Stadion-Tunnelweg/Passant (5 Nodes Luft, Decke y=6)
+--   d,e,f,g,i,j,q  Tunnel unter den aeusseren Stadionstufen 7..12
+--   Z  Durchgehender Stadionzaun (12 Nodes hoch, voll kollisionsaktiv)
 --   R  Runder Schornstein: Radius 3, Band auf Node 17, Kranz auf Node 18
 --   S  Spruehwand (4 Nodes hoch); an F-Toren zusaetzlich Rahmen
 --   T  Baum
---   L  Laterne
---   C  Polizist-Spawn / N  Passanten-Spawn (Boden wie Asphalt)
+--   L/l  Laterne; l wandnah ohne Mast, mit Tunneldecke auf y=6
+--   C  Polizist-Spawn / N/n  Passanten-Spawn (Boden wie Asphalt)
 --   (Werbetafeln haengt der Generator zufaellig an Hauswaende - kein
 --   Karten-Zeichen noetig)
 --   P  Spieler-Spawn
@@ -41,7 +45,7 @@
 --                      Auswahl aendert sich, die Zeichen behalten ihre
 --                      Funktion. Ohne Angabe gilt "default" (bisheriges
 --                      Mapping). Bekannte Skins: default, industrie, altstadt,
---                      plattenbau.
+--                      plattenbau, stadion.
 --   ! house_floors: 2  Feste Stockwerkszahl a 4 Nodes (Default: 2-4 zufaellig)
 
 agitator_mapgen = {}
@@ -268,6 +272,26 @@ local SKINS = {
 			"window_altstadt_dark" },
 		window_lit = "window_altstadt_lit",
 	},
+	stadion = {
+		ground_default = "concrete",
+		ground = {
+			["-"] = "concrete", ["C"] = "concrete", ["N"] = "concrete",
+			[","] = "concrete", ["X"] = "concrete",
+			["G"] = "grass", ["T"] = "grass", ["#"] = "concrete",
+		},
+		walls = { "plattenbau" },
+		sockel = "plattenbau",
+		cornice = "concrete",
+		spray_base = "plattenbau",
+		spray_wall = "concrete",
+		roof = "concrete",
+		perimeter = "perimeter",
+		chimney = "plattenbau",
+		chimney_cap = "concrete",
+		rank_body = "plattenbau",
+		rank_top = "concrete",
+		fence = "fence",
+	},
 	plattenbau = {
 		ground_default = "concrete",
 		ground = {
@@ -493,6 +517,7 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 			-- Industrie-Skin (Issue #104)
 			concrete = N .. "concrete",
 			gravel = N .. "gravel",
+			fence = N .. "fence",
 			factory_wall = N .. "factory_wall",
 			gate_metal = N .. "gate_metal",
 			roof_shed = N .. "roof_shed",
@@ -573,6 +598,16 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 		local lz = function(v) return origin.z + v end
 
 		local rng = rng_for(cfg.seed or level_index, 0, 0)
+		local stadium_step_heights = {
+			["1"] = 1, ["2"] = 2, ["3"] = 3, ["4"] = 4,
+			["5"] = 5, ["6"] = 6, ["7"] = 7, ["8"] = 8,
+			["9"] = 9, ["a"] = 10, ["b"] = 11, ["c"] = 12,
+			["Q"] = 12,
+		}
+		local stadium_tunnel_heights = {
+			["d"] = 7, ["e"] = 8, ["f"] = 9,
+			["g"] = 10, ["i"] = 11, ["j"] = 12, ["q"] = 12,
+		}
 
 		local function place_tree(x, z)
 			local s = 1 + rng(3) -- 1..3 hoch (r liefert 0..n-1)
@@ -674,16 +709,59 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 					for hh = 1, wall_h do
 						set(lx(x), ground_y + hh, lz(z), cid[pal.perimeter])
 					end
+				elseif stadium_step_heights[c] then
+					local height = stadium_step_heights[c]
+					for hh = 1, height do
+						set(lx(x), ground_y + hh, lz(z), cid[pal.rank_body or "gravel"])
+					end
+					set(lx(x), ground_y + height, lz(z), cid[pal.rank_top or "concrete"])
+					if c == "Q" then
+						for hh = 13, 14 do
+							set(lx(x), ground_y + hh, lz(z), cid[pal.fence or "fence"])
+						end
+					end
+				elseif c == "U" or c == "n" then
+					for hh = 1, 5 do
+						set(lx(x), ground_y + hh, lz(z), cid.air)
+					end
+					set(lx(x), ground_y + 6, lz(z), cid[pal.rank_top or "concrete"])
+				elseif stadium_tunnel_heights[c] then
+					local height = stadium_tunnel_heights[c]
+					for hh = 1, 5 do
+						set(lx(x), ground_y + hh, lz(z), cid.air)
+					end
+					set(lx(x), ground_y + 6, lz(z), cid[pal.rank_top or "concrete"])
+					for hh = 7, height do
+						set(lx(x), ground_y + hh, lz(z), cid[pal.rank_body or "gravel"])
+					end
+					set(lx(x), ground_y + height, lz(z), cid[pal.rank_top or "concrete"])
+					if c == "q" then
+						for hh = 13, 14 do
+							set(lx(x), ground_y + hh, lz(z), cid[pal.fence or "fence"])
+						end
+					end
+				elseif c == "Z" then
+					for hh = 1, 12 do
+						set(lx(x), ground_y + hh, lz(z), cid[pal.fence or "fence"])
+					end
 				elseif c == "S" then
 					set(lx(x), ground_y + 1, lz(z), cid[pal.spray_base])
 					for hh = 2, 4 do
 						set(lx(x), ground_y + hh, lz(z), cid[pal.spray_wall])
 					end
-				elseif c == "L" then
-					for hh = 1, 3 do
-						set(lx(x), ground_y + hh, lz(z), cid.lantern_post)
+				elseif c == "L" or c == "l" then
+					if c == "l" then
+						for hh = 1, 5 do
+							set(lx(x), ground_y + hh, lz(z), cid.air)
+						end
+						set(lx(x), ground_y + 4, lz(z), cid.lantern_on)
+						set(lx(x), ground_y + 6, lz(z), cid[pal.rank_top or "concrete"])
+					else
+						for hh = 1, 3 do
+							set(lx(x), ground_y + hh, lz(z), cid.lantern_post)
+						end
+						set(lx(x), ground_y + 4, lz(z), cid.lantern_on)
 					end
-					set(lx(x), ground_y + 4, lz(z), cid.lantern_on)
 				elseif c == "T" then
 					place_tree(x, z)
 				end
@@ -750,7 +828,6 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 					is_wall[key(x, z)] = true
 				end
 			end
-
 			-- Mauern und Dach (vor dem Tuer-Ausschnitt bauen)
 			for _, c in ipairs(cells) do
 				local x, z = c[1], c[2]
@@ -1235,6 +1312,7 @@ function agitator_mapgen.patrol_route(level_index, start, seed)
 		end
 		local c = grid_char(map, x, z)
 		return c == "-" or c == "C" or c == "N"
+			or (c == "," and cfg.skin == "stadion")
 	end
 	local sx = math.floor(start.x - origin.x)
 	local sz = math.floor(start.z - origin.z)
@@ -1293,6 +1371,9 @@ function agitator_mapgen.patrol_route(level_index, start, seed)
 				end
 			end
 		end
+	end
+	if fard == 0 then
+		return nil
 	end
 	local target = (#candidates > 0) and candidates[r(#candidates) + 1] or far
 
@@ -1377,8 +1458,8 @@ function agitator_mapgen.street_points(level_index)
 	return points
 end
 
--- Spawnpunkte aus Karten-Markern: "C" = Polizist, "N" = Passant
--- (Boden der Markerzellen wird wie Asphalt gebaut). Ohne Marker im
+-- Spawnpunkte aus Karten-Markern: "C" = Polizist, "N" = Passant,
+-- "n" zusaetzlich im Stadion (Boden wie Asphalt). Ohne Marker im
 -- Level greift der Fallback auf die automatischen Strassenpunkte.
 local function marker_spawns(level_index, char)
 	local cfg = agitator_mapgen.LEVELS[level_index]
@@ -1391,7 +1472,8 @@ local function marker_spawns(level_index, char)
 	local origin = agitator_mapgen.level_origin(level_index)
 	for z = 0, h - 1 do
 		for x = 0, w - 1 do
-			if grid_char(map, x, z) == char then
+			local c = grid_char(map, x, z)
+			if c == char or (char == "N" and c == "n" and cfg.skin == "stadion") then
 				points[#points + 1] = vector.new(origin.x + x,
 					agitator_mapgen.GROUND_Y + 1, origin.z + z)
 			end
@@ -1409,6 +1491,10 @@ function agitator_mapgen.cop_spawns(level_index)
 end
 
 function agitator_mapgen.civilian_spawns(level_index)
+	local cfg = agitator_mapgen.LEVELS[level_index]
+	if cfg and cfg.civilians == 0 then
+		return {}
+	end
 	local points = marker_spawns(level_index, "N")
 	if #points > 0 then
 		return points

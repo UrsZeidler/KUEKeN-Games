@@ -22,6 +22,8 @@ import gen_level_maps
 import gen_minimap
 import gen_plattenbau as plattenbau
 import gen_plattenbau_texturen
+import gen_stadion as stadion
+import gen_stadion_texturen
 import gen_stadtpark as stadtpark
 import gen_textures
 import make_hud_icons
@@ -34,7 +36,7 @@ LEVELS = os.path.join(ROOT, "mods", "agitator_mapgen", "levels")
 class LevelGeneratorTests(unittest.TestCase):
     def test_committed_levels_are_reproducible(self):
         modules = (gen_industriebrache, gen_level_maps, gen_level3, stadtpark,
-                   altstadt, plattenbau)
+                   altstadt, plattenbau, stadion)
         old_dirs = {module: module.LEVELS_DIR for module in modules}
         for module, old_dir in old_dirs.items():
             self.addCleanup(setattr, module, "LEVELS_DIR", old_dir)
@@ -45,8 +47,8 @@ class LevelGeneratorTests(unittest.TestCase):
                 for module in modules:
                     module.main()
             self.assertEqual(sorted(os.listdir(tmp)),
-                             [f"level{i}.txt" for i in (1, 2, 3, 4, 5, 6, 7)])
-            for level in (1, 2, 3, 4, 5, 6, 7):
+                             [f"level{i}.txt" for i in (1, 2, 3, 4, 5, 6, 7, 8)])
+            for level in (1, 2, 3, 4, 5, 6, 7, 8):
                 with open(os.path.join(LEVELS, f"level{level}.txt")) as fh:
                     expected = fh.read()
                 with open(os.path.join(tmp, f"level{level}.txt")) as fh:
@@ -70,6 +72,9 @@ class LevelGeneratorTests(unittest.TestCase):
             7: ("! zeit: 540", "! symbole: 9", "! cops: 12", "! passanten: 35",
                 "! abstand: 15", "! spieler_min: 4", "! spieler_max: 10",
                 "! seed: 7", "! skin: plattenbau"),
+            8: ("! zeit: 600", "! symbole: 10", "! cops: 15", "! passanten: 50",
+                "! abstand: 25", "! spieler_min: 5", "! spieler_max: 12",
+                "! seed: 8", "! skin: stadion"),
         }
         for level, headers in expected.items():
             with self.subTest(level=level):
@@ -574,6 +579,243 @@ class PlattenbauTextureTests(unittest.TestCase):
         self.assertLess(os.path.getsize(svg_path), 20000)
 
 
+class StadionGeneratorTests(unittest.TestCase):
+    def assert_validation_error(self, grid, message):
+        with self.assertRaises(AssertionError) as caught:
+            stadion.validate(grid)
+        self.assertIn(message, str(caught.exception))
+
+    def test_karte_ist_reproduzierbar_und_valide(self):
+        grid = stadion.make_grid()
+        stadion.validate(grid)
+        with open(os.path.join(LEVELS, "level8.txt"), encoding="ascii") as fh:
+            self.assertEqual(stadion.make_map(), fh.read())
+        self.assertEqual((len(grid), len(grid[0])), (192, 192))
+        expected = {
+            "P": 1, "C": 15, "N": 38, "n": 12, "S": 32,
+            "L": 24, "l": 16, "Q": 608, "q": 20,
+            ",": 14575, "-": 2267, "U": 1612, "G": 7300, "Z": 624,
+            "1": 608, "2": 652, "3": 668, "4": 700,
+            "5": 716, "6": 740, "7": 828, "8": 836,
+            "9": 876, "a": 876, "b": 948, "c": 328,
+            "d": 36, "e": 32, "f": 32, "g": 36, "i": 32, "j": 12,
+        }
+        for char, count in expected.items():
+            self.assertEqual(sum(row.count(char) for row in grid), count, char)
+
+    def test_stufen_tunnel_zaun_aussen_spawn_und_wege(self):
+        grid = stadion.make_grid()
+        guard = stadion.outer_guard_cells()
+        solid_guard = {cell for cell in guard if not stadion.is_radial_gap(*cell)}
+        covered_guard = guard - solid_guard
+        self.assertEqual(len(guard), 628)
+        outer_boundary = {cell for cell in stadion.rank_ring(12)
+                          if any(not stadion.inside_ellipse(
+                              cell[0] + dx, cell[1] + dz, 88, 70)
+                              for dz in (-1, 0, 1) for dx in (-1, 0, 1) if dx or dz)}
+        self.assertEqual(guard, outer_boundary)
+        self.assertEqual(stadion.cells_with_char(grid, "Q"), solid_guard)
+        self.assertEqual(stadion.cells_with_char(grid, "q"), covered_guard)
+        remaining = set(guard)
+        components = 0
+        while remaining:
+            components += 1
+            stack = [remaining.pop()]
+            while stack:
+                x, z = stack.pop()
+                neighbors = {(x + dx, z + dz) for dx, dz in
+                             ((1, 0), (-1, 0), (0, 1), (0, -1))} & remaining
+                remaining -= neighbors
+                stack.extend(neighbors)
+        self.assertEqual(components, 1)
+        for char, height in stadion.RANK_HEIGHTS.items():
+            cells = stadion.cells_with_char(grid, char)
+            expected = {cell for cell in stadion.rank_ring(height)
+                        if not stadion.is_radial_gap(*cell)} - solid_guard
+            self.assertEqual(cells, expected, char)
+            if height < 12:
+                self.assertEqual(len(stadion.regions(grid, char)), 8, char)
+            for x, z in cells:
+                self.assertIn((191 - x, z), cells)
+                self.assertIn((x, 191 - z), cells)
+        for char, height in stadion.TUNNEL_HEIGHTS.items():
+            cells = stadion.cells_with_char(grid, char)
+            expected = {cell for cell in stadion.rank_ring(height)
+                        if stadion.is_radial_gap(*cell)} - covered_guard
+            self.assertEqual(cells, expected, char)
+            if height < 12:
+                self.assertEqual(len(stadion.regions(grid, char)), 8, char)
+        civilians = (stadion.cells_with_char(grid, "N")
+                     | stadion.cells_with_char(grid, "n"))
+        tunnel_lanterns = stadion.cells_with_char(grid, "l")
+        self.assertEqual(len(tunnel_lanterns), 16)
+        for x, z in tunnel_lanterns:
+            self.assertTrue(any(stadion.tunnel_wall_char(grid[z + dz][x + dx])
+                                for dx, dz in stadion.DIRECTIONS), (x, z))
+        self.assertEqual(stadion.cells_with_char(grid, "U"),
+                         stadion.path_cells() - tunnel_lanterns - civilians)
+        self.assertEqual(stadion.cells_with_char(grid, "Z"), stadion.fence_cells())
+        self.assertEqual(stadion.cells_with_char(grid, "G"), stadion.field_cells())
+        self.assertEqual(len(civilians), 50)
+        self.assertEqual(sum(not stadion.inside_ellipse(*cell, 88, 70)
+                             for cell in civilians), 30)
+        self.assertEqual(sum(stadion.inside_ellipse(*cell, 88, 70)
+                             for cell in civilians), 20)
+        self.assertFalse(stadion.inside_ellipse(*stadion.SPAWN, 88, 70))
+        seen = stadion.reachable(grid, stadion.SPAWN, stadion.WALKABLE)
+        self.assertEqual(len(seen), 18736)
+        self.assertTrue(all(cell in seen for cell in civilians))
+        self.assertTrue(all(cell in seen for cell in tunnel_lanterns))
+        self.assertFalse(any(grid[z][x] in "GZ" for x, z in seen))
+        cops = stadion.cells_with_char(grid, "C")
+        for cell in cops:
+            self.assertFalse(stadion.inside_ellipse(*cell, 88, 70))
+            self.assertGreater(stadion.distance_squared(cell, stadion.SPAWN),
+                               stadion.COP_SPAWN_MIN_DISTANCE ** 2)
+        ordered_cops = sorted(cops)
+        for index, cell in enumerate(ordered_cops):
+            for other in ordered_cops[index + 1:]:
+                self.assertGreater(stadion.distance_squared(cell, other),
+                                   stadion.COP_PAIR_MIN_DISTANCE ** 2)
+        road_cells = set()
+        for char in ",-CN":
+            road_cells |= {(x, z) for x, z in stadion.cells_with_char(grid, char)
+                           if not stadion.inside_ellipse(x, z, 88, 70)}
+        cop_start = min(cops)
+        self.assertEqual(stadion.reachable(grid, cop_start, stadion.ROAD), road_cells)
+        for cell in stadion.cells_with_char(grid, "S"):
+            self.assertFalse(stadion.inside_ellipse(*cell, 88, 70))
+
+    def test_spruehflaeche_hat_abstand_und_reserve(self):
+        grid = stadion.make_grid()
+        seen = stadion.reachable(grid, stadion.SPAWN, stadion.WALKABLE)
+        witness = stadion.spray_capacity_witness(grid, seen)
+        self.assertEqual(len(witness), 16)
+        ordered = sorted(witness)
+        for index, (x, z) in enumerate(ordered):
+            for ox, oz in ordered[index + 1:]:
+                self.assertGreater((x - ox) ** 2 + (z - oz) ** 2,
+                                   stadion.META["abstand"] ** 2)
+
+    def test_validator_erkennt_stufe_zaun_und_markerzone(self):
+        grid = stadion.make_grid()
+        x, z = min(stadion.cells_with_char(grid, "1"))
+        grid[z][x] = ","
+        self.assert_validation_error(grid, "Stufe")
+        grid = stadion.make_grid()
+        x, z = min(stadion.cells_with_char(grid, "Z"))
+        grid[z][x] = ","
+        self.assert_validation_error(grid, "Zaun nicht durchgehend")
+        grid = stadion.make_grid()
+        x, z = min(stadion.cells_with_char(grid, "Q"))
+        grid[z][x] = ","
+        self.assert_validation_error(grid, "Aeusserer Rangschutz Q")
+        grid = stadion.make_grid()
+        x, z = min(stadion.cells_with_char(grid, "q"))
+        grid[z][x] = ","
+        self.assert_validation_error(grid, "Aeusserer Rangschutz q")
+        grid = stadion.make_grid()
+        x, z = min(stadion.cells_with_char(grid, "d"))
+        grid[z][x] = ","
+        self.assert_validation_error(grid, "Tunnelstufe")
+        grid = stadion.make_grid()
+        x, z = min(stadion.cells_with_char(grid, "U"))
+        grid[z][x] = ","
+        self.assert_validation_error(grid, "Tunnelweg nicht durchgehend")
+        grid = stadion.make_grid()
+        x, z = min(stadion.cells_with_char(grid, "l"))
+        grid[z][x] = "U"
+        self.assert_validation_error(grid, "Tunnel-Laternen Anzahl")
+        grid = stadion.make_grid()
+        x, z = min(stadion.cells_with_char(grid, "l"))
+        grid[z][x] = "U"
+        ix, iz = min(cell for cell in stadion.path_cells()
+                     if grid[cell[1]][cell[0]] == "U"
+                     and not any(stadion.tunnel_wall_char(
+                         grid[cell[1] + dz][cell[0] + dx])
+                         for dx, dz in stadion.DIRECTIONS))
+        grid[iz][ix] = "l"
+        self.assert_validation_error(grid, "Tunnel-Laterne nicht wandnah")
+        grid = stadion.make_grid()
+        x, z = min(stadion.cells_with_char(grid, "N"))
+        grid[z][x] = ","
+        self.assert_validation_error(grid, "Passanten Anzahl")
+        grid = stadion.make_grid()
+        x, z = min(stadion.cells_with_char(grid, "C"))
+        grid[z][x + 1] = "#"
+        self.assert_validation_error(grid, "Cop-Zone nicht frei")
+
+    def test_validator_erkennt_meta_und_fehlende_reserve(self):
+        grid = stadion.make_grid()
+        old_skin = stadion.META["skin"]
+        old_passants = stadion.META["passanten"]
+        old_abstand = stadion.META["abstand"]
+        self.addCleanup(stadion.META.__setitem__, "skin", old_skin)
+        self.addCleanup(stadion.META.__setitem__, "passanten", old_passants)
+        self.addCleanup(stadion.META.__setitem__, "abstand", old_abstand)
+        stadion.META["skin"] = "default"
+        self.assert_validation_error(grid, "Stadion-Skin")
+        stadion.META["skin"] = old_skin
+        stadion.META["passanten"] = 0
+        self.assert_validation_error(grid, "Passanten")
+        stadion.META["passanten"] = old_passants
+        stadion.META["abstand"] = 1000
+        self.assert_validation_error(grid, "Zu wenig verteilte Spruehflaeche")
+
+    def test_produktiv_minimap_renderer_akzeptiert_level_8(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = os.path.join(tmp, "minimap.png")
+            with contextlib.redirect_stdout(io.StringIO()):
+                gen_minimap.render_map(
+                    os.path.join(LEVELS, "level8.txt"), output)
+            width, height, pixels = gen_textures.read_png(output)
+        self.assertEqual((width, height), (576, 576))
+        grid = stadion.make_grid()
+        for char in ("P", "G", "Z", "Q", "q", "N", "n", "L", "l",
+                     "1", "6", "7", "c", "U", "d", "j"):
+            x, z = min(stadion.cells_with_char(grid, char))
+            self.assertEqual(pixels[z * 3][x * 3][:3],
+                             gen_minimap.STADION_PALETTE[char], char)
+        for char in ("Q", "q"):
+            for x, z in stadion.cells_with_char(grid, char):
+                for dz in range(3):
+                    for dx in range(3):
+                        self.assertEqual(pixels[z * 3 + dz][x * 3 + dx][:3],
+                                         gen_minimap.STADION_PALETTE[char], (x, z))
+
+
+class StadionTextureTests(unittest.TestCase):
+    def test_committed_zauntextur_ist_reproduzierbar(self):
+        old_dir = gen_stadion_texturen.TEX_DIR
+        self.addCleanup(setattr, gen_stadion_texturen, "TEX_DIR", old_dir)
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in gen_stadion_texturen.TEXTUREN:
+                shutil.copy(os.path.join(old_dir, name + ".svg"), tmp)
+            gen_stadion_texturen.TEX_DIR = tmp
+            with contextlib.redirect_stdout(io.StringIO()):
+                gen_stadion_texturen.main()
+            for name in gen_stadion_texturen.TEXTUREN:
+                with open(os.path.join(old_dir, name + ".png"), "rb") as fh:
+                    expected = fh.read()
+                with open(os.path.join(tmp, name + ".png"), "rb") as fh:
+                    self.assertEqual(fh.read(), expected, name)
+
+    def test_zauntextur_hat_transparenz_und_eigene_quelle(self):
+        name = gen_stadion_texturen.TEXTUREN[0]
+        width, height, rows = gen_textures.read_png(os.path.join(
+            gen_stadion_texturen.TEX_DIR, name + ".png"))
+        self.assertEqual((width, height), (64, 64))
+        pixels = {pixel for row in rows for pixel in row}
+        self.assertTrue(any(pixel[3] == 0 for pixel in pixels))
+        self.assertTrue(any(pixel[3] == 255 for pixel in pixels))
+        svg_path = os.path.join(gen_stadion_texturen.TEX_DIR, name + ".svg")
+        with open(svg_path, encoding="utf-8") as fh:
+            svg = fh.read()
+        self.assertNotIn("<path", svg)
+        self.assertIn("Originaler Stadionzaun", svg)
+        self.assertLess(os.path.getsize(svg_path), 2000)
+
+
 class MinimapGeneratorTests(unittest.TestCase):
     def test_committed_minimaps_sind_reproduzierbar(self):
         old_mapgen = gen_minimap.MAPGEN_TEX
@@ -585,7 +827,7 @@ class MinimapGeneratorTests(unittest.TestCase):
             gen_minimap.CORE_TEX = os.path.join(tmp, "core")
             with contextlib.redirect_stdout(io.StringIO()):
                 gen_minimap.main()
-            for level in (1, 2, 3, 4, 5, 6, 7):
+            for level in (1, 2, 3, 4, 5, 6, 7, 8):
                 name = f"agitator_mapgen_minimap_level{level}.png"
                 with open(os.path.join(old_mapgen, name), "rb") as fh:
                     expected = fh.read()

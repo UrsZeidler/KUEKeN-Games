@@ -503,8 +503,8 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Neue Level = neue Datei `levels/level<N>.txt`; die reproduzierbare
   Erzeugung liegt in `tools/gen_industriebrache.py` (Level 1),
   `tools/gen_level_maps.py` (Level 2/4), `tools/gen_level3.py` (Level 3),
-  `tools/gen_stadtpark.py` (Level 5), `tools/gen_altstadt.py` (Level 6) und
-  `tools/gen_plattenbau.py` (Level 7).
+  `tools/gen_stadtpark.py` (Level 5), `tools/gen_altstadt.py` (Level 6),
+  `tools/gen_plattenbau.py` (Level 7) und `tools/gen_stadion.py` (Level 8).
 - `spieler_min` (Default 1) / `spieler_max` (Default 0 = keine
   Obergrenze): Notiz, fuer wie viele Spieler die Karte ausgelegt ist.
   Beim Levelstart Info-Zeile; liegt die anwesende Spielerzahl
@@ -514,8 +514,8 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Karten ohne das Feld fallen auf den Index zurueck. Beim damaligen Shift auf
   vier Level trugen Stadtviertel/Marktviertel/Nachtlevel die Original-Seeds
   1/2/3, die Industriebrache 1; der Stadtpark als Level 5 verwendet Seed 5,
-  die Altstadt als Level 6 Seed 6 und die Plattenbau-Siedlung als Level 7
-  Seed 7.
+  die Altstadt als Level 6 Seed 6, die Plattenbau-Siedlung als Level 7
+  Seed 7 und das Stadion als Level 8 Seed 8.
   Normalisierte Node-Namen- und Routenvergleiche gegen
   `main` sind in `tools/behavior_test.py` gepinnt (Review PR #106 P2).
 - `polizei_tempo` (Issue #91, ohne Angabe kein Override): Patrouillen-
@@ -534,15 +534,17 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   hohen Haustür-Öffnungen samt Pflasterweg frei. `closed` lässt die Wand
   geschlossen und setzt erst nach den Werbetafeln die soliden Nodes
   `door_lower` und `door_upper` mit eigener zweiteiliger Textur. Level 6
-  verwendet `closed`; alle anderen Level bleiben bei `open`. Level 7 setzt
-  zusätzlich die Palette-Option `keep_doors_clear`: Werbetafeln dürfen die
+  verwendet `closed`; alle anderen H-Bebauungen bleiben bei `open`. Level 8
+  enthält keine H-Regionen und daher keine Türen. Level 7 setzt zusätzlich die
+  Palette-Option `keep_doors_clear`: Werbetafeln dürfen die
   freien Türzellen auf y=2 nicht wieder verschließen. Andere Skins behalten
   ihre bisherige Poster-Auswahl und damit ihre Bestandsgeometrie.
 - `house_floors` (ohne Angabe `nil`): feste Stockwerkszahl zu je vier Nodes.
   Der Zufallswert für zwei bis vier Standardgeschosse wird trotzdem gelesen,
   damit Wandfarben, Werbetafeln und Folge-Zufall stabil bleiben. Level 6 setzt
   `2`: Außenwände enden auf y=8 mit dem Gesims, y=9/10 tragen das Dach und
-  y=11 ist Luft. Alle anderen Level behalten die Zufallshöhe.
+  y=11 ist Luft. Alle anderen H-Bebauungen behalten die Zufallshöhe. Level 8
+  verwendet statt Hausgeschossen die ausdrücklich codierten Stadionstufen.
 - `skin` (Issue #104, ohne Angabe `default`): Material-Skin des Levels.
   Die Karten-Zeichen behalten ihre Funktion, nur die Node-Auswahl kommt
   aus einer Palette (`resolve_skin`/`skin_palette` in `agitator_mapgen`):
@@ -556,11 +558,13 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   `industrie` (Betonplatten/Schotter/Klinker/Hallentor/Sheddach/
   Backstein-Perimeter, Texturen via `tools/gen_industrie_texturen.py`),
   `altstadt` (Fachwerk sowie vier Fensterarten via
-  `tools/gen_altstadt_texturen.py`) und `plattenbau` (reduzierte 64×64-
-  Fassade mit 16 Farben via `tools/gen_plattenbau_texturen.py`). Level 1
-  verwendet `industrie`, Level 6 `altstadt` und Level 7 `plattenbau`; die
-  Altstadt-Minimap nutzt bewusst die Default-Farben, Level 7 eine eigene
-  Plattenbau-Palette.
+  `tools/gen_altstadt_texturen.py`), `plattenbau` (reduzierte 64×64-Fassade
+  mit 16 Farben via `tools/gen_plattenbau_texturen.py`) und `stadion` (Beton,
+  Plattenbau-Material und transparenter Zaun via
+  `tools/gen_stadion_texturen.py`). Level 1
+  verwendet `industrie`, Level 6 `altstadt`, Level 7 `plattenbau` und Level 8
+  `stadion`. Die Altstadt-Minimap nutzt die Default-Farben, Level 7 und 8
+  jeweils eine eigene Palette.
   Minimap-Farben pro Skin: `tools/gen_minimap.py` (`read_skin`/
   `palette_for`). Freie Material-Zuordnung pro Kartenzeichen und funktionale
   Neu-Zeichen bleiben bewusst außerhalb des Skins.
@@ -614,6 +618,64 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   6,5×6,5; der HUD-Basisausschnitt an der 192er-Ecke ist ebenfalls gepinnt.
   Level 1–6 bleiben bei 128×128 und ihre TXT-
   Dateien, Minimaps sowie die gepinnte Shift-Geometrie unverändert.
+- Level 8 „Stadion“ ist 192×192 Nodes groß und verwendet `seed: 8`,
+  `skin: stadion`, 600 Sekunden, zehn Symbole, 15 Cops, **50 Passanten**,
+  fünf bis zwölf Spieler und `abstand: 25`. Der Spawn `(96,12)` liegt außerhalb
+  der äußeren Rangellipse 88/70 und ist über einen Betonweg mit dem äußeren
+  Straßennetz verbunden.
+  Um das Zentrum `(95.5,95.5)` liegen zwei durch einen begehbaren Tunnel
+  getrennte Ränge mit je sechs Treppenstufen. Der innere Rang verwendet die
+  Höhen 1–6; seine Ringe bilden sich aus `60+2h/42+2h` minus `58+2h/40+2h`.
+  Der äußere Rang setzt mit Höhen 7–12 fort und nutzt `64+2h/46+2h` minus
+  `62+2h/44+2h`. Der Tunnelweg folgt 76/58 minus 72/54, der äußere Straßenring
+  92/74 minus 88/70.
+  Die Kartenzeichen `1`–`9`, `a`–`c` und `Q` kodieren die massiven Stufen;
+  insgesamt entstehen 9.384 Stufen-Zellen. Der Rangkörper besteht aus
+  `plattenbau`, jede oberste Trittfläche aus `concrete`. Wege und S-Sprühwände
+  verwenden ebenfalls Beton; die S-Sockel bestehen wie die Rangkörper aus
+  `plattenbau`. Der Stadion-Skin enthält keine `gravel`-Zuordnung mehr. Da keine H-/F-Regionen vorhanden sind, baut der
+  Mapgen keine Fenster, Türen oder Werbetafeln.
+  Der Tunnel zwischen den Rängen umfasst 1.640 Zellen: 1.612 `U`, 16 `l` und
+  12 `n`. `U` und `n` bieten fünf Nodes Luft auf y=1..5 und eine Betondecke
+  auf y=6; `n` ist ein Passanten-Spawn. `l` erhält dieselbe Decke und setzt
+  `lantern_on` ohne Mast auf y=4 direkt an eine massive Rangwand; y=1..3 und
+  y=5 bleiben frei. Alle 16 Laternen haben aktuell Kontakt zur inneren
+  Rangwand `6` (26 Wandkontakte insgesamt).
+  Acht radiale Zugänge führen unter dem äußeren Rang hindurch: 200 Zellen mit den Zeichen
+  `d`, `e`, `f`, `g`, `i`, `j` und `q` halten dort die Stufen 7–12 oberhalb
+  von Decke und Gehweg aufrecht. Der BFS erreicht den Tunnel vom Außen-Spawn;
+  Decke, Luft, Laternen und darüberliegender Rang werden zellgenau geprüft.
+  Der Rasen folgt der Ellipse 58/40 und umfasst 7.300 Zellen. Ein
+  durchgehender Zaun aus 624 `Z`-Zellen umschließt ihn als Ellipse 60/42 minus
+  58/40. Der transparente Metallgitter-Zaun ist 12 Nodes hoch, voll
+  kollisionsaktiv und nicht kletterbar; auch Tunnel und radiale Wege öffnen
+  ihn nicht. Die vollständige äußere Höhen-12-Kante ist zusätzlich durch 628
+  `Q`/`q`-Zellen abgesichert: 608 `Q` auf massiven Stufen und 20 `q` über
+  Tunnelzellen tragen zwei Nodes `fence` auf y=13–14, y=15 bleibt Luft. Die
+  Menge entspricht exakt der 8-Nachbar-Außenkante von 88/70 und ist auch mit
+  strikten 4-Nachbarn eine zusammenhängende Kette.
+  Neben 32 außen liegenden S-Zielen gibt es 24 äußere `L`- und 16 Tunnel-`l`-
+  Laternen sowie 1 P-, 15 C- und 50 Passanten-Marker (38 `N`, 12 `n`). 30
+  Marker liegen außen, 20 auf inneren Radial-/Tunnelwegen; zwölf `n` liegen
+  im Tunnel, acht weitere `N` auf inneren Radialwegen. Die Cops liegen
+  außerhalb mit mehr als 50 Nodes Abstand zum Spawn und mehr als 20 Nodes
+  zueinander. Das produktive Patrouillennetz nimmt im Stadion neben `-`, `C`
+  und `N` auch `,`-Platzzellen auf; alle 15 Routen sind mit den produktiven
+  Seeds `i * 131 + 7` auf mindestens zwei eindeutige Wegpunkte und positive
+  Länge geprüft. 16 S-Positionen bilden einen Kapazitätszeugen mit paarweise
+  strikt mehr als 25 Nodes Abstand und damit Reserve für zehn Symbole.
+  Der Validator bestätigt 18.736 zusammenhängende begehbare Außen- und
+  Tunnel-Zellen. Der Post-Build-BFS zählt 26.036 freie Voxelzellen: 18.736
+  erreicht er vom Außen-Spawn, genau die 7.300 Rasen-Zellen bleiben
+  unerreichbar; keine andere Zelle ist versiegelt. Alle 50 NPC-Spawns und
+  1.000 Wanderziele bleiben auf diesen Wegen. Level 8 beginnt bei Origin
+  x=2100 und endet bei x=2291, nach Level 7 bei x=1800 bis 1991. Menü und HUD
+  verwenden die 192er-Grenzen und die 576×576-Minimap mit eigener
+  Stadion-Palette einschließlich `Q`/`q`, `l` und `n`; der Entity-Cleanup
+  erreicht `(191,191)` und alle 50 Passanten. Nach Level 7 folgt automatisch
+  Level 8, nach Level 8 gibt es den finalen Sieg ohne Auto-Advance. Die
+  TXT-Dateien, Minimaps, Seeds und Shift-Geometrie der Level 1–7 bleiben
+  unverändert.
 - `F`-Regionen (Issue #103) werden zu Fabrikhallen: kleine Hallen sind
   8 Nodes hoch, zusammenhängende Grundrisse ab 30×20 Nodes 10 Nodes.
   Außenwände erhalten Sockel und Cornice; Fenster sitzen nur auf
@@ -647,9 +709,11 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Nur wenn das leer bleibt, verwendet es dasselbe Raster ab Offset 0
   (Issue #103, fuer die Industriebrache). Bestandslevel mit vorhandenen
   Punkten behalten dadurch ihre bisherige Punktfolge.
-- Patrouillen-Routen: Breitensuche über `-`- sowie die als Straße
-  behandelten Spawnmarker `C`/`N`-Zellen, Ecken als Wegpunkte; Hin- und
-  Rückweg bilden eine geschlossene Route – kein Quadrat mehr.
+- Patrouillen-Routen: Breitensuche über `-` sowie die Spawnmarker `C`/`N`,
+  im Stadion zusätzlich über `,`-Platzzellen; Ecken werden als Wegpunkte
+  verwendet, Hin- und Rückweg bilden eine geschlossene Route. Eine isolierte
+  Startzelle ohne erreichbare Nachbarzelle liefert `nil`; der Core verwendet
+  dann sein Quadrat-Fallback, statt degenerierte Doppelpunkte zu akzeptieren.
 - Karten-Draufsicht fürs HUD kommt aus **derselben** Textkarte
   (`tools/gen_minimap.py`): Level und Karte können nicht auseinanderlaufen.
   `F` besitzt eigene Farben in Default- und Industrie-Palette; `draw_chimneys()`
@@ -954,10 +1018,11 @@ den Maler ruft (Abschnitt 16).
 Level-Meta `! abstand: <nodes>` (Default 0 = keine Sperre): Ein neu
 gesprühtes Symbol zählt **nur** in den Level-Score, wenn kein bereits
 GEZAEHLTEN Symbol im Umkreis liegt. Level 1–4 und 6 verwenden 20 Nodes,
-Level 5 (Stadtpark) 24 Nodes und Level 7 (Plattenbau-Siedlung) 15 Nodes
-(`! abstand` in der jeweiligen `levels/level<N>.txt`). Der Abstand muss
-strikt größer als der Eintrag sein; genau 24, 20 beziehungsweise 15 Nodes
-werden in den genannten Leveln abgelehnt.
+Level 5 (Stadtpark) 24 Nodes, Level 7 (Plattenbau-Siedlung) 15 Nodes und
+Level 8 (Stadion) 25 Nodes (`! abstand` in der jeweiligen
+`levels/level<N>.txt`). Der Abstand muss strikt größer als der Eintrag sein;
+genau 24, 20, 15 beziehungsweise 25 Nodes werden in den genannten Leveln
+abgelehnt.
 
 - **Nur die Zählung** ist betroffen: Decal, Storage, Passanten-Glück,
   Maler-Anruf, Gefangenen-Befreiung funktionieren unverändert auch für
