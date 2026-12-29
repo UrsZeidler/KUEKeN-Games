@@ -1545,7 +1545,10 @@ for _, p in ipairs(agitator_mapgen.civilian_spawns(3)) do
   nset[minetest.pos_to_string(p)] = true
 end
 local n_before = #objects_list
+local saved_vm_marker = vm_last
+agitator_mapgen.build_level(3)
 agitator_npcs.spawn_civilians(3, 2)
+vm_last = saved_vm_marker
 local n_on_marker = 0
 for i = n_before + 1, #objects_list do
   local e = objects_list[i]:get_luaentity()
@@ -7251,10 +7254,29 @@ do
 
   -- N9: spawn_civilians Basis-Fallback (Z368-369): alle 8 Zufalls-
   -- kandidaten blockiert (math.random gepatcht auf +6/+6), Basis frei.
-  build_cells(695, 695, 715, 715, {{706, 1, 706}, {706, 2, 706}})
-  agitator_mapgen.civilian_spawns = function()
-    return {{x = 700, y = 1, z = 700}}
+  local rows9 = {}
+  for z = 0, 14 do
+    local row = {}
+    for x = 0, 14 do
+      row[x + 1] = (x == 7 and z == 7) and "N" or "."
+    end
+    rows9[z + 1] = table.concat(row)
   end
+  agitator_mapgen.LEVELS[98] = {
+    map = {w = 15, h = 15, meta = {}, rows = rows9}}
+  local origin9 = agitator_mapgen.level_origin(98)
+  local base9 = agitator_mapgen.civilian_spawns(98)[1]
+  local cells9 = {}
+  for x = 0, 14 do
+    for z = 0, 14 do
+      cells9[#cells9 + 1] = {origin9.x + x, 0, origin9.z + z}
+    end
+  end
+  cells9[#cells9 + 1] = {base9.x + 6, 1, base9.z + 6}
+  cells9[#cells9 + 1] = {base9.x + 6, 2, base9.z + 6}
+  local saved_vm9 = vm_last
+  build_cells(origin9.x - 1, origin9.z - 1,
+    origin9.x + 15, origin9.z + 15, cells9)
   local old_random = math.random
   math.random = function(a, b)
     if b ~= nil then
@@ -7266,14 +7288,17 @@ do
       return old_random()
     end
   end
-  local n9 = agitator_npcs.spawn_civilians(1, 1)
+  local n9 = agitator_npcs.spawn_civilians(98, 1)
   math.random = old_random
-  agitator_mapgen.civilian_spawns = old_civ
   local o9 = objects_list[#objects_list]
   local p9 = o9 and o9:get_pos()
   check("Passant spawn_civilians: Kandidaten zu -> Spawn auf Basis",
-    n9 == 1 and p9 ~= nil and p9.x == 700 and p9.y == 1 and p9.z == 700,
+    n9 == 1 and p9 ~= nil and p9.x == base9.x and p9.y == base9.y
+      and p9.z == base9.z,
     string.format("n=%s pos=%s", tostring(n9), tostring(p9)))
+  agitator_mapgen.LEVELS[98] = nil
+  agitator_npcs.wander.reset_navigation(98)
+  vm_last = saved_vm9
 
   -- N10: count_graffiti_near bei Storage nil -> 0 (Z109), happy bleibt false
   local o10, e10 = spawn_passant(650, 1, 650)
@@ -10649,6 +10674,168 @@ do
       free_count6, reached_count6, sealed_count6,
       table.concat(outside_samples6, ",")))
 
+  local wander6 = agitator_npcs.wander
+  local home6 = civilians6[1]
+  local sealed6 = vector.new(origin6.x + 4, 1, origin6.z + 29)
+  wander6.reset_navigation(6)
+  check("Level 6 Passanten: Aussen- und Innenzellen werden unterschieden",
+    home6 ~= nil and wander6.is_reachable_spot(home6, 6, home6)
+      and free_voxels6[voxel_key6(4, 29)]
+      and not reached_voxels6[voxel_key6(4, 29)]
+      and not wander6.is_reachable_spot(sealed6, 6, home6),
+    string.format("home=%s sealed_free=%s sealed_reached=%s",
+      tostring(home6 ~= nil and wander6.is_reachable_spot(home6, 6, home6)),
+      tostring(free_voxels6[voxel_key6(4, 29)]),
+      tostring(reached_voxels6[voxel_key6(4, 29)])))
+  local saved_civilians6b = agitator_mapgen.civilian_spawns
+  local saved_random6b = math.random
+  local saved_objects6b = #objects_list
+  agitator_mapgen.civilian_spawns = function() return {sealed6} end
+  math.random = function(a, b)
+    if a == -6 and b == 6 then return -6 end
+    if a ~= nil and b == nil then return 1 end
+    return 0.5
+  end
+  local sealed_spawned6b = agitator_npcs.spawn_civilians(6, 1)
+  agitator_mapgen.civilian_spawns = saved_civilians6b
+  math.random = saved_random6b
+  for i = #objects_list, saved_objects6b + 1, -1 do
+    objects_list[i]:remove()
+    objects_list[i] = nil
+  end
+  check("Level 6 Passanten: Versiegelte Basis wird nicht als Fallback gespawnt",
+    sealed_spawned6b == 0 and #objects_list == saved_objects6b,
+    string.format("spawned=%d objects=%d/%d", sealed_spawned6b,
+      #objects_list, saved_objects6b))
+
+  local vm_ground6 = vm_last
+  local ground_index6 = (home6.z - vm_ground6.emin.z) * vm_ground6.W
+    * vm_ground6.H + (0 - vm_ground6.emin.y) * vm_ground6.W
+    + (home6.x - vm_ground6.emin.x) + 1
+  local saved_ground6 = vm_ground6.data[ground_index6]
+  local outside6 = vector.new(origin6.x + 129, 1, origin6.z + 11)
+  local outside_ground_index6 = (outside6.z - vm_ground6.emin.z)
+    * vm_ground6.W * vm_ground6.H + (0 - vm_ground6.emin.y) * vm_ground6.W
+    + (outside6.x - vm_ground6.emin.x) + 1
+  local saved_outside_ground6 = vm_ground6.data[outside_ground_index6]
+  vm_ground6.data[outside_ground_index6] = saved_ground6
+  wander6.reset_navigation(6)
+  local outside_rejected6 = not wander6.is_reachable_spot(outside6, 6, home6)
+  vm_ground6.data[outside_ground_index6] = saved_outside_ground6
+  wander6.reset_navigation(6)
+  local collision_key6 = voxel_key6(129, 11)
+  local invalid_level_rejected6 = not wander6.is_reachable_spot(home6, 999, home6)
+  local wrong_height_rejected6 = not wander6.is_reachable_spot(
+    vector.new(home6.x, 2, home6.z), 6, home6)
+  local outside_home_rejected6 = not wander6.is_reachable_spot(home6, 6,
+    vector.new(origin6.x - 1, 1, home6.z))
+  check("Level 6 Passanten: Kartenrand wird abgelehnt",
+    outside_rejected6 and invalid_level_rejected6 and wrong_height_rejected6
+      and outside_home_rejected6 and collision_key6 == voxel_key6(1, 12)
+      and reached_voxels6[collision_key6]
+      and vm_ground6.data[outside_ground_index6] == saved_outside_ground6,
+    string.format("rejected=%s level=%s height=%s home=%s collision=%s reached=%s restored=%s",
+      tostring(outside_rejected6), tostring(invalid_level_rejected6),
+      tostring(wrong_height_rejected6), tostring(outside_home_rejected6),
+      tostring(collision_key6 == voxel_key6(1, 12)),
+      tostring(reached_voxels6[collision_key6]),
+      tostring(vm_ground6.data[outside_ground_index6] == saved_outside_ground6)))
+
+  vm_ground6.data[ground_index6] = 0
+  wander6.reset_navigation(6)
+  local ground_rejected6 = not wander6.is_reachable_spot(home6, 6, home6)
+  vm_ground6.data[ground_index6] = saved_ground6
+  wander6.reset_navigation(6)
+  local spawn_ground_index6 = (spawn6.z - vm_ground6.emin.z) * vm_ground6.W
+    * vm_ground6.H + (0 - vm_ground6.emin.y) * vm_ground6.W
+    + (spawn6.x - vm_ground6.emin.x) + 1
+  local saved_spawn_ground6 = vm_ground6.data[spawn_ground_index6]
+  vm_ground6.data[spawn_ground_index6] = 0
+  wander6.reset_navigation(6)
+  local spawn_ground_rejected6 = not wander6.is_reachable_spot(home6, 6, home6)
+  vm_ground6.data[spawn_ground_index6] = saved_spawn_ground6
+  wander6.reset_navigation(6)
+  check("Level 6 Passanten: Fehlender Boden wird abgelehnt",
+    ground_rejected6 and spawn_ground_rejected6
+      and vm_ground6.data[ground_index6] == saved_ground6
+      and vm_ground6.data[spawn_ground_index6] == saved_spawn_ground6,
+    string.format("rejected=%s spawn=%s restored=%s/%s",
+      tostring(ground_rejected6), tostring(spawn_ground_rejected6),
+      tostring(vm_ground6.data[ground_index6] == saved_ground6),
+      tostring(vm_ground6.data[spawn_ground_index6] == saved_spawn_ground6)))
+
+  local saved_random6n = math.random
+  local random_state6n = 1
+  local function random6n(a, b)
+    random_state6n = (random_state6n * 74 + 39) % 2147483647
+    local value = random_state6n / 2147483647
+    if a ~= nil and b ~= nil then
+      return a + math.floor(value * (b - a + 1))
+    end
+    if a ~= nil then
+      return 1 + math.floor(value * a)
+    end
+    return value
+  end
+  local function npc_cell_bad6(pos)
+    local x = math.floor(pos.x - origin6.x)
+    local z = math.floor(pos.z - origin6.z)
+    if x < 0 or x >= 128 or z < 0 or z >= 128 then
+      return true
+    end
+    return not reached_voxels6[voxel_key6(x, z)]
+  end
+  local spawn_total6n, spawn_bad6n = 0, 0
+  math.random = random6n
+  for seed = 1, 10 do
+    random_state6n = seed
+    local before = #objects_list
+    local spawned = agitator_npcs.spawn_civilians(6, 25)
+    if spawned ~= 25 then
+      spawn_bad6n = spawn_bad6n + 1
+    end
+    for i = before + 1, #objects_list do
+      local obj = objects_list[i]
+      local ent = obj and obj:get_luaentity()
+      if ent and ent.name == "agitator_npcs:passant" then
+        spawn_total6n = spawn_total6n + 1
+        if npc_cell_bad6(obj:get_pos()) then
+          spawn_bad6n = spawn_bad6n + 1
+        end
+      end
+    end
+    for i = #objects_list, before + 1, -1 do
+      objects_list[i]:remove()
+      objects_list[i] = nil
+    end
+  end
+  check("Level 6 Passanten: 250 deterministische Spawns erreichen die Aussenflaeche",
+    spawn_total6n == 250 and spawn_bad6n == 0,
+    string.format("total=%d bad=%d", spawn_total6n, spawn_bad6n))
+
+  local wander_total6n, wander_bad6n, wander_moved6n = 0, 0, 0
+  random_state6n = 991
+  for _, base in ipairs(civilians6) do
+    local entity = {home_origin = base,
+      object = {get_pos = function() return base end}}
+    for _ = 1, 40 do
+      local target = wander6.wander_target(entity)
+      wander_total6n = wander_total6n + 1
+      if npc_cell_bad6(target) then
+        wander_bad6n = wander_bad6n + 1
+      end
+      if target.x ~= base.x or target.z ~= base.z then
+        wander_moved6n = wander_moved6n + 1
+      end
+    end
+  end
+  math.random = saved_random6n
+  check("Level 6 Passanten: 1000 Wanderziele bleiben auf der Aussenflaeche",
+    wander_total6n == 1000 and wander_bad6n == 0 and wander_moved6n > 100,
+    string.format("total=%d bad=%d moved=%d",
+      wander_total6n, wander_bad6n, wander_moved6n))
+  wander6.reset_navigation()
+
   local painter_key6 = "altstadt-review-route"
   local saved_storage6p = TagAgitator.graffiti.storage
   local saved_persisted6p = storage_data["graffiti"]
@@ -10675,14 +10862,19 @@ do
   end
   local bad_free6 = bad_spawn6
     and TagAgitator.painter_path.free_spot(bad_spawn6) or false
-  local bad_char6 = cfg6.map.rows[29]:sub(5, 5)
+  local bad_cell_x6 = bad_spawn6
+    and math.floor(bad_spawn6.x - origin6.x + 0.5) or -1
+  local bad_cell_z6 = bad_spawn6
+    and math.floor(bad_spawn6.z - origin6.z + 0.5) or -1
+  local bad_char6 = map_char6(bad_cell_x6, bad_cell_z6)
   check("Level 6 Maler: Review-Spawn ist freier H-Innenraum ohne Lokalroute",
-    bad_char6 == "H" and default_calls6 == 2 and bad_spawn6 ~= nil
+    bad_cell_x6 == 4 and bad_cell_z6 == 29 and bad_char6 == "H"
+      and default_calls6 == 2 and bad_spawn6 ~= nil
       and math.abs(bad_spawn6.x - (origin6.x + 4.194982)) < 0.000001
       and math.abs(bad_spawn6.z - (origin6.z + 28.726544)) < 0.000001
       and bad_free6 and bad_route6 == nil,
-    string.format("char=%s calls=%d spawn=%s free=%s route=%s", bad_char6,
-      default_calls6,
+    string.format("char=%s cell=%d,%d calls=%d spawn=%s free=%s route=%s",
+      bad_char6, bad_cell_x6, bad_cell_z6, default_calls6,
       bad_spawn6 and string.format("%.3f,%.3f",
         bad_spawn6.x - origin6.x, bad_spawn6.z - origin6.z) or "nil",
       tostring(bad_free6), tostring(bad_route6 ~= nil)))
