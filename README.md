@@ -113,9 +113,10 @@ verschobenen Level-Nummer stabil. `! house_doors: closed` ersetzt offene
 Haustür-Öffnungen durch solide, zweiteilige Türtexturen; ohne den Eintrag bleibt
 der bisherige offene Tür-Modus aktiv. `! house_floors: 2` legt zwei Geschosse
 zu je vier Nodes fest; ohne den Eintrag bleiben zwei bis vier zufällige
-Geschosse. Neue Level werden in den Generatoren
-gepflegt und als Textkarte plus Minimap erzeugt.
-Die Level 1–6 sind je 128×128 Nodes groß, Level 7 ist 192×192 Nodes groß;
+Geschosse. `! house_solid: true` baut alle Zellen einer H-Region massiv;
+Level 8 nutzt das für seine zusammenhängenden Stadion-Ränge. Neue Level werden
+in den Generatoren gepflegt und als Textkarte plus Minimap erzeugt.
+Die Level 1–6 sind je 128×128 Nodes groß, Level 7 und 8 sind 192×192 Nodes groß;
 alle sind von einer unüberwindbaren Perimeter-Mauer umgeben: Level 1 ist die
 Industriebrache mit Fabrikhallen, rundem Schornstein und wenigen Gegnern zum
 Üben; Level 2 das Stadtviertel, Level 3 das Marktviertel, Level 4 das
@@ -126,15 +127,19 @@ und 16 geschlossenen Haustüren. Ihre Häuser haben zwei Fachwerk-Geschosse und
 vier Altstadt-Fensterarten. Level 7 ist die Plattenbau-Siedlung mit 25
 rechteckigen H-Blöcken, engen Höfen, 13.539 Platzzellen, 32 S-Fassaden,
 20 Laternen und 25 offenen, von Werbetafeln freigehaltenen Haustüren.
+Level 8 ist das Stadion mit zwei ovalen, vollständig massiven H-Rängen um
+einen G-Innenraum mit 8.252 Zellen, acht radialen Gängen, 16 Rangsegmenten,
+32 S-Zielen und 24 Laternen.
 Sie lassen sich mit `python3 tools/gen_industriebrache.py` (Level 1),
 `python3 tools/gen_level_maps.py` (Level 2 und 4),
 `python3 tools/gen_level3.py` (Level 3), `python3 tools/gen_stadtpark.py`
-(Level 5), `python3 tools/gen_altstadt.py` (Level 6) sowie
-`python3 tools/gen_plattenbau.py` (Level 7) neu erzeugen;
+(Level 5), `python3 tools/gen_altstadt.py` (Level 6),
+`python3 tools/gen_plattenbau.py` (Level 7) sowie
+`python3 tools/gen_stadion.py` (Level 8) neu erzeugen;
 `python3 tools/gen_altstadt_texturen.py` erzeugt Fachwerk-, Fenster- und
 Türtexturen der Altstadt, `python3 tools/gen_plattenbau_texturen.py` die
 reduzierte Plattenbaufassade; anschließend schreibt
-`python3 tools/gen_minimap.py` alle sieben Minimaps.
+`python3 tools/gen_minimap.py` alle acht Minimaps.
 Änderungen gehören in die Generatoren.
 
 | Level | Zeitlimit | Symbole | Cops | Passanten | Spieler (Min–Max) |
@@ -146,6 +151,7 @@ reduzierte Plattenbaufassade; anschließend schreibt
 | 5 (Stadtpark) | 7:00    | 8       | 7    | 18        | 2–6               |
 | 6 (Altstadt) | 7:00    | 7       | 8    | 25        | 3–8               |
 | 7 (Plattenbau-Siedlung) | 9:00 | 9       | 12   | 35        | 4–10              |
+| 8 (Stadion) | 10:00 | 10 | 15 | 50 | 5–12 |
 
 Beim Levelstart wird angezeigt, für wie viele Spieler die Karte ausgelegt ist;
 weicht die anwesende Spielerzahl ab (zu wenige oder zu viele), gibt es zusätzlich
@@ -155,15 +161,15 @@ Ziel: gemeinsam die geforderte Anzahl Symbole sprühen, bevor die Zeit abläuft 
 der Zähler ist ein Team-Fortschritt, jeder gesprühte Symbolpunkt zählt für
 alle. In **Level 1–4 und 6** zählt ein Symbol nur, wenn kein anderes gezähltes
 Symbol in 20 Nodes Umkreis liegt; **Level 5** verwendet 24 Nodes und
-**Level 7** 15 Nodes (`! abstand` in der jeweiligen Karten-Datei). Der Abstand
+**Level 7 und 8** 15 Nodes (`! abstand` in der jeweiligen Karten-Datei). Der Abstand
 muss echt größer als der Eintrag sein – genau 24 Nodes zählen im Stadtpark,
-genau 20 in Level 1–4 und 6 sowie genau 15 in der Plattenbau-Siedlung nicht.
+genau 20 in Level 1–4 und 6 sowie genau 15 in Plattenbau-Siedlung und Stadion nicht.
 Symbole müssen über die Karte verteilt werden. Zu nah gesprühte Symbole
 bleiben sichtbar (Passanten, Maler, Befreiung), zählen aber nicht.
 Bei einem normalen Levelsieg und bei einer Niederlage werden Polizei, Passanten
 und Maler entfernt, Gefangene freigelassen, Alarme zurückgesetzt und alle Spieler
 auf die Lobby teleportiert. Nach einem normalen Sieg startet das nächste Level
-automatisch nach 4 s. Alle sieben Level geschafft → gemeinsamer Sieg; dann
+automatisch nach 4 s. Alle acht Level geschafft → gemeinsamer Sieg; dann
 bleiben die Spieler in der Stadt und können risikofrei weiter sprühen.
 Erwischt → Rückteleport zum Spawnpunkt, Absitzenzeit als
 Passant – die gesprühten Symbole bleiben erhalten, die anderen können

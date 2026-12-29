@@ -17,7 +17,7 @@ Herzstück des Spiels K-Agitator: verwaltet den Level-Ablauf über allen anderen
   schließen nach der Auswahl via `minetest.close_formspec`.
 - **Symbol-Abstand:** Wrapper um `place_graffiti` — ein Symbol zählt nur in den
   Score, wenn kein gezähltes Symbol im Umkreis des Level-Metas `! abstand`
-  liegt (Level 1–4 und 6: 20 Nodes, Level 5: 24 Nodes, Level 7: 15 Nodes);
+  liegt (Level 1–4 und 6: 20 Nodes, Level 5: 24 Nodes, Level 7 und 8: 15 Nodes);
   zu nah gesprühte Symbole geben eine Chat-Meldung.
 - **HUD:** Info-Zeile unten links (Issue #86) — Dose-/Uhr-Icon plus Zahlen
   (Symbole X/Y, Restzeit M:SS, Level N) in festen Slots ueber der Alarm-Zeile;
@@ -28,10 +28,11 @@ Herzstück des Spiels K-Agitator: verwaltet den Level-Ablauf über allen anderen
   Sieg-Jingle (`sounds/win_theme*.ogg`). Bei normalen Levelsiegen und
   Niederlagen kehren alle Spieler in die Lobby zurück; nach Level 4 startet
   automatisch der Stadtpark als Level 5, nach Level 5 die Altstadt als Level 6
-  und nach Level 6 die Plattenbau-Siedlung als Level 7. Nach dem finalen Sieg
-  in Level 7 bleiben sie zum risikofreien Weiterspielen in der Stadt. Der
-  Entity-Cleanup benutzt `level_size()` statt der Legacy-Konstante 128 und
-  erreicht damit auch die Ecke `(191,191)` des 192×192-Levels.
+  und nach Level 6 die Plattenbau-Siedlung als Level 7, nach Level 7 das
+  Stadion als Level 8. Nach dem finalen Sieg in Level 8 bleiben sie zum
+  risikofreien Weiterspielen in der Stadt. Der Entity-Cleanup benutzt
+  `level_size()` statt der Legacy-Konstante 128 und erreicht damit auch die
+  Ecke `(191,191)` der 192×192-Level 7 und 8.
 - **Spieler-Modell:** eigenes B3D-Modell (`models/agitator_player.b3d`, Hoodie).
 - **Minimap:** Level-Übersicht + Punkte für Spieler/Polizei/Symbole
   (`minimap.lua`, Texturen aus `agitator_mapgen`).

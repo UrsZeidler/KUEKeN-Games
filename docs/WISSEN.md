@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 778/778 Behavior-Checks und 67/67 Unittests grün.
+  Stand: 789/789 Behavior-Checks und 73/73 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -51,8 +51,9 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   (#84, inkl. Review PR #96 P3) und Polizei-Tempo als Level-Parameter
   (#91), Level-Skins (#104), Industriebrache als Level 1 (#103), Level 5/6
   sowie Maler-Routen-Review, geschlossene Altstadt-Türen und zweigeschossige
-  Fachwerkaltstadt, NPC-Reachability (PR #110) und Plattenbau-Siedlung
-  als Level 7: Funktionen 296/296 (100 %), Zeilen 4753/4792 (99 %).
+  Fachwerkaltstadt, NPC-Reachability (PR #110), Plattenbau-Siedlung
+  als Level 7 und Stadion als Level 8: Funktionen 296/296 (100 %), Zeilen
+  4758/4797 (99 %).
   Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
@@ -1510,3 +1511,71 @@ Voxelgeometrie und Patrouillenrouten bleibt gruen. Native Luanti-, Collision-,
 Lighting- und automatisierte Gameplay-Tests wurden nicht durchgefuehrt;
 Geometrie und Ablauf stammen aus Python, Lupa und den Projekt-Stubs. Ein
 User-Playtest der Plattenbau-Siedlung steht noch aus.
+
+## Level 8 Stadion: ovale Raenge produktiv aktiviert
+
+Aktueller Stand: 789/789 Behavior-Checks und 73/73 Unittests (67 Generator-
+und Decoder-Tests plus 6 Coverage-Tests); Coverage Funktionen 296/296
+(100 %), Zeilen 4758/4797 (99 %). Die 39 bekannten Restzeilen sind
+unveraendert; `agitator_mapgen/init.lua` ist mit 939/942 Zeilen erfasst.
+Luacheck meldet 0 Warnungen/0 Fehler in 24 Dateien, Pyflakes ist sauber und
+der native Lua-Detection-Test besteht 12/12.
+
+`tools/gen_stadion.py` schreibt ausschliesslich `level8.txt` mit 600 s,
+10 Symbolen, 15 Cops, 50 Passanten, 5-12 Spielern, `abstand: 15`, Seed 8,
+Default-Skin, `house_floors: 1`, `house_doors: closed` und
+`house_solid: true`. Um `(95.5,95.5)` liegen der aeussere H-Ring aus den
+Ellipsen 76/58 minus 72/54 und der innere Ring aus 68/50 minus 64/46. Der
+G-Innenraum folgt 64/46 und hat 8.252 Zellen; der Strassenring nutzt 88/70
+minus 81/63. Acht radiale Gaenge teilen die Ringe in 16 Segmente mit je vier
+Regionen der Groessen 154/176/188/218. Die Karte hat 2.944 H-Zellen, 32
+S-Ziele, 24 Laternen und 66 P/C/N-Marker; Spawn ist `(96,96)`. Je 25
+Passanten liegen innerhalb und ausserhalb der aeusseren Rangellipse. Alle 32
+S-Positionen bilden einen Kapazitaetszeugen mit paarweise strikt mehr als 15
+Nodes Abstand. Sechs Stadion-Generator-Tests pinnen Reproduktion, Ovale,
+Symmetrie, Marker, Wege, Reserve, Validatoren und die 576x576-Minimap.
+
+Das neue Meta `house_solid` markiert nach der normalen Aussenwand-Erkennung
+alle Zellen einer H-Region als Wand. Damit sind die vier Nodes dicken Raenge
+vollstaendig massiv; es gibt keine versiegelten H-Innenraeume. Die Option
+veraendert bei den Bestandsleveln weder Zufallsaufrufe noch Geometrie. Der
+Python-Validator und der Post-Build-BFS bestaetigen jeweils 33.100
+zusammenhaengende freie Zellen; der Voxel-BFS erreicht alle 33.100 vom Spawn,
+mit null versiegelten Zellen. Level 8 beginnt bei Origin x=2100 und endet bei
+2291, nach Level 7 bei 1800 bis 1991. Elf neue Behavior-Checks decken Meta,
+Marker/Routen, Massivbau H/G/S/L, Origins, Fluchtwege, 50 NPC-Spawns, 1.000
+Wanderziele, 192er-Grenzen/HUD, Menu/Minimap, finalen Sieg und Cleanup an
+`(191,191)` ab. Level 7 schaltet jetzt automatisch zu Level 8 um; erst
+Level 8 hat den finalen Sieg ohne Auto-Advance.
+
+Mutationsmatrix mit byteidentischen Restores und jeweils anschliessend
+789/789 gruen:
+- `house_solid` deaktiviert -> genau 2 FAILs (Geometrie und BFS), 787/789;
+  der BFS findet wieder 1.556 versiegelte H-Zellen.
+- Level-8-Skin `plattenbau` statt `default` -> genau 2 FAILs (Produktivpruefung
+  und Geometrie), 787/789.
+- `in_level_area` auf maximal 128 begrenzt -> genau 2 FAILs fuer Level 7/8,
+  787/789.
+- Cleanup-Radius auf maximal 128 begrenzt -> genau 2 FAILs fuer Level 7/8,
+  787/789.
+- `level_origin(8)` auf 1800 gesetzt -> genau 1 FAIL fuer die Origins,
+  788/789.
+
+Neun Generatorlaeufe fuer Level 1-8, Minimaps und die Plattenbau-Textur
+veraenderten im Hash-Vergleich keine der 271 erfassten Dateien
+(REGENERIERUNGS-DIFF: 0). Level 1-7 einschliesslich TXT und Minimaps sind
+byteidentisch zu `origin/main`; die gepinnte Shift-Geometrie und die
+Patrouillenrouten bleiben gruen. Die Stadion-Minimap wurde bildgeprueft; sie
+verwendet die Default-Palette, daher waren keine neuen Node-Texturen
+noetig.
+
+Der Coverage-Hook zwischenspeichert Source, Definitionszeile und Activelines
+jetzt pro Funktion. Ein vollstaendiger Alt-/Neu-Vergleich desselben
+789-Check-Laufs lieferte identische Dumps in 23 Mod-Dateien: 319 Call-Eintraege, 4.758
+ausgefuehrte Zeilen und 4.797 Activelines sowie identische PASS/FAIL-Listen.
+Der optimierte Lauf dauerte 345 s, der Standard-Coverage-Lauf 347,253 s; der
+alte Hook lag ueber zehn Minuten. Die Messung ist damit semantisch
+unveraendert, aber wieder im 570-s-Limit. Native Luanti-, Collision-,
+Lighting- und automatisierte Gameplay-Tests wurden nicht durchgefuehrt;
+Geometrie und Ablauf stammen aus Python, Lupa und den Projekt-Stubs. Ein
+User-Playtest des Stadions steht noch aus.
