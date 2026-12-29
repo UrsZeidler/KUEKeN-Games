@@ -1359,3 +1359,33 @@ Polygon-Erkennung erzeugte genau einen Reproduzierbarkeits-FAIL und vier
 erwartete Polygon-subTest-FAILs (`FAILED (failures=5)`); der Restore war
 byteidentisch und danach 56/56 grün. Native Luanti-Tests und der User-
 Playtest stehen weiter aus.
+
+## Review-Vorbereitung PR #110: Holz aufgehellt und Ressourcen bereinigt
+
+Aktueller Stand bleibt 761/761 Behavior-Checks und 56/56 Unittests; Coverage
+Funktionen 288/288 (100 %), Zeilen 4624/4663 (99 %). Das Fachwerkholz wurde von
+fast Schwarz auf warme Brauntoene aufgehellt: Hauptbalken und Fensterkanten
+`#4a3b2d`, Diagonalstreben `#55432f`, kleinere Streben `#5f4a35`, Highlight
+`#6b5138` und Mittelpfosten `#524031`. Die Farbtests pinnen diese Werte; der
+Vorher/Nachher-Vergleich der Einzelkacheln und der zusammengesetzten Fassade
+zeigte einen ausgewogenen Kontrast ohne stoerende Uebergaenge.
+
+Von 70 Dateien unter `docs/textur-beispiele/industriebrache/` wurden 45 alte
+Alternativvarianten, Vergleichsbilder und Vorschaubilder entfernt. 25 finale
+Quell-, Original- und Lizenzdateien bleiben erhalten. Die vier Ableitungsskripte
+erzeugen nur noch die produktiven PNG-/SVG-Paare; Crop-, Blend- und
+Renderfunktionen blieben unveraendert. Beton, Hallentor und Sheddach wurden in
+einer temporaeren Kopie offline neu abgeleitet und waren pixelidentisch mit den
+finalen und produktiven Texturen. Beim Schotter wurde der Wrapper ebenfalls
+pixelidentisch geprueft; das nicht committete 13,3-MB-Original wurde nicht
+heruntergeladen. Es entstanden keine der entfernten Dateien neu, und keine
+Textreferenz zeigt auf einen geloeschten Dateinamen.
+
+`docs/README.md` fuehrt jetzt sowohl die weiter genutzte produktive
+Level-1-Draufsicht unter `level-entwuerfe/` als auch die finalen Texturquellen
+unter `textur-beispiele/`. Die `QUELLE.md`-Dateien und `TEXTURE_SOURCES.md`
+beschreiben nur noch die behaltenen Dateien und ihre Lizenznachweise.
+
+Zwei komplette Regenerationsläufe über die reduzierten 262 Repo-Dateien waren
+hash-identisch. Level 1–5, alle Minimaps und die produktiven Industrie-Texturen
+blieben unverändert; die Industrie-Doku-TXT ist weiter byteidentisch mit Level 1.

@@ -12,8 +12,8 @@ Laternen, Bäume, Rasen.
   eigener zweiteiliger Holz-/Steintextur. Level 6 setzt sie mit
   `house_doors: closed` nach den Postern ein; andere Level behalten offene
   Türen. SVG-Quellen und PNGs erzeugt `tools/gen_altstadt_texturen.py`.
-- **Altstadt-Fachwerk:** `fachwerk` ist eine helle Putzfassade mit dunklen
-  Balken und diagonalen Streben. `window_altstadt`, `window_altstadt_curtain`,
+- **Altstadt-Fachwerk:** `fachwerk` ist eine helle Putzfassade mit warmen
+  Brauntönen und diagonalen Streben. `window_altstadt`, `window_altstadt_curtain`,
   `window_altstadt_dark` und `window_altstadt_lit` bieten klare Scheiben,
   Vorhänge, dunkle Reflexionen und warmes Licht (`light_source = 6`). Level 6
   setzt die Fenster auf y=3 und y=7 seiner zwei Geschosse.

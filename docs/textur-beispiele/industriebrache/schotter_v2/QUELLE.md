@@ -33,7 +33,7 @@ der Download-Link oben ist die Referenz.
   Diese Variante wurde gegen vollstaendige und staerkere Crops sowie
   gegen eine ungeblendete Fassung verglichen.
 - Neun Pfade ohne `fill`-Attribut werden SVG-konform schwarz gerendert.
-  Der SVG-eigene Filter wird beim Preview-Rendering nicht ausgewertet.
+  Der SVG-eigene Filter wird beim Rendering nicht ausgewertet.
 - `beispiel_boden_schotter_v2.svg` ist wie bei `beton_v2` ein
   SVG-Wrapper mit eingebettetem PNG. Er reproduziert die 64x64-Textur
   in jedem SVG-Renderer exakt; es ist keine reine Vektorform-Nachbildung.
@@ -52,19 +52,17 @@ oder eine vorhandene Datei angeben:
 STONES_SOURCE=/pfad/Stones.svg python3 ableiten.py
 ```
 
-Das Skript erzeugt PNG, SVG-Wrapper, Original- und Ableitungsvorschau,
-Kachelprobe und Vergleichsbild deterministisch neu.
+Das Skript erzeugt ausschließlich das finale PNG und den SVG-Wrapper
+deterministisch neu.
 
 ## Dateien
 
-- `beispiel_boden_schotter_v2.png` — gerenderte 64x64-Textur.
+- `beispiel_boden_schotter_v2.png` — finale gerenderte 64x64-Textur.
 - `beispiel_boden_schotter_v2.svg` — SVG-Wrapper mit ebendiesem PNG.
 - `ableiten.py` — reproduzierbare Ableitung inklusive Optional-Download.
-- `original_vorschau.png` — 512x512-Vorschau des Originals.
-- `ableitung_vorschau.png` — 8-fach vergrosserte neue Textur.
-- `kachelprobe.png` — nahtlose 2x2-Kachelprobe.
-- `vergleich.png` — Original, bisherige prozedurale Variante und neue
-  Ableitung nebeneinander.
+
+Das Original bleibt über den Download-Link oben referenziert. Frühere
+Vorschau- und Vergleichsbilder sind entfernt.
 
 ## Hinweis fuer die Integration
 

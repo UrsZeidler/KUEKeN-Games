@@ -12,11 +12,9 @@ Python-Rasterizer (PIL) gerendert, ein 512x512-Crop auf 64x64 herunterskaliert
 (LANCZOS) und per Offset-Blend nahtlos gemacht.
 
 Aufruf aus diesem Ordner:  python3 ableiten.py
-Ergebnis: beispiel_boden_betonplatten_v2.png (64x64) und v2_kachelprobe.png.
+Ergebnis: beispiel_boden_betonplatten_v2.png (64x64) und der SVG-Wrapper.
 
-Bewusst einfach gehalten als Beispiel-/Explorationswerkzeug, nicht als
-Produktions-Pipeline (fuer #104 waere ein Tool nach dem Muster von
-tools/make_hud_icons.py mit Reproduzierbarkeits-Unittest denkbar).
+Die Ableitung erzeugt ausschließlich die finale Textur und ihren SVG-Wrapper.
 """
 
 import base64
@@ -171,21 +169,11 @@ def make_seamless(t):
     return Image.composite(a, b, mask)
 
 
-def kachelprobe(t, scale=4):
-    w, h = t.size
-    sheet = Image.new("RGB", (w * 2, h * 2))
-    for dx in (0, w):
-        for dy in (0, h):
-            sheet.paste(t, (dx, dy))
-    return sheet.resize((w * 2 * scale, h * 2 * scale), Image.NEAREST)
-
-
 def main():
     src = render_original(1.0)
     crop = src.crop(CROP).resize((64, 64), Image.LANCZOS)
     tile = make_seamless(crop)
     tile.save(os.path.join(HERE, "beispiel_boden_betonplatten_v2.png"))
-    kachelprobe(tile).save(os.path.join(HERE, "v2_kachelprobe.png"))
 
     buf = io.BytesIO()
     tile.save(buf, format="PNG")
@@ -209,7 +197,7 @@ def main():
     with open(os.path.join(HERE, "beispiel_boden_betonplatten_v2.svg"), "w",
               encoding="utf-8") as f:
         f.write(svg)
-    print("geschrieben: beispiel_boden_betonplatten_v2.png/.svg, v2_kachelprobe.png")
+    print("geschrieben: beispiel_boden_betonplatten_v2.png/.svg")
 
 
 if __name__ == "__main__":

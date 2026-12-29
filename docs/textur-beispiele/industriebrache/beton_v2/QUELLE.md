@@ -30,8 +30,6 @@ ins Spiel, z. B. im Rahmen von #103/#104) mitgefuehrt werden.
   kachelbar.
 - Ergebnis: `beispiel_boden_betonplatten_v2.png` (64x64) sowie der
   SVG-Wrapper `beispiel_boden_betonplatten_v2.svg` (bettet das PNG ein).
-- Alternativ-Crops: `alternativ_mitte.png`, `alternativ_unten.png`
-  (mit Kachelproben `alternativ_probe_*.png`).
 
 ## Hinweis fuer die Integration
 

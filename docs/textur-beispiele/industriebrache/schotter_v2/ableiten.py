@@ -20,7 +20,7 @@ oder eine vorhandene Datei ueber die Umgebungsvariable angeben:
 
 Ableitung: mittiger 512x512-Crop (256,256), Offset-Blend mit
 Smoothstep-Maske fuer nahtlose Kanten, danach LANCZOS auf 64x64.
-Der SVG-Filter des Originals wird beim Preview-Rendering nicht
+Der SVG-Filter des Originals wird beim Rendering nicht
 ausgewertet. Neun Pfade ohne fill-Attribut werden SVG-konform schwarz
 gerendert. Benoetigt wird Pillow; die Pfad- und Blend-Funktionen kommen
 aus ../beton_v2/ableiten.py.
@@ -35,7 +35,7 @@ import sys
 import urllib.request
 import xml.etree.ElementTree as ET
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SOURCE_URL = "https://openclipart.org/download/264715/Stones.svg"
@@ -108,29 +108,6 @@ def write_wrapper(tile):
     return png_path, svg_path, payload, svg.encode("utf-8")
 
 
-def write_comparison(original, tile):
-    previous_path = os.path.join(
-        HERE, "..", "details_v2", "beispiel_boden_schotter.png")
-    previous = Image.open(previous_path).convert("RGB").resize(
-        (512, 512), Image.Resampling.NEAREST)
-    original_preview = original.resize((512, 512), Image.Resampling.LANCZOS)
-    derived = tile.resize((512, 512), Image.Resampling.NEAREST)
-    canvas = Image.new("RGB", (1536, 552), "#f4f1ea")
-    canvas.paste(original_preview, (0, 40))
-    canvas.paste(previous, (512, 40))
-    canvas.paste(derived, (1024, 40))
-    draw = ImageDraw.Draw(canvas)
-    for x in (510, 1022):
-        draw.rectangle((x, 40, x + 3, 551), fill="#f4f1ea")
-    font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-    font = (ImageFont.truetype(font_path, 18)
-            if os.path.exists(font_path) else ImageFont.load_default())
-    draw.text((16, 10), "Original-Vorlage", fill="#302c28", font=font)
-    draw.text((528, 10), "Prozedurale Variante bisher", fill="#302c28", font=font)
-    draw.text((1040, 10), "Neu aus der Vorlage", fill="#302c28", font=font)
-    canvas.save(os.path.join(HERE, "vergleich.png"))
-
-
 def main():
     if not os.path.exists(SRC):
         if "--download" in sys.argv:
@@ -140,18 +117,10 @@ def main():
                 "Original fehlt. Mit --download laden oder STONES_SOURCE "
                 "auf eine vorhandene Stones.svg setzen.")
     original = render_original()
-    original.resize((512, 512), Image.Resampling.LANCZOS).save(
-        os.path.join(HERE, "original_vorschau.png"))
     tile = beton.make_seamless(original.crop(CROP)).resize(
         (64, 64), Image.Resampling.LANCZOS)
-    beton.kachelprobe(tile, scale=4).save(
-        os.path.join(HERE, "kachelprobe.png"))
-    tile.resize((512, 512), Image.Resampling.NEAREST).save(
-        os.path.join(HERE, "ableitung_vorschau.png"))
     png_path, svg_path, png_bytes, svg_bytes = write_wrapper(tile)
-    write_comparison(original, tile)
-    print("geschrieben:", os.path.basename(png_path),
-          os.path.basename(svg_path), "kachelprobe.png", "vergleich.png")
+    print("geschrieben:", os.path.basename(png_path), os.path.basename(svg_path))
     print("PNG SHA256:", hashlib.sha256(png_bytes).hexdigest())
     print("SVG SHA256:", hashlib.sha256(svg_bytes).hexdigest())
 
