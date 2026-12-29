@@ -40,14 +40,16 @@
 --   ! skin: industrie  Material-Skin (Issue #104): nur die Node-
 --                      Auswahl aendert sich, die Zeichen behalten ihre
 --                      Funktion. Ohne Angabe gilt "default" (bisheriges
---                      Mapping). Bekannte Skins: default, industrie, altstadt.
+--                      Mapping). Bekannte Skins: default, industrie, altstadt,
+--                      plattenbau.
 --   ! house_floors: 2  Feste Stockwerkszahl a 4 Nodes (Default: 2-4 zufaellig)
 
 agitator_mapgen = {}
 
 local N = "agitator_nodes:"
 
--- Bounding-Box der (quadratischen) Level; Level-Origin alle 300 Nodes.
+-- Legacy-Groesse der 128er-Bestandslevel; abweichende Karten nutzen
+-- level_size(). Level-Origin alle 300 Nodes.
 agitator_mapgen.LEVEL_SIZE = 128
 agitator_mapgen.WALL_HEIGHT = 6
 agitator_mapgen.BUILD_MAX_Y = 21
@@ -266,6 +268,27 @@ local SKINS = {
 			"window_altstadt_dark" },
 		window_lit = "window_altstadt_lit",
 	},
+	plattenbau = {
+		ground_default = "concrete",
+		ground = {
+			["-"] = "asphalt", ["C"] = "asphalt", ["N"] = "asphalt",
+			[","] = "concrete", ["X"] = "cobble_trim",
+			["h"] = "concrete", ["k"] = "concrete",
+			["G"] = "grass", ["T"] = "grass",
+			["H"] = "concrete", ["F"] = "concrete", ["R"] = "concrete",
+			["#"] = "base",
+		},
+		walls = { "plattenbau" },
+		keep_doors_clear = true,
+		sockel = "rusticated",
+		cornice = "cornice",
+		spray_base = "rusticated",
+		spray_wall = "plattenbau",
+		roof = "roof",
+		perimeter = "perimeter",
+		chimney = "rusticated",
+		chimney_cap = "asphalt",
+	},
 }
 
 -- Name aufloesen: nil/leer -> "default", unbekannt -> Warnung + "default".
@@ -446,6 +469,7 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 			facade = N .. "facade",
 			facade2 = N .. "facade2",
 			fachwerk = N .. "fachwerk",
+			plattenbau = N .. "plattenbau",
 			door_lower = N .. "door_lower",
 			door_upper = N .. "door_upper",
 			courtyard = N .. "courtyard",
@@ -840,7 +864,9 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 			-- die deterministische Zufallsfolge der Suite stabil bleibt.
 			local bb_cand = {}
 			for _, c in ipairs(cells) do
-				if is_wall[key(c[1], c[2])] then
+				local is_door = pal.keep_doors_clear and door
+					and c[1] == door[1] and c[2] == door[2]
+				if is_wall[key(c[1], c[2])] and not is_door then
 					local along = (c[2] == minz or c[2] == maxz)
 						and c[1] or c[2]
 					if along % 3 ~= 1 then

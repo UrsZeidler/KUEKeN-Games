@@ -147,14 +147,15 @@ end
 -- Level starten / beenden
 -- ---------------------------------------------------------------------------
 
-local function remove_old_level_entities(old_origin)
-	if not old_origin then
+local function remove_old_level_entities(level_index)
+	if not level_index then
 		return
 	end
-	local center = vector.offset(old_origin, agitator_mapgen.LEVEL_SIZE / 2, 0,
-		agitator_mapgen.LEVEL_SIZE / 2)
+	local origin = agitator_mapgen.level_origin(level_index)
+	local w, h = agitator_mapgen.level_size(level_index)
+	local center = vector.offset(origin, w / 2, 0, h / 2)
 	for _, obj in ipairs(minetest.get_objects_inside_radius(center,
-			agitator_mapgen.LEVEL_SIZE)) do
+			math.max(w, h))) do
 		local ent = obj and obj:get_luaentity()
 		if ent and (ent.name == "tag_agitator:police"
 				or ent.name == "agitator_npcs:passant"
@@ -212,9 +213,7 @@ function agitator.start_level(level_index)
 	cancel_all_sprays()
 	agitator.level.start_seq = agitator.level.start_seq + 1
 
-	local old_origin = agitator.current_level
-		and agitator_mapgen.level_origin(agitator.current_level) or nil
-	remove_old_level_entities(old_origin)
+	remove_old_level_entities(agitator.current_level)
 	-- Jagende Patrouillen sind mit den Entities weg: Verfolgungs-
 	-- Buchhaltung und HUD-Alarme zuruecksetzen (haengende ROT-Anzeige).
 	if TagAgitator.police and TagAgitator.police.reset_chases then
@@ -324,9 +323,7 @@ end
 
 local function cleanup_level(return_to_lobby)
 	cancel_all_sprays()
-	local origin = agitator.current_level
-		and agitator_mapgen.level_origin(agitator.current_level) or nil
-	remove_old_level_entities(origin)
+	remove_old_level_entities(agitator.current_level)
 	if TagAgitator.police and TagAgitator.police.reset_chases then
 		TagAgitator.police.reset_chases()
 	end
