@@ -78,6 +78,7 @@ INDUSTRIE_PALETTE = {
 SKIN_PALETTES = {
     "default": PALETTE,
     "industrie": INDUSTRIE_PALETTE,
+    "altstadt": PALETTE,
 }
 
 

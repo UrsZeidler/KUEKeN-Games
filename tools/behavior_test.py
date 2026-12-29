@@ -10384,7 +10384,8 @@ do
       and cfg6.civilians == 25 and cfg6.symbol_abstand == 20
       and cfg6.players_min == 3 and cfg6.players_max == 8
       and cfg6.seed == 6 and cfg6.tageszeit == 0.75
-      and cfg6.police_speed == 3.0 and cfg6.skin == "default"
+      and cfg6.police_speed == 3.0 and cfg6.skin == "altstadt"
+      and cfg6.house_floors == 2 and mg.LEVELS[5].house_floors == nil
       and cfg6.house_doors == "closed" and mg.LEVELS[5].house_doors == "open"
       and cfg6.map.w == 128 and cfg6.map.h == 128,
     string.format("levels=%d cfg=%s", #mg.LEVELS, tostring(cfg6 ~= nil)))
@@ -10420,7 +10421,7 @@ do
         spray_count6 = spray_count6 + 1
         local wall_ok = nm6(x, 1, z) == "agitator_nodes:rusticated"
         for y = 2, 4 do
-          wall_ok = wall_ok and nm6(x, y, z) == "agitator_nodes:facade"
+          wall_ok = wall_ok and nm6(x, y, z) == "agitator_nodes:fachwerk"
         end
         wall_ok = wall_ok and nm6(x, 5, z) == "air"
         if not wall_ok and wall_bad6 == "none" then
@@ -10480,6 +10481,68 @@ do
   check("Level 6 Altstadt: 14 Laternen gebaut",
     lanterns6 and lantern_count6 == 14,
     string.format("lanterns=%d ok=%s", lantern_count6, tostring(lanterns6)))
+
+  local function exterior_wall6(x, z)
+    return map_char6(x, z) == "H" and (map_char6(x - 1, z) ~= "H"
+      or map_char6(x + 1, z) ~= "H" or map_char6(x, z - 1) ~= "H"
+      or map_char6(x, z + 1) ~= "H")
+  end
+  local exterior6, height_bad6 = 0, "none"
+  for z = 0, 127 do
+    for x = 0, 127 do
+      if exterior_wall6(x, z) then
+        exterior6 = exterior6 + 1
+        if (nm6(x, 5, z) ~= "agitator_nodes:fachwerk"
+          or nm6(x, 8, z) ~= "agitator_nodes:cornice"
+          or nm6(x, 9, z) ~= "agitator_nodes:roof"
+          or nm6(x, 11, z) ~= "air") and height_bad6 == "none" then
+          height_bad6 = string.format("%d,%d nodes=%s/%s/%s/%s", x, z,
+            nm6(x, 5, z), nm6(x, 8, z), nm6(x, 9, z), nm6(x, 11, z))
+        end
+      end
+    end
+  end
+  check("Level 6 Altstadt: genau zwei Fachwerk-Geschosse",
+    exterior6 == 1828 and height_bad6 == "none",
+    string.format("exterior=%d height=%s", exterior6, height_bad6))
+
+  local window_names6 = {
+    "agitator_nodes:window_altstadt",
+    "agitator_nodes:window_altstadt_curtain",
+    "agitator_nodes:window_altstadt_dark",
+    "agitator_nodes:window_altstadt_lit",
+  }
+  local window_counts6, old_windows6 = {}, 0
+  for _, y in ipairs({3, 7}) do
+    for z = 0, 127 do
+      for x = 0, 127 do
+        if exterior_wall6(x, z) then
+          local name = nm6(x, y, z)
+          if name == "agitator_nodes:window"
+            or name == "agitator_nodes:window_lit" then
+            old_windows6 = old_windows6 + 1
+          end
+          if name:find("window_altstadt", 1, true) then
+            local k = name .. "@" .. y
+            window_counts6[k] = (window_counts6[k] or 0) + 1
+          end
+        end
+      end
+    end
+  end
+  local windows_ok6 = old_windows6 == 0
+    and registered_nodes["agitator_nodes:window_altstadt_lit"].light_source == 6
+  local window_detail6 = {}
+  for _, name in ipairs(window_names6) do
+    local lower = window_counts6[name .. "@3"] or 0
+    local upper = window_counts6[name .. "@7"] or 0
+    windows_ok6 = windows_ok6 and lower > 0 and upper > 0
+    window_detail6[#window_detail6 + 1] = string.format("%s=%d/%d",
+      name:match("([^:]+)$"), lower, upper)
+  end
+  check("Level 6 Altstadt: vier Fensterarten in beiden Geschossen",
+    windows_ok6, table.concat(window_detail6, ",")
+      .. string.format(" old=%d", old_windows6))
 
   local function voxel_key6(x, z) return z * 128 + x end
   local function free_cell6(x, z)

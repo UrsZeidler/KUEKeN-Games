@@ -4,7 +4,7 @@
 Quellen: mods/agitator_nodes/textures/agitator_*.svg (liegen neben den
 PNGs, Konvention wie spray_can.svg / HUD-Icons).
 
-- Vektor-SVGs (rect/circle/ellipse + Warnstreifen-Pattern) werden mit
+- Vektor-SVGs (rect/circle/ellipse/polygon + Warnstreifen-Pattern) werden mit
   einem kleinen deterministischen PIL-Rasterizer auf 64x64 gezeichnet.
 - PNG-Wrapper (Beton, Schotter, Hallentor, Sheddach) betten ihr PNG als
   base64 ein; dieses wird dekodiert und 1:1 uebernommen. Die Klinkerfassade
@@ -60,7 +60,8 @@ SHAPE = re.compile(
     r'|<circle cx="(-?[\d.]+)" cy="(-?[\d.]+)" r="([\d.]+)" '
     r'fill="(#[0-9a-fA-F]{6})"/>'
     r'|<ellipse cx="(-?[\d.]+)" cy="(-?[\d.]+)" rx="([\d.]+)" ry="([\d.]+)" '
-    r'fill="(#[0-9a-fA-F]{6})" opacity="([\d.]+)"/>')
+    r'fill="(#[0-9a-fA-F]{6})" opacity="([\d.]+)"/>'
+    r'|<polygon points="([^"]+)" fill="(#[0-9a-fA-F]{6})"/>')
 
 
 def hexcol(c):
@@ -73,7 +74,7 @@ def render_vector(svg):
 
     Halbtransparente Formen werden ueber ImageDraw(..., "RGBA") in das
     RGB-Bild geblendet. Gezeichnet wird in Dokumentreihenfolge (ein
-    kombinierter Match ueber rect/circle/ellipse); <defs>-Bloecke
+    kombinierter Match ueber rect/circle/ellipse/polygon); <defs>-Bloecke
     (z. B. Pattern-Definitionen) werden uebersprungen - ihre Formen sind
     keine sichtbaren Elemente (Self-Review PR #105: vorher landete das
     Warnstreifen-Pattern als gelber Block in der Bildecke).
@@ -96,11 +97,15 @@ def render_vector(svg):
             cx, cy, r = float(cx), float(cy), float(r)
             d.ellipse([cx - r, cy - r, cx + r, cy + r],
                       fill=hexcol(col) + (255,))
-        else:
+        elif m.group(0).startswith("<ellipse"):
             cx, cy, rx, ry, col, op = g[10], g[11], g[12], g[13], g[14], g[15]
             cx, cy, rx, ry = float(cx), float(cy), float(rx), float(ry)
             d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry],
                       fill=hexcol(col) + (int(255 * float(op)),))
+        else:
+            points = [tuple(float(v) for v in point.split(","))
+                      for point in g[16].split()]
+            d.polygon(points, fill=hexcol(g[17]) + (255,))
     # Warnstreifen-Pattern (45 Grad, 8px Periode, 4px gelb / 4px dunkel):
     # diagonale Streifen entlang (dx+dy) % 8.
     m = WARN_RECT.search(svg)

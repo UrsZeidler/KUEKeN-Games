@@ -30,6 +30,8 @@ city_node("agitator_nodes:street_line", S("Strassenmarkierung"),
 	"agitator_street_line.png")
 city_node("agitator_nodes:facade", S("Fassade"), "agitator_facade.png")
 city_node("agitator_nodes:facade2", S("Fassade (hell)"), "agitator_facade2.png")
+city_node("agitator_nodes:fachwerk", S("Fachwerkfassade"),
+	"agitator_fachwerk.png")
 city_node("agitator_nodes:door_lower", S("Haustür (unten)"),
 	"agitator_door_lower.png")
 city_node("agitator_nodes:door_upper", S("Haustür (oben)"),
@@ -54,6 +56,15 @@ city_node("agitator_nodes:carpet_ornament", S("Teppichornament"),
 city_node("agitator_nodes:window", S("Fenster"), "agitator_window.png")
 city_node("agitator_nodes:window_lit", S("Fenster (erleuchtet)"),
 	"agitator_window_lit.png", { light_source = 6 })
+city_node("agitator_nodes:window_altstadt", S("Altstadtfenster"),
+	"agitator_window_altstadt.png")
+city_node("agitator_nodes:window_altstadt_curtain",
+	S("Altstadtfenster (Vorhang)"), "agitator_window_altstadt_curtain.png")
+city_node("agitator_nodes:window_altstadt_dark",
+	S("Altstadtfenster (dunkel)"), "agitator_window_altstadt_dark.png")
+city_node("agitator_nodes:window_altstadt_lit",
+	S("Altstadtfenster (erleuchtet)"), "agitator_window_altstadt_lit.png",
+	{ light_source = 6 })
 city_node("agitator_nodes:cornice", S("Gesims"), "agitator_cornice.png")
 city_node("agitator_nodes:wall_cream", S("Fassade (creme)"),
 	"agitator_wall_cream.png")

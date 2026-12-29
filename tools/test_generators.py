@@ -62,7 +62,8 @@ class LevelGeneratorTests(unittest.TestCase):
             6: ("! zeit: 420", "! symbole: 7", "! cops: 8", "! passanten: 25",
                 "! abstand: 20", "! spieler_min: 3", "! spieler_max: 8",
                 "! seed: 6", "! tageszeit: 0.75", "! polizei_tempo: 3.0",
-                "! skin: default", "! house_doors: closed"),
+                "! skin: altstadt", "! house_floors: 2",
+                "! house_doors: closed"),
         }
         for level, headers in expected.items():
             with self.subTest(level=level):
@@ -104,6 +105,8 @@ class AltstadtGeneratorTests(unittest.TestCase):
         with open(os.path.join(LEVELS, "level6.txt"), encoding="ascii") as fh:
             self.assertEqual(altstadt.make_map(), fh.read())
         self.assertEqual(sum(row.count("H") for row in grid), 10060)
+        self.assertEqual(altstadt.META["skin"], "altstadt")
+        self.assertEqual(altstadt.META["house_floors"], 2)
         self.assertEqual(len(altstadt.regions(grid, "H")), 16)
         self.assertEqual(altstadt.narrow_gaps(grid), set())
         for char, count in {"P": 1, "C": 8, "N": 25, "S": 28, "L": 14}.items():
@@ -183,21 +186,22 @@ class AltstadtGeneratorTests(unittest.TestCase):
 
 
 class AltstadtTextureTests(unittest.TestCase):
-    def test_committed_tuer_texturen_sind_reproduzierbar(self):
+    def test_committed_altstadt_texturen_sind_reproduzierbar(self):
         old_dir = gen_altstadt_texturen.TEX_DIR
         self.addCleanup(setattr, gen_altstadt_texturen, "TEX_DIR", old_dir)
         with tempfile.TemporaryDirectory() as tmp:
             for name in gen_altstadt_texturen.TEXTUREN:
                 shutil.copy(os.path.join(old_dir, name + ".svg"), tmp)
             gen_altstadt_texturen.TEX_DIR = tmp
-            gen_altstadt_texturen.main()
+            with contextlib.redirect_stdout(io.StringIO()):
+                gen_altstadt_texturen.main()
             for name in gen_altstadt_texturen.TEXTUREN:
                 with open(os.path.join(old_dir, name + ".png"), "rb") as fh:
                     expected = fh.read()
                 with open(os.path.join(tmp, name + ".png"), "rb") as fh:
                     self.assertEqual(fh.read(), expected, name)
 
-    def test_tuer_texturen_haben_griff_und_fenster(self):
+    def test_altstadt_texturen_haben_griff_und_fensterfarben(self):
         pixels = {}
         for name in gen_altstadt_texturen.TEXTUREN:
             width, height, rows = gen_textures.read_png(os.path.join(
@@ -206,6 +210,40 @@ class AltstadtTextureTests(unittest.TestCase):
             pixels[name] = {pixel for row in rows for pixel in row}
         self.assertIn((210, 170, 78, 255), pixels["agitator_door_lower"])
         self.assertIn((96, 125, 134, 255), pixels["agitator_door_upper"])
+
+    def test_fachwerk_und_fenster_varianten_sind_sichtbar_verschieden(self):
+        names = gen_altstadt_texturen.TEXTUREN[2:]
+        pixel_sets = {}
+        for name in names:
+            width, height, rows = gen_textures.read_png(os.path.join(
+                gen_altstadt_texturen.TEX_DIR, name + ".png"))
+            self.assertEqual((width, height), (64, 64))
+            pixel_sets[name] = {pixel for row in rows for pixel in row}
+        self.assertEqual(len({frozenset(values) for values in pixel_sets.values()}),
+                         len(names))
+        self.assertIn((48, 44, 41, 255), pixel_sets["agitator_fachwerk"])
+        self.assertIn((184, 206, 210, 255),
+                      pixel_sets["agitator_window_altstadt"])
+        self.assertIn((199, 187, 165, 255),
+                      pixel_sets["agitator_window_altstadt_curtain"])
+        self.assertIn((38, 59, 71, 255),
+                      pixel_sets["agitator_window_altstadt_dark"])
+        self.assertIn((243, 217, 140, 255),
+                      pixel_sets["agitator_window_altstadt_lit"])
+
+    def test_rasterizer_erkennt_alle_altstadt_formen(self):
+        for name in gen_altstadt_texturen.TEXTUREN:
+            with self.subTest(name=name):
+                with open(os.path.join(gen_altstadt_texturen.TEX_DIR,
+                                       name + ".svg"), encoding="utf-8") as fh:
+                    svg = fh.read()
+                svg = re.sub(r"<defs>.*?</defs>", "", svg, flags=re.S)
+                matches = list(gen_industrie_texturen.SHAPE.finditer(svg))
+                for kind in ("rect", "circle", "ellipse", "polygon"):
+                    expected = len(re.findall(r"<" + kind + r" ", svg))
+                    drawn = sum(m.group(0).startswith("<" + kind)
+                                for m in matches)
+                    self.assertEqual(drawn, expected, name + " " + kind)
 
 
 class IndustriebracheGeneratorTests(unittest.TestCase):
@@ -776,6 +814,7 @@ class MinimapSkinTests(unittest.TestCase):
                           gen_minimap.PALETTE)
         self.assertIs(gen_minimap.palette_for("industrie"),
                       gen_minimap.INDUSTRIE_PALETTE)
+        self.assertIs(gen_minimap.palette_for("altstadt"), gen_minimap.PALETTE)
 
     def test_render_map_nutzt_skin_farben(self):
         # Issue #104: '.' wird mit Skin "industrie" beton-grau, ohne

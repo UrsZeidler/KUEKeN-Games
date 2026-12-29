@@ -8,7 +8,8 @@
 ! seed: 6
 ! tageszeit: 0.75
 ! polizei_tempo: 3.0
-! skin: default
+! skin: altstadt
+! house_floors: 2
 ! house_doors: closed
 
 ################################################################################################################################

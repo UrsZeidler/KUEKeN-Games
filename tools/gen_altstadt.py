@@ -24,13 +24,14 @@ META = {
     "seed": 6,
     "tageszeit": "0.75",
     "polizei_tempo": "3.0",
-    "skin": "default",
+    "skin": "altstadt",
+    "house_floors": 2,
     "house_doors": "closed",
 }
 META_ORDER = (
     "zeit", "symbole", "cops", "passanten", "abstand", "spieler_min",
     "spieler_max", "seed", "tageszeit", "polizei_tempo", "skin",
-    "house_doors",
+    "house_floors", "house_doors",
 )
 ROAD_PATHS = (
     ((1, 12), (38, 12), (38, 24), (82, 24), (82, 12), (126, 12)),

@@ -40,7 +40,8 @@
 --   ! skin: industrie  Material-Skin (Issue #104): nur die Node-
 --                      Auswahl aendert sich, die Zeichen behalten ihre
 --                      Funktion. Ohne Angabe gilt "default" (bisheriges
---                      Mapping). Bekannte Skins: default, industrie.
+--                      Mapping). Bekannte Skins: default, industrie, altstadt.
+--   ! house_floors: 2  Feste Stockwerkszahl a 4 Nodes (Default: 2-4 zufaellig)
 
 agitator_mapgen = {}
 
@@ -195,8 +196,8 @@ agitator_mapgen.parse_level_file = parse_level_file
 -- Default-Skin entspricht exakt dem bisherigen Mapping, Bestandslevel
 -- ohne "! skin:"-Angabe veraendern sich nicht. Strassen-/Bordstein-/
 -- Spawn-/Poster-Logik bleibt zeichen-basiert und unangetastet.
--- Bewusst NICHT Teil des Skins: Material-Mix innerhalb eines Levels
--- (dafuer waeren neue Zeichen noetig) und funktionale Neu-Zeichen.
+-- Bewusst NICHT Teil des Skins: freie Material-Zuordnung pro Kartenzeichen
+-- und funktionale Neu-Zeichen.
 local SKINS = {
 	default = {
 		ground_default = "sidewalk",
@@ -241,6 +242,29 @@ local SKINS = {
 		perimeter = "perimeter_brick",
 		chimney = "factory_wall",
 		chimney_cap = "asphalt",
+	},
+	altstadt = {
+		ground_default = "sidewalk",
+		ground = {
+			["-"] = "asphalt", ["C"] = "asphalt", ["N"] = "asphalt",
+			[","] = "cobble", ["X"] = "cobble_trim",
+			["h"] = "cobble", ["k"] = "cobble",
+			["G"] = "grass", ["T"] = "grass",
+			["H"] = "courtyard", ["F"] = "courtyard", ["R"] = "courtyard",
+			["#"] = "base",
+		},
+		walls = { "fachwerk" },
+		sockel = "rusticated",
+		cornice = "cornice",
+		spray_base = "rusticated",
+		spray_wall = "fachwerk",
+		roof = "roof",
+		perimeter = "perimeter",
+		chimney = "rusticated",
+		chimney_cap = "asphalt",
+		windows = { "window_altstadt", "window_altstadt_curtain",
+			"window_altstadt_dark" },
+		window_lit = "window_altstadt_lit",
 	},
 }
 
@@ -298,6 +322,7 @@ local function load_levels()
 			police_speed = num("polizei_tempo", nil),
 			seed = num("seed", i),
 			house_doors = parsed.meta["house_doors"] or "open",
+			house_floors = num("house_floors", nil),
 			-- Material-Skin des Levels (Issue #104): "! skin: <name>".
 			-- Nur Material, keine Funktion; ohne Angabe/unbekannt
 			-- gilt "default" (bisheriges Mapping).
@@ -420,6 +445,7 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 			sidewalk = N .. "sidewalk",
 			facade = N .. "facade",
 			facade2 = N .. "facade2",
+			fachwerk = N .. "fachwerk",
 			door_lower = N .. "door_lower",
 			door_upper = N .. "door_upper",
 			courtyard = N .. "courtyard",
@@ -429,6 +455,10 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 			cobble_trim = N .. "cobble_trim",
 			window = N .. "window",
 			window_lit = N .. "window_lit",
+			window_altstadt = N .. "window_altstadt",
+			window_altstadt_curtain = N .. "window_altstadt_curtain",
+			window_altstadt_dark = N .. "window_altstadt_dark",
+			window_altstadt_lit = N .. "window_altstadt_lit",
 			cornice = N .. "cornice",
 			wall_cream = N .. "wall_cream",
 			wall_ochre = N .. "wall_ochre",
@@ -471,6 +501,10 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 		local wall_ids = {}
 		for _, wname in ipairs(pal.walls) do
 			wall_ids[#wall_ids + 1] = cid[wname]
+		end
+		local window_ids = {}
+		for _, wname in ipairs(pal.windows or {}) do
+			window_ids[#window_ids + 1] = cid[wname]
 		end
 
 		-- Review PR #95 P2 (Folge aus Issue #90): Vor dem Bau das ganze
@@ -670,7 +704,8 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 		for _, cells in ipairs(regions) do
 			local r = rng_for(cfg.seed or level_index, cells[1][1] * 97 + cells[1][2], 7)
 			local wall = wall_ids[r(#wall_ids) + 1]
-			local height = (2 + r(3)) * 4 -- 2-4 Stockwerke a 4 Nodes
+			local random_floors = 2 + r(3)
+			local height = (cfg.house_floors or random_floors) * 4
 			local minx, minz = cells[1][1], cells[1][2]
 			local maxx, maxz = minx, minz
 			local inregion = {}
@@ -705,9 +740,16 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 							node = cid[pal.sockel]
 						elseif hh == height then
 							node = cid[pal.cornice]
-						elseif hh >= 3 and hh % 4 >= 2 and along % 3 == 1 then
-							node = ((along + hh) % 5 == 0)
-								and cid.window_lit or cid.window
+						elseif along % 3 == 1 and ((pal.windows and hh >= 3
+							and hh < height and hh % 4 == 3) or (not pal.windows
+							and hh >= 3 and hh % 4 >= 2)) then
+							if pal.windows then
+								node = ((along + hh) % 7 == 0) and cid[pal.window_lit]
+									or window_ids[(math.floor(along / 3) + hh) % #window_ids + 1]
+							else
+								node = ((along + hh) % 5 == 0)
+									and cid.window_lit or cid.window
+							end
 						end
 						set(wx, y, wz, node)
 					end
