@@ -193,8 +193,10 @@ aus dem Wrapper über `gen_industrie_texturen.generate` und
 `gen_textures.write_png`. Tests pinnen Reproduktion und Alpha-Transparenz.
 Level 8 verwendet die Textur für den voll kollisionsaktiven und nicht
 kletterbaren `fence`-Node: zwölf Nodes hoch um den Rasen sowie zwei Nodes auf
-y=13–14 über 628 `Q`/`q`-Zellen der äußeren Rangkante. Beton und Schotter des
-Stadions stammen aus den oben dokumentierten Industrie-Texturen.
+y=13–14 über 628 `Q`/`q`-Zellen der äußeren Rangkante. Wege, Trittflächen und
+Sprühwände verwenden den oben dokumentierten Industrie-Beton; Rangkörper und
+SprühSockel verwenden die reduzierte Plattenbau-Textur. Der Stadion-Skin
+verwendet keine Schottertextur mehr.
 
 Für die oben genannten Industrie-Fremdquellen gilt:
 CC-Lizenz: https://creativecommons.org/publicdomain/zero/1.0/

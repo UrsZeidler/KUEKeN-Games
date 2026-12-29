@@ -53,7 +53,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   sowie Maler-Routen-Review, geschlossene Altstadt-Türen und zweigeschossige
   Fachwerkaltstadt, NPC-Reachability (PR #110), Plattenbau-Siedlung
   als Level 7 und Stadion als Level 8: Funktionen 296/296 (100 %), Zeilen
-  4830/4870 (99 %).
+  4832/4872 (99 %).
   Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
@@ -1588,7 +1588,7 @@ Projekt-Stubs. Ein User-Playtest des überarbeiteten Stadions steht noch aus.
 
 ## Level 8 Stadion Review 3: Tunnel-Laternen, Rangschutz und 50 Passanten
 
-Aktueller Stand: 794/794 Behavior-Checks und 75/75 Unittests (69 Generator-
+Stand nach Review 3: 794/794 Behavior-Checks und 75/75 Unittests (69 Generator-
 und Decoder-Tests plus 6 Coverage-Tests); Coverage Funktionen 296/296
 (100 %), Zeilen 4830/4870 (99 %). Es gibt 40 bekannte Restzeilen;
 `agitator_mapgen/init.lua` ist mit 999/1003, `agitator_nodes/init.lua` mit
@@ -1654,3 +1654,59 @@ byteidentisch zu `origin/main`; Shift-Geometrie und Patrouillenrouten bleiben
 gruen. Native Luanti-, Collision-, Lighting- und automatisierte Gameplay-Tests
 wurden nicht durchgefuehrt; Geometrie und Ablauf stammen aus Python, Lupa und
 den Projekt-Stubs. Ein User-Playtest des erweiterten Stadions steht noch aus.
+
+## Level 8 Stadion Review 4: Plattenbau-Material und wandnahe Laternen
+
+Aktueller Stand: 794/794 Behavior-Checks und 75/75 Unittests (69 Generator-
+und Decoder-Tests plus 6 Coverage-Tests); Coverage Funktionen 296/296
+(100 %), Zeilen 4832/4872 (99 %). Es bleiben 40 bekannte Restzeilen;
+`agitator_mapgen/init.lua` ist mit 1001/1005, `agitator_nodes/init.lua` mit
+118/118 und `agitator_npcs/init.lua` mit 149/160 Zeilen erfasst. Luacheck
+meldet 0 Warnungen/0 Fehler in 24 Dateien, Pyflakes ist sauber und der native
+Lua-Detection-Test besteht 12/12. Der finale Standard-Coverage-Lauf dauerte
+360 s.
+
+Der Stadion-Skin verwendet kein `gravel` mehr. Die fuenf bisherigen Rollen
+`walls`, `sockel`, `spray_base`, `chimney` und `rank_body` sind auf das
+vorhandene Node `agitator_nodes:plattenbau` umgestellt. `rank_top`,
+`spray_wall`, Wege und Trittflaechen bleiben `concrete`. Damit bestehen
+Rangkörper und S-Sockel aus der reduzierten Plattenbau-Betontextur; es ist
+keine neue Texturdatei oder Abhaengigkeit entstanden. Die Behavior-Pruefung
+erwartet `plattenbau` zellgenau an Stufen, ueberdachten Rangkörpern und
+S-Sockeln.
+
+Die 16 `l`-Laternen sind jetzt wandmontiert statt freistehend. Der Generator
+akzeptiert nur Tunnelzellen mit einer massiven Wand auf y=4; offene
+Tunnelzugänge zaehlen nicht als Wand. Alle 16 produktiven Laternen liegen in
+`path_cells()` und haben insgesamt 26 Kontakte zur inneren Rangwand `6`:
+zehn Zellen haben zwei Wandkontakte, sechs einen. Der Mapgen baut bei `l`
+keine `lantern_post` mehr, sondern nur `lantern_on` auf y=4. y=1..3 und y=5
+sind Luft, die Betondecke auf y=6 und Luft auf y=7 bleiben zellgenau gepinnt.
+Die Behavior-Pruefung verlangt zusaetzlich einen tatsaechlich soliden
+Nachbar-Node auf y=4.
+
+Durch den Mastverzicht sind die Laternen-Bodenzellen wieder begehbar. Der
+Post-Build-BFS zaehlt daher wieder 26.036 freie Voxelzellen: 18.736 erreicht
+er vom Aussen-Spawn, genau 7.300 Rasenzellen bleiben versiegelt, keine andere
+Zelle. Markerzahlen und Verteilung bleiben unveraendert: 1.612 `U`, 16 `l`,
+12 `n`, 200 ueberdachte Zugaenge, 628 `Q`/`q`-Schutzzellen sowie 50 Passanten
+mit 30 externen und 20 internen Markern. Alle 50 NPC-Spawns und 1.000
+Wanderziele bleiben gruen.
+
+Fuenf neue Mutationsproben mit exakter FAIL-Attribution und byteidentischen
+Restores; nach den Proben ist die Suite wieder 794/794 gruen:
+- `rank_body = "gravel"` -> genau 2 FAILs (Geometrie und Tunnel), 792/794.
+- `spray_base = "gravel"` -> genau 1 FAIL (Geometrie), 793/794.
+- Laternenmasten wieder aktiviert -> genau 2 FAILs (Tunnel und BFS), 792/794;
+  dabei fallen die Werte auf 26.020 frei und 18.720 erreicht.
+- Eine `l`-Laterne ohne Wandkontakt versetzt -> genau 1 FAIL (Tunnel), 793/794.
+- `l`-Tunneldecke deaktiviert -> genau 1 FAIL (Tunnel), 793/794.
+
+Zehn Generatorlaeufe fuer Level 1-8, Minimaps, Plattenbau- und Stadion-Textur
+veraenderten im Hash-Vergleich keine der 276 erfassten Dateien
+(REGENERIERUNGS-DIFF: 0). Level 1-7 einschliesslich TXT und Minimaps sind
+byteidentisch zu `origin/main`; Shift-Geometrie und Patrouillenrouten bleiben
+gruen. Native Luanti-, Collision-, Lighting- und automatisierte Gameplay-Tests
+wurden nicht durchgefuehrt; Geometrie, Material und Ablauf stammen aus Python,
+Lupa und den Projekt-Stubs. Ein User-Playtest des erweiterten Stadions steht
+noch aus.

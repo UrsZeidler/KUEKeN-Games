@@ -130,10 +130,12 @@ Level 8 ist das Stadion mit zwei durch einen begehbaren Tunnel getrennten
 ovalen Treppenrändern: Der innere Rang steigt von 1 auf 6 Nodes, der äußere von
 7 auf 12 Nodes. Der Tunnelweg umfasst 1.640 Zellen. Die Gehwege bieten fünf
 Nodes lichte Höhe und eine Betondecke auf y=6; 200 überdeckte Zellen führen
-unter dem äußeren Rang hindurch. 16 `l`-Laternen leuchten unter der Decke.
-Schotter bildet die Rangkörper, Beton Wege und Trittflächen; Fenster, Türen
-und Werbetafeln entfallen. Der Spawn `(96,12)` liegt außerhalb. Die 15 Cops verteilen sich
-eaußerhalb mit mehr als 50 Nodes Spawn-Abstand und mehr als 20 Nodes zueinander.
+unter dem äußeren Rang hindurch. 16 `l`-Laternen sitzen ohne Mast wandnah an
+der inneren Rangwand unter der Decke. Rangkörper und SprühSockel verwenden die
+reduzierte Plattenbau-Textur, Wege, Trittflächen und Sprühwände das vorhandene
+Betonmaterial; Fenster, Türen und Werbetafeln entfallen. Der Spawn `(96,12)`
+liegt außerhalb. Die 15 Cops verteilen sich außerhalb mit mehr als 50 Nodes
+Spawn-Abstand und mehr als 20 Nodes zueinander.
 Ein durchgehender 12 Nodes hoher Zaun mit 624 Zellen schirmt den Rasen mit
 7.300 Zellen vollständig ab. Weitere 628 `Q`/`q`-Zellen sichern die gesamte
 äußere Rangkante mit zwei Nodes Gitter auf y=13–14 gegen Abstürze. Die 50

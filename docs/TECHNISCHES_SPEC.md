@@ -560,7 +560,8 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   `altstadt` (Fachwerk sowie vier Fensterarten via
   `tools/gen_altstadt_texturen.py`), `plattenbau` (reduzierte 64×64-Fassade
   mit 16 Farben via `tools/gen_plattenbau_texturen.py`) und `stadion` (Beton,
-  Schotter und transparenter Zaun via `tools/gen_stadion_texturen.py`). Level 1
+  Plattenbau-Material und transparenter Zaun via
+  `tools/gen_stadion_texturen.py`). Level 1
   verwendet `industrie`, Level 6 `altstadt`, Level 7 `plattenbau` und Level 8
   `stadion`. Die Altstadt-Minimap nutzt die Default-Farben, Level 7 und 8
   jeweils eine eigene Palette.
@@ -630,13 +631,16 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   92/74 minus 88/70.
   Die Kartenzeichen `1`–`9`, `a`–`c` und `Q` kodieren die massiven Stufen;
   insgesamt entstehen 9.384 Stufen-Zellen. Der Rangkörper besteht aus
-  `gravel`, jede oberste Trittfläche aus `concrete`. Wege und S-Sprühwände
-  verwenden ebenfalls Beton. Da keine H-/F-Regionen vorhanden sind, baut der
+  `plattenbau`, jede oberste Trittfläche aus `concrete`. Wege und S-Sprühwände
+  verwenden ebenfalls Beton; die S-Sockel bestehen wie die Rangkörper aus
+  `plattenbau`. Der Stadion-Skin enthält keine `gravel`-Zuordnung mehr. Da keine H-/F-Regionen vorhanden sind, baut der
   Mapgen keine Fenster, Türen oder Werbetafeln.
   Der Tunnel zwischen den Rängen umfasst 1.640 Zellen: 1.612 `U`, 16 `l` und
   12 `n`. `U` und `n` bieten fünf Nodes Luft auf y=1..5 und eine Betondecke
-  auf y=6; `n` ist ein Passanten-Spawn. `l` erhält dieselbe Decke, baut einen
-  Laternenmast auf y=1..3 und `lantern_on` auf y=4; nur y=5 bleibt dort frei.
+  auf y=6; `n` ist ein Passanten-Spawn. `l` erhält dieselbe Decke und setzt
+  `lantern_on` ohne Mast auf y=4 direkt an eine massive Rangwand; y=1..3 und
+  y=5 bleiben frei. Alle 16 Laternen haben aktuell Kontakt zur inneren
+  Rangwand `6` (26 Wandkontakte insgesamt).
   Acht radiale Zugänge führen unter dem äußeren Rang hindurch: 200 Zellen mit den Zeichen
   `d`, `e`, `f`, `g`, `i`, `j` und `q` halten dort die Stufen 7–12 oberhalb
   von Decke und Gehweg aufrecht. Der BFS erreicht den Tunnel vom Außen-Spawn;
@@ -657,8 +661,8 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   außerhalb mit mehr als 50 Nodes Abstand zum Spawn und mehr als 20 Nodes
   zueinander. 16 S-Positionen bilden einen Kapazitätszeugen mit paarweise
   strikt mehr als 25 Nodes Abstand und damit Reserve für zehn Symbole.
-  Der Validator bestätigt 18.720 zusammenhängende begehbare Außen- und
-  Tunnel-Zellen. Der Post-Build-BFS zählt 26.020 freie Voxelzellen: 18.720
+  Der Validator bestätigt 18.736 zusammenhängende begehbare Außen- und
+  Tunnel-Zellen. Der Post-Build-BFS zählt 26.036 freie Voxelzellen: 18.736
   erreicht er vom Außen-Spawn, genau die 7.300 Rasen-Zellen bleiben
   unerreichbar; keine andere Zelle ist versiegelt. Alle 50 NPC-Spawns und
   1.000 Wanderziele bleiben auf diesen Wegen. Level 8 beginnt bei Origin

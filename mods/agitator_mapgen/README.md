@@ -59,14 +59,16 @@ rustizierten Sockel. Die Palette-Option `keep_doors_clear` nimmt die 25 offenen
 Türzellen aus den Werbetafel-Kandidaten aus, damit kein Poster eine Tür auf
 y=2 wieder verschließt; andere Skins behalten ihr bisheriges Verhalten.
 Die Stadionzeichen `1`–`9` sowie `a`–`c` bauen Stufen mit exakt 1–12 Nodes
-Höhe. Ihr Körper besteht aus `gravel`, die oberste Trittfläche aus `concrete`.
-`Z` baut einen 12 Nodes hohen, voll kollisionsaktiven und nicht kletterbaren
-Stadionzaun. Level 8 verwendet `skin: stadion`: Wege und Spraywände bestehen
-aus Beton, die Rangkörper aus Schotter. Da die Karte keine H-/F-Regionen
-enthält, laufen weder Fenster- und Tür- noch Werbetafel-Logik. `U` und `n`
-bauen den begehbaren Tunnel zwischen den Rängen mit fünf Nodes Luft und einer
-Betondecke auf y=6; `n` ist zusätzlich ein Passanten-Spawn. `l` baut eine
-Laterne unter derselben Decke. Die Zeichen `d`, `e`, `f`, `g`, `i`, `j` und
+Höhe. Ihr Körper besteht aus `plattenbau`, die oberste Trittfläche aus
+`concrete`. `Z` baut einen 12 Nodes hohen, voll kollisionsaktiven und nicht
+kletterbaren Stadionzaun. Level 8 verwendet `skin: stadion`: Wege, Trittflächen
+und Spraywände bestehen aus Beton, Rangkörper und SprühSockel aus der
+reduzierten Plattenbau-Textur; `gravel` kommt im Stadion-Skin nicht mehr vor.
+Da die Karte keine H-/F-Regionen enthält, laufen weder Fenster- und Tür- noch
+Werbetafel-Logik. `U` und `n` bauen den begehbaren Tunnel zwischen den Rängen
+mit fünf Nodes Luft und einer Betondecke auf y=6; `n` ist zusätzlich ein
+Passanten-Spawn. `l` setzt `lantern_on` ohne Mast auf y=4 direkt an eine
+massive Rangwand; y=1..3 und y=5 bleiben frei. Die Zeichen `d`, `e`, `f`, `g`, `i`, `j` und
 `q` halten über acht radiale Zugänge den äußeren Rang oberhalb desselben
 Tunnels aufrecht. `Q` und `q` setzen auf 628 Zellen der vollständigen äußeren
 Höhen-12-Kante zwei weitere Nodes `fence` auf y=13–14; die Kette ist auch mit
