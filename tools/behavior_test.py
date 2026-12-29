@@ -77,6 +77,7 @@ math.atan2 = function(y, x) return math.atan(y, x) end
 math.randomseed(12345)
 TagAgitator = {config = {}}
 registered_nodes = {}
+registered_abms = {}
 registered_entities = {}
 registered_chatcommands = {}
 registered_globalsteps = {}
@@ -136,6 +137,7 @@ minetest = {
     end
   end,
   register_entity = function(name, def) registered_entities[name] = def end,
+  register_abm = function(def) registered_abms[#registered_abms + 1] = def end,
   register_alias = function() end,
   register_node = function(name, def)
     -- Luanti-Default: solide Nodes sind begehbar (walkable=true), der
@@ -892,12 +894,12 @@ if themef then themef:close() end
 -- Uebersichtskarte: HUD-Bild beim Join, Karten-Grundriss + Markierungen
 -- (Polizisten, andere Spieler) im Wahrnehmungsradius, Update per Globalstep.
 local map_base_ok = true
-for i = 1, 8 do
+for i = 1, 9 do
   local mf = io.open(minetest.get_modpath("agitator_mapgen")
     .. "/textures/agitator_mapgen_minimap_level" .. i .. ".png", "rb")
   if not mf then map_base_ok = false else mf:close() end
 end
-check("Karten-Grundriss-Texturen vorhanden (Level 1-8)", map_base_ok)
+check("Karten-Grundriss-Texturen vorhanden (Level 1-9)", map_base_ok)
 local map_player = make_player("map_test", {x=12, y=1, z=12})
 players_list[#players_list+1] = map_player
 for _, f in ipairs(registered_on_join) do f(map_player) end
@@ -2380,7 +2382,7 @@ do
   agitator.show_level_menu("urs")
   local last3 = shown_formspecs[#shown_formspecs]
   check("Esc vergisst Dropdown-Auswahl (menu_sel aufgeraeumt)", last3 ~= nil
-    and last3.spec:find("level_sel;Level 1,Level 2,Level 3,Level 4,Level 5,Level 6,Level 7,Level 8;2]", 1, true) ~= nil,
+    and last3.spec:find("level_sel;Level 1,Level 2,Level 3,Level 4,Level 5,Level 6,Level 7,Level 8,Level 9;2]", 1, true) ~= nil,
     tostring(last3 and last3.spec:sub(1, 200)))
 end
 
@@ -3361,7 +3363,7 @@ do
         detail[#detail + 1] = ("L%d:%dx%d"):format(i, cfg.map.w, cfg.map.h)
       end
     end
-    check("Mapgen: Levelgroessen (1-6=128, 7-8=192)",
+    check("Mapgen: Levelgroessen (1-6=128, 7-9=192)",
       levels_ok, table.concat(detail, " "))
 
     -- Leerzeile INNERHALB der Karte zaehlt als '.'-Zeile + Warning.
@@ -10406,7 +10408,7 @@ do
   local mg = agitator_mapgen
   local cfg6 = mg.LEVELS[6]
   check("Level 6 Altstadt: produktiv geladen",
-    #mg.LEVELS == 8 and cfg6 ~= nil and cfg6.time_limit == 420
+    #mg.LEVELS == 9 and cfg6 ~= nil and cfg6.time_limit == 420
       and cfg6.required_symbols == 7 and cfg6.cops == 8
       and cfg6.civilians == 25 and cfg6.symbol_abstand == 20
       and cfg6.players_min == 3 and cfg6.players_max == 8
@@ -11051,7 +11053,7 @@ do
   local mg = agitator_mapgen
   local cfg7 = mg.LEVELS[7]
   check("Level 7 Plattenbau: produktiv geladen",
-    #mg.LEVELS == 8 and cfg7 ~= nil and cfg7.time_limit == 540
+    #mg.LEVELS == 9 and cfg7 ~= nil and cfg7.time_limit == 540
       and cfg7.required_symbols == 9 and cfg7.cops == 12
       and cfg7.civilians == 35 and cfg7.symbol_abstand == 15
       and cfg7.players_min == 4 and cfg7.players_max == 10
@@ -11331,7 +11333,7 @@ do
   local mg = agitator_mapgen
   local cfg8 = mg.LEVELS[8]
   check("Level 8 Stadion: produktiv geladen",
-    #mg.LEVELS == 8 and cfg8 ~= nil and cfg8.time_limit == 600
+    #mg.LEVELS == 9 and cfg8 ~= nil and cfg8.time_limit == 600
       and cfg8.required_symbols == 10 and cfg8.cops == 15
       and cfg8.civilians == 50 and cfg8.symbol_abstand == 25
       and cfg8.players_min == 5 and cfg8.players_max == 12
@@ -11872,12 +11874,16 @@ do
   agitator.level.running = true
   agitator.level.symbols = cfg8.required_symbols
   agitator.win_level()
-  local final8 = agitator.current_level == 8 and agitator.level.running == false
-    and #pending == 0 and started_civilians8 == 50
-  check("Level 8 Stadion: Finaler Sieg ohne Auto-Advance mit 50 Passanten", final8,
-    string.format("current=%s running=%s pending=%d civilians=%d",
-      tostring(agitator.current_level), tostring(agitator.level.running),
-      #pending, started_civilians8))
+  local planned8_advance = #pending > 0 and agitator.current_level == 8
+    and agitator.level.running == false and started_civilians8 == 50
+  for _, p in ipairs(pending) do p.f() end
+  local advanced8 = agitator.current_level == 9 and agitator.level.running == true
+  check("Level 8 Stadion: Auto-Advance zu Level 9",
+    planned8_advance and advanced8,
+    string.format("planned=%s advanced=%s current=%s civilians=%d",
+      tostring(planned8_advance), tostring(advanced8),
+      tostring(agitator.current_level), started_civilians8))
+  pending = {}
   local cleaned_civilians8 = 0
   for i = saved_objects_final8 + 1, #objects_list do
     local obj = objects_list[i]
@@ -11891,10 +11897,458 @@ do
       and cleaned_civilians8 == started_civilians8 + 1,
     string.format("far=%s cleaned=%d started=%d",
       tostring(far8 and far8.removed), cleaned_civilians8, started_civilians8))
+  pending = {}
   agitator.start_level(2)
   for _, p in ipairs(pending) do p.f() end
   math.random = saved_random8_final
   players_list, pending = saved_players8, saved_pending8
+end
+
+do
+  local mg = agitator_mapgen
+  local cfg9 = mg.LEVELS[9]
+  local origin9 = mg.level_origin(9)
+  check("Level 9 Mall: produktiv geladen",
+    #mg.LEVELS == 9 and cfg9 ~= nil and cfg9.time_limit == 480
+      and cfg9.required_symbols == 8 and cfg9.cops == 10
+      and cfg9.civilians == 30 and cfg9.symbol_abstand == 20
+      and cfg9.players_min == 4 and cfg9.players_max == 10
+      and cfg9.seed == 9 and cfg9.skin == "mall"
+      and cfg9.map.w == 192 and cfg9.map.h == 192
+      and mg.LEVELS[8].skin == "stadion" and origin9.x == 2400
+      and mg.level_origin(8).x + 192 < origin9.x,
+    string.format("levels=%d cfg=%s origin=%s",
+      #mg.LEVELS, tostring(cfg9 ~= nil), tostring(origin9.x)))
+
+  local cops9, civilians9 = mg.cop_spawns(9), mg.civilian_spawns(9)
+  local routes9 = #cops9 == 10 and #civilians9 == 30
+  local min_spawn9, min_pair9, min_route9 = math.huge, math.huge, math.huge
+  local bad_routes9 = {}
+  for index, pos in ipairs(cops9) do
+    local x, z = pos.x - origin9.x, pos.z - origin9.z
+    local spawn_distance = (x - 96) ^ 2 + (z - 11) ^ 2
+    min_spawn9 = math.min(min_spawn9, spawn_distance)
+    for other = index + 1, #cops9 do
+      local other_pos = cops9[other]
+      local pair_distance = (pos.x - other_pos.x) ^ 2
+        + (pos.z - other_pos.z) ^ 2
+      min_pair9 = math.min(min_pair9, pair_distance)
+    end
+    local route = mg.patrol_route(9, pos, index * 131 + 7)
+    local unique9, length9 = {}, 0
+    if route then
+      for wp = 1, #route do
+        local point = route[wp]
+        unique9[string.format("%.0f,%.0f", point.x, point.z)] = true
+        if wp > 1 then
+          length9 = length9 + vector.distance(route[wp - 1], point)
+        end
+      end
+    end
+    local unique_count9 = 0
+    for _ in pairs(unique9) do unique_count9 = unique_count9 + 1 end
+    local valid9 = route ~= nil and #route >= 2
+      and unique_count9 >= 2 and length9 > 0
+    routes9 = routes9 and valid9
+    if not valid9 then bad_routes9[#bad_routes9 + 1] = index end
+    min_route9 = math.min(min_route9, length9)
+  end
+  routes9 = routes9 and min_spawn9 > 625 and min_pair9 > 225
+  check("Level 9 Mall: 10 Cops, 30 Passanten und positive Routen", routes9,
+    string.format("cops=%d civilians=%d routes=%s min_spawn=%.1f min_pair=%.1f min_route=%.1f bad=%s",
+      #cops9, #civilians9, tostring(routes9), math.sqrt(min_spawn9),
+      math.sqrt(min_pair9), min_route9, table.concat(bad_routes9, ",")))
+
+  local function map_char9(x, z)
+    if x < 0 or x >= 192 or z < 0 or z >= 192 then return "#" end
+    return cfg9.map.rows[z + 1]:sub(x + 1, x + 1)
+  end
+  local counts9 = {}
+  for z = 0, 191 do
+    for x = 0, 191 do
+      local c = map_char9(x, z)
+      counts9[c] = (counts9[c] or 0) + 1
+    end
+  end
+  local counts_ok9 = counts9["#"] == 764 and counts9["-"] == 19293
+    and counts9.B == 30 and counts9.C == 10 and counts9.I == 48
+    and counts9.J == 28 and counts9.M == 14326 and counts9.N == 30
+    and counts9.O == 1536 and counts9.P == 1 and counts9.S == 30
+    and counts9.V == 512 and counts9.W == 256
+  local shop_rows9 = { { 1, 25 }, { 40, 63 }, { 128, 151 }, { 166, 190 } }
+  local shops_ok9 = true
+  for _, row in ipairs(shop_rows9) do
+    for z = 11, 180 do
+      for x = row[1], row[2] do
+        local c = map_char9(x, z)
+        if c ~= "M" and c ~= "W" and c ~= "V" and c ~= "O" and c ~= "S" then
+          shops_ok9 = false
+        end
+      end
+    end
+  end
+  local shop_segments9 = 0
+  for _ = 11, 180, 17 do shop_segments9 = shop_segments9 + 1 end
+  check("Level 9 Mall: 40 Shops, 768 Glasfronten und 30 Spruehziele",
+    counts_ok9 and shops_ok9 and #shop_rows9 == 4 and shop_segments9 == 10
+      and counts9.W + counts9.V == 768 and counts9.S == 30,
+    string.format("counts=%s shops=%s segments=%d glass=%d",
+      tostring(counts_ok9), tostring(shops_ok9), shop_segments9,
+      (counts9.W or 0) + (counts9.V or 0)))
+
+  local saved_vm9 = vm_last
+  local spawn9 = nil
+  mg.build_level(9, function(spawn) spawn9 = spawn end)
+  local function nm9(x, y, z)
+    return minetest.get_node(vector.new(origin9.x + x, y, origin9.z + z)).name
+  end
+  local geometry9 = spawn9 ~= nil and vector.distance(spawn9,
+    vector.new(origin9.x + 96, 1, origin9.z + 11)) < 0.01
+  local geometry_bad9 = "none"
+  local function geometry_expect9(ok, detail)
+    if not ok and geometry_bad9 == "none" then geometry_bad9 = detail end
+    geometry9 = geometry9 and ok
+  end
+  for z = 0, 191 do
+    for x = 0, 191 do
+      local c = map_char9(x, z)
+      if c == "M" then
+        for y = 1, 5 do
+          geometry_expect9(nm9(x, y, z) == "agitator_nodes:mall_wall",
+            string.format("M %d,%d y=%d %s", x, z, y, nm9(x, y, z)))
+        end
+        geometry_expect9(nm9(x, 6, z) == "agitator_nodes:mall_ceiling", "M-Decke")
+      elseif c == "W" or c == "V" then
+        local expected = c == "V" and "agitator_nodes:mall_glass_lit"
+          or "agitator_nodes:mall_glass"
+        geometry_expect9(nm9(x, 1, z) == "agitator_nodes:mall_wall", "Glas-Sockel")
+        for y = 2, 4 do
+          geometry_expect9(nm9(x, y, z) == expected,
+            string.format("Glas %d,%d y=%d %s", x, z, y, nm9(x, y, z)))
+        end
+        geometry_expect9(nm9(x, 5, z) == "agitator_nodes:mall_wall", "Glas-Sturz")
+        geometry_expect9(nm9(x, 6, z) == "agitator_nodes:mall_ceiling", "Glas-Decke")
+      elseif c == "O" then
+        for y = 1, 4 do
+          geometry_expect9(nm9(x, y, z) == "agitator_nodes:mall_product", "Produkt")
+        end
+        geometry_expect9(nm9(x, 5, z) == "agitator_nodes:mall_wall", "Produkt-Sturz")
+        geometry_expect9(nm9(x, 6, z) == "agitator_nodes:mall_ceiling", "Produkt-Decke")
+      elseif c == "B" then
+        geometry_expect9(nm9(x, 1, z) == "agitator_nodes:mall_bench", "Bank")
+        for y = 2, 5 do
+          geometry_expect9(nm9(x, y, z) == "air", "Bank-Luft")
+        end
+        geometry_expect9(nm9(x, 6, z) == "agitator_nodes:mall_ceiling", "Bank-Decke")
+      elseif c == "I" or c == "J" then
+        for y = 1, 4 do
+          geometry_expect9(nm9(x, y, z) == "air", "Light-Luft")
+        end
+        local expected = c == "J" and "agitator_nodes:mall_light_flicker"
+          or "agitator_nodes:mall_light"
+        geometry_expect9(nm9(x, 5, z) == expected, "Light-Panel")
+        geometry_expect9(nm9(x, 6, z) == "agitator_nodes:mall_ceiling", "Light-Decke")
+      elseif c == "S" then
+        for y = 1, 5 do
+          geometry_expect9(nm9(x, y, z) == "agitator_nodes:mall_wall", "S-Wand")
+        end
+        geometry_expect9(nm9(x, 6, z) == "agitator_nodes:mall_ceiling", "S-Decke")
+      elseif c == "-" or c == "P" or c == "C" or c == "N" then
+        for y = 1, 5 do
+          geometry_expect9(nm9(x, y, z) == "air", "Gang-Luft")
+        end
+        geometry_expect9(nm9(x, 6, z) == "agitator_nodes:mall_ceiling", "Gang-Decke")
+      end
+    end
+  end
+  local fronts9 = {
+    { 25, 24, 26 }, { 40, 41, 39 }, { 63, 62, 64 },
+    { 128, 129, 127 }, { 151, 150, 152 }, { 166, 167, 165 },
+  }
+  for _, front in ipairs(fronts9) do
+    for z = 11, 180 do
+      local c = map_char9(front[1], z)
+      if c == "W" or c == "V" then
+        for y = 2, 4 do
+          geometry_expect9(nm9(front[2], y, z) == "agitator_nodes:mall_product",
+            string.format("Produkt hinter %d,%d y=%d", front[1], z, y))
+        end
+      end
+      geometry_expect9(nm9(front[3], 1, z) == "air"
+        and nm9(front[3], 2, z) == "air", "Front-Zugang")
+    end
+  end
+  check("Level 9 Mall: Shops versiegelt, Glas-Produkte-Decken und Lights zellgenau",
+    geometry9, geometry_bad9)
+
+  local glass_def9 = registered_nodes["agitator_nodes:mall_glass"]
+  local lit_glass_def9 = registered_nodes["agitator_nodes:mall_glass_lit"]
+  check("Level 9 Mall: Glas transparent und voll kollisionsaktiv",
+    glass_def9 ~= nil and lit_glass_def9 ~= nil
+      and glass_def9.drawtype == "glasslike" and lit_glass_def9.drawtype == "glasslike"
+      and glass_def9.walkable == true and lit_glass_def9.walkable == true
+      and glass_def9.use_texture_alpha == true and lit_glass_def9.use_texture_alpha == true
+      and glass_def9.paramtype == "light" and lit_glass_def9.paramtype == "light"
+      and glass_def9.sunlight_propagates == true
+      and lit_glass_def9.sunlight_propagates == true
+      and glass_def9.light_source == 0 and lit_glass_def9.light_source == 8,
+    string.format("glass=%s lit=%s", tostring(glass_def9 ~= nil),
+      tostring(lit_glass_def9 ~= nil)))
+
+  local free_map9 = {}
+  local free_count9 = 0
+  for z = 0, 191 do
+    for x = 0, 191 do
+      local ground_def = registered_nodes[nm9(x, 0, z)]
+      local feet_def = registered_nodes[nm9(x, 1, z)]
+      local head_def = registered_nodes[nm9(x, 2, z)]
+      local free = ground_def and ground_def.walkable
+        and not (feet_def and feet_def.walkable)
+        and not (head_def and head_def.walkable)
+      if free then
+        free_map9[z * 192 + x] = true
+        free_count9 = free_count9 + 1
+      end
+    end
+  end
+  local reached_map9 = { [11 * 192 + 96] = true }
+  local queue9 = { { 96, 11 } }
+  local head9 = 1
+  while queue9[head9] do
+    local cur = queue9[head9]
+    head9 = head9 + 1
+    for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+      local nx, nz = cur[1] + d[1], cur[2] + d[2]
+      if nx >= 0 and nx < 192 and nz >= 0 and nz < 192 then
+        local key = nz * 192 + nx
+        if free_map9[key] and not reached_map9[key] then
+          reached_map9[key] = true
+          queue9[#queue9 + 1] = { nx, nz }
+        end
+      end
+    end
+  end
+  local reached_count9 = 0
+  for _ in pairs(reached_map9) do reached_count9 = reached_count9 + 1 end
+  local sealed_ok9 = true
+  for z = 0, 191 do
+    for x = 0, 191 do
+      local c = map_char9(x, z)
+      local free = free_map9[z * 192 + x] == true
+      if free and c ~= "-" and c ~= "P" and c ~= "C" and c ~= "N"
+          and c ~= "I" and c ~= "J" then
+        sealed_ok9 = false
+      end
+      if not free and c ~= "#" and c ~= "M" and c ~= "W" and c ~= "V"
+          and c ~= "O" and c ~= "S" and c ~= "B" then
+        sealed_ok9 = false
+      end
+    end
+  end
+  check("Level 9 Mall: 19410 freie Zellen erreichbar, nur Shops und Bänke versiegelt",
+    free_count9 == 19410 and reached_count9 == free_count9 and sealed_ok9,
+    string.format("free=%d reached=%d sealed=%s",
+      free_count9, reached_count9, tostring(sealed_ok9)))
+
+  local function npc_bad9(pos)
+    local x = math.floor(pos.x - origin9.x)
+    local z = math.floor(pos.z - origin9.z)
+    if x < 0 or x >= 192 or z < 0 or z >= 192 then return true end
+    return reached_map9[z * 192 + x] ~= true
+  end
+  local saved_random9_npc = math.random
+  local random_state9_npc = 1
+  local function random9_npc(a, b)
+    random_state9_npc = (random_state9_npc * 74 + 39) % 2147483647
+    local value = random_state9_npc / 2147483647
+    if a ~= nil and b ~= nil then
+      return a + math.floor(value * (b - a + 1))
+    end
+    if a ~= nil then return 1 + math.floor(value * a) end
+    return value
+  end
+  local saved_objects9_npc = #objects_list
+  math.random = random9_npc
+  local spawned9_npc = agitator_npcs.spawn_civilians(9, 30)
+  local spawn_total9_npc, spawn_bad9_npc = 0, 0
+  for i = saved_objects9_npc + 1, #objects_list do
+    local obj = objects_list[i]
+    local ent = obj and obj:get_luaentity()
+    if ent and ent.name == "agitator_npcs:passant" then
+      spawn_total9_npc = spawn_total9_npc + 1
+      if npc_bad9(obj:get_pos()) then spawn_bad9_npc = spawn_bad9_npc + 1 end
+    end
+  end
+  check("Level 9 Mall: 30 NPC-Spawns auf erreichbaren Zellen",
+    spawned9_npc == 30 and spawn_total9_npc == 30 and spawn_bad9_npc == 0,
+    string.format("spawned=%d total=%d bad=%d",
+      spawned9_npc, spawn_total9_npc, spawn_bad9_npc))
+  for i = #objects_list, saved_objects9_npc + 1, -1 do
+    objects_list[i]:remove()
+    objects_list[i] = nil
+  end
+  local wander_total9, wander_bad9, wander_moved9 = 0, 0, 0
+  random_state9_npc = 991
+  for _, base in ipairs(civilians9) do
+    local entity = { home_origin = base,
+      object = { get_pos = function() return base end } }
+    for _ = 1, 20 do
+      local target = agitator_npcs.wander.wander_target(entity)
+      wander_total9 = wander_total9 + 1
+      if npc_bad9(target) then wander_bad9 = wander_bad9 + 1 end
+      if target.x ~= base.x or target.z ~= base.z then
+        wander_moved9 = wander_moved9 + 1
+      end
+    end
+  end
+  math.random = saved_random9_npc
+  agitator_npcs.wander.reset_navigation()
+  check("Level 9 Mall: 600 Wanderziele bleiben auf Mall-Wegen",
+    wander_total9 == 600 and wander_bad9 == 0 and wander_moved9 > 30,
+    string.format("total=%d bad=%d moved=%d",
+      wander_total9, wander_bad9, wander_moved9))
+
+  local flicker_abm9 = nil
+  for _, def in ipairs(registered_abms) do
+    if def.label == "Mall-Deckenlicht flackert deterministisch" then
+      flicker_abm9 = def
+      break
+    end
+  end
+  local flicker9 = flicker_abm9 ~= nil and flicker_abm9.interval == 1
+    and flicker_abm9.chance == 1 and flicker_abm9.nodenames[1] == "agitator_nodes:mall_light_flicker"
+    and flicker_abm9.nodenames[2] == "agitator_nodes:mall_light_dim"
+  if flicker_abm9 then
+    local saved_time9 = minetest.get_us_time
+    local saved_swap9 = minetest.swap_node
+    local saved_random9_flicker = math.random
+    local swaps9 = {}
+    minetest.swap_node = function(_, node) swaps9[#swaps9 + 1] = node.name end
+    math.random = function() error("Unerwarteter Zufall im Flacker-ABM") end
+    local function flicker_at9(us, name)
+      minetest.get_us_time = function() return us end
+      flicker_abm9.action({ x = 0, y = 5, z = 0 }, { name = name })
+    end
+    flicker_at9(0, "agitator_nodes:mall_light_flicker")
+    flicker_at9(180000, "agitator_nodes:mall_light_dim")
+    flicker_at9(360000, "agitator_nodes:mall_light_flicker")
+    flicker9 = flicker9 and #swaps9 == 2
+      and swaps9[1] == "agitator_nodes:mall_light_dim"
+      and swaps9[2] == "agitator_nodes:mall_light_flicker"
+    minetest.get_us_time = saved_time9
+    minetest.swap_node = saved_swap9
+    math.random = saved_random9_flicker
+  end
+  check("Level 9 Mall: Flacker-ABM schaltet deterministisch hell und gedimmt",
+    flicker9, string.format("abm=%s", tostring(flicker_abm9 ~= nil)))
+
+  local saved_current9 = agitator.current_level
+  agitator.current_level = 9
+  local edge_player9 = make_player("mall_edge",
+    vector.new(origin9.x + 191, 1, origin9.z + 191))
+  local edge_texture9 = agitator.minimap_texture(edge_player9)
+  check("Level 9 Mall: Bereich und HUD nutzen 192er-Grenzen",
+    agitator.in_level_area(vector.new(origin9.x + 191, 1, origin9.z + 191))
+      and not agitator.in_level_area(vector.new(origin9.x + 192, 1, origin9.z))
+      and not agitator.in_level_area(vector.new(origin9.x, 1, origin9.z + 192))
+      and edge_texture9 ~= nil and edge_texture9:find(
+        "144x144:-432,-432=agitator_mapgen_minimap_level9.png", 1, true) ~= nil,
+    tostring(edge_texture9 and edge_texture9:sub(1, 180)))
+  agitator.current_level = saved_current9
+  vm_last = saved_vm9
+
+  local menu9 = make_player("mall_menu", { x = 0, y = 20, z = 0 })
+  players_by_name["mall_menu"] = menu9
+  local saved_shown9 = shown_formspecs
+  shown_formspecs = {}
+  for _, f in ipairs(registered_on_receive) do
+    f(menu9, "agitator:levels", { level_sel = "Level 9" })
+  end
+  local last9 = shown_formspecs[#shown_formspecs]
+  check("Level 9 Mall: Menue mit Meta und 576er-Minimap",
+    last9 ~= nil and last9.spec:find(
+      "image[4,1;6.5,6.5;agitator_mapgen_minimap_level9.png]", 1, true) ~= nil
+      and last9.spec:find("Zeit: 8:00", 1, true) ~= nil
+      and last9.spec:find("Symbole: 8", 1, true) ~= nil
+      and last9.spec:find("Cops: 10", 1, true) ~= nil
+      and last9.spec:find("Passanten: 30", 1, true) ~= nil
+      and last9.spec:find("Karte fuer 4 bis 10 Spieler ausgelegt.", 1, true) ~= nil
+      and last9.spec:find("Tageszeit: Tag", 1, true) ~= nil,
+    tostring(last9 and last9.spec:sub(1, 240)))
+  shown_formspecs = saved_shown9
+  players_by_name["mall_menu"] = nil
+
+  local saved_level9 = agitator.current_level
+  local saved_running9 = agitator.level.running
+  local saved_symbols9 = agitator.level.symbols
+  local saved_counted9 = agitator.counted_symbols
+  TagAgitator.graffiti.clear_all()
+  agitator.current_level = 9
+  agitator.level.running = true
+  local base_symbol9 = vector.new(origin9.x + 2, 1, origin9.z + 2)
+  local exact_symbol9 = vector.new(origin9.x + 22, 1, origin9.z + 2)
+  local beyond_symbol9 = vector.new(origin9.x + 23, 1, origin9.z + 2)
+  TagAgitator.graffiti.place_graffiti(base_symbol9, { x = 0, y = 0, z = 1 }, nil)
+  TagAgitator.graffiti.place_graffiti(exact_symbol9, { x = 0, y = 0, z = 1 }, nil)
+  local exact_count9 = agitator.level.symbols
+  TagAgitator.graffiti.place_graffiti(beyond_symbol9, { x = 0, y = 0, z = 1 }, nil)
+  check("Level 9 Mall: Symbolabstand 20, genau 20 nicht und 21 gezaehlt",
+    exact_count9 == 1 and agitator.level.symbols == 2
+      and agitator.counted_symbols[minetest.pos_to_string(exact_symbol9)] == nil
+      and agitator.counted_symbols[minetest.pos_to_string(beyond_symbol9)] ~= nil,
+    string.format("exact=%d beyond=%d", exact_count9, agitator.level.symbols))
+  TagAgitator.graffiti.clear_all()
+  agitator.current_level = saved_level9
+  agitator.level.running = saved_running9
+  agitator.level.symbols = saved_symbols9
+  agitator.counted_symbols = saved_counted9
+
+  local saved_players9, saved_pending9 = players_list, pending
+  local saved_random9_final = math.random
+  local saved_objects_final9 = #objects_list
+  players_list, pending = {}, {}
+  math.random = function(_) return 1 end
+  agitator.start_level(9)
+  for _, p in ipairs(pending) do p.f() end
+  pending = {}
+  local started_civilians9 = 0
+  for i = saved_objects_final9 + 1, #objects_list do
+    local obj = objects_list[i]
+    local ent = obj and obj:get_luaentity()
+    if ent and ent.name == "agitator_npcs:passant" then
+      started_civilians9 = started_civilians9 + 1
+    end
+  end
+  local far9 = minetest.add_entity(
+    vector.new(origin9.x + 191, 1, origin9.z + 191),
+    "agitator_npcs:passant", "2400,1,191")
+  agitator.level.running = true
+  agitator.level.symbols = cfg9.required_symbols
+  agitator.win_level()
+  local final9 = agitator.current_level == 9 and agitator.level.running == false
+    and #pending == 0 and started_civilians9 == 30
+  check("Level 9 Mall: Finaler Sieg ohne Auto-Advance mit 30 Passanten", final9,
+    string.format("current=%s running=%s pending=%d civilians=%d",
+      tostring(agitator.current_level), tostring(agitator.level.running),
+      #pending, started_civilians9))
+  local cleaned_civilians9 = 0
+  for i = saved_objects_final9 + 1, #objects_list do
+    local obj = objects_list[i]
+    local ent = obj and obj:get_luaentity()
+    if ent and ent.name == "agitator_npcs:passant" and obj.removed then
+      cleaned_civilians9 = cleaned_civilians9 + 1
+    end
+  end
+  check("Level 9 Mall: Cleanup erreicht Ecke und alle 30 Passanten",
+    far9 ~= nil and far9.removed == true
+      and cleaned_civilians9 == started_civilians9 + 1,
+    string.format("far=%s cleaned=%d started=%d",
+      tostring(far9 and far9.removed), cleaned_civilians9, started_civilians9))
+  agitator.start_level(2)
+  for _, p in ipairs(pending) do p.f() end
+  math.random = saved_random9_final
+  players_list, pending = saved_players9, saved_pending9
+  vm_last = saved_vm9
 end
 
 do

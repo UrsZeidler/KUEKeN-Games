@@ -45,7 +45,7 @@
 --                      Auswahl aendert sich, die Zeichen behalten ihre
 --                      Funktion. Ohne Angabe gilt "default" (bisheriges
 --                      Mapping). Bekannte Skins: default, industrie, altstadt,
---                      plattenbau, stadion.
+--                      plattenbau, stadion, mall.
 --   ! house_floors: 2  Feste Stockwerkszahl a 4 Nodes (Default: 2-4 zufaellig)
 
 agitator_mapgen = {}
@@ -292,6 +292,22 @@ local SKINS = {
 		rank_top = "concrete",
 		fence = "fence",
 	},
+	mall = {
+		ground_default = "mall_floor",
+		ground = {
+			["-"] = "mall_floor", ["C"] = "mall_floor", ["N"] = "mall_floor",
+			[","] = "mall_floor", ["X"] = "mall_floor", ["#"] = "mall_floor",
+		},
+		walls = { "mall_wall" },
+		sockel = "mall_wall",
+		cornice = "mall_wall",
+		spray_base = "mall_wall",
+		spray_wall = "mall_wall",
+		roof = "mall_ceiling",
+		perimeter = "perimeter",
+		chimney = "mall_wall",
+		chimney_cap = "mall_wall",
+	},
 	plattenbau = {
 		ground_default = "concrete",
 		ground = {
@@ -518,6 +534,15 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 			concrete = N .. "concrete",
 			gravel = N .. "gravel",
 			fence = N .. "fence",
+			mall_floor = N .. "mall_floor",
+			mall_wall = N .. "mall_wall",
+			mall_ceiling = N .. "mall_ceiling",
+			mall_glass = N .. "mall_glass",
+			mall_glass_lit = N .. "mall_glass_lit",
+			mall_bench = N .. "mall_bench",
+			mall_product = N .. "mall_product",
+			mall_light = N .. "mall_light",
+			mall_light_flicker = N .. "mall_light_flicker",
 			factory_wall = N .. "factory_wall",
 			gate_metal = N .. "gate_metal",
 			roof_shed = N .. "roof_shed",
@@ -652,7 +677,7 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 		for z = 0, h - 1 do
 			for x = 0, w - 1 do
 				local sc = grid_char(map, x, z)
-				if sc == "-" or sc == "C" or sc == "N" then
+				if cfg.skin ~= "mall" and (sc == "-" or sc == "C" or sc == "N") then
 					for _, n in ipairs({ { x - 1, z }, { x + 1, z },
 							{ x, z - 1 }, { x, z + 1 } }) do
 						local nx, nz = n[1], n[2]
@@ -744,6 +769,48 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 					for hh = 1, 12 do
 						set(lx(x), ground_y + hh, lz(z), cid[pal.fence or "fence"])
 					end
+				elseif cfg.skin == "mall" and (c == "M" or c == "W" or c == "V"
+					or c == "O" or c == "B" or c == "I" or c == "J" or c == "S"
+					or c == "-" or c == "P" or c == "C" or c == "N") then
+					if c == "M" then
+						for hh = 1, 5 do
+							set(lx(x), ground_y + hh, lz(z), cid.mall_wall)
+						end
+					elseif c == "W" or c == "V" then
+						set(lx(x), ground_y + 1, lz(z), cid.mall_wall)
+						for hh = 2, 4 do
+							set(lx(x), ground_y + hh, lz(z),
+								(c == "V") and cid.mall_glass_lit or cid.mall_glass)
+						end
+						set(lx(x), ground_y + 5, lz(z), cid.mall_wall)
+					elseif c == "O" then
+						for hh = 1, 4 do
+							set(lx(x), ground_y + hh, lz(z), cid.mall_product)
+						end
+						set(lx(x), ground_y + 5, lz(z), cid.mall_wall)
+					elseif c == "B" then
+						set(lx(x), ground_y + 1, lz(z), cid.mall_bench)
+						for hh = 2, 5 do
+							set(lx(x), ground_y + hh, lz(z), cid.air)
+						end
+					elseif c == "I" or c == "J" then
+						for hh = 1, 4 do
+							set(lx(x), ground_y + hh, lz(z), cid.air)
+						end
+						set(lx(x), ground_y + 5, lz(z),
+							(c == "J") and cid.mall_light_flicker or cid.mall_light)
+					elseif c == "S" then
+						set(lx(x), ground_y + 1, lz(z), cid[pal.spray_base])
+						for hh = 2, 4 do
+							set(lx(x), ground_y + hh, lz(z), cid[pal.spray_wall])
+						end
+						set(lx(x), ground_y + 5, lz(z), cid.mall_wall)
+					else
+						for hh = 1, 5 do
+							set(lx(x), ground_y + hh, lz(z), cid.air)
+						end
+					end
+					set(lx(x), ground_y + 6, lz(z), cid.mall_ceiling)
 				elseif c == "S" then
 					set(lx(x), ground_y + 1, lz(z), cid[pal.spray_base])
 					for hh = 2, 4 do

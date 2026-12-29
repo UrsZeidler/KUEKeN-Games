@@ -115,6 +115,60 @@ city_node("agitator_nodes:fence", S("Stadionzaun"), "agitator_fence.png", {
 		fixed = { { -0.5, -0.5, -0.5, 0.5, 0.5, 0.5 } } },
 	groups = { cracky = 0, level = 3, unbreakable = 1 },
 })
+city_node("agitator_nodes:mall_floor", S("Mall-Boden"),
+	"agitator_mall_floor.png")
+city_node("agitator_nodes:mall_wall", S("Mall-Wand"),
+	"agitator_mall_wall.png", { groups = { cracky = 0, level = 3, unbreakable = 1 } })
+city_node("agitator_nodes:mall_ceiling", S("Mall-Decke"),
+	"agitator_mall_ceiling.png")
+city_node("agitator_nodes:mall_bench", S("Mall-Bank"),
+	"agitator_mall_bench.png", { groups = { cracky = 0, level = 3, unbreakable = 1 } })
+city_node("agitator_nodes:mall_product", S("Mall-Produkte"),
+	"agitator_mall_product.png", { groups = { cracky = 0, level = 3, unbreakable = 1 } })
+
+local function mall_glass_node(name, desc, texture, light)
+	city_node(name, desc, texture, {
+		drawtype = "glasslike",
+		paramtype = "light",
+		sunlight_propagates = true,
+		use_texture_alpha = true,
+		walkable = true,
+		light_source = light,
+		groups = { cracky = 0, level = 3, unbreakable = 1 },
+	})
+end
+
+mall_glass_node("agitator_nodes:mall_glass", S("Schaufenster"),
+	"agitator_mall_glass.png", 0)
+mall_glass_node("agitator_nodes:mall_glass_lit", S("Schaufenster (beleuchtet)"),
+	"agitator_mall_glass_lit.png", 8)
+city_node("agitator_nodes:mall_light", S("Mall-Deckenlicht"),
+	"agitator_mall_light.png", { light_source = 14 })
+city_node("agitator_nodes:mall_light_flicker", S("Mall-Deckenlicht (flackernd)"),
+	"agitator_mall_light.png", { light_source = 14 })
+city_node("agitator_nodes:mall_light_dim", S("Mall-Deckenlicht (gedimmt)"),
+	"agitator_mall_light_dim.png", { light_source = 3 })
+
+local MALL_LIGHT_BRIGHT = "agitator_nodes:mall_light_flicker"
+local MALL_LIGHT_DIM = "agitator_nodes:mall_light_dim"
+local function mall_flicker(pos, node)
+	local tick = math.floor(minetest.get_us_time() / 180000)
+	local phase = (tick + pos.x * 3 + pos.z * 5) % 16
+	local dim = phase == 0 or phase == 3 or phase == 4 or phase == 10
+	local target = dim and MALL_LIGHT_DIM or MALL_LIGHT_BRIGHT
+	if node.name ~= target then
+		minetest.swap_node(pos, { name = target })
+	end
+end
+
+minetest.register_abm({
+	label = "Mall-Deckenlicht flackert deterministisch",
+	nodenames = { MALL_LIGHT_BRIGHT, MALL_LIGHT_DIM },
+	interval = 1,
+	chance = 1,
+	action = mall_flicker,
+})
+
 city_node("agitator_nodes:factory_wall", S("Fabrikfassade (Klinker)"),
 	"agitator_factory_wall.png")
 city_node("agitator_nodes:gate_metal", S("Hallentor (Metall)"),

@@ -19,6 +19,8 @@ import gen_industrie_texturen
 import gen_industriebrache
 import gen_level3
 import gen_level_maps
+import gen_mall as mall
+import gen_mall_texturen
 import gen_minimap
 import gen_plattenbau as plattenbau
 import gen_plattenbau_texturen
@@ -36,7 +38,7 @@ LEVELS = os.path.join(ROOT, "mods", "agitator_mapgen", "levels")
 class LevelGeneratorTests(unittest.TestCase):
     def test_committed_levels_are_reproducible(self):
         modules = (gen_industriebrache, gen_level_maps, gen_level3, stadtpark,
-                   altstadt, plattenbau, stadion)
+                   altstadt, plattenbau, stadion, mall)
         old_dirs = {module: module.LEVELS_DIR for module in modules}
         for module, old_dir in old_dirs.items():
             self.addCleanup(setattr, module, "LEVELS_DIR", old_dir)
@@ -47,8 +49,8 @@ class LevelGeneratorTests(unittest.TestCase):
                 for module in modules:
                     module.main()
             self.assertEqual(sorted(os.listdir(tmp)),
-                             [f"level{i}.txt" for i in (1, 2, 3, 4, 5, 6, 7, 8)])
-            for level in (1, 2, 3, 4, 5, 6, 7, 8):
+                             [f"level{i}.txt" for i in (1, 2, 3, 4, 5, 6, 7, 8, 9)])
+            for level in (1, 2, 3, 4, 5, 6, 7, 8, 9):
                 with open(os.path.join(LEVELS, f"level{level}.txt")) as fh:
                     expected = fh.read()
                 with open(os.path.join(tmp, f"level{level}.txt")) as fh:
@@ -75,6 +77,9 @@ class LevelGeneratorTests(unittest.TestCase):
             8: ("! zeit: 600", "! symbole: 10", "! cops: 15", "! passanten: 50",
                 "! abstand: 25", "! spieler_min: 5", "! spieler_max: 12",
                 "! seed: 8", "! skin: stadion"),
+            9: ("! zeit: 480", "! symbole: 8", "! cops: 10", "! passanten: 30",
+                "! abstand: 20", "! spieler_min: 4", "! spieler_max: 10",
+                "! seed: 9", "! skin: mall"),
         }
         for level, headers in expected.items():
             with self.subTest(level=level):
@@ -816,6 +821,136 @@ class StadionTextureTests(unittest.TestCase):
         self.assertLess(os.path.getsize(svg_path), 2000)
 
 
+class MallGeneratorTests(unittest.TestCase):
+    def assert_validation_error(self, grid, message):
+        with self.assertRaises(AssertionError) as caught:
+            mall.validate(grid)
+        self.assertIn(message, str(caught.exception))
+
+    def test_karte_ist_reproduzierbar_und_valide(self):
+        grid = mall.make_grid()
+        mall.validate(grid)
+        with open(os.path.join(LEVELS, "level9.txt"), encoding="ascii") as fh:
+            self.assertEqual(mall.make_map(), fh.read())
+        self.assertEqual((len(grid), len(grid[0])), (192, 192))
+        expected = {
+            "#": 764, "-": 19293, "B": 30, "C": 10, "I": 48, "J": 28,
+            "M": 14326, "N": 30, "O": 1536, "P": 1, "S": 30,
+            "V": 512, "W": 256,
+        }
+        for char, count in expected.items():
+            self.assertEqual(sum(row.count(char) for row in grid), count, char)
+        seen = mall.reachable(grid, mall.SPAWN, mall.WALKABLE)
+        self.assertEqual(len(seen), 19410)
+        self.assertEqual(len(mall.spray_capacity_witness(grid, seen)), 20)
+
+    def test_shops_glas_produkte_und_gaenge(self):
+        grid = mall.make_grid()
+        for start, end in mall.SHOP_ROWS:
+            for z in range(mall.Z_START, mall.Z_END + 1):
+                for x in range(start, end + 1):
+                    self.assertIn(grid[z][x], mall.SHOP_CHARS)
+        glass = mall.cells_with_char(grid, "W") | mall.cells_with_char(grid, "V")
+        self.assertEqual(len(glass), 768)
+        self.assertEqual(len(mall.cells_with_char(grid, "V")), 512)
+        for _, x, behind, _ in mall.FRONTS:
+            for z in range(mall.Z_START, mall.Z_END + 1):
+                if grid[z][x] in "WV":
+                    self.assertEqual(grid[z][behind[0]], "O")
+        for xs in (range(26, 40), range(152, 166)):
+            for z in range(mall.Z_START, mall.Z_END + 1):
+                for x in xs:
+                    self.assertIn(grid[z][x], mall.WALKABLE)
+        for z in range(mall.Z_START, mall.Z_END + 1):
+            for x in range(64, 128):
+                if grid[z][x] not in mall.WALKABLE:
+                    self.assertEqual(grid[z][x], "B")
+        for z in list(range(1, 11)) + list(range(181, 191)):
+            for xs in (range(26, 40), range(64, 128), range(152, 166)):
+                for x in xs:
+                    self.assertIn(grid[z][x], mall.WALKABLE)
+        for z in mall.BENCH_CENTERS:
+            self.assertEqual({x for x in range(mall.SIZE) if grid[z][x] == "B"},
+                             set(range(94, 99)))
+
+    def test_validator_erkennt_geometrie_und_marker(self):
+        grid = mall.make_grid()
+        x, z = min(mall.cells_with_char(grid, "W") |
+                   mall.cells_with_char(grid, "V"))
+        front = next(front for front in mall.FRONTS if front[1] == x)
+        grid[z][front[2][0]] = "M"
+        self.assert_validation_error(grid, "Produkte fehlen")
+        grid = mall.make_grid()
+        x, z = min(mall.cells_with_char(grid, "B"))
+        grid[z][x] = "-"
+        self.assert_validation_error(grid, "B")
+        grid = mall.make_grid()
+        x, z = min(mall.cells_with_char(grid, "I"))
+        grid[z][x] = "-"
+        self.assert_validation_error(grid, "I")
+        grid = mall.make_grid()
+        x, z = min(mall.cells_with_char(grid, "S"))
+        grid[z][x] = "M"
+        self.assert_validation_error(grid, "S")
+        grid = mall.make_grid()
+        x, z = min(mall.cells_with_char(grid, "C"))
+        grid[z][x + 1] = "#"
+        self.assert_validation_error(grid, "Cop-Zone nicht frei")
+        grid = mall.make_grid()
+        for x in range(1, 191):
+            grid[4][x] = "M"
+        self.assert_validation_error(grid, "Wege nicht zusammenhaengend")
+
+    def test_produktiv_minimap_renderer_akzeptiert_level_9(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = os.path.join(tmp, "minimap.png")
+            with contextlib.redirect_stdout(io.StringIO()):
+                gen_minimap.render_map(
+                    os.path.join(LEVELS, "level9.txt"), output)
+            width, height, pixels = gen_textures.read_png(output)
+        self.assertEqual((width, height), (576, 576))
+        grid = mall.make_grid()
+        for char in ("-", "M", "W", "V", "O", "S", "B", "I", "J", "P"):
+            x, z = min(mall.cells_with_char(grid, char))
+            self.assertEqual(pixels[z * 3][x * 3][:3],
+                             gen_minimap.MALL_PALETTE[char], char)
+
+
+class MallTextureTests(unittest.TestCase):
+    def test_committed_texturen_sind_reproduzierbar(self):
+        old_dir = gen_mall_texturen.TEX_DIR
+        self.addCleanup(setattr, gen_mall_texturen, "TEX_DIR", old_dir)
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in gen_mall_texturen.TEXTUREN:
+                shutil.copy(os.path.join(old_dir, name + ".svg"), tmp)
+            gen_mall_texturen.TEX_DIR = tmp
+            with contextlib.redirect_stdout(io.StringIO()):
+                gen_mall_texturen.main()
+            for name in gen_mall_texturen.TEXTUREN:
+                with open(os.path.join(old_dir, name + ".png"), "rb") as fh:
+                    expected = fh.read()
+                with open(os.path.join(tmp, name + ".png"), "rb") as fh:
+                    self.assertEqual(fh.read(), expected, name)
+
+    def test_texturen_sind_reduziert_und_glas_transparent(self):
+        for name in gen_mall_texturen.TEXTUREN:
+            width, height, rows = gen_textures.read_png(os.path.join(
+                gen_mall_texturen.TEX_DIR, name + ".png"))
+            self.assertEqual((width, height), (64, 64), name)
+            colors = {pixel for row in rows for pixel in row}
+            self.assertLessEqual(len(colors), 16, name)
+            svg_path = os.path.join(gen_mall_texturen.TEX_DIR, name + ".svg")
+            with open(svg_path, encoding="utf-8") as fh:
+                svg = fh.read()
+            self.assertNotIn("<path", svg, name)
+            self.assertIn("Originaere KUEKeN-Textur", svg, name)
+            self.assertLess(os.path.getsize(svg_path), 2000, name)
+            if "glass" in name:
+                alphas = {pixel[3] for row in rows for pixel in row}
+                self.assertIn(255, alphas, name)
+                self.assertTrue(any(alpha < 255 for alpha in alphas), name)
+
+
 class MinimapGeneratorTests(unittest.TestCase):
     def test_committed_minimaps_sind_reproduzierbar(self):
         old_mapgen = gen_minimap.MAPGEN_TEX
@@ -827,7 +962,7 @@ class MinimapGeneratorTests(unittest.TestCase):
             gen_minimap.CORE_TEX = os.path.join(tmp, "core")
             with contextlib.redirect_stdout(io.StringIO()):
                 gen_minimap.main()
-            for level in (1, 2, 3, 4, 5, 6, 7, 8):
+            for level in (1, 2, 3, 4, 5, 6, 7, 8, 9):
                 name = f"agitator_mapgen_minimap_level{level}.png"
                 with open(os.path.join(old_mapgen, name), "rb") as fh:
                     expected = fh.read()

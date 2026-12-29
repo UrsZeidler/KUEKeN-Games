@@ -114,12 +114,30 @@ STADION_PALETTE = {
     "g": (88, 88, 86), "i": (94, 94, 92), "j": (100, 100, 98),
 }
 
+MALL_PALETTE = {
+    **PALETTE,
+    ".": (110, 125, 135),
+    ",": (110, 125, 135),
+    "-": (110, 125, 135),
+    "C": (110, 125, 135),
+    "N": (110, 125, 135),
+    "M": (215, 218, 220),
+    "W": (140, 210, 225),
+    "V": (255, 235, 165),
+    "O": (210, 80, 160),
+    "S": (45, 135, 145),
+    "B": (145, 95, 55),
+    "I": (255, 255, 235),
+    "J": (255, 190, 80),
+}
+
 SKIN_PALETTES = {
     "default": PALETTE,
     "industrie": INDUSTRIE_PALETTE,
     "altstadt": PALETTE,
     "plattenbau": PLATTENBAU_PALETTE,
     "stadion": STADION_PALETTE,
+    "mall": MALL_PALETTE,
 }
 
 
