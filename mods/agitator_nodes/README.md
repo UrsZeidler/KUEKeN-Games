@@ -17,13 +17,20 @@ Laternen, Bäume, Rasen.
   `window_altstadt_dark` und `window_altstadt_lit` bieten klare Scheiben,
   Vorhänge, dunkle Reflexionen und warmes Licht (`light_source = 6`). Level 6
   setzt die Fenster auf y=3 und y=7 seiner zwei Geschosse.
+- **Plattenbaufassade:** `plattenbau` ist eine auf 64×64 reduzierte Ableitung
+  der vom User gelieferten RibbedConcrete2-Vorlage mit 16 Farben und dezenten
+  Plattenfugen. Level 7 verwendet den Node für H-Außenwände und
+  S-Sprühflächen; `tools/gen_plattenbau_texturen.py` reproduziert das PNG aus
+  dem danebenstehenden SVG-Wrapper.
 - **Laternen:** `lantern_post` (Mast, begehbar, schmale Node-Box gegen Tunneling)
   und `lantern_on` (`light_source = 14` — einzelne Laterne leuchtet weit).
 - **Werbetafeln (Issue #90):** drei staatliche Propaganda-Poster
   (Regierung, Meldung, Sprühwarnung) als **volle Blöcke in der Hauswand** —
   der Mapgen ersetzt damit die Fassadenzelle auf `ground_y + 2`, die
   Poster-Fläche zeigt zur Straße (Node-Name-Suffix = Straßenseite).
-  `gen_billboards.py` erzeugt die Texturen. Sprühen verhält sich wie auf
+  `gen_billboards.py` erzeugt die Texturen. Im Skin `plattenbau` bleiben die
+  offenen Türzellen durch `keep_doors_clear` von dieser Ersetzung ausgenommen.
+  Sprühen verhält sich wie auf
   jeder Wand: `pointed_thing.under` ist die Poster-Zelle, das Decal landet
   1 cm vor der Poster-Fläche.
 
@@ -48,5 +55,11 @@ Die Altstadt-Fachwerk-, Fenster- und Türtexturen sind eigene
 Vektorzeichnungen ohne SharpNet- oder sonstige Fremdquelle. Sie greifen den
 Stil der vom User gelieferten Fotovorlage auf, ohne Bildpixel zu übernehmen;
 Details stehen in `../../docs/TEXTURE_SOURCES.md`.
+
+Die Plattenbaufassade ist ebenfalls eine Ableitung einer vom User
+gelieferten Vorlage, aber keine eigene Vektorzeichnung. Der Upload enthielt
+keine Lizenzmetadaten; Herkunft, Hash und Transformationskette stehen in
+`../../docs/textur-beispiele/plattenbau/QUELLE.md`. Es wird keine CC0- oder
+SharpNet-Herkunft angenommen.
 
 Beschreibungen sind übersetzt (`locale/*.tr`, Deutsch = Quellsprache).

@@ -503,7 +503,8 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Neue Level = neue Datei `levels/level<N>.txt`; die reproduzierbare
   Erzeugung liegt in `tools/gen_industriebrache.py` (Level 1),
   `tools/gen_level_maps.py` (Level 2/4), `tools/gen_level3.py` (Level 3),
-  `tools/gen_stadtpark.py` (Level 5) und `tools/gen_altstadt.py` (Level 6).
+  `tools/gen_stadtpark.py` (Level 5), `tools/gen_altstadt.py` (Level 6) und
+  `tools/gen_plattenbau.py` (Level 7).
 - `spieler_min` (Default 1) / `spieler_max` (Default 0 = keine
   Obergrenze): Notiz, fuer wie viele Spieler die Karte ausgelegt ist.
   Beim Levelstart Info-Zeile; liegt die anwesende Spielerzahl
@@ -513,7 +514,8 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Karten ohne das Feld fallen auf den Index zurueck. Beim damaligen Shift auf
   vier Level trugen Stadtviertel/Marktviertel/Nachtlevel die Original-Seeds
   1/2/3, die Industriebrache 1; der Stadtpark als Level 5 verwendet Seed 5,
-  die Altstadt als Level 6 verwendet Seed 6.
+  die Altstadt als Level 6 Seed 6 und die Plattenbau-Siedlung als Level 7
+  Seed 7.
   Normalisierte Node-Namen- und Routenvergleiche gegen
   `main` sind in `tools/behavior_test.py` gepinnt (Review PR #106 P2).
 - `polizei_tempo` (Issue #91, ohne Angabe kein Override): Patrouillen-
@@ -532,7 +534,10 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   hohen Haustür-Öffnungen samt Pflasterweg frei. `closed` lässt die Wand
   geschlossen und setzt erst nach den Werbetafeln die soliden Nodes
   `door_lower` und `door_upper` mit eigener zweiteiliger Textur. Level 6
-  verwendet `closed`; alle Bestandslevel bleiben bei `open`.
+  verwendet `closed`; alle anderen Level bleiben bei `open`. Level 7 setzt
+  zusätzlich die Palette-Option `keep_doors_clear`: Werbetafeln dürfen die
+  freien Türzellen auf y=2 nicht wieder verschließen. Andere Skins behalten
+  ihre bisherige Poster-Auswahl und damit ihre Bestandsgeometrie.
 - `house_floors` (ohne Angabe `nil`): feste Stockwerkszahl zu je vier Nodes.
   Der Zufallswert für zwei bis vier Standardgeschosse wird trotzdem gelesen,
   damit Wandfarben, Werbetafeln und Folge-Zufall stabil bleiben. Level 6 setzt
@@ -549,10 +554,13 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Fensterraster bleibt Default-logik; eine Palette kann mit `windows` und
   `window_lit` eigene Fenster-Nodes liefern. Bekannte Skins: `default`,
   `industrie` (Betonplatten/Schotter/Klinker/Hallentor/Sheddach/
-  Backstein-Perimeter, Texturen via `tools/gen_industrie_texturen.py`) und
+  Backstein-Perimeter, Texturen via `tools/gen_industrie_texturen.py`),
   `altstadt` (Fachwerk sowie vier Fensterarten via
-  `tools/gen_altstadt_texturen.py`). Level 1 verwendet `industrie`, Level 6
-  `altstadt`; dessen Minimap nutzt bewusst die Default-Farben.
+  `tools/gen_altstadt_texturen.py`) und `plattenbau` (reduzierte 64×64-
+  Fassade mit 16 Farben via `tools/gen_plattenbau_texturen.py`). Level 1
+  verwendet `industrie`, Level 6 `altstadt` und Level 7 `plattenbau`; die
+  Altstadt-Minimap nutzt bewusst die Default-Farben, Level 7 eine eigene
+  Plattenbau-Palette.
   Minimap-Farben pro Skin: `tools/gen_minimap.py` (`read_skin`/
   `palette_for`). Freie Material-Zuordnung pro Kartenzeichen und funktionale
   Neu-Zeichen bleiben bewusst außerhalb des Skins.
@@ -586,6 +594,26 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   20 Nodes Abstand für sieben Symbole. Der Post-Build-BFS zählt 13.953 freie
   Voxelzellen: 5.774 erreicht er vom Spawn, 8.179 bleiben absichtlich in
   geschlossenen H-Innenräumen; keine Außenzelle ist unerreichbar.
+- Level 7 „Plattenbau-Siedlung“ ist 192×192 Nodes groß und verwendet
+  `seed: 7`, `skin: plattenbau`, 540 Sekunden, acht Symbole, zehn Cops,
+  35 Passanten, vier bis zehn Spieler und `abstand: 15`. Zwölf Straßenachsen
+  (sechs je Richtung) mit Zentren bei `(4,42,80,118,156,188)` umschließen
+  25 rechteckige H-Regionen mit
+  12.009 H-Zellen; dazwischen liegen 13.539 `,`-Platzzellen. Spawn ist
+  `(80,80)`, hinzu kommen 32 S-Ziele, 20 Laternen sowie zehn C- und 35
+  N-Marker. Der Kapazitätszeuge umfasst alle 32 S-Positionen mit paarweise
+  strikt mehr als 15 Nodes Abstand und damit Reserve für acht Symbole.
+  Der Validator bestätigt 24.039 zusammenhängende Zeichenraster-Zellen.
+  Alle 25 Häuser haben offene zwei Nodes hohe Türen; die Palette-Option
+  `keep_doors_clear` schließt genau diese Zellen von den Werbetafel-
+  Kandidaten aus. Der Post-Build-BFS zählt 2.088 H-Außenwandzellen, 25
+  offene Türen und 33.800 freie Voxelzellen, die vollständig vom Spawn
+  erreichbar sind. Level 7 beginnt bei Origin x=1800; `level_size()` und
+  der Entity-Cleanup verwenden die tatsächliche Kartengröße, sodass auch
+  `(191,191)` erfasst wird. Das Menü skaliert die 576×576-Minimap auf
+  6,5×6,5; der HUD-Basisausschnitt an der 192er-Ecke ist ebenfalls gepinnt.
+  Level 1–6 bleiben bei 128×128 und ihre TXT-
+  Dateien, Minimaps sowie die gepinnte Shift-Geometrie unverändert.
 - `F`-Regionen (Issue #103) werden zu Fabrikhallen: kleine Hallen sind
   8 Nodes hoch, zusammenhängende Grundrisse ab 30×20 Nodes 10 Nodes.
   Außenwände erhalten Sockel und Cornice; Fenster sitzen nur auf
@@ -926,9 +954,10 @@ den Maler ruft (Abschnitt 16).
 Level-Meta `! abstand: <nodes>` (Default 0 = keine Sperre): Ein neu
 gesprühtes Symbol zählt **nur** in den Level-Score, wenn kein bereits
 GEZAEHLTEN Symbol im Umkreis liegt. Level 1–4 und 6 verwenden 20 Nodes,
-Level 5 (Stadtpark) 24 Nodes (`! abstand` in der jeweiligen `levels/level<N>.txt`).
-Der Abstand muss strikt größer als der Eintrag sein; genau 24 Nodes werden im
-Stadtpark abgelehnt.
+Level 5 (Stadtpark) 24 Nodes und Level 7 (Plattenbau-Siedlung) 15 Nodes
+(`! abstand` in der jeweiligen `levels/level<N>.txt`). Der Abstand muss
+strikt größer als der Eintrag sein; genau 24, 20 beziehungsweise 15 Nodes
+werden in den genannten Leveln abgelehnt.
 
 - **Nur die Zählung** ist betroffen: Decal, Storage, Passanten-Glück,
   Maler-Anruf, Gefangenen-Befreiung funktionieren unverändert auch für

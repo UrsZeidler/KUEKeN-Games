@@ -144,6 +144,38 @@ volle SVG-Formabdeckung sind in `tools/test_generators.py` gepinnt. Level 6
 verwendet den Skin `altstadt` und setzt alle vier Fensterarten auf y=3 und
 y=7; die Warmlichtvariante hat `light_source = 6`.
 
+## Plattenbau-Fassade (Level 7)
+
+`agitator_plattenbau.png` ist eine reduzierte Ableitung der vom User in
+diesem Projekt hochgeladenen Datei `RibbedConcrete2.svg`. Das Original ist
+1024×1024 groß, 6.216.164 Bytes schwer und enthält 32.402 `<path>`-Elemente;
+sein SHA-256 lautet
+`58d570e07c9873a81714bc0e0edb99ad58ff7c68a4820617fd047cbe88f3dfb0`.
+Im Upload waren keine Lizenzmetadaten oder eine externe Quellen-URL
+enthalten. Es wird daher weder CC0/Public Domain noch eine SharpNet-Herkunft
+behauptet. Das 6,2-MB-Original ist nicht im Repo
+committet; Herkunft und Transformationskette sind in
+`docs/textur-beispiele/plattenbau/QUELLE.md` festgehalten.
+
+Die ausgewählte Ableitung „Fugen dezent“ skaliert mit LANCZOS auf 64×64,
+wendet `UnsharpMask(radius=1.0, percent=60, threshold=2)` an, ergänzt dezente
+Plattenfugen alle 16 Pixel (dunkle Fuge Alpha 55, helle Kante Alpha 27) und
+quantisiert auf 16 Farben mit `Image.Quantize.MEDIANCUT` ohne Dithering.
+Die produktive SVG-Datei ist ein 14.210 Bytes großer PNG-Wrapper ohne
+Originalpfade; ihr SHA-256 ist
+`f967048a405bd58768667152dcaa84ac5ae846e20e85bb4bfa0117a4a2b79612`.
+Das eingebettete beziehungsweise separat erzeugte PNG ist 64×64 groß, hat
+16 Farben und 3.423 Bytes; SHA-256:
+`40be26acddc6e0be063651ae5474f1d760dd428d6e4557c209fdb4edb583962e`.
+Eine Bildprüfung der 2×2-Kachel ergab keine konkreten Renderingfehler.
+
+`python3 tools/gen_plattenbau_texturen.py` reproduziert das PNG
+deterministisch aus dem committeten SVG-Wrapper über
+`gen_industrie_texturen.generate` und `gen_textures.write_png`.
+Reproduzierbarkeit, Größe, Farbzahl und das Fehlen von `<path>`-Elementen
+sind in `tools/test_generators.py` gepinnt. Level 7 verwendet die Textur für
+H-Außenwände und S-Sprühflächen im Skin `plattenbau`.
+
 Für die oben genannten Industrie-Fremdquellen gilt:
 CC-Lizenz: https://creativecommons.org/publicdomain/zero/1.0/
 Die Quellenverweise und die Hinweise auf Scouser/opengameart.org sind bei
