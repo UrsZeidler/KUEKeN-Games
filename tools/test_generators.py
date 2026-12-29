@@ -221,7 +221,10 @@ class AltstadtTextureTests(unittest.TestCase):
             pixel_sets[name] = {pixel for row in rows for pixel in row}
         self.assertEqual(len({frozenset(values) for values in pixel_sets.values()}),
                          len(names))
-        self.assertIn((48, 44, 41, 255), pixel_sets["agitator_fachwerk"])
+        self.assertIn((85, 67, 47, 255), pixel_sets["agitator_fachwerk"])
+        self.assertIn((74, 59, 45, 255), pixel_sets["agitator_fachwerk"])
+        for name in names[1:]:
+            self.assertIn((74, 59, 45, 255), pixel_sets[name], name)
         self.assertIn((184, 206, 210, 255),
                       pixel_sets["agitator_window_altstadt"])
         self.assertIn((199, 187, 165, 255),
