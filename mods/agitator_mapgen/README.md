@@ -11,7 +11,7 @@ Die Level liegen als Textkarten in `levels/level<N>.txt`:
   `abstand`, `spieler_min`, `spieler_max`, `seed` (stabiler prozeduraler
   Seed, Default Level-Index), `tageszeit` (0–1, 0.5 = Mittag),
   `polizei_tempo`, `house_doors`, `house_floors` und `skin` (`default`,
-  `industrie`, `altstadt`, `plattenbau` oder `stadion`) — siehe
+  `industrie`, `altstadt`, `plattenbau`, `stadion` oder `mall`) — siehe
   `parse_level_file` in `init.lua`.
 - **Karte:** ein Zeichen pro Node (`#` Mauer, `-`/`,` Strassen/Pflaster, `H` Haus,
   `F` Fabrikhalle, `R` runder Schornstein, `h`/`k` Schotterhügel,
@@ -21,7 +21,7 @@ Die Level liegen als Textkarten in `levels/level<N>.txt`:
   `d`/`e`/`f`/`g`/`i`/`j`/`q` überdeckte Tunnelzugänge unter den Stufen
   7–12, `Z` Stadionzaun, `C` Polizist-Spawn, `N`/`n` Passant-Spawn, …).
   Level 1–6 sind 128×128,
-  Level 7 und 8 sind 192×192.
+  Level 7 bis 9 sind 192×192.
 
 `F`-Regionen werden als Fabrikhallen gebaut: kleine Hallen sind 8 Nodes
 hoch, zusammenhängende Grundrisse ab 30×20 Nodes sind 10 Nodes hoch. Regionen
@@ -78,11 +78,21 @@ Für `skin: stadion` akzeptiert `patrol_route()` neben `-`, `C` und `N` auch
 Patrouillennetz. Eine isolierte Startzelle ohne erreichbare Nachbarzelle
 liefert `nil`; `spawn_cops()` verwendet dann sein Quadrat-Fallback, statt zwei
 identische Wegpunkte zu akzeptieren. Andere Skins erhalten keine zusätzlichen Platzzellen.
+Die Mall-Zeichen `M`, `W`, `V`, `O`, `B`, `I` und `J` bauen massive
+Shopzellen, normales beziehungsweise beleuchtetes Glas auf y=2..4, Produkte,
+Bänke sowie statische oder flackernde Deckenlights auf y=5. Darunter bleiben
+Gänge und Lichtzellen auf y=1..4 frei; y=6 ist durchgehend Mall-Decke. Glas
+ist transparent, aber wie Shopwände und Produkte voll kollisionsaktiv. Level 9
+verwendet `skin: mall` und besitzt einen 170 Nodes langen Hauptgang, zwei
+Seitengänge, 40 Shops, 768 Glasfronten, 1.536 Produktzellen, 30 Bench-Zellen,
+48 statische und 28 flackernde Lights sowie 30 S-Ziele. Querwege an beiden
+Enden verbinden alle drei Gänge; der Spawn liegt bei `(96,11)`.
 - **Anordnung:** Level i liegt bei Origin `x = (i-1) * 300`;
   `agitator_mapgen.level_origin(i)` liefert den Origin und
   `agitator_mapgen.level_size(level)` Kartenbreite/-höhe. Level 7 beginnt
-  daher bei x=1800 und endet bei x=1991; Level 8 liegt bei x=2100 bis 2291.
-  Level 6 endet bei x=1627, sodass trotz `LEVEL_SPACING = 300` nichts
+  daher bei x=1800 und endet bei x=1991; Level 8 liegt bei x=2100 bis 2291,
+  Level 9 bei x=2400 bis 2591. Level 6 endet bei x=1627, sodass trotz
+  `LEVEL_SPACING = 300` nichts
   überlappt.
 
 ## Regeneration
@@ -98,7 +108,9 @@ python3 tools/gen_plattenbau.py       # Level 7 "Plattenbau-Siedlung" (192x192)
 python3 tools/gen_plattenbau_texturen.py # reduzierte Plattenbaufassade
 python3 tools/gen_stadion.py         # Level 8 "Stadion" (192x192)
 python3 tools/gen_stadion_texturen.py # transparente Stadion-Zauntextur
-python3 tools/gen_minimap.py          # Minimaps fuer Level 1 bis 8
+python3 tools/gen_mall.py             # Level 9 "Shopping Mall" (192x192)
+python3 tools/gen_mall_texturen.py    # neun eigene Mall-Texturen
+python3 tools/gen_minimap.py          # Minimaps fuer Level 1 bis 9
 ```
 
 Die Generatoren schreiben Meta + Karte deterministisch; Änderungen immer im
@@ -125,13 +137,20 @@ Tunnel. Der Tunnel umfasst 1.640 Zellen, davon 1.612 `U`, 16 `l` und 12 `n`, sow
 200 überdeckte Zugänge. Weitere 628 `Q`/`q`-Zellen sichern die Außenkante.
 16 S-Positionen bilden einen Kapazitätszeugen mit paarweise strikt mehr als 25
 Nodes Abstand. `gen_stadion_texturen.py` reproduziert die transparente
-Zauntextur. `gen_minimap.py` erzeugt die Minimaps aller acht Level; Level 7
-und 8 haben 576×576 Pixel und jeweils eine eigene Palette einschließlich
+Zauntextur. `gen_minimap.py` erzeugt die Minimaps aller neun Level; Level 7
+bis 9 haben 576×576 Pixel und jeweils eine eigene Palette einschließlich
 `Q`/`q`, `l` und `n`.
+`gen_mall.py` schreibt ausschließlich `level9.txt`: 170 Nodes Hauptgang plus
+zwei Seitengänge, 40 versiegelte Shops in vier Reihen und zehn Segmenten,
+768 Glasfronten (512 beleuchtet), 1.536 Produktzellen, 30 Bench-Zellen in
+sechs Inseln, 48 statische und 28 flackernde Deckenlights, 10 C-, 30 N- und
+30 S-Marker. Der Validator bestätigt 19.410 zusammenhängende begehbare Zellen
+und 20 Kapazitätszeugen bei `abstand: 20`. `gen_mall_texturen.py` reproduziert
+neun originale 64×64-PNGs aus ihren SVG-Wrappern.
 Beim damaligen Shift auf vier Level blieben Karten-Nutzdaten und Minimaps
 byteidentisch. Industriebrache und Stadtviertel verwenden Seed 1,
 Marktviertel Seed 2, Nachtlevel Seed 3, Stadtpark Seed 5, Altstadt Seed 6
-Plattenbau-Siedlung Seed 7 und Stadion Seed 8;
+Plattenbau-Siedlung Seed 7, Stadion Seed 8 und Shopping Mall Seed 9;
 dadurch sind auch
 die normalisierten Node-Namen-Streams und Patrouillenrouten der Bestandslevel
 unverändert.

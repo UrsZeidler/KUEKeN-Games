@@ -114,7 +114,7 @@ Fussabdrücke mit insgesamt 550 Zellen und die Höhenlimits 6 beziehungsweise
 4 geprüft. Behavior-Tests prüfen die gebauten Nodes, die Durchgänge, die
 beidseitigen Rahmen ab Boden, alle vier großen Hügelzentren bis y=6, beide
 kleinen Zentren bis y=4 sowie Kanten und die Luft darüber; die Generator-Tests
-die Reproduzierbarkeit aller acht Level und Minimaps. Invalid-Grid-Tests
+die Reproduzierbarkeit aller neun Level und Minimaps. Invalid-Grid-Tests
 sichern Schornsteinpad, Sprühziele, Straßennetz, beide Umgehungen,
 Toröffnungen, Torrahmen, die spezifische Tor-Erreichbarkeitsdiagnose sowie
 fehlende große und kleine Hügel, zu hohe kleine Hügel und einen verschobenen

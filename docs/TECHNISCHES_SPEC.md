@@ -504,7 +504,8 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Erzeugung liegt in `tools/gen_industriebrache.py` (Level 1),
   `tools/gen_level_maps.py` (Level 2/4), `tools/gen_level3.py` (Level 3),
   `tools/gen_stadtpark.py` (Level 5), `tools/gen_altstadt.py` (Level 6),
-  `tools/gen_plattenbau.py` (Level 7) und `tools/gen_stadion.py` (Level 8).
+  `tools/gen_plattenbau.py` (Level 7), `tools/gen_stadion.py` (Level 8) und
+  `tools/gen_mall.py` (Level 9).
 - `spieler_min` (Default 1) / `spieler_max` (Default 0 = keine
   Obergrenze): Notiz, fuer wie viele Spieler die Karte ausgelegt ist.
   Beim Levelstart Info-Zeile; liegt die anwesende Spielerzahl
@@ -515,7 +516,8 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   vier Level trugen Stadtviertel/Marktviertel/Nachtlevel die Original-Seeds
   1/2/3, die Industriebrache 1; der Stadtpark als Level 5 verwendet Seed 5,
   die Altstadt als Level 6 Seed 6, die Plattenbau-Siedlung als Level 7
-  Seed 7 und das Stadion als Level 8 Seed 8.
+  Seed 7, das Stadion als Level 8 Seed 8 und die Shopping Mall als Level 9
+  Seed 9.
   Normalisierte Node-Namen- und Routenvergleiche gegen
   `main` sind in `tools/behavior_test.py` gepinnt (Review PR #106 P2).
 - `polizei_tempo` (Issue #91, ohne Angabe kein Override): Patrouillen-
@@ -559,12 +561,13 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Backstein-Perimeter, Texturen via `tools/gen_industrie_texturen.py`),
   `altstadt` (Fachwerk sowie vier Fensterarten via
   `tools/gen_altstadt_texturen.py`), `plattenbau` (reduzierte 64×64-Fassade
-  mit 16 Farben via `tools/gen_plattenbau_texturen.py`) und `stadion` (Beton,
+  mit 16 Farben via `tools/gen_plattenbau_texturen.py`), `stadion` (Beton,
   Plattenbau-Material und transparenter Zaun via
-  `tools/gen_stadion_texturen.py`). Level 1
-  verwendet `industrie`, Level 6 `altstadt`, Level 7 `plattenbau` und Level 8
-  `stadion`. Die Altstadt-Minimap nutzt die Default-Farben, Level 7 und 8
-  jeweils eine eigene Palette.
+  `tools/gen_stadion_texturen.py`) und `mall` (eigene Boden-, Wand-, Decken-,
+  Glas-, Bank-, Produkt- und Lichttexturen via `tools/gen_mall_texturen.py`).
+  Level 1 verwendet `industrie`, Level 6 `altstadt`, Level 7 `plattenbau`,
+  Level 8 `stadion` und Level 9 `mall`. Die Altstadt-Minimap nutzt die
+  Default-Farben, Level 7 bis 9 jeweils eine eigene Palette.
   Minimap-Farben pro Skin: `tools/gen_minimap.py` (`read_skin`/
   `palette_for`). Freie Material-Zuordnung pro Kartenzeichen und funktionale
   Neu-Zeichen bleiben bewusst außerhalb des Skins.
@@ -673,9 +676,32 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   verwenden die 192er-Grenzen und die 576×576-Minimap mit eigener
   Stadion-Palette einschließlich `Q`/`q`, `l` und `n`; der Entity-Cleanup
   erreicht `(191,191)` und alle 50 Passanten. Nach Level 7 folgt automatisch
-  Level 8, nach Level 8 gibt es den finalen Sieg ohne Auto-Advance. Die
-  TXT-Dateien, Minimaps, Seeds und Shift-Geometrie der Level 1–7 bleiben
-  unverändert.
+  Level 8 und nach Level 8 die Shopping Mall als Level 9. Die TXT-Dateien,
+  Minimaps, Seeds und Shift-Geometrie der Level 1–7 bleiben unverändert.
+- Level 9 „Shopping Mall“ ist 192×192 Nodes groß und verwendet `seed: 9`,
+  `skin: mall`, 480 Sekunden, acht Symbole, zehn Cops, 30 Passanten, vier bis
+  zehn Spieler und `abstand: 20`. Der Spawn `(96,11)` steht am Anfang des
+  170 Nodes langen Hauptgangs auf x=64..127 und z=11..180; die Seitengänge
+  liegen auf x=26..39 und x=152..165. Querbereiche auf z=1..10 und z=181..190
+  verbinden alle drei Gänge. Vier Shopreihen auf x=1..25, 40..63, 128..151 und
+  166..190 sind in zehn Segmente zu je 17 Nodes geteilt und ergeben 40 nicht
+  betretbare Geschäfte. Die Karte enthält 14.326 M-Wandzellen, 256 W- und
+  512 V-Glaszellen, 1.536 O-Produktzellen, 30 S-Sprühziele, 30 B-Bänke sowie
+  48 I- und 28 J-Deckenlights. Glas liegt auf y=2..4, ist transparent und
+  `glasslike`, aber voll kollisionsaktiv und unzerstörbar; direkt dahinter
+  stehen Produkte. Shopwände, Produkte und Sprühwände sind ebenfalls massiv,
+  y=6 ist durchgehend Mall-Decke. Sechs Bench-Inseln auf x=94..98 lockern den
+  Hauptgang auf, ohne ihn zu trennen. Die Lights hängen auf y=5 über freiem
+  y=1..4; `J` schaltet per deterministischem ABM ohne `math.random` zwischen
+  `mall_light_flicker` (14) und `mall_light_dim` (3).
+  Der Validator und der Post-Build-BFS bestätigen 19.410 freie und vom Spawn
+  erreichte Zellen; versiegelt bleiben nur Perimeter, Shops und Bänke. Alle
+  30 NPC-Spawns und 600 Wanderziele bleiben auf diesen Wegen, 20 S-Positionen
+  bilden den Kapazitätszeugen. Level 9 beginnt bei Origin x=2400 und endet bei
+  x=2591. Nach Level 8 folgt automatisch Level 9, nach Level 9 gibt es den
+  finalen Sieg ohne Auto-Advance. Menü, HUD und Entity-Cleanup verwenden die
+  192er-Grenzen und die 576×576-Minimap mit eigener Mall-Palette. Die
+  TXT-Dateien, Minimaps, Seeds und Geometrie der Level 1–8 bleiben unverändert.
 - `F`-Regionen (Issue #103) werden zu Fabrikhallen: kleine Hallen sind
   8 Nodes hoch, zusammenhängende Grundrisse ab 30×20 Nodes 10 Nodes.
   Außenwände erhalten Sockel und Cornice; Fenster sitzen nur auf

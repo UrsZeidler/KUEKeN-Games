@@ -198,6 +198,36 @@ Sprühwände verwenden den oben dokumentierten Industrie-Beton; Rangkörper und
 SprühSockel verwenden die reduzierte Plattenbau-Textur. Der Stadion-Skin
 verwendet keine Schottertextur mehr.
 
+## Shopping-Mall-Texturen (Level 9, Issue #88)
+
+Alle neun Mall-Texturen sind originale, für das KUEKeN-Projekt erstellte
+64×64-RGBA-Grafiken ohne externe Bildquelle und ohne übernommene Fremdpixel.
+Die opaken Materialien sind auf höchstens 16 Farben reduziert. Die beiden
+Glassorten enthalten teiltransparente Flächen und deckende Rahmen; die
+beleuchtete Variante verwendet einen warmen, deutlich helleren Rahmen und
+dünnere Reflexionen, damit Produkte dahinter sichtbar bleiben.
+
+| Agitator-Datei | Inhalt |
+|---|---|
+| agitator_mall_floor.png | helle Großformatfliesen mit Fugen |
+| agitator_mall_wall.png | helle Paneelwand mit türkisem Sockelband |
+| agitator_mall_ceiling.png | helle Deckenkacheln |
+| agitator_mall_glass.png | kühles transparentes Schaufensterglas mit Metallrahmen |
+| agitator_mall_glass_lit.png | warmes, eindeutig helles Schaufensterglas |
+| agitator_mall_bench.png | Holzplanken und Metallfüße |
+| agitator_mall_product.png | bunte Produktpakete auf Regalböden |
+| agitator_mall_light.png | helles LED-Deckenpanel |
+| agitator_mall_light_dim.png | gedimmtes LED-Deckenpanel |
+
+`python3 tools/gen_mall_texturen.py` dekodiert die neun committeten
+PNG-Wrapper-SVGs über `gen_industrie_texturen.generate` und schreibt die PNGs
+mit `gen_textures.write_png` byteidentisch neu. Tests pinnen Reproduktion,
+64×64-Größe, Farbzahl, Alpha-Transparenz und das Fehlen von `<path>`-Elementen.
+Dateihashes und die Transformationskette stehen in
+`docs/textur-beispiele/mall/QUELLE.md`. Eine Kontaktbogenprüfung fand keine
+Materialartefakte; ein getrennter Vergleich mit identischen Produkten hinter
+beiden Scheiben bestätigte Sichtbarkeit und den klaren Hell/Dunkel-Unterschied.
+
 Für die oben genannten Industrie-Fremdquellen gilt:
 CC-Lizenz: https://creativecommons.org/publicdomain/zero/1.0/
 Die Quellenverweise und die Hinweise auf Scouser/opengameart.org sind bei
