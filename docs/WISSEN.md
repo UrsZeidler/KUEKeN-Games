@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 761/761 Behavior-Checks und 56/56 Unittests grün.
+  Stand: 767/767 Behavior-Checks und 56/56 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -51,8 +51,8 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   (#84, inkl. Review PR #96 P3) und Polizei-Tempo als Level-Parameter
   (#91), Level-Skins (#104), Industriebrache als Level 1 (#103), Level 5/6
   sowie Maler-Routen-Review, geschlossene Altstadt-Türen und zweigeschossige
-  Fachwerkaltstadt (PR #110): Funktionen 288/288 (100 %), Zeilen 4624/4663
-  (99 %). Der Zeilen-Nenner kommt
+  Fachwerkaltstadt und NPC-Reachability (PR #110): Funktionen 296/296
+  (100 %), Zeilen 4726/4765 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -1389,3 +1389,41 @@ beschreiben nur noch die behaltenen Dateien und ihre Lizenznachweise.
 Zwei komplette Regenerationsläufe über die reduzierten 262 Repo-Dateien waren
 hash-identisch. Level 1–5, alle Minimaps und die produktiven Industrie-Texturen
 blieben unverändert; die Industrie-Doku-TXT ist weiter byteidentisch mit Level 1.
+
+## Review PR #110: NPC-Reachability und Maler-Testindex
+
+Aktueller Stand: 767/767 Behavior-Checks und 56/56 Unittests; Coverage
+Funktionen 296/296 (100 %), Zeilen 4726/4765 (99 %). Die 39 bekannten
+Restzeilen sind unveraendert; `agitator_npcs/wander.lua` ist mit 205/205
+Zeilen vollstaendig ausgefuehrt.
+
+Der eigene Vorher-Lauf mit den realen NPC-Funktionen und der gebauten
+Level-6-Geometrie reproduzierte den P2: 414/1250 Spawns waren ungueltig
+(353 versiegelt, 61 ausserhalb der Karte), bei 5000 Wanderzielen waren es
+3276 (2445 versiegelt, 831 ausserhalb). `is_reachable_spot` prueft jetzt
+Fuss-/Kopfraum, tragenden Boden, Kartengrenzen und Koerperhoehe. Eine pro
+Level gecachte Voxel-BFS startet am `P`-Spielerspawn; Heimat und Ziel muessen
+in ihrer Komponente liegen. `spawn_civilians` invalidiert den Cache und
+speichert den Level-Index am Entity. Auch der Basis-Fallback und der
+Wander-Fallback verwenden diese Pruefung. Der P3 ist korrigiert: Der
+Maler-Test ermittelt die Kartenposition mit `map_char6` aus den gerundeten
+Spawn-Koordinaten und pinnt ausdruecklich Zelle `(4,29)` statt fest
+`rows[29]:sub(5, 5)` zu lesen.
+
+Die Suite enthaelt sechs neue Level-6-Checks fuer Außen-/Innenzellen,
+versiegelte Spawn-Basis, Kartenrand und ungueltige Navigationskontexte,
+fehlenden Boden an N-Marker und P-Spawn sowie 250 deterministische Spawns
+und 1000 Wanderziele gegen die unabhaengige Außen-BFS. Ein zusaetzlicher
+grosser Lauf mit 50 Seeds geprueft 1250 Spawns und 5000 Wanderziele: 0
+ungueltige Positionen, 767/767 gruen.
+
+Finale Mutationsmatrix: Entfernte Spawn-Kandidatenpruefung -> genau 2 FAILs
+(765/767); entfernter Basis-Fallback -> 1 (766/767); entfernter
+Wanderziel-Check -> 1; entfernter Boden-Check -> 1; entfernte Bounds -> 1;
+entfernte Ziel-Komponentenmitgliedschaft -> 3 (764/767); deaktivierter
+P-Anker -> 2 (765/767); falscher Maler-Erwartungswert z=28 -> 1. Alle
+Restores waren byteidentisch und anschließend 767/767 gruen. Neun
+Generatorlaeufe fuer Level 1-6, Minimaps, Industrie-/Altstadt-Texturen und
+Industrie-Vorschau veraenderten keine der 262 getrackten Dateien; die
+Industrie-Doku-TXT blieb byteidentisch mit Level 1. Native Luanti-Tests und
+der User-Playtest stehen weiter aus.

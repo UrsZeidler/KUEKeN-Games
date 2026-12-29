@@ -457,6 +457,13 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Sonden immer mit `floor(pos.y + 0.6)` (plus 1 fuer den Kopf) bauen,
   das funktioniert fuer 0.5 und 1.0. Diagnose: Log-Zeilen
   `blockiert ... (fuss=asphalt)` und `kein freies Wanderziel`.
+- **NPC-Spawns und Wanderziele (Review PR #110):** `wander.is_reachable_spot`
+  prueft zusaetzlich zur Fuss-/Kopf-Sonde den tragenden Node, die Kartengrenzen
+  und eine einheitliche Koerperhoehe. Eine pro Level gecachte Voxel-BFS startet
+  am `P`-Spielerspawn; Heimat und Ziel muessen in ihrer Komponente liegen.
+  `spawn_civilians` invalidiert den Cache und speichert den Level-Index am
+  Entity. Damit sind versiegelte H-Innenraeume und Zellen ausserhalb der
+  128x128-Karte keine zulaessigen Spawns oder Wanderziele mehr.
 
 ### 12.5 HUD-Übersichtskarte
 

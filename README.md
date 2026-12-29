@@ -9,6 +9,8 @@ gemeinsamen Level-Fortschritt. Wer geschnappt wird, wird selbst zum Passanten �
 Mitspieler können ihn befreien, indem sie ein Symbol neben ihn sprühen.
 Passanten laufen traurig durch die Straßen –
 kommen sie an einem Symbol vorbei, werden sie aufgehellt und glücklich.
+Sie spawnen und wandern nur auf Flächen mit Boden, die vom Level-Spawn aus
+erreichbar sind.
 
 ![K-Agitator – Screenshot](screenshot.jpg)
 
