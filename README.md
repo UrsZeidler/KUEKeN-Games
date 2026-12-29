@@ -115,21 +115,26 @@ der bisherige offene Tür-Modus aktiv. `! house_floors: 2` legt zwei Geschosse
 zu je vier Nodes fest; ohne den Eintrag bleiben zwei bis vier zufällige
 Geschosse. Neue Level werden in den Generatoren
 gepflegt und als Textkarte plus Minimap erzeugt.
-Die sechs Level sind je 128×128 Nodes groß und von einer unüberwindbaren
-Perimeter-Mauer umgeben: Level 1 ist die Industriebrache mit Fabrikhallen,
-rundem Schornstein und wenigen Gegnern zum Üben; Level 2 das Stadtviertel,
-Level 3 das Marktviertel, Level 4 das Nachtlevel, Level 5 der Stadtpark mit
-Café, Pavillon, Gartenhaus, Baumgruppen und acht Sprühwänden sowie Level 6 die
-Altstadt mit verwinkelten Gassen, 16 zusammengezogenen H-Blöcken ohne
-Ein-Zellen-Lücken, 28 S-Fassaden, 14 Laternen und 16 geschlossenen Haustüren.
-Ihre Häuser haben zwei Fachwerk-Geschosse und vier Altstadt-Fensterarten.
+Die Level 1–6 sind je 128×128 Nodes groß, Level 7 ist 192×192 Nodes groß;
+alle sind von einer unüberwindbaren Perimeter-Mauer umgeben: Level 1 ist die
+Industriebrache mit Fabrikhallen, rundem Schornstein und wenigen Gegnern zum
+Üben; Level 2 das Stadtviertel, Level 3 das Marktviertel, Level 4 das
+Nachtlevel, Level 5 der Stadtpark mit Café, Pavillon, Gartenhaus, Baumgruppen
+und acht Sprühwänden sowie Level 6 die Altstadt mit verwinkelten Gassen, 16
+zusammengezogenen H-Blöcken ohne Ein-Zellen-Lücken, 28 S-Fassaden, 14 Laternen
+und 16 geschlossenen Haustüren. Ihre Häuser haben zwei Fachwerk-Geschosse und
+vier Altstadt-Fensterarten. Level 7 ist die Plattenbau-Siedlung mit 25
+rechteckigen H-Blöcken, engen Höfen, 13.539 Platzzellen, 32 S-Fassaden,
+20 Laternen und 25 offenen, von Werbetafeln freigehaltenen Haustüren.
 Sie lassen sich mit `python3 tools/gen_industriebrache.py` (Level 1),
 `python3 tools/gen_level_maps.py` (Level 2 und 4),
 `python3 tools/gen_level3.py` (Level 3), `python3 tools/gen_stadtpark.py`
-(Level 5) sowie `python3 tools/gen_altstadt.py` (Level 6) neu erzeugen;
+(Level 5), `python3 tools/gen_altstadt.py` (Level 6) sowie
+`python3 tools/gen_plattenbau.py` (Level 7) neu erzeugen;
 `python3 tools/gen_altstadt_texturen.py` erzeugt Fachwerk-, Fenster- und
-Türtexturen der Altstadt; anschließend schreibt `python3 tools/gen_minimap.py`
-alle sechs Minimaps.
+Türtexturen der Altstadt, `python3 tools/gen_plattenbau_texturen.py` die
+reduzierte Plattenbaufassade; anschließend schreibt
+`python3 tools/gen_minimap.py` alle sieben Minimaps.
 Änderungen gehören in die Generatoren.
 
 | Level | Zeitlimit | Symbole | Cops | Passanten | Spieler (Min–Max) |
@@ -140,6 +145,7 @@ alle sechs Minimaps.
 | 4 (Nachtlevel) | 7:00    | 6       | 10   | 28        | 3–8               |
 | 5 (Stadtpark) | 7:00    | 8       | 7    | 18        | 2–6               |
 | 6 (Altstadt) | 7:00    | 7       | 8    | 25        | 3–8               |
+| 7 (Plattenbau-Siedlung) | 9:00 | 9       | 12   | 35        | 4–10              |
 
 Beim Levelstart wird angezeigt, für wie viele Spieler die Karte ausgelegt ist;
 weicht die anwesende Spielerzahl ab (zu wenige oder zu viele), gibt es zusätzlich
@@ -148,17 +154,17 @@ eine Warnung – gespielt werden kann trotzdem.
 Ziel: gemeinsam die geforderte Anzahl Symbole sprühen, bevor die Zeit abläuft –
 der Zähler ist ein Team-Fortschritt, jeder gesprühte Symbolpunkt zählt für
 alle. In **Level 1–4 und 6** zählt ein Symbol nur, wenn kein anderes gezähltes
-Symbol in 20 Nodes Umkreis liegt; **Level 5** verwendet 24 Nodes
-(`! abstand` in der jeweiligen Karten-Datei). Der Abstand muss echt größer als
-der Eintrag sein – genau 24 Nodes zählen im Stadtpark und genau 20 in den
-übrigen Leveln nicht. Symbole
-müssen über die Karte verteilt werden. Zu nah gesprühte Symbole
+Symbol in 20 Nodes Umkreis liegt; **Level 5** verwendet 24 Nodes und
+**Level 7** 15 Nodes (`! abstand` in der jeweiligen Karten-Datei). Der Abstand
+muss echt größer als der Eintrag sein – genau 24 Nodes zählen im Stadtpark,
+genau 20 in Level 1–4 und 6 sowie genau 15 in der Plattenbau-Siedlung nicht.
+Symbole müssen über die Karte verteilt werden. Zu nah gesprühte Symbole
 bleiben sichtbar (Passanten, Maler, Befreiung), zählen aber nicht.
 Bei einem normalen Levelsieg und bei einer Niederlage werden Polizei, Passanten
 und Maler entfernt, Gefangene freigelassen, Alarme zurückgesetzt und alle Spieler
 auf die Lobby teleportiert. Nach einem normalen Sieg startet das nächste Level
-automatisch nach 4 s. Alle sechs Level geschafft → gemeinsamer Sieg; dann bleiben
-die Spieler in der Stadt und können risikofrei weiter sprühen.
+automatisch nach 4 s. Alle sieben Level geschafft → gemeinsamer Sieg; dann
+bleiben die Spieler in der Stadt und können risikofrei weiter sprühen.
 Erwischt → Rückteleport zum Spawnpunkt, Absitzenzeit als
 Passant – die gesprühten Symbole bleiben erhalten, die anderen können
 weiterkämpfen (Symbole verschwinden nur, wenn ein Polizist sie sieht und
@@ -286,5 +292,6 @@ Mapgen an Hauswänden) und die Charakter-Skins (Passanten, Spieler, Maler,
 Polizei, jeweils 256×256) kommen aus `tools/gen_textures.py` und
 `tools/render_police_hires.py` (Polizei-SVGs liegen in
 `mods/tag_agitator/textures/`). Altstadt-Fachwerk, vier Fensterarten und die
-Haustüren kommen aus `tools/gen_altstadt_texturen.py`, Minimap-Texturen aus
+Haustüren kommen aus `tools/gen_altstadt_texturen.py`, die reduzierte
+Plattenbaufassade aus `tools/gen_plattenbau_texturen.py`, Minimap-Texturen aus
 `tools/gen_minimap.py`, Graffiti-Decal/HUD/Spray-Dose im Repo.

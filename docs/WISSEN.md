@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 768/768 Behavior-Checks und 56/56 Unittests grün.
+  Stand: 778/778 Behavior-Checks und 67/67 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -51,8 +51,9 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   (#84, inkl. Review PR #96 P3) und Polizei-Tempo als Level-Parameter
   (#91), Level-Skins (#104), Industriebrache als Level 1 (#103), Level 5/6
   sowie Maler-Routen-Review, geschlossene Altstadt-Türen und zweigeschossige
-  Fachwerkaltstadt und NPC-Reachability (PR #110): Funktionen 296/296
-  (100 %), Zeilen 4730/4769 (99 %). Der Zeilen-Nenner kommt
+  Fachwerkaltstadt, NPC-Reachability (PR #110) und Plattenbau-Siedlung
+  als Level 7: Funktionen 296/296 (100 %), Zeilen 4753/4792 (99 %).
+  Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -1431,3 +1432,81 @@ Neun Generatorlaeufe fuer Level 1-6, Minimaps, Industrie-/Altstadt-Texturen und
 Industrie-Vorschau veraenderten keine der 262 getrackten Dateien; die
 Industrie-Doku-TXT blieb byteidentisch mit Level 1. Native Luanti-Tests und
 der User-Playtest stehen weiter aus.
+
+## Level 7 Plattenbau-Siedlung: 192x192 produktiv aktiviert
+
+Aktueller Stand: 778/778 Behavior-Checks und 67/67 Unittests (61 Generator-
+und Decoder-Tests plus 6 Coverage-Tests); Coverage Funktionen 296/296
+(100 %), Zeilen 4753/4792 (99 %). Die 39 bekannten Restzeilen sind
+unveraendert; `agitator_mapgen/init.lua` ist mit 934/937 und
+`agitator_nodes/init.lua` mit 108/108 Zeilen erfasst. Luacheck meldet 0
+Warnungen/0 Fehler in 24 Dateien, Pyflakes ist sauber und der native
+Lua-Detection-Test besteht 12/12.
+
+`tools/gen_plattenbau.py` schreibt ausschliesslich `level7.txt` mit 540 s,
+9 Symbolen, 12 Cops, 35 Passanten, 4-10 Spielern, `abstand: 15`, Seed 7 und
+Skin `plattenbau`. Zwoelf Strassenachsen (sechs je Richtung) mit Zentren bei
+4/42/80/118/156/188 bilden 25 rechteckige H-Regionen mit 12.009 H-Zellen;
+dazwischen liegen 13.539 `,`-Platzzellen. Spawn ist `(80,80)`, hinzu kommen
+32 S-Ziele, 20 Laternen und 48 P/C/N-Marker. Alle 32 S-Positionen bilden
+einen Kapazitaetszeugen mit paarweise strikt mehr als 15 Nodes Abstand, also
+Reserve fuer neun Symbole. Der Python-Validator bestaetigt 24.039
+zusammenhaengende Zeichenraster-Zellen. Neun Generator-Tests decken
+TXT-Reproduktion,
+Rechtecke/Tueren, Marker, Strassen, Spruehflaechen, Minimap und Textur ab;
+Invalid-Grids loesen fehlende Bloecke/Markerzonen, unerreichbare S-Ziele,
+fehlende Haustueren, getrennte Strassen und zu geringe Reserve mit exakter
+Meldung aus. Zusammen mit zwei Texturtests liefen die fokussierten elf
+Tests gruen.
+
+Level 7 ist 192x192 und beginnt bei Origin x=1800; Level 6 endet bei 1627,
+es gibt also keine Ueberlappung trotz `LEVEL_SPACING = 300`. `level_size()`
+liefert die tatsaechlichen Kartenmasse. `in_level_area` ist darauf bereits
+ausgelegt; der Entity-Cleanup verwendet jetzt ebenfalls Level-Index,
+Zentrum und `math.max(w,h)` als Radius und erreicht nachweislich `(191,191)`.
+Menu mit skalierter 576x576-Minimap, HUD-Basisausschnitt an `(191,191)`,
+35 NPC-Spawns, 700 Wanderziele, Auto-Advance von Level 6 und finaler Sieg
+ohne Auto-Advance sind durch Behavior-Checks abgesichert.
+
+Der erste Voxel-BFS fand 276 versiegelte H-Innenzellen in genau einem Hof.
+Ursache war keine zu lockere Testannahme: An der offenen Tür `(23,180)`
+setzte die spaetere Werbetafel-Vergabe auf y=2 wieder
+`billboard_wall_zp_regierung` und schloss den einzigen Zugang. Die neue
+Palette-Option `keep_doors_clear` nimmt Tuerzellen nur im Skin `plattenbau`
+aus den Poster-Kandidaten aus. Eine allgemeine Aenderung haette die gepinnte
+Level-2-Geometrie veraendert und wurde daher verworfen. Danach sind alle
+25 Tueren offen und saemtliche 33.800 freien Voxelzellen vom Spawn aus
+erreichbar; 2.088 H-Aussenwandzellen und die Fassade/S/L-Materialien sind
+gesondert gepinnt.
+
+Die Fassade stammt aus dem User-Upload `RibbedConcrete2.svg` (1024x1024,
+6.216.164 Bytes, 32.402 Pfade, SHA-256
+`58d570e07c9873a81714bc0e0edb99ad58ff7c68a4820617fd047cbe88f3dfb0`).
+Die finale Ableitung nutzt LANCZOS auf 64x64, UnsharpMask 1.0/60/2, dezente
+16-Pixel-Fugen und 16 Farben ohne Dithering. SVG und PNG sind unter
+`mods/agitator_nodes/textures/` committet; `gen_plattenbau_texturen.py`
+reproduziert das PNG deterministisch aus dem Wrapper. Upload-Hash,
+Transformationskette und der Hinweis auf fehlende Lizenzmetadaten stehen in
+`docs/textur-beispiele/plattenbau/QUELLE.md` und `docs/TEXTURE_SOURCES.md`;
+es wird keine CC0-/SharpNet-Herkunft erfunden. Texturkachel und Minimap
+wurden bildgeprueft.
+
+Mutationsmatrix mit byteidentischen Restores und jeweils anschliessend
+778/778 gruen:
+- `keep_doors_clear = false` -> genau 2 FAILs (Geometrie/Tueren und BFS),
+  776/778; der versiegelte Hof wird wieder gefunden.
+- H-Wandmaterial `fachwerk` statt `plattenbau` -> genau 1 passender FAIL,
+  777/778.
+- `in_level_area` auf maximal 128 Nodes begrenzt -> genau 1 FAIL fuer die
+  192er-Grenzen, 777/778; die aelteren 100x90-/128er-Proben bleiben gruen.
+- Cleanup-Radius auf maximal 128 begrenzt -> genau 1 FAIL an `(191,191)`,
+  777/778.
+
+Acht Generatorlaeufe fuer Level 1-7, Minimaps und die Plattenbau-Textur
+veraenderten im anschliessenden Hash-Vergleich keine der Arbeitsdateien
+(REGENERIERUNGS-DIFF: 0). Level 1-6 einschliesslich ihrer Minimaps sind
+byteidentisch zu `origin/main`; der gepinnte Shift-Vergleich der
+Voxelgeometrie und Patrouillenrouten bleibt gruen. Native Luanti-, Collision-,
+Lighting- und automatisierte Gameplay-Tests wurden nicht durchgefuehrt;
+Geometrie und Ablauf stammen aus Python, Lupa und den Projekt-Stubs. Ein
+User-Playtest der Plattenbau-Siedlung steht noch aus.

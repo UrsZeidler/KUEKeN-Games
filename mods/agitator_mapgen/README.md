@@ -11,11 +11,13 @@ Die Level liegen als Textkarten in `levels/level<N>.txt`:
   `abstand`, `spieler_min`, `spieler_max`, `seed` (stabiler prozeduraler
   Seed, Default Level-Index), `tageszeit` (0–1, 0.5 = Mittag),
   `polizei_tempo`, `house_doors`, `house_floors` und `skin` (`default`,
-  `industrie` oder `altstadt`) — siehe `parse_level_file` in `init.lua`.
+  `industrie`, `altstadt` oder `plattenbau`) — siehe `parse_level_file` in
+  `init.lua`.
 - **Karte:** ein Zeichen pro Node (`#` Mauer, `-`/`,` Strassen/Pflaster, `H` Haus,
   `F` Fabrikhalle, `R` runder Schornstein, `h`/`k` Schotterhügel,
   `G` Gras, `T` Baum, `L` Laterne,
-  `C` Polizist-Spawn, `N` Passant-Spawn, …), 128×128.
+  `C` Polizist-Spawn, `N` Passant-Spawn, …). Level 1–6 sind 128×128,
+  Level 7 ist 192×192.
 
 `F`-Regionen werden als Fabrikhallen gebaut: kleine Hallen sind 8 Nodes
 hoch, zusammenhängende Grundrisse ab 30×20 Nodes sind 10 Nodes hoch. Regionen
@@ -46,10 +48,16 @@ die deterministische Folge für Wandfarben und Werbetafeln erhalten bleibt.
 Level 6 setzt `house_floors: 2` und `skin: altstadt`: Außenwände tragen
 Fachwerk, y=8 das Gesims, y=9/10 das Dach und y=11 ist wieder Luft. Die vier
 Altstadt-Fensterarten sitzen auf y=3 und y=7; auch die S-Sprühwände verwenden
-Fachwerk. Andere Level behalten Skin, Fensterraster und Höhenlogik.
+Fachwerk. Level 1–5 behalten ihre bisherigen Skins, Fensterraster und
+Höhenlogik. Level 7 verwendet `skin: plattenbau` ohne feste Geschosszahl:
+Wände und S-Sprühflächen tragen die reduzierte Plattenbaufassade über einem
+rustizierten Sockel. Die Palette-Option `keep_doors_clear` nimmt die 25 offenen
+Türzellen aus den Werbetafel-Kandidaten aus, damit kein Poster eine Tür auf
+y=2 wieder verschließt; andere Skins behalten ihr bisheriges Verhalten.
 - **Anordnung:** Level i liegt bei Origin `x = (i-1) * 300`;
   `agitator_mapgen.level_origin(i)` liefert den Origin und
-  `agitator_mapgen.level_size(level)` Kartenbreite/-höhe.
+  `agitator_mapgen.level_size(level)` Kartenbreite/-höhe. Level 7 beginnt
+  daher bei x=1800 und endet bei x=1991; Level 6 endet bei x=1627.
 
 ## Regeneration
 
@@ -60,7 +68,9 @@ python3 tools/gen_level3.py           # Level 3 "Marktviertel"
 python3 tools/gen_stadtpark.py        # Level 5 "Stadtpark"
 python3 tools/gen_altstadt.py         # Level 6 "Altstadt"
 python3 tools/gen_altstadt_texturen.py # Altstadt-Fachwerk, Fenster und Haustüren
-python3 tools/gen_minimap.py          # Minimaps fuer Level 1 bis 6
+python3 tools/gen_plattenbau.py       # Level 7 "Plattenbau-Siedlung" (192x192)
+python3 tools/gen_plattenbau_texturen.py # reduzierte Plattenbaufassade
+python3 tools/gen_minimap.py          # Minimaps fuer Level 1 bis 7
 ```
 
 Die Generatoren schreiben Meta + Karte deterministisch; Änderungen immer im
@@ -72,11 +82,17 @@ schreibt ausschließlich die produktive `level5.txt`; `gen_altstadt.py` schreibt
 Eingänge durch 16 solide, zweiteilige Türtexturen ohne `X`-Anflüge;
 `house_floors: 2` und `skin: altstadt` erzeugen die zweigeschossige
 Fachwerkbebauung. `gen_altstadt_texturen.py` reproduziert sieben PNGs aus
-den eigenen SVG-Quellen.
-`gen_minimap.py` erzeugt die Minimaps aller sechs Level.
+den eigenen SVG-Quellen. `gen_plattenbau.py` schreibt ausschließlich
+`level7.txt`: 25 rechteckige H-Regionen mit 12.009 H-Zellen, 13.539
+Platzzellen, 32 S-Ziele, 20 Laternen und 48 P/C/N-Marker auf 192×192.
+`gen_plattenbau_texturen.py` reproduziert das 64×64-PNG aus dem committeten
+PNG-Wrapper-SVG.
+`gen_minimap.py` erzeugt die Minimaps aller sieben Level; Level 7 hat 576×576
+Pixel und eine eigene Plattenbau-Palette.
 Beim damaligen Shift auf vier Level blieben Karten-Nutzdaten und Minimaps
 byteidentisch. Industriebrache und Stadtviertel verwenden Seed 1,
-Marktviertel Seed 2, Nachtlevel Seed 3, Stadtpark Seed 5 und Altstadt Seed 6;
+Marktviertel Seed 2, Nachtlevel Seed 3, Stadtpark Seed 5, Altstadt Seed 6
+und Plattenbau-Siedlung Seed 7;
 dadurch sind auch
 die normalisierten Node-Namen-Streams und Patrouillenrouten der Bestandslevel
 unverändert.

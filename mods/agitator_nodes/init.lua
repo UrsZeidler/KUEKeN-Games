@@ -32,6 +32,8 @@ city_node("agitator_nodes:facade", S("Fassade"), "agitator_facade.png")
 city_node("agitator_nodes:facade2", S("Fassade (hell)"), "agitator_facade2.png")
 city_node("agitator_nodes:fachwerk", S("Fachwerkfassade"),
 	"agitator_fachwerk.png")
+city_node("agitator_nodes:plattenbau", S("Plattenbaufassade"),
+	"agitator_plattenbau.png")
 city_node("agitator_nodes:door_lower", S("Haustür (unten)"),
 	"agitator_door_lower.png")
 city_node("agitator_nodes:door_upper", S("Haustür (oben)"),

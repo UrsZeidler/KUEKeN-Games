@@ -20,6 +20,8 @@ import gen_industriebrache
 import gen_level3
 import gen_level_maps
 import gen_minimap
+import gen_plattenbau as plattenbau
+import gen_plattenbau_texturen
 import gen_stadtpark as stadtpark
 import gen_textures
 import make_hud_icons
@@ -31,7 +33,8 @@ LEVELS = os.path.join(ROOT, "mods", "agitator_mapgen", "levels")
 
 class LevelGeneratorTests(unittest.TestCase):
     def test_committed_levels_are_reproducible(self):
-        modules = (gen_industriebrache, gen_level_maps, gen_level3, stadtpark, altstadt)
+        modules = (gen_industriebrache, gen_level_maps, gen_level3, stadtpark,
+                   altstadt, plattenbau)
         old_dirs = {module: module.LEVELS_DIR for module in modules}
         for module, old_dir in old_dirs.items():
             self.addCleanup(setattr, module, "LEVELS_DIR", old_dir)
@@ -42,8 +45,8 @@ class LevelGeneratorTests(unittest.TestCase):
                 for module in modules:
                     module.main()
             self.assertEqual(sorted(os.listdir(tmp)),
-                             [f"level{i}.txt" for i in (1, 2, 3, 4, 5, 6)])
-            for level in (1, 2, 3, 4, 5, 6):
+                             [f"level{i}.txt" for i in (1, 2, 3, 4, 5, 6, 7)])
+            for level in (1, 2, 3, 4, 5, 6, 7):
                 with open(os.path.join(LEVELS, f"level{level}.txt")) as fh:
                     expected = fh.read()
                 with open(os.path.join(tmp, f"level{level}.txt")) as fh:
@@ -64,6 +67,9 @@ class LevelGeneratorTests(unittest.TestCase):
                 "! seed: 6", "! tageszeit: 0.75", "! polizei_tempo: 3.0",
                 "! skin: altstadt", "! house_floors: 2",
                 "! house_doors: closed"),
+            7: ("! zeit: 540", "! symbole: 9", "! cops: 12", "! passanten: 35",
+                "! abstand: 15", "! spieler_min: 4", "! spieler_max: 10",
+                "! seed: 7", "! skin: plattenbau"),
         }
         for level, headers in expected.items():
             with self.subTest(level=level):
@@ -404,6 +410,170 @@ class IndustriebracheGeneratorTests(unittest.TestCase):
             gen_industriebrache.validate(grid)
 
 
+class PlattenbauGeneratorTests(unittest.TestCase):
+    def assert_validation_error(self, grid, message):
+        with self.assertRaises(AssertionError) as caught:
+            plattenbau.validate(grid)
+        self.assertIn(message, str(caught.exception))
+
+    def test_karte_ist_reproduzierbar_und_valide(self):
+        grid = plattenbau.make_grid()
+        plattenbau.validate(grid)
+        with open(os.path.join(LEVELS, "level7.txt"), encoding="ascii") as fh:
+            self.assertEqual(plattenbau.make_map(), fh.read())
+        self.assertEqual((len(grid), len(grid[0])), (192, 192))
+        self.assertEqual(sum(row.count("H") for row in grid), 12009)
+        self.assertEqual(sum(row.count(",") for row in grid), 13539)
+        self.assertEqual(len(plattenbau.regions(grid, "H")), 25)
+        self.assertEqual(plattenbau.narrow_gaps(grid), set())
+        for char, count in {"P": 1, "C": 12, "N": 35, "S": 32, "L": 20}.items():
+            self.assertEqual(sum(row.count(char) for row in grid), count, char)
+
+    def test_bloecke_und_tueren_sind_klein_und_rechteckig(self):
+        grid = plattenbau.make_grid()
+        doors = []
+        for region in plattenbau.regions(grid, "H"):
+            width = max(x for x, z in region) - min(x for x, z in region) + 1
+            depth = max(z for x, z in region) - min(z for x, z in region) + 1
+            self.assertEqual(len(region), width * depth)
+            self.assertGreaterEqual(width, 12)
+            self.assertLessEqual(width, 26)
+            self.assertGreaterEqual(depth, 12)
+            self.assertLessEqual(depth, 26)
+            door, out = plattenbau.house_door(grid, region)
+            self.assertIsNotNone(door)
+            x, z = door
+            ox, oz = out
+            self.assertIn(grid[z + oz][x + ox], plattenbau.DOOR_ROAD)
+            doors.append(door)
+        self.assertEqual(len(set(doors)), 25)
+
+    def test_spruehflaeche_und_wege_haben_reserve(self):
+        grid = plattenbau.make_grid()
+        seen = plattenbau.reachable(grid, plattenbau.SPAWN, plattenbau.WALKABLE)
+        self.assertEqual(len(seen), 24039)
+        witness = plattenbau.spray_capacity_witness(grid, seen)
+        self.assertEqual(len(witness), 32)
+        ordered = sorted(witness)
+        for index, (x, z) in enumerate(ordered):
+            for ox, oz in ordered[index + 1:]:
+                self.assertGreater((x - ox) ** 2 + (z - oz) ** 2,
+                                   plattenbau.META["abstand"] ** 2)
+        road_cells = set()
+        for char in "-CNP":
+            road_cells |= plattenbau.cells_with_char(grid, char)
+        self.assertEqual(plattenbau.reachable(
+            grid, plattenbau.SPAWN, plattenbau.ROAD), road_cells)
+
+    def test_validator_erkennt_fehlenden_block_und_markerzone(self):
+        grid = plattenbau.make_grid()
+        region = plattenbau.regions(grid, "H")[0]
+        for x, z in region:
+            grid[z][x] = ","
+        self.assert_validation_error(grid, "H-Blockzahl")
+        grid = plattenbau.make_grid()
+        x, z = next(iter(plattenbau.cells_with_char(grid, "C")))
+        grid[z][x + 1] = ","
+        self.assert_validation_error(grid, "Spawn-5x5")
+
+    def test_validator_erkennt_unerreichbares_spruehziel(self):
+        grid = plattenbau.make_grid()
+        x, z = next(iter(plattenbau.cells_with_char(grid, "S")))
+        for dx, dz in plattenbau.DIRECTIONS:
+            if grid[z + dz][x + dx] in plattenbau.WALKABLE:
+                grid[z + dz][x + dx] = "#"
+        self.assert_validation_error(grid, "Spruehziel nicht erreichbar")
+
+    def test_validator_erkennt_fehlende_haustuer(self):
+        grid = plattenbau.make_grid()
+        for region in plattenbau.regions(grid, "H"):
+            outside = {(x + dx, z + dz) for x, z in region
+                       for dx, dz in plattenbau.DIRECTIONS
+                       if (x + dx, z + dz) not in region
+                       and grid[z + dz][x + dx] in plattenbau.DOOR_ROAD}
+            if all(grid[z][x] in "-," for x, z in outside):
+                for x, z in outside:
+                    grid[z][x] = "#"
+                break
+        else:
+            self.fail("Kein Block ohne Marker an den Tuerkandidaten")
+        self.assert_validation_error(grid, "Gebaeude ohne")
+
+    def test_validator_erkennt_getrenntes_strassennetz(self):
+        grid = plattenbau.make_grid()
+        markers = (plattenbau.cells_with_char(grid, "P")
+                   | plattenbau.cells_with_char(grid, "C")
+                   | plattenbau.cells_with_char(grid, "N"))
+        candidate = None
+        for z in range(3, plattenbau.SIZE - 3):
+            for x in range(3, plattenbau.SIZE - 3):
+                if grid[z][x] != "-" or (x, z) == plattenbau.SPAWN:
+                    continue
+                if any(abs(x - mx) <= 3 and abs(z - mz) <= 3
+                       for mx, mz in markers):
+                    continue
+                neighbors = [(x + dx, z + dz)
+                             for dx, dz in plattenbau.DIRECTIONS]
+                if all(grid[nz][nx] == "-" for nx, nz in neighbors):
+                    candidate = (x, z, neighbors)
+                    break
+            if candidate:
+                break
+        self.assertIsNotNone(candidate)
+        _, _, neighbors = candidate
+        for x, z in neighbors:
+            grid[z][x] = ","
+        self.assert_validation_error(grid, "Strassennetz nicht zusammenhaengend")
+
+    def test_validator_erkennt_zu_wenig_spruehflaechenreserve(self):
+        grid = plattenbau.make_grid()
+        old_abstand = plattenbau.META["abstand"]
+        self.addCleanup(plattenbau.META.__setitem__, "abstand", old_abstand)
+        plattenbau.META["abstand"] = 1000
+        self.assert_validation_error(grid, "Zu wenig verteilte Spruehflaeche")
+
+    def test_produktiv_minimap_renderer_akzeptiert_level_7(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = os.path.join(tmp, "minimap.png")
+            with contextlib.redirect_stdout(io.StringIO()):
+                gen_minimap.render_map(
+                    os.path.join(LEVELS, "level7.txt"), output)
+            width, height, pixels = gen_textures.read_png(output)
+        self.assertEqual((width, height), (576, 576))
+        self.assertEqual(pixels[0][0][:3], gen_minimap.PLATTENBAU_PALETTE["#"])
+        self.assertEqual(gen_minimap.PLATTENBAU_PALETTE["S"], (210, 150, 90))
+
+
+class PlattenbauTextureTests(unittest.TestCase):
+    def test_committed_textur_ist_reproduzierbar_und_reduziert(self):
+        old_dir = gen_plattenbau_texturen.TEX_DIR
+        self.addCleanup(setattr, gen_plattenbau_texturen, "TEX_DIR", old_dir)
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in gen_plattenbau_texturen.TEXTUREN:
+                shutil.copy(os.path.join(old_dir, name + ".svg"), tmp)
+            gen_plattenbau_texturen.TEX_DIR = tmp
+            with contextlib.redirect_stdout(io.StringIO()):
+                gen_plattenbau_texturen.main()
+            for name in gen_plattenbau_texturen.TEXTUREN:
+                with open(os.path.join(old_dir, name + ".png"), "rb") as fh:
+                    expected = fh.read()
+                with open(os.path.join(tmp, name + ".png"), "rb") as fh:
+                    self.assertEqual(fh.read(), expected, name)
+
+    def test_textur_hat_64_pixel_16_farben_und_keine_originalpfade(self):
+        name = gen_plattenbau_texturen.TEXTUREN[0]
+        width, height, rows = gen_textures.read_png(os.path.join(
+            gen_plattenbau_texturen.TEX_DIR, name + ".png"))
+        self.assertEqual((width, height), (64, 64))
+        self.assertEqual(len({pixel for row in rows for pixel in row}), 16)
+        svg_path = os.path.join(gen_plattenbau_texturen.TEX_DIR, name + ".svg")
+        with open(svg_path, encoding="utf-8") as fh:
+            svg = fh.read()
+        self.assertNotIn("<path", svg)
+        self.assertIn("16-px-Plattenfugen", svg)
+        self.assertLess(os.path.getsize(svg_path), 20000)
+
+
 class MinimapGeneratorTests(unittest.TestCase):
     def test_committed_minimaps_sind_reproduzierbar(self):
         old_mapgen = gen_minimap.MAPGEN_TEX
@@ -415,7 +585,7 @@ class MinimapGeneratorTests(unittest.TestCase):
             gen_minimap.CORE_TEX = os.path.join(tmp, "core")
             with contextlib.redirect_stdout(io.StringIO()):
                 gen_minimap.main()
-            for level in (1, 2, 3, 4, 5, 6):
+            for level in (1, 2, 3, 4, 5, 6, 7):
                 name = f"agitator_mapgen_minimap_level{level}.png"
                 with open(os.path.join(old_mapgen, name), "rb") as fh:
                     expected = fh.read()

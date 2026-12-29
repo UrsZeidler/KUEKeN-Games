@@ -75,10 +75,20 @@ INDUSTRIE_PALETTE = {
                             # wie im Default-Skin blau (Review PR #105 P3)
 }
 
+PLATTENBAU_PALETTE = {
+    **PALETTE,
+    ".": (168, 168, 162),
+    ",": (176, 174, 166),
+    "H": (140, 132, 120),
+    "F": (140, 132, 120),
+    "S": (210, 150, 90),
+}
+
 SKIN_PALETTES = {
     "default": PALETTE,
     "industrie": INDUSTRIE_PALETTE,
     "altstadt": PALETTE,
+    "plattenbau": PLATTENBAU_PALETTE,
 }
 
 
