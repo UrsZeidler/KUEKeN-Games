@@ -491,7 +491,7 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
 
 - 1 Zeichen = 1 Node, Draufsicht; Meta-Zeilen als `! schluessel: wert`
   (zeit, symbole, cops, passanten, abstand, spieler_min, spieler_max,
-  seed, tageszeit, polizei_tempo, skin, house_doors).
+  seed, tageszeit, polizei_tempo, skin, house_doors, house_floors).
   Neue Level = neue Datei `levels/level<N>.txt`; die reproduzierbare
   Erzeugung liegt in `tools/gen_industriebrache.py` (Level 1),
   `tools/gen_level_maps.py` (Level 2/4), `tools/gen_level3.py` (Level 3),
@@ -525,6 +525,11 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   geschlossen und setzt erst nach den Werbetafeln die soliden Nodes
   `door_lower` und `door_upper` mit eigener zweiteiliger Textur. Level 6
   verwendet `closed`; alle Bestandslevel bleiben bei `open`.
+- `house_floors` (ohne Angabe `nil`): feste Stockwerkszahl zu je vier Nodes.
+  Der Zufallswert für zwei bis vier Standardgeschosse wird trotzdem gelesen,
+  damit Wandfarben, Werbetafeln und Folge-Zufall stabil bleiben. Level 6 setzt
+  `2`: Außenwände enden auf y=8 mit dem Gesims, y=9/10 tragen das Dach und
+  y=11 ist Luft. Alle anderen Level behalten die Zufallshöhe.
 - `skin` (Issue #104, ohne Angabe `default`): Material-Skin des Levels.
   Die Karten-Zeichen behalten ihre Funktion, nur die Node-Auswahl kommt
   aus einer Palette (`resolve_skin`/`skin_palette` in `agitator_mapgen`):
@@ -532,14 +537,17 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   (`spray_base`/`spray_wall`), Dach, Perimeter (`perimeter`) und
   Schornstein (`chimney`/`chimney_cap`). Default-Skin = bisheriges
   Mapping (Bestandslevel unveraendert). Nicht skin-gesteuert bleiben
-  Bordsteine, Tuer-Pflasterweg, Innenhof-Gras, Werbetafeln und das
-  Fensterraster (Funktion). Bekannte Skins: `default`, `industrie`
-  (Betonplatten/Schotter/Klinker/Hallentor/Sheddach/Backstein-Perimeter,
-  sechs Nodes in `agitator_nodes`, Texturen via
-  `tools/gen_industrie_texturen.py`). Level 1 verwendet `industrie`.
+  Bordsteine, Tuer-Pflasterweg, Innenhof-Gras und Werbetafeln. Das klassische
+  Fensterraster bleibt Default-logik; eine Palette kann mit `windows` und
+  `window_lit` eigene Fenster-Nodes liefern. Bekannte Skins: `default`,
+  `industrie` (Betonplatten/Schotter/Klinker/Hallentor/Sheddach/
+  Backstein-Perimeter, Texturen via `tools/gen_industrie_texturen.py`) und
+  `altstadt` (Fachwerk sowie vier Fensterarten via
+  `tools/gen_altstadt_texturen.py`). Level 1 verwendet `industrie`, Level 6
+  `altstadt`; dessen Minimap nutzt bewusst die Default-Farben.
   Minimap-Farben pro Skin: `tools/gen_minimap.py` (`read_skin`/
-  `palette_for`). Material-Mix innerhalb eines Levels ist bewusst
-  nicht Teil des Skins (dafuer waeren neue Zeichen noetig).
+  `palette_for`). Freie Material-Zuordnung pro Kartenzeichen und funktionale
+  Neu-Zeichen bleiben bewusst außerhalb des Skins.
 - `H`-Regionen werden zu Gebäuden (Sockel/Fenster/Gesims/Mansard-Dach/Hof),
   Bordsteine setzt der Generator automatisch an Straßenkanten. Level 5
   „Stadtpark“ nutzt drei solche Regionen für Café, Pavillon und Gartenhaus,
@@ -559,6 +567,11 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Regionen bleiben rechteckig. `house_doors: closed` verhindert echte
   Eingänge und setzt 16 Türpaare aus `door_lower`/`door_upper` erst nach den
   Postern, sodass die Textur sichtbar bleibt. `X`-Türanflüge entfallen.
+  `house_floors: 2` und `skin: altstadt` erzeugen genau zwei Fachwerk-Geschosse:
+  1.828 Außenwandzellen haben Fachwerk auf y=5, Gesims auf y=8, Dach auf y=9
+  und Luft auf y=11. Klare, Vorhang-, Dunkel- und Warmlichtfenster sitzen auf
+  y=3 und y=7; alle vier Arten kommen in beiden Geschossen vor. Auch die 28
+  S-Sprühwände verwenden auf y=2..4 Fachwerk über dem rustizierten Sockel.
   Elf Hofbäume bleiben nur in Regionen mit Stamm und vollständiger 3×3-Krone
   innerhalb der H-Region. Der Validator bestätigt 5.774 zusammenhängende
   Zeichenraster-Zellen und 24 Kapazitätszeugen mit paarweise strikt mehr als

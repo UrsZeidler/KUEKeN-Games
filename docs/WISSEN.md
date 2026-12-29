@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 759/759 Behavior-Checks und 54/54 Unittests grün.
+  Stand: 761/761 Behavior-Checks und 56/56 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -50,8 +50,9 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Werbetafeln (#90, inkl. Review PR #95 P2) und Spieler-Cop-Regeln
   (#84, inkl. Review PR #96 P3) und Polizei-Tempo als Level-Parameter
   (#91), Level-Skins (#104), Industriebrache als Level 1 (#103), Level 5/6
-  sowie Maler-Routen-Review und geschlossene Altstadt-Türen (PR #110):
-  Funktionen 288/288 (100 %), Zeilen 4574/4613 (99 %). Der Zeilen-Nenner kommt
+  sowie Maler-Routen-Review, geschlossene Altstadt-Türen und zweigeschossige
+  Fachwerkaltstadt (PR #110): Funktionen 288/288 (100 %), Zeilen 4624/4663
+  (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -1277,8 +1278,9 @@ aus.
 
 ## Nutzer-Feedback PR #110: Engstellen und Haustüren geschlossen
 
-Aktueller Stand: 759/759 Behavior-Checks und 54/54 Unittests; Coverage
-Funktionen 288/288 (100 %), Zeilen 4574/4613 (99 %). Die 39 bekannten
+Historischer Stand nach Engstellen und Haustüren: 759/759 Behavior-Checks
+und 54/54 Unittests; Coverage Funktionen 288/288 (100 %), Zeilen 4574/4613
+(99 %). Die 39 bekannten
 Restzeilen sind unveraendert.
 
 Der Generator schließt jetzt alle Ein-Zellen-Lücken zwischen H-Blöcken in
@@ -1316,3 +1318,44 @@ genau zwei Maler-FAILs (757/759). Alle Restores waren byteidentisch, danach
 wieder 759/759 grün. Zwei Bildprüfungen bestätigen die
 Türtextur und die Minimap ohne schmale Restwege. Native Luanti-Tests und der
 User-Playtest stehen weiter aus.
+
+## Nutzer-Feedback PR #110: Zweigeschossige Fachwerkaltstadt
+
+Aktueller Stand: 761/761 Behavior-Checks und 56/56 Unittests; Coverage
+Funktionen 288/288 (100 %), Zeilen 4624/4663 (99 %). Die 39 bekannten
+Restzeilen sind unveraendert; `agitator_mapgen/init.lua` ist mit 910/913 und
+`agitator_nodes/init.lua` mit 106/106 Zeilen erfasst.
+
+Level 6 verwendet jetzt `skin: altstadt` und `house_floors: 2`. Ohne die
+Hoehenangabe bleiben zwei bis vier zufaellige Geschosse zu je vier Nodes; der
+Zufallswert wird auch bei fester Hoehe weiter gelesen, damit Wandfarben,
+Werbetafeln und die uebrige deterministische Folge stabil bleiben. Die 1.828
+Altstadt-Aussenwandzellen haben Fachwerk auf y=5, Gesims auf y=8, Dach auf
+y=9 und Luft auf y=11. Der zweite Dachring liegt auf y=10. Grundriss,
+Tuerpositionen, 13.953 freie Voxelzellen und der Aussen-BFS mit 5.774
+erreichten und 8.179 geschlossenen Zellen bleiben unveraendert. Die
+Bestandslevel-Regressionen bleiben grün.
+
+Der neue Skin enthaelt eine eigene Fachwerkfassade aus hellem Putz, dunklen
+Balken und polygonalen Diagonalstreben. Vier eigene 64x64-Fenstertexturen
+bilden klare Scheiben, Vorhaenge, dunkle Reflexionen und warmes Licht ab;
+die Warmlichtvariante hat `light_source = 6`. Alle vier Arten kommen auf y=3
+und y=7 in beiden Geschossen vor. Die Zaehlung je Erd-/Obergeschoss betraegt:
+klar 196/141, Vorhang 197/147, dunkel 144/172, warm 66/144. Auch die 28
+S-Spruehwaende verwenden auf y=2..4 Fachwerk ueber dem rustizierten Sockel.
+`tools/gen_altstadt_texturen.py` reproduziert sieben PNGs aus eigenen SVG-
+Quellen; die Bildpruefung der Einzelkacheln und einer zusammengesetzten
+zweigeschossigen Fassade zeigte keine Ubergangs- oder Renderingfehler. Die
+Altstadt-Minimap nutzt weiter die Default-Farben und bleibt byteidentisch.
+
+Zwei neue Behavior-Checks pinnen Geschosshoehe/Material und alle vier
+Fensterarten in beiden Etagen. Zwei neue Unittest-Methoden pruefen sichtbare
+Texturvarianten und volle SVG-Formabdeckung; der Reproduzierbarkeitstest
+umfasst jetzt alle sieben Altstadt-PNGs. Vier Mapgen-Mutationen erzeugten je
+genau einen passenden FAIL (760/761): drei Geschosse, Fassadenmaterial statt
+Fachwerk, entfernte Klarglasvariante und verschobene Fensterhoehe. Alle
+Restores waren byteidentisch und anschließend 761/761 grün. Das Entfernen der
+Polygon-Erkennung erzeugte genau einen Reproduzierbarkeits-FAIL und vier
+erwartete Polygon-subTest-FAILs (`FAILED (failures=5)`); der Restore war
+byteidentisch und danach 56/56 grün. Native Luanti-Tests und der User-
+Playtest stehen weiter aus.

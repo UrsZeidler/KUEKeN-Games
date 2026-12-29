@@ -109,7 +109,9 @@ ihre Funktion; Issue #104) stehen als `!-Zeilen` im Kopf der Datei. Der optional
 Eintrag `! seed` hält die prozedurale Zufallsfolge einer Karte auch bei einer
 verschobenen Level-Nummer stabil. `! house_doors: closed` ersetzt offene
 Haustür-Öffnungen durch solide, zweiteilige Türtexturen; ohne den Eintrag bleibt
-der bisherige offene Tür-Modus aktiv. Neue Level werden in den Generatoren
+der bisherige offene Tür-Modus aktiv. `! house_floors: 2` legt zwei Geschosse
+zu je vier Nodes fest; ohne den Eintrag bleiben zwei bis vier zufällige
+Geschosse. Neue Level werden in den Generatoren
 gepflegt und als Textkarte plus Minimap erzeugt.
 Die sechs Level sind je 128×128 Nodes groß und von einer unüberwindbaren
 Perimeter-Mauer umgeben: Level 1 ist die Industriebrache mit Fabrikhallen,
@@ -117,12 +119,15 @@ rundem Schornstein und wenigen Gegnern zum Üben; Level 2 das Stadtviertel,
 Level 3 das Marktviertel, Level 4 das Nachtlevel, Level 5 der Stadtpark mit
 Café, Pavillon, Gartenhaus, Baumgruppen und acht Sprühwänden sowie Level 6 die
 Altstadt mit verwinkelten Gassen, 16 zusammengezogenen H-Blöcken ohne
-Ein-Zellen-Lücken, 28 S-Fassaden, 14 Laternen und 16 geschlossenen Haustüren. Sie lassen sich mit `python3 tools/gen_industriebrache.py` (Level 1),
+Ein-Zellen-Lücken, 28 S-Fassaden, 14 Laternen und 16 geschlossenen Haustüren.
+Ihre Häuser haben zwei Fachwerk-Geschosse und vier Altstadt-Fensterarten.
+Sie lassen sich mit `python3 tools/gen_industriebrache.py` (Level 1),
 `python3 tools/gen_level_maps.py` (Level 2 und 4),
 `python3 tools/gen_level3.py` (Level 3), `python3 tools/gen_stadtpark.py`
 (Level 5) sowie `python3 tools/gen_altstadt.py` (Level 6) neu erzeugen;
-`python3 tools/gen_altstadt_texturen.py` erzeugt die Altstadt-Türtexturen,
-anschließend schreibt `python3 tools/gen_minimap.py` alle sechs Minimaps.
+`python3 tools/gen_altstadt_texturen.py` erzeugt Fachwerk-, Fenster- und
+Türtexturen der Altstadt; anschließend schreibt `python3 tools/gen_minimap.py`
+alle sechs Minimaps.
 Änderungen gehören in die Generatoren.
 
 | Level | Zeitlimit | Symbole | Cops | Passanten | Spieler (Min–Max) |
@@ -277,6 +282,7 @@ Propaganda-Werbetafeln (Texturen aus `tools/gen_billboards.py`: drei
 staatliche Poster plus Holz-Rahmen; platziert werden sie zufällig vom
 Mapgen an Hauswänden) und die Charakter-Skins (Passanten, Spieler, Maler,
 Polizei, jeweils 256×256) kommen aus `tools/gen_textures.py` und
-`tools/render_police_hires.py` (Polizei-SVGs liegen als Quellen in
-`mods/tag_agitator/textures/`), Minimap-Texturen aus
+`tools/render_police_hires.py` (Polizei-SVGs liegen in
+`mods/tag_agitator/textures/`). Altstadt-Fachwerk, vier Fensterarten und die
+Haustüren kommen aus `tools/gen_altstadt_texturen.py`, Minimap-Texturen aus
 `tools/gen_minimap.py`, Graffiti-Decal/HUD/Spray-Dose im Repo.
