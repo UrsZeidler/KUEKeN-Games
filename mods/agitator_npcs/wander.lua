@@ -272,7 +272,13 @@ local function move_step(self, pos)
 		if node_walkable(vector.new(side.x, base_y, side.z)) then
 			self.target = wander_target(self)
 		else
-			self.target = vector.add(pos, vector.multiply(dir, 6))
+			local side_target = vector.add(pos, vector.multiply(dir, 6))
+			local level_index = self.level_index or level_index_at(self.home_origin)
+			if is_reachable_spot(side_target, level_index, self.home_origin) then
+				self.target = side_target
+			else
+				self.target = wander_target(self)
+			end
 		end
 		return
 	end

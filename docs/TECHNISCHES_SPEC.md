@@ -462,7 +462,8 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   und eine einheitliche Koerperhoehe. Eine pro Level gecachte Voxel-BFS startet
   am `P`-Spielerspawn; Heimat und Ziel muessen in ihrer Komponente liegen.
   `spawn_civilians` invalidiert den Cache und speichert den Level-Index am
-  Entity. Damit sind versiegelte H-Innenraeume und Zellen ausserhalb der
+  Entity. Auch das Ausweichziel nach einer 90-Grad-Drehung verwendet diese
+  Pruefung. Damit sind versiegelte H-Innenraeume und Zellen ausserhalb der
   128x128-Karte keine zulaessigen Spawns oder Wanderziele mehr.
 
 ### 12.5 HUD-Übersichtskarte

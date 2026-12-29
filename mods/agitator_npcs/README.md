@@ -14,6 +14,8 @@ Die Stadtbewohner als NPCs (`person.b3d`, Minecraft-Skin-Layout, 256×256-Skins)
   und muessen innerhalb der Karte liegen. Heimat und Ziel muessen ausserdem in
   derselben vom `P`-Spielerspawn aus per Voxel-BFS erreichbaren Komponente
   liegen. So werden geschlossene Innenraeume und Kartenränder abgelehnt.
+- Auch das sechs Nodes weit gesetzte Ausweichziel nach einer 90-Grad-Drehung
+  durchläuft dieselbe Reachability-Prüfung.
 - Die Reachability wird pro Level gecacht und bei `spawn_civilians` invalidiert.
   Ist kein Ziel erreichbar, wird die validierte Heimat oder die aktuelle
   Position als Fallback verwendet.

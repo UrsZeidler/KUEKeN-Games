@@ -7174,19 +7174,19 @@ do
     string.format("target=%s", tostring(e4.target)))
 
   -- N3: Wand vorn -> Debug-Log, Drehung, Seitliche frei -> Ziel seitlich
-  build_cells(95, 95, 110, 110, {{100, 1, 101}, {100, 2, 101}})
-  local o3, e3 = spawn_passant(100, 1, 100)
+  build_cells(1995, 1995, 2010, 2010, {{2000, 1, 2001}, {2000, 2, 2001}})
+  local o3, e3 = spawn_passant(2000, 1, 2000)
   e3.check_timer = 999
   e3.stuck_timer = 0
   e3.block_log_timer = 0
-  e3.target = {x = 100, y = 1, z = 106}
+  e3.target = {x = 2000, y = 1, z = 2006}
   TagAgitator.config.debug = true
   local nlog3 = #log_lines
   passant_def.on_step(e3, 0.1)
   TagAgitator.config.debug = saved_debug
   check("Passant Wand: Block-Log + 90-Grad-Drehung + neues Seitenziel",
     log_contains("blockiert bei", nlog3 + 1)
-      and e3.target ~= nil and e3.target.x == 106 and e3.target.z == 100,
+      and e3.target ~= nil and e3.target.x == 2006 and e3.target.z == 2000,
     string.format("log=%s target=%s",
       tostring(log_contains("blockiert bei", nlog3 + 1)),
       tostring(e3.target)))
@@ -10785,6 +10785,67 @@ do
     end
     return not reached_voxels6[voxel_key6(x, z)]
   end
+  local function side_case6(want_valid)
+    for z = 0, 127 do
+      for x = 0, 127 do
+        if reached_voxels6[voxel_key6(x, z)] then
+          for _, d in ipairs({{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) do
+            local fx, fz = x + d[1], z + d[2]
+            local feet = registered_nodes[nm6(fx, 1, fz)]
+            local head = registered_nodes[nm6(fx, 2, fz)]
+            if (feet and feet.walkable) or (head and head.walkable) then
+              local sx, sz = d[2], -d[1]
+              local side = registered_nodes[nm6(x + sx, 1, z + sz)]
+              if not (side and side.walkable) then
+                local tx, tz = x + sx * 6, z + sz * 6
+                local valid = tx >= 0 and tx < 128 and tz >= 0 and tz < 128
+                  and reached_voxels6[voxel_key6(tx, tz)] == true
+                if valid == want_valid then
+                  return {x = x, z = z, dx = d[1], dz = d[2], tx = tx, tz = tz}
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+    return nil
+  end
+  local function run_side_case6(case)
+    local pos = vector.new(origin6.x + case.x, 1, origin6.z + case.z)
+    local entity = {
+      home_origin = home6,
+      level_index = 6,
+      block_log_timer = 999,
+      happy = false,
+      target = vector.new(pos.x + case.dx * 2, 1, pos.z + case.dz * 2),
+      object = {get_pos = function() return pos end},
+    }
+    wander6.move_step(entity, pos)
+    return entity.target
+  end
+  local valid_side6 = side_case6(true)
+  local invalid_side6 = side_case6(false)
+  local saved_random6s = math.random
+  random_state6n = 777
+  math.random = random6n
+  wander6.reset_navigation(6)
+  local valid_target6 = valid_side6 and run_side_case6(valid_side6) or nil
+  local invalid_target6 = invalid_side6 and run_side_case6(invalid_side6) or nil
+  math.random = saved_random6s
+  local valid_side_ok6 = valid_side6 and valid_target6
+    and valid_target6.x == origin6.x + valid_side6.tx
+    and valid_target6.z == origin6.z + valid_side6.tz
+  local invalid_side_ok6 = invalid_side6 and invalid_target6
+    and (invalid_target6.x ~= origin6.x + invalid_side6.tx
+      or invalid_target6.z ~= origin6.z + invalid_side6.tz)
+    and not npc_cell_bad6(invalid_target6)
+  check("Level 6 Passanten: Ausweichziele verwenden die Reachability",
+    valid_side_ok6 and invalid_side_ok6,
+    string.format("valid=%s invalid=%s target=%s",
+      tostring(valid_side_ok6), tostring(invalid_side_ok6),
+      invalid_target6 and minetest.pos_to_string(invalid_target6) or "nil"))
+
   local spawn_total6n, spawn_bad6n = 0, 0
   math.random = random6n
   for seed = 1, 10 do
