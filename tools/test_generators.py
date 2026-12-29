@@ -649,6 +649,9 @@ class StadionGeneratorTests(unittest.TestCase):
                      | stadion.cells_with_char(grid, "n"))
         tunnel_lanterns = stadion.cells_with_char(grid, "l")
         self.assertEqual(len(tunnel_lanterns), 16)
+        for x, z in tunnel_lanterns:
+            self.assertTrue(any(stadion.tunnel_wall_char(grid[z + dz][x + dx])
+                                for dx, dz in stadion.DIRECTIONS), (x, z))
         self.assertEqual(stadion.cells_with_char(grid, "U"),
                          stadion.path_cells() - tunnel_lanterns - civilians)
         self.assertEqual(stadion.cells_with_char(grid, "Z"), stadion.fence_cells())
@@ -660,8 +663,9 @@ class StadionGeneratorTests(unittest.TestCase):
                              for cell in civilians), 20)
         self.assertFalse(stadion.inside_ellipse(*stadion.SPAWN, 88, 70))
         seen = stadion.reachable(grid, stadion.SPAWN, stadion.WALKABLE)
-        self.assertEqual(len(seen), 18720)
+        self.assertEqual(len(seen), 18736)
         self.assertTrue(all(cell in seen for cell in civilians))
+        self.assertTrue(all(cell in seen for cell in tunnel_lanterns))
         self.assertFalse(any(grid[z][x] in "GZ" for x, z in seen))
         cops = stadion.cells_with_char(grid, "C")
         for cell in cops:
@@ -722,6 +726,16 @@ class StadionGeneratorTests(unittest.TestCase):
         x, z = min(stadion.cells_with_char(grid, "l"))
         grid[z][x] = "U"
         self.assert_validation_error(grid, "Tunnel-Laternen Anzahl")
+        grid = stadion.make_grid()
+        x, z = min(stadion.cells_with_char(grid, "l"))
+        grid[z][x] = "U"
+        ix, iz = min(cell for cell in stadion.path_cells()
+                     if grid[cell[1]][cell[0]] == "U"
+                     and not any(stadion.tunnel_wall_char(
+                         grid[cell[1] + dz][cell[0] + dx])
+                         for dx, dz in stadion.DIRECTIONS))
+        grid[iz][ix] = "l"
+        self.assert_validation_error(grid, "Tunnel-Laterne nicht wandnah")
         grid = stadion.make_grid()
         x, z = min(stadion.cells_with_char(grid, "N"))
         grid[z][x] = ","

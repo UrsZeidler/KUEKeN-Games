@@ -23,7 +23,7 @@
 --   R  Runder Schornstein: Radius 3, Band auf Node 17, Kranz auf Node 18
 --   S  Spruehwand (4 Nodes hoch); an F-Toren zusaetzlich Rahmen
 --   T  Baum
---   L/l  Laterne; l zusaetzlich mit Tunneldecke auf y=6
+--   L/l  Laterne; l wandnah ohne Mast, mit Tunneldecke auf y=6
 --   C  Polizist-Spawn / N/n  Passanten-Spawn (Boden wie Asphalt)
 --   (Werbetafeln haengt der Generator zufaellig an Hauswaende - kein
 --   Karten-Zeichen noetig)
@@ -279,16 +279,16 @@ local SKINS = {
 			[","] = "concrete", ["X"] = "concrete",
 			["G"] = "grass", ["T"] = "grass", ["#"] = "concrete",
 		},
-		walls = { "gravel" },
-		sockel = "gravel",
+		walls = { "plattenbau" },
+		sockel = "plattenbau",
 		cornice = "concrete",
-		spray_base = "gravel",
+		spray_base = "plattenbau",
 		spray_wall = "concrete",
 		roof = "concrete",
 		perimeter = "perimeter",
-		chimney = "gravel",
+		chimney = "plattenbau",
 		chimney_cap = "concrete",
-		rank_body = "gravel",
+		rank_body = "plattenbau",
 		rank_top = "concrete",
 		fence = "fence",
 	},
@@ -754,12 +754,14 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 						for hh = 1, 5 do
 							set(lx(x), ground_y + hh, lz(z), cid.air)
 						end
+						set(lx(x), ground_y + 4, lz(z), cid.lantern_on)
 						set(lx(x), ground_y + 6, lz(z), cid[pal.rank_top or "concrete"])
+					else
+						for hh = 1, 3 do
+							set(lx(x), ground_y + hh, lz(z), cid.lantern_post)
+						end
+						set(lx(x), ground_y + 4, lz(z), cid.lantern_on)
 					end
-					for hh = 1, 3 do
-						set(lx(x), ground_y + hh, lz(z), cid.lantern_post)
-					end
-					set(lx(x), ground_y + 4, lz(z), cid.lantern_on)
 				elseif c == "T" then
 					place_tree(x, z)
 				end

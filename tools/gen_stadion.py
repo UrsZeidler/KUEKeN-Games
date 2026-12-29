@@ -27,7 +27,7 @@ META_ORDER = (
     "spieler_max", "seed", "skin",
 )
 DIRECTIONS = ((1, 0), (-1, 0), (0, 1), (0, -1))
-WALKABLE = frozenset("-,.PCNUdefgijqn")
+WALKABLE = frozenset("-,.PCNUdefgijqln")
 OPEN = frozenset("-,.PNn")
 ROAD = frozenset("-,CN")
 COP_ROAD = frozenset("-,CN")
@@ -247,6 +247,11 @@ def solid_rank_char(char):
     return char in RANK_HEIGHTS or char == "Q"
 
 
+def tunnel_wall_char(char):
+    return ((char in RANK_HEIGHTS and RANK_HEIGHTS[char] >= 4)
+            or char == "Q")
+
+
 def facade_candidates(grid):
     result = set()
     for z in range(1, SIZE - 1):
@@ -283,7 +288,8 @@ def tunnel_lantern_candidates(grid):
         for x in range(1, SIZE - 1):
             if grid[z][x] != "U":
                 continue
-            if all(grid[z + dz][x + dx] == "U" for dx, dz in DIRECTIONS):
+            if any(tunnel_wall_char(grid[z + dz][x + dx])
+                   for dx, dz in DIRECTIONS):
                 result.add((x, z))
     return result
 
@@ -349,6 +355,9 @@ def validate(grid):
     assert len(tunnel_lanterns) == TUNNEL_LANTERN_COUNT, "Tunnel-Laternen Anzahl"
     assert tunnel_lanterns <= path_cells(), "Tunnel-Laternen Position"
     assert cells_with_char(grid, "n") <= path_cells(), "Tunnel-Passanten Position"
+    for x, z in tunnel_lanterns:
+        assert any(tunnel_wall_char(grid[z + dz][x + dx])
+                   for dx, dz in DIRECTIONS), ("Tunnel-Laterne nicht wandnah", (x, z))
     expected_counts = {"P": 1, "C": META["cops"], "N": 38, "n": 12,
                        "S": SPRAY_TARGET_COUNT,
                        "L": LANTERN_COUNT, "l": TUNNEL_LANTERN_COUNT}

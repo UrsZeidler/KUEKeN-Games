@@ -11415,7 +11415,7 @@ do
         step_cells8 = step_cells8 + 1
         for y = 1, height do
           local expected = y == height and "agitator_nodes:concrete"
-            or "agitator_nodes:gravel"
+            or "agitator_nodes:plattenbau"
           if nm8(x, y, z) ~= expected and geometry_bad8 == "none" then
             geometry_bad8 = string.format("Stufe %s %d,%d y=%d %s",
               c, x, z, y, nm8(x, y, z))
@@ -11464,7 +11464,7 @@ do
         end
         for y = 7, tunnel_height do
           local expected = y == tunnel_height and "agitator_nodes:concrete"
-            or "agitator_nodes:gravel"
+            or "agitator_nodes:plattenbau"
           if nm8(x, y, z) ~= expected and tunnel_bad8 == "none" then
             tunnel_bad8 = string.format("%s %d,%d y=%d %s",
               c, x, z, y, nm8(x, y, z))
@@ -11508,7 +11508,7 @@ do
         end
       elseif c == "S" then
         spray_count8 = spray_count8 + 1
-        local valid = nm8(x, 1, z) == "agitator_nodes:gravel"
+        local valid = nm8(x, 1, z) == "agitator_nodes:plattenbau"
           and nm8(x, 5, z) == "air"
         for y = 2, 4 do
           valid = valid and nm8(x, y, z) == "agitator_nodes:concrete"
@@ -11520,17 +11520,34 @@ do
         lantern_count8 = lantern_count8 + 1
         local tunnel_lantern = c == "l"
         if tunnel_lantern then tunnel_lantern_count8 = tunnel_lantern_count8 + 1 end
-        local valid = nm8(x, 4, z) == "agitator_nodes:lantern_on"
-          and nm8(x, 5, z) == "air"
-        for y = 1, 3 do
-          valid = valid and nm8(x, y, z) == "agitator_nodes:lantern_post"
-        end
+        local wall_adjacent = not tunnel_lantern
         if tunnel_lantern then
+          wall_adjacent = false
+          for _, d in ipairs({{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) do
+            local neighbor = map_char8(x + d[1], z + d[2])
+            if step_heights8[neighbor] or tunnel_heights8[neighbor] then
+              local def = registered_nodes[nm8(x + d[1], 4, z + d[2])]
+              if def and def.walkable then wall_adjacent = true end
+            end
+          end
+        end
+        local valid = wall_adjacent
+          and nm8(x, 4, z) == "agitator_nodes:lantern_on"
+          and nm8(x, 5, z) == "air"
+        if tunnel_lantern then
+          for y = 1, 3 do
+            valid = valid and nm8(x, y, z) == "air"
+          end
           valid = valid and nm8(x, 6, z) == "agitator_nodes:concrete"
             and nm8(x, 7, z) == "air"
+        else
+          for y = 1, 3 do
+            valid = valid and nm8(x, y, z) == "agitator_nodes:lantern_post"
+          end
         end
         if not valid and tunnel_lantern and tunnel_bad8 == "none" then
-          tunnel_bad8 = string.format("l %d,%d", x, z)
+          tunnel_bad8 = string.format("l %d,%d wand=%s",
+            x, z, tostring(wall_adjacent))
         elseif not valid and not tunnel_lantern and geometry_bad8 == "none" then
           geometry_bad8 = string.format("L %d,%d", x, z)
         end
@@ -11565,7 +11582,7 @@ do
       end
     end
   end
-  check("Level 8 Stadion: Stufen 1-6/7-12 aus Schotter/Beton ohne Fenster/Tueren",
+  check("Level 8 Stadion: Stufen 1-6/7-12 aus Plattenbau/Beton ohne Fenster/Tueren",
     geometry8 and step_cells8 == 9384 and grass_cells8 == 7300
       and fence_cells8 == 624 and spray_count8 == 32 and lantern_count8 == 40
       and civilian_count8 == 50 and civilian_outside8 == 30
@@ -11668,7 +11685,7 @@ do
     end
   end
   check("Level 8 Stadion: Aussen- und Tunnelwege frei, Rasen unerreichbar",
-    free_count8 == 26020 and reached_count8 == 18720
+    free_count8 == 26036 and reached_count8 == 18736
       and sealed_count8 == 7300 and sealed_grass8 == 7300
       and sealed_other8 == 0 and #outside_samples8 == 0,
     string.format("free=%d reached=%d sealed=%d grass=%d other=%d outside=%s",
