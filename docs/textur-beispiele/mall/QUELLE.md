@@ -2,11 +2,12 @@
 
 ## Herkunft
 
-Alle neun `agitator_mall_*`-Texturen sind originale, für das KUEKeN-Projekt
+Alle elf `agitator_mall_*`-Texturen sind originale, für das KUEKeN-Projekt
 erstellte geometrische Grafiken. Es gibt keine externe Bildquelle, keine
 übernommenen Bildpixel und keine Fremdlizenzmetadaten. Boden, Wand, Decke,
-Bank, Produkte und Lichtpanels bestehen aus wenigen geometrischen Flächen und
-Farben. Die Glassorten enthalten eigene Rahmen, Transparenzen und Reflexionen.
+Bank, Produkte, Brücke, Wasser und Lichtpanels bestehen aus wenigen
+geometrischen Flächen, Linien und Farben. Die Glassorten enthalten eigene
+Rahmen, Transparenzen und Reflexionen.
 
 ## Datei-Hashes
 
@@ -26,6 +27,10 @@ Farben. Die Glassorten enthalten eigene Rahmen, Transparenzen und Reflexionen.
 | `agitator_mall_bench.svg` | 618 | `b84eeb57697cc1d89ee8da93254b9639f775ea9dd554517caef97f984efb26fb` |
 | `agitator_mall_product.png` | 280 | `b314dc749f4163cab51f61e39ee25c3ba1b16e0b97443748b9b533e5a3bbc405` |
 | `agitator_mall_product.svg` | 685 | `d24bce22fb8aae884660b077cb84f16ab4cba66bed98c3b4af86f898e14cd892` |
+| `agitator_mall_bridge.png` | 232 | `d291c2c97e1aedc2cde97a0c9a6c38750209e0cecb79166a50b841d2f8de3b76` |
+| `agitator_mall_bridge.svg` | 575 | `e9c5bbd1096575682f2f641a91b606ce8b8bc4dc87356dd9df8a95237421225c` |
+| `agitator_mall_water.png` | 410 | `9415029eff3c3d7bc83f5f4a30fa80ac34728aa9ff49e434223ad9d6d0906238` |
+| `agitator_mall_water.svg` | 810 | `65d418267a70fe35b7d95c17be8ebb499eeac15beb70fa9972b24d0b454fee48` |
 | `agitator_mall_light.png` | 202 | `ec06ae66889b887eda4a07c0faa0b8d359b7b009313cbf7aa0255cc1ffedbf70` |
 | `agitator_mall_light.svg` | 577 | `8944891fff062c91c7c329939ff61c29aadc89d3ef8d4bf44e8a261af29f8e0d` |
 | `agitator_mall_light_dim.png` | 205 | `475887033c1cb4b9d42661be2d27a0b7f5aaa36371b7216c193405add73702d6` |
@@ -36,7 +41,9 @@ Alle Pfade liegen unter `mods/agitator_nodes/textures/`.
 ## Transformationskette
 
 1. Jede Textur wird als 64×64-RGBA-Bild mit `PIL.ImageDraw` aus Rechtecken,
-   Linien und Polygonen gezeichnet.
+   Linien und Polygonen gezeichnet. Die Wasserwellen verwenden zusätzlich
+   deterministische Sinuspunkte; die Brücke besteht aus Holzplanken,
+   Metallkanten und kleinen Beschlägen.
 2. Die opaken Materialien werden mit `Image.Quantize.MEDIANCUT` auf höchstens
    16 Farben ohne Dithering reduziert; die finalen Bilder verwenden tatsächlich
    zwischen drei und neun Farben.
@@ -53,12 +60,16 @@ Alle Pfade liegen unter `mods/agitator_nodes/textures/`.
 
 Die Tests pinnen Reproduktion, 64×64-Größe, höchstens 16 Farben,
 Alpha-Transparenz der Glassorten, eigene Quellenangaben und das Fehlen von
-`<path>`-Elementen. Ein Kontaktbogen aller neun Texturen zeigte keine
-Materialartefakte. Ein separater Vergleich mit identischen Produkten hinter
-beiden Scheiben bestätigte deren Sichtbarkeit und den eindeutigen Helligkeitsunterschied
-der beleuchteten Variante.
+`<path>`-Elementen. Ein Kontaktbogen aller elf Texturen zeigte keine
+Materialartefakte; Wasser und Holzbrücken sind eindeutig erkennbar. Ein
+separater Vergleich mit identischen Produkten hinter beiden Scheiben bestätigt
+deren Sichtbarkeit und den eindeutigen Helligkeitsunterschied der beleuchteten
+Variante. Die Minimap-Prüfung bestätigte außerdem ausreichende Kontraste für
+Wasser, Längsgänge und die drei Brücken.
 
 Im Spiel verwenden `mall_glass` und `mall_glass_lit` `glasslike`,
 `use_texture_alpha`, volle Kollision und Unzerstörbarkeit; die beleuchtete
-Variante hat `light_source = 8`. Statische und flackernde Deckenlights nutzen
-die hellen und gedimmten Paneltexturen.
+Variante hat `light_source = 8`. `mall_water` verwendet `drawtype = "liquid"`,
+`liquidtype = "source"` und `walkable = false` auf y=-1 und y=0. `mall_bridge`
+ist voll kollisionsaktiv und unzerstörbar. Statische und flackernde Deckenlights
+nutzen die hellen und gedimmten Paneltexturen.

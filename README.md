@@ -143,15 +143,17 @@ Ein durchgehender 12 Nodes hoher Zaun mit 624 Zellen schirmt den Rasen mit
 Passanten-Marker verteilen sich mit 30 außen und 20 auf inneren
 Radial-/Tunnelwegen, davon 12 als `n`-Marker im Tunnel. Neben 32 S-Zielen
 gibt es 24 äußere `L`- und 16 Tunnel-`l`-Laternen.
-Level 9 ist die Shopping Mall mit einem 170 Nodes langen, breiten Hauptgang
-und je einem durchgehenden Seitengang rechts und links. Vier Shopreihen mit
-40 nicht betretbaren Geschäften liegen zwischen den Gängen; 768 große
-Schaufenster, davon 512 beleuchtet, geben Blick auf 1.536 Produktzellen frei.
-Das Glas ist transparent, aber voll kollisionsaktiv. Sechs etwa fünf Nodes
-breite Bench-Inseln lockern den Hauptgang auf, ohne ihn zu trennen. 48 statische
-und 28 flackernde Deckenlights sowie die leuchtenden Schaufenster erhellen die
-Mall; 30 S-Ziele liegen an den Shopfronten. Der Spawn `(96,11)` steht am
-Anfang des Hauptgangs.
+Level 9 ist die Shopping Mall mit zwei breiten Längsgängen auf x=60..89 und
+x=102..131. Ein zwölf Nodes breiter Wasserstreifen auf x=90..101 trennt sie;
+drei fünf Nodes breite Querwege auf z=30..34, z=90..94 und z=150..154
+verbinden beide Seiten über insgesamt 180 Brückenzellen. In den Shopblöcken
+links und rechts liegen 20 nicht betretbare Geschäfte mit 822 großen
+Schaufenstern, davon 548 beleuchtet, und 1.644 Produktzellen dahinter. Das
+Glas ist transparent, aber voll kollisionsaktiv. 30 Bench-Zellen lockern die
+breiten Längsgänge auf. 572 Deckenlights, davon 72 flackernd, decken jeden
+begehbaren Bereich mit höchstens fünf Nodes Abstand zu einer Lampe ab; 32
+S-Ziele liegen an den Shopfronten. Der Spawn `(75,1)` steht am oberen Ende
+des linken Längsgangs.
 Sie lassen sich mit `python3 tools/gen_industriebrache.py` (Level 1),
 `python3 tools/gen_level_maps.py` (Level 2 und 4),
 `python3 tools/gen_level3.py` (Level 3), `python3 tools/gen_stadtpark.py`
@@ -162,7 +164,7 @@ Sie lassen sich mit `python3 tools/gen_industriebrache.py` (Level 1),
 Türtexturen der Altstadt, `python3 tools/gen_plattenbau_texturen.py` die
 reduzierte Plattenbaufassade, `python3 tools/gen_stadion_texturen.py` die
 transparente Stadion-Zauntextur und `python3 tools/gen_mall_texturen.py` die
-neun eigenen Mall-Texturen; anschließend schreibt
+elf eigenen Mall-Texturen; anschließend schreibt
 `python3 tools/gen_minimap.py` alle neun Minimaps.
 Änderungen gehören in die Generatoren.
 
@@ -176,7 +178,7 @@ neun eigenen Mall-Texturen; anschließend schreibt
 | 6 (Altstadt) | 7:00    | 7       | 8    | 25        | 3–8               |
 | 7 (Plattenbau-Siedlung) | 9:00 | 9       | 12   | 35        | 4–10              |
 | 8 (Stadion) | 10:00 | 10 | 15 | 50 | 5–12 |
-| 9 (Shopping Mall) | 8:00 | 8 | 10 | 30 | 4–10 |
+| 9 (Shopping Mall) | 8:00 | 8 | 10 | 60 | 4–10 |
 
 Beim Levelstart wird angezeigt, für wie viele Spieler die Karte ausgelegt ist;
 weicht die anwesende Spielerzahl ab (zu wenige oder zu viele), gibt es zusätzlich
@@ -186,10 +188,11 @@ Ziel: gemeinsam die geforderte Anzahl Symbole sprühen, bevor die Zeit abläuft 
 der Zähler ist ein Team-Fortschritt, jeder gesprühte Symbolpunkt zählt für
 alle. In **Level 1–4 und 6** zählt ein Symbol nur, wenn kein anderes gezähltes
 Symbol in 20 Nodes Umkreis liegt; **Level 5** verwendet 24 Nodes, **Level 7**
-15 Nodes, **Level 8** 25 Nodes und **Level 9** 20 Nodes (`! abstand` in der
-jeweiligen Karten-Datei). Der Abstand muss echt größer als der Eintrag sein –
-genau 24 Nodes zählen im Stadtpark, genau 20 in Level 1–4 und 6, genau 15 in
-der Plattenbau-Siedlung, genau 25 im Stadion und genau 20 in der Mall nicht.
+15 Nodes, **Level 8 und 9** je 25 Nodes (`! abstand` in der jeweiligen
+Karten-Datei). Der Abstand muss echt größer als der Eintrag sein – genau 24
+Nodes zählen im Stadtpark, genau 20 in Level 1–4 und 6, genau 15 in der
+Plattenbau-Siedlung und genau 25 im Stadion und in der Mall nicht; 26 Nodes
+zählen dort.
 Symbole müssen über die Karte verteilt werden. Zu nah gesprühte Symbole
 bleiben sichtbar (Passanten, Maler, Befreiung), zählen aber nicht.
 Bei einem normalen Levelsieg und bei einer Niederlage werden Polizei, Passanten

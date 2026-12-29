@@ -200,7 +200,7 @@ verwendet keine Schottertextur mehr.
 
 ## Shopping-Mall-Texturen (Level 9, Issue #88)
 
-Alle neun Mall-Texturen sind originale, für das KUEKeN-Projekt erstellte
+Alle elf Mall-Texturen sind originale, für das KUEKeN-Projekt erstellte
 64×64-RGBA-Grafiken ohne externe Bildquelle und ohne übernommene Fremdpixel.
 Die opaken Materialien sind auf höchstens 16 Farben reduziert. Die beiden
 Glassorten enthalten teiltransparente Flächen und deckende Rahmen; die
@@ -216,17 +216,21 @@ dünnere Reflexionen, damit Produkte dahinter sichtbar bleiben.
 | agitator_mall_glass_lit.png | warmes, eindeutig helles Schaufensterglas |
 | agitator_mall_bench.png | Holzplanken und Metallfüße |
 | agitator_mall_product.png | bunte Produktpakete auf Regalböden |
+| agitator_mall_bridge.png | Holzplanken mit dunklen Metallkanten für die drei Wasserübergänge |
+| agitator_mall_water.png | blaue Wasserfläche mit hellen Wellenlinien |
 | agitator_mall_light.png | helles LED-Deckenpanel |
 | agitator_mall_light_dim.png | gedimmtes LED-Deckenpanel |
 
-`python3 tools/gen_mall_texturen.py` dekodiert die neun committeten
+`python3 tools/gen_mall_texturen.py` dekodiert die elf committeten
 PNG-Wrapper-SVGs über `gen_industrie_texturen.generate` und schreibt die PNGs
 mit `gen_textures.write_png` byteidentisch neu. Tests pinnen Reproduktion,
 64×64-Größe, Farbzahl, Alpha-Transparenz und das Fehlen von `<path>`-Elementen.
 Dateihashes und die Transformationskette stehen in
-`docs/textur-beispiele/mall/QUELLE.md`. Eine Kontaktbogenprüfung fand keine
-Materialartefakte; ein getrennter Vergleich mit identischen Produkten hinter
-beiden Scheiben bestätigte Sichtbarkeit und den klaren Hell/Dunkel-Unterschied.
+`docs/textur-beispiele/mall/QUELLE.md`. Eine Kontaktbogenprüfung aller elf
+Texturen fand keine Materialartefakte; Wasser und Holzbrücken sind eindeutig
+erkennbar. Die überarbeitete Minimap wurde ebenfalls bildgeprüft: Der
+dunkelblaue Mittelstreifen, beide Längsgänge und drei helle Brücken sind klar
+voneinander trennbar.
 
 Für die oben genannten Industrie-Fremdquellen gilt:
 CC-Lizenz: https://creativecommons.org/publicdomain/zero/1.0/

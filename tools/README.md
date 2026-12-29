@@ -5,7 +5,7 @@ Mechaniken getestet werden. Alle Pfade relativ zum Repo-Root.
 
 | Skript | Aufgabe |
 |---|---|
-| `behavior_test.py` | Lupa-Smoke- und Verhaltenstests (808 Checks in mehreren Lua-Chunks: Mechaniken + statische Asset-/Meta-Checks): lädt alle Mods in einer gestubbten Minetest-Umgebung; produktive Stadion- und Mall-Seeds prüfen eindeutige Wegpunkte und positive Routenlänge; die Mall prüft zusätzlich Glas, Produkte, Shops, Deckenlights und Flacker-ABM. `pip install lupa && python3 tools/behavior_test.py` — auch als CI-Workflow (`.github/workflows/tests.yml`) |
+| `behavior_test.py` | Lupa-Smoke- und Verhaltenstests (809 Checks in mehreren Lua-Chunks: Mechaniken + statische Asset-/Meta-Checks): lädt alle Mods in einer gestubbten Minetest-Umgebung; produktive Stadion- und Mall-Seeds prüfen eindeutige Wegpunkte und positive Routenlänge; die Mall prüft zusätzlich Glas, Produkte, Shops, Wasser, Brücken, 60 Passanten, Deckenlights und Flacker-ABM. `pip install lupa && python3 tools/behavior_test.py` — auch als CI-Workflow (`.github/workflows/tests.yml`) |
 | `coverage.py` | Coverage-Messung: startet `behavior_test.py` im Coverage-Modus (`KUEKEN_COVERAGE=1`, Debug-Hook) und listet pro Mod-Datei die nie aufgerufenen Funktionen UND nie ausgefuehrten Zeilen. Zeilen-Nenner = Lua-Activelines am Call-Event (strukturelle Zeilen per Konstruktion ausgeschlossen, Review PR #67 P1; Mask per `KUEKEN_COVERAGE_MASK`, Default `cl`) — Gap-Indikator fuer Refactorings, kein Verhaltensbeweis. `python3 tools/coverage.py` (Laufzeit ca. 8 min; Source/Activelines werden pro Funktion gecacht, Alt-/Neu-Dumps sind identisch) |
 | `test_coverage_lines.py` | Probe-Unittests fuer die Zeilen-Coverage-Metrik (Activelines-Nenner): strukturelle Zeilen raus, echte Zweig-Luecken rein, Mehrzeilen-Attribution. `python3 -m unittest discover -s tools -p "test_*.py"` |
 | `test_generators.py` | Generator-, PNG-Decoder- und Determinismus-Tests (75 Tests; mit `test_coverage_lines.py` aktuell 81/81 im Gesamtlauf): `pip install pillow && python3 -m unittest discover -s tools -p "test_*.py"` — ebenfalls als CI-Workflow |
@@ -19,8 +19,8 @@ Mechaniken getestet werden. Alle Pfade relativ zum Repo-Root.
 | `gen_plattenbau_texturen.py` | reproduziert die reduzierte 64×64-Plattenbaufassade mit 16 Farben aus ihrem PNG-Wrapper-SVG über den gemeinsamen Rasterizer: `python3 tools/gen_plattenbau_texturen.py` |
 | `gen_stadion.py` | erzeugt ausschließlich das produktive `level8.txt` („Stadion“, 192×192); validiert zwölf ovale Stufenringe mit Höhen 1–6 und 7–12, 9.384 Stufen-Zellen aus Plattenbau-Material, 1.640 Tunnelzellen mit 16 wandnahen `l`-Laternen ohne Mast und 12 `n`-Passanten, 200 überdeckte Zugänge, 628 `Q`/`q`-Absturzsicherungen, 7.300 Rasen-Zellen, 624 Zaun-Zellen, Außen-Spawn, außen verteilte Cops mit zusammenhängendem Straßen-/Platz-Patrouillennetz, mehr als 50 Nodes Spawn-Abstand und mehr als 20 Nodes Paarabstand, 50 Passanten (30 außen/20 innen), 32 S-Ziele, 24 äußere Laternen und 16 Kapazitätszeugen bei `abstand: 25`; Voxel-Reachability prüft `behavior_test.py` |
 | `gen_stadion_texturen.py` | reproduziert die originale transparente 64×64-Metallgittertextur für den Stadionzaun aus ihrem PNG-Wrapper-SVG über den gemeinsamen Rasterizer: `python3 tools/gen_stadion_texturen.py` |
-| `gen_mall.py` | erzeugt ausschließlich das produktive `level9.txt` („Shopping Mall“, 192×192); validiert 170 Nodes Hauptgang plus zwei Seitengänge, 40 versiegelte Shops, 768 Glasfronten mit 1.536 Produktzellen, 30 Bench-Zellen, 48 statische und 28 flackernde Deckenlights, 10 Cops, 30 Passanten, 30 S-Ziele und 20 Kapazitätszeugen bei `abstand: 20`; Voxel-Reachability prüft `behavior_test.py` |
-| `gen_mall_texturen.py` | reproduziert neun originale 64×64-Mall-Texturen für Boden, Wand, Decke, normales und beleuchtetes Glas, Bank, Produkte sowie helle und gedimmte Lichtpanels aus ihren PNG-Wrapper-SVGs: `python3 tools/gen_mall_texturen.py` |
+| `gen_mall.py` | erzeugt ausschließlich das produktive `level9.txt` („Shopping Mall“, 192×192); validiert zwei breite Längsgänge, drei Querwege, einen zwölf Nodes breiten Wasserstreifen mit 180 Brückenzellen, 20 versiegelte Shops, 822 Glasfronten mit 1.644 Produktzellen, 30 Bench-Zellen, 572 Deckenlights (72 flackernd) mit maximal fünf Nodes Lichtabstand, 10 Cops, 60 Passanten, 32 S-Ziele und 16 Kapazitätszeugen bei `abstand: 25`; Voxel-Reachability prüft `behavior_test.py` |
+| `gen_mall_texturen.py` | reproduziert elf originale 64×64-Mall-Texturen für Boden, Wand, Decke, normales und beleuchtetes Glas, Bank, Produkte, Brücke, Wasser sowie helle und gedimmte Lichtpanels aus ihren PNG-Wrapper-SVGs: `python3 tools/gen_mall_texturen.py` |
 | `gen_minimap.py` | Minimap-Texturen fuer Level 1 bis 9 (`mods/agitator_mapgen/textures/`), Farben je Level-Skin (`read_skin`/`palette_for`, Issue #104) sowie F-Fabrikhallen und den runden R-Schornsteinkranz (Issue #103); Level 7 bis 9 haben 576×576-Minimaps; Level 7 verwendet eine eigene Plattenbau-Palette, Level 8 eine Stadion- und Level 9 eine Mall-Palette |
 | `gen_industrie_texturen.py` | erzeugt die sechs Industrie-Skin-Texturen inklusive Backstein-Perimeter aus den SVG-Quellen in `mods/agitator_nodes/textures/` (Issue #104; deterministisch, Reproduzierbarkeits-Test in `test_generators.py`): `python3 tools/gen_industrie_texturen.py`; der gemeinsame Rasterizer unterstützt auch Polygone für die Altstadt |
 | `make_hud_icons.py` | erzeugt die HUD-Icons (Issue #86) als SVG-Quellen + PNG-Exporte (ohne PIL, `write_png` aus `gen_textures.py`; byte-genau reproduzierbar, Test in `test_generators.py`): `python3 tools/make_hud_icons.py` |
@@ -39,6 +39,18 @@ Mechaniken getestet werden. Alle Pfade relativ zum Repo-Root.
 - Python: `pyflakes $(git ls-files '*.py')`.
 - Beide Checks laufen in `.github/workflows/tests.yml`. Getestet sind Luacheck
   1.2.0 und Pyflakes 4.1.0; die CI installiert diese Versionen.
+
+## Laufzeit und CI
+
+Die Behavior-Suite dauert aktuell etwa 13–15 s. Deutlich länger laufen die
+vollständigen Generator-Tests, weil sie alle Level und Minimaps reproduzieren
+und zahlreiche Validator-Mutationen ausführen. Eine Messung mit
+`python3 -m unittest discover -s tools -p "test_*.py" --durations 12` zeigte
+zuletzt etwa 92–94 s für einen Stadion-Validator-Test, 34 s für sämtliche
+Minimaps und 22–25 s für die Level-Reproduktionen. Das sind keine neun
+separaten Builds; Behavior und Generator-Tests laufen in der CI derzeit
+nacheinander in einem Job. Eine Parallelisierung der Jobs ist möglich, ohne
+die vollständige Regressionsabdeckung zu reduzieren.
 
 ## Konventionen
 

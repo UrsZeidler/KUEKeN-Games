@@ -18,7 +18,7 @@ Herzstück des Spiels K-Agitator: verwaltet den Level-Ablauf über allen anderen
 - **Symbol-Abstand:** Wrapper um `place_graffiti` — ein Symbol zählt nur in den
   Score, wenn kein gezähltes Symbol im Umkreis des Level-Metas `! abstand`
   liegt (Level 1–4 und 6: 20 Nodes, Level 5: 24 Nodes, Level 7: 15 Nodes,
-  Level 8: 25 Nodes, Level 9: 20 Nodes);
+  Level 8 und 9: je 25 Nodes);
   zu nah gesprühte Symbole geben eine Chat-Meldung.
 - **HUD:** Info-Zeile unten links (Issue #86) — Dose-/Uhr-Icon plus Zahlen
   (Symbole X/Y, Restzeit M:SS, Level N) in festen Slots ueber der Alarm-Zeile;

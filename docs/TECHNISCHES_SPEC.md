@@ -564,7 +564,8 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   mit 16 Farben via `tools/gen_plattenbau_texturen.py`), `stadion` (Beton,
   Plattenbau-Material und transparenter Zaun via
   `tools/gen_stadion_texturen.py`) und `mall` (eigene Boden-, Wand-, Decken-,
-  Glas-, Bank-, Produkt- und Lichttexturen via `tools/gen_mall_texturen.py`).
+  Glas-, Bank-, Produkt-, Brücken-, Wasser- und Lichttexturen via
+  `tools/gen_mall_texturen.py`).
   Level 1 verwendet `industrie`, Level 6 `altstadt`, Level 7 `plattenbau`,
   Level 8 `stadion` und Level 9 `mall`. Die Altstadt-Minimap nutzt die
   Default-Farben, Level 7 bis 9 jeweils eine eigene Palette.
@@ -679,29 +680,33 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Level 8 und nach Level 8 die Shopping Mall als Level 9. Die TXT-Dateien,
   Minimaps, Seeds und Shift-Geometrie der Level 1–7 bleiben unverändert.
 - Level 9 „Shopping Mall“ ist 192×192 Nodes groß und verwendet `seed: 9`,
-  `skin: mall`, 480 Sekunden, acht Symbole, zehn Cops, 30 Passanten, vier bis
-  zehn Spieler und `abstand: 20`. Der Spawn `(96,11)` steht am Anfang des
-  170 Nodes langen Hauptgangs auf x=64..127 und z=11..180; die Seitengänge
-  liegen auf x=26..39 und x=152..165. Querbereiche auf z=1..10 und z=181..190
-  verbinden alle drei Gänge. Vier Shopreihen auf x=1..25, 40..63, 128..151 und
-  166..190 sind in zehn Segmente zu je 17 Nodes geteilt und ergeben 40 nicht
-  betretbare Geschäfte. Die Karte enthält 14.326 M-Wandzellen, 256 W- und
-  512 V-Glaszellen, 1.536 O-Produktzellen, 30 S-Sprühziele, 30 B-Bänke sowie
-  48 I- und 28 J-Deckenlights. Glas liegt auf y=2..4, ist transparent und
-  `glasslike`, aber voll kollisionsaktiv und unzerstörbar; direkt dahinter
-  stehen Produkte. Shopwände, Produkte und Sprühwände sind ebenfalls massiv,
-  y=6 ist durchgehend Mall-Decke. Sechs Bench-Inseln auf x=94..98 lockern den
-  Hauptgang auf, ohne ihn zu trennen. Die Lights hängen auf y=5 über freiem
-  y=1..4; `J` schaltet per deterministischem ABM ohne `math.random` zwischen
+  `skin: mall`, 480 Sekunden, acht Symbole, zehn Cops, 60 Passanten, vier bis
+  zehn Spieler und `abstand: 25`. Der Spawn `(75,1)` liegt am oberen Ende des
+  linken Längsgangs. Zwei 30 Nodes breite Längsgänge auf x=60..89 und x=102..131
+  erstrecken sich über z=1..190. Der Mittelstreifen x=90..101 besteht aus 2.100
+  `A`-Wasserzellen; drei fünf Nodes breite Querwege auf z=30..34, z=90..94 und
+  z=150..154 enthalten zusammen 180 `u`/`r`/`v`-Brückenzellen und verbinden
+  beide Wasserseiten. Shopblöcke auf x=1..59 und x=132..190 sind in 20 nicht
+  betretbare Geschäfte geteilt. Die Karte enthält 18.152 M-Wandzellen, 274 W-
+  und 548 V-Glaszellen, 1.644 O-Produktzellen, 32 S-Sprühziele, 30 B-Bänke,
+  493 I- und 70 J-Deckenlights sowie 171 u-, 7 r- und 2 v-Brückenzellen. Glas
+  liegt auf y=2..4, ist transparent und `glasslike`, aber voll kollisionsaktiv
+  und unzerstörbar; direkt dahinter stehen Produkte. Wasser ist ein nicht
+  begehbarer Flüssigkeits-Node auf y=-1 und y=0, Brücken sind begehbarer Boden
+  auf y=0. y=6 ist durchgehend Mall-Decke. Die 572 Lights bestehen aus 500
+  statischen und 72 flackernden Panels auf y=5; jede begehbare Zelle hat
+  höchstens fünf Nodes Manhattan-Abstand zur nächsten Lampe. `J` und `v`
+  schalten per deterministischem ABM ohne `math.random` zwischen
   `mall_light_flicker` (14) und `mall_light_dim` (3).
-  Der Validator und der Post-Build-BFS bestätigen 19.410 freie und vom Spawn
-  erreichte Zellen; versiegelt bleiben nur Perimeter, Shops und Bänke. Alle
-  30 NPC-Spawns und 600 Wanderziele bleiben auf diesen Wegen, 20 S-Positionen
-  bilden den Kapazitätszeugen. Level 9 beginnt bei Origin x=2400 und endet bei
-  x=2591. Nach Level 8 folgt automatisch Level 9, nach Level 9 gibt es den
-  finalen Sieg ohne Auto-Advance. Menü, HUD und Entity-Cleanup verwenden die
-  192er-Grenzen und die 576×576-Minimap mit eigener Mall-Palette. Die
-  TXT-Dateien, Minimaps, Seeds und Geometrie der Level 1–8 bleiben unverändert.
+  Der Validator und der Post-Build-BFS bestätigen 13.320 freie und vom Spawn
+  erreichte Zellen; versiegelt bleiben Perimeter, Shops, Bänke und Wasser. Alle
+  60 NPC-Spawns und 1.200 Wanderziele bleiben auf Wegen und Brücken, 16
+  S-Positionen bilden den Kapazitätszeugen. Level 9 beginnt bei Origin x=2400
+  und endet bei x=2591. Nach Level 8 folgt automatisch Level 9, nach Level 9
+  gibt es den finalen Sieg ohne Auto-Advance. Menü, HUD und Entity-Cleanup
+  verwenden die 192er-Grenzen und die 576×576-Minimap mit eigener Mall-Palette.
+  Die TXT-Dateien, Minimaps, Seeds und Geometrie der Level 1–8 bleiben
+  unverändert.
 - `F`-Regionen (Issue #103) werden zu Fabrikhallen: kleine Hallen sind
   8 Nodes hoch, zusammenhängende Grundrisse ab 30×20 Nodes 10 Nodes.
   Außenwände erhalten Sockel und Cornice; Fenster sitzen nur auf

@@ -80,13 +80,18 @@ liefert `nil`; `spawn_cops()` verwendet dann sein Quadrat-Fallback, statt zwei
 identische Wegpunkte zu akzeptieren. Andere Skins erhalten keine zusätzlichen Platzzellen.
 Die Mall-Zeichen `M`, `W`, `V`, `O`, `B`, `I` und `J` bauen massive
 Shopzellen, normales beziehungsweise beleuchtetes Glas auf y=2..4, Produkte,
-Bänke sowie statische oder flackernde Deckenlights auf y=5. Darunter bleiben
-Gänge und Lichtzellen auf y=1..4 frei; y=6 ist durchgehend Mall-Decke. Glas
-ist transparent, aber wie Shopwände und Produkte voll kollisionsaktiv. Level 9
-verwendet `skin: mall` und besitzt einen 170 Nodes langen Hauptgang, zwei
-Seitengänge, 40 Shops, 768 Glasfronten, 1.536 Produktzellen, 30 Bench-Zellen,
-48 statische und 28 flackernde Lights sowie 30 S-Ziele. Querwege an beiden
-Enden verbinden alle drei Gänge; der Spawn liegt bei `(96,11)`.
+Bänke sowie statische oder flackernde Deckenlights auf y=5. `A` ist ein nicht
+begehbarer Flüssigkeits-Node auf y=-1 und y=0; `u`, `r` und `v` sind
+begehbare Brücken auf y=0, wobei `r` und `v` zusätzlich statische beziehungsweise
+flackernde Deckenlights auf y=5 tragen. Gänge und Brücken ohne Panel bleiben
+auf y=1..5 frei, Lichtzellen auf y=1..4; y=6 ist durchgehend Mall-Decke. Glas ist transparent, aber wie
+Shopwände und Produkte voll kollisionsaktiv. Level 9 verwendet `skin: mall`
+und besitzt zwei breite Längsgänge auf x=60..89 und x=102..131, einen
+Wasserstreifen auf x=90..101 sowie drei Querwege auf z=30..34, z=90..94 und
+z=150..154. Die 180 Brückenzellen verbinden beide Wasserseiten. Hinzu kommen
+20 Shops, 822 Glasfronten, 1.644 Produktzellen, 30 Bench-Zellen, 572 Lights
+(72 flackernd) und 32 S-Ziele. Der Spawn liegt bei `(75,1)`; Patrouillen
+akzeptieren auf der Mall auch `I`, `J`, `u`, `r` und `v` als Wegzellen.
 - **Anordnung:** Level i liegt bei Origin `x = (i-1) * 300`;
   `agitator_mapgen.level_origin(i)` liefert den Origin und
   `agitator_mapgen.level_size(level)` Kartenbreite/-höhe. Level 7 beginnt
@@ -109,7 +114,7 @@ python3 tools/gen_plattenbau_texturen.py # reduzierte Plattenbaufassade
 python3 tools/gen_stadion.py         # Level 8 "Stadion" (192x192)
 python3 tools/gen_stadion_texturen.py # transparente Stadion-Zauntextur
 python3 tools/gen_mall.py             # Level 9 "Shopping Mall" (192x192)
-python3 tools/gen_mall_texturen.py    # neun eigene Mall-Texturen
+python3 tools/gen_mall_texturen.py    # elf eigene Mall-Texturen
 python3 tools/gen_minimap.py          # Minimaps fuer Level 1 bis 9
 ```
 
@@ -138,15 +143,17 @@ Tunnel. Der Tunnel umfasst 1.640 Zellen, davon 1.612 `U`, 16 `l` und 12 `n`, sow
 16 S-Positionen bilden einen Kapazitätszeugen mit paarweise strikt mehr als 25
 Nodes Abstand. `gen_stadion_texturen.py` reproduziert die transparente
 Zauntextur. `gen_minimap.py` erzeugt die Minimaps aller neun Level; Level 7
-bis 9 haben 576×576 Pixel und jeweils eine eigene Palette einschließlich
-`Q`/`q`, `l` und `n`.
-`gen_mall.py` schreibt ausschließlich `level9.txt`: 170 Nodes Hauptgang plus
-zwei Seitengänge, 40 versiegelte Shops in vier Reihen und zehn Segmenten,
-768 Glasfronten (512 beleuchtet), 1.536 Produktzellen, 30 Bench-Zellen in
-sechs Inseln, 48 statische und 28 flackernde Deckenlights, 10 C-, 30 N- und
-30 S-Marker. Der Validator bestätigt 19.410 zusammenhängende begehbare Zellen
-und 20 Kapazitätszeugen bei `abstand: 20`. `gen_mall_texturen.py` reproduziert
-neun originale 64×64-PNGs aus ihren SVG-Wrappern.
+bis 9 haben 576×576 Pixel und jeweils eine eigene Palette; die Stadion-Palette
+enthält zusätzlich `Q`/`q`, `l` und `n`, die Mall-Palette `A`, `u`, `r` und `v`.
+`gen_mall.py` schreibt ausschließlich `level9.txt`: zwei 30 Nodes breite
+Längsgänge, drei fünf Nodes breite Querwege, 2.100 Wasserzellen und 180
+Brückenzellen, 20 versiegelte Shops in zwei Reihen, 822 Glasfronten (548
+beleuchtet), 1.644 Produktzellen, 30 Bench-Zellen, 572 Deckenlights (500
+statisch, 72 flackernd), 10 C-, 60 N- und 32 S-Marker. Der Validator bestätigt
+13.320 zusammenhängende begehbare Zellen, höchstens fünf Nodes Abstand von
+jeder Wegezelle zur nächsten Lampe und 16 Kapazitätszeugen bei `abstand: 25`.
+`gen_mall_texturen.py` reproduziert elf originale 64×64-PNGs aus ihren
+SVG-Wrappern.
 Beim damaligen Shift auf vier Level blieben Karten-Nutzdaten und Minimaps
 byteidentisch. Industriebrache und Stadtviertel verwenden Seed 1,
 Marktviertel Seed 2, Nachtlevel Seed 3, Stadtpark Seed 5, Altstadt Seed 6

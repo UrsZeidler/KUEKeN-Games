@@ -63,13 +63,15 @@ Werbetafel-Poster sind eigens generierte 256×256-PNGs. Herkunftstabelle und Reg
   danebenstehenden SVG-Wrapper.
 
 - **Shopping Mall (Level 9):** `mall_floor`, `mall_wall`, `mall_ceiling`,
-  `mall_bench` und `mall_product` verwenden eigene reduzierte 64×64-Texturen.
-  `mall_glass` und `mall_glass_lit` sind transparente `glasslike`-Nodes mit
-  voller Kollision und Unzerstörbarkeit; die beleuchtete Variante hat
-  `light_source = 8`. `mall_light` leuchtet statisch mit 14, `J`-Panels
-  schalten per deterministischem ABM zwischen `mall_light_flicker` (14) und
-  `mall_light_dim` (3), ohne `math.random` zu verbrauchen.
-  `tools/gen_mall_texturen.py` reproduziert alle neun PNGs aus den
+  `mall_bench`, `mall_product` und `mall_bridge` verwenden eigene reduzierte
+  64×64-Texturen. `mall_glass` und `mall_glass_lit` sind transparente
+  `glasslike`-Nodes mit voller Kollision und Unzerstörbarkeit; die beleuchtete
+  Variante hat `light_source = 8`. `mall_water` ist ein nicht begehbarer
+  Flüssigkeits-Node (`liquidtype = "source"`, `walkable = false`) und liegt im
+  Mittelstreifen zwei Nodes tief. `mall_light` leuchtet statisch mit 14;
+  `J`- und `v`-Panels schalten per deterministischem ABM zwischen
+  `mall_light_flicker` (14) und `mall_light_dim` (3), ohne `math.random` zu
+  verbrauchen. `tools/gen_mall_texturen.py` reproduziert alle elf PNGs aus den
   danebenstehenden SVG-Wrappern.
 
 Die Altstadt-Fachwerk-, Fenster- und Türtexturen sind eigene
