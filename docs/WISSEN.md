@@ -1444,14 +1444,15 @@ Warnungen/0 Fehler in 24 Dateien, Pyflakes ist sauber und der native
 Lua-Detection-Test besteht 12/12.
 
 `tools/gen_plattenbau.py` schreibt ausschliesslich `level7.txt` mit 540 s,
-8 Symbolen, 10 Cops, 35 Passanten, 4-10 Spielern, `abstand: 15`, Seed 7 und
+9 Symbolen, 12 Cops, 35 Passanten, 4-10 Spielern, `abstand: 15`, Seed 7 und
 Skin `plattenbau`. Zwoelf Strassenachsen (sechs je Richtung) mit Zentren bei
-4/42/80/118/156/188 bilden 25 rechteckige H-Regionen mit 12.009 H-Zellen; dazwischen liegen 13.539
-`,`-Platzzellen. Spawn ist `(80,80)`, hinzu kommen 32 S-Ziele, 20 Laternen
-und 46 P/C/N-Marker. Alle 32 S-Positionen bilden einen Kapazitaetszeugen
-mit paarweise strikt mehr als 15 Nodes Abstand, also Reserve fuer acht
-Symbole. Der Python-Validator bestaetigt 24.039 zusammenhaengende
-Zeichenraster-Zellen. Neun Generator-Tests decken TXT-Reproduktion,
+4/42/80/118/156/188 bilden 25 rechteckige H-Regionen mit 12.009 H-Zellen;
+dazwischen liegen 13.539 `,`-Platzzellen. Spawn ist `(80,80)`, hinzu kommen
+32 S-Ziele, 20 Laternen und 48 P/C/N-Marker. Alle 32 S-Positionen bilden
+einen Kapazitaetszeugen mit paarweise strikt mehr als 15 Nodes Abstand, also
+Reserve fuer neun Symbole. Der Python-Validator bestaetigt 24.039
+zusammenhaengende Zeichenraster-Zellen. Neun Generator-Tests decken
+TXT-Reproduktion,
 Rechtecke/Tueren, Marker, Strassen, Spruehflaechen, Minimap und Textur ab;
 Invalid-Grids loesen fehlende Bloecke/Markerzonen, unerreichbare S-Ziele,
 fehlende Haustueren, getrennte Strassen und zu geringe Reserve mit exakter

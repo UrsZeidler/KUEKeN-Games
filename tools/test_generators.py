@@ -67,7 +67,7 @@ class LevelGeneratorTests(unittest.TestCase):
                 "! seed: 6", "! tageszeit: 0.75", "! polizei_tempo: 3.0",
                 "! skin: altstadt", "! house_floors: 2",
                 "! house_doors: closed"),
-            7: ("! zeit: 540", "! symbole: 8", "! cops: 10", "! passanten: 35",
+            7: ("! zeit: 540", "! symbole: 9", "! cops: 12", "! passanten: 35",
                 "! abstand: 15", "! spieler_min: 4", "! spieler_max: 10",
                 "! seed: 7", "! skin: plattenbau"),
         }
@@ -426,7 +426,7 @@ class PlattenbauGeneratorTests(unittest.TestCase):
         self.assertEqual(sum(row.count(",") for row in grid), 13539)
         self.assertEqual(len(plattenbau.regions(grid, "H")), 25)
         self.assertEqual(plattenbau.narrow_gaps(grid), set())
-        for char, count in {"P": 1, "C": 10, "N": 35, "S": 32, "L": 20}.items():
+        for char, count in {"P": 1, "C": 12, "N": 35, "S": 32, "L": 20}.items():
             self.assertEqual(sum(row.count(char) for row in grid), count, char)
 
     def test_bloecke_und_tueren_sind_klein_und_rechteckig(self):

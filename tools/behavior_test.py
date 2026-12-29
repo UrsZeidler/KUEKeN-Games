@@ -11051,7 +11051,7 @@ do
   local cfg7 = mg.LEVELS[7]
   check("Level 7 Plattenbau: produktiv geladen",
     #mg.LEVELS == 7 and cfg7 ~= nil and cfg7.time_limit == 540
-      and cfg7.required_symbols == 8 and cfg7.cops == 10
+      and cfg7.required_symbols == 9 and cfg7.cops == 12
       and cfg7.civilians == 35 and cfg7.symbol_abstand == 15
       and cfg7.players_min == 4 and cfg7.players_max == 10
       and cfg7.seed == 7 and cfg7.skin == "plattenbau"
@@ -11060,7 +11060,7 @@ do
     string.format("levels=%d cfg=%s", #mg.LEVELS, tostring(cfg7 ~= nil)))
 
   local cops7, civilians7 = mg.cop_spawns(7), mg.civilian_spawns(7)
-  local routes7 = #cops7 == 10 and #civilians7 == 35
+  local routes7 = #cops7 == 12 and #civilians7 == 35
   for index, pos in ipairs(cops7) do
     local route = mg.patrol_route(7, pos, index)
     routes7 = routes7 and route ~= nil and #route >= 2
@@ -11285,8 +11285,8 @@ do
     last7 ~= nil and last7.spec:find(
       "image[4,1;6.5,6.5;agitator_mapgen_minimap_level7.png]", 1, true) ~= nil
       and last7.spec:find("Zeit: 9:00", 1, true) ~= nil
-      and last7.spec:find("Symbole: 8", 1, true) ~= nil
-      and last7.spec:find("Cops: 10", 1, true) ~= nil
+      and last7.spec:find("Symbole: 9", 1, true) ~= nil
+      and last7.spec:find("Cops: 12", 1, true) ~= nil
       and last7.spec:find("Passanten: 35", 1, true) ~= nil
       and last7.spec:find("Karte fuer 4 bis 10 Spieler ausgelegt.", 1, true) ~= nil
       and last7.spec:find("Tageszeit: Tag", 1, true) ~= nil,

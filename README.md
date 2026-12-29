@@ -145,7 +145,7 @@ reduzierte Plattenbaufassade; anschließend schreibt
 | 4 (Nachtlevel) | 7:00    | 6       | 10   | 28        | 3–8               |
 | 5 (Stadtpark) | 7:00    | 8       | 7    | 18        | 2–6               |
 | 6 (Altstadt) | 7:00    | 7       | 8    | 25        | 3–8               |
-| 7 (Plattenbau-Siedlung) | 9:00 | 8       | 10   | 35        | 4–10              |
+| 7 (Plattenbau-Siedlung) | 9:00 | 9       | 12   | 35        | 4–10              |
 
 Beim Levelstart wird angezeigt, für wie viele Spieler die Karte ausgelegt ist;
 weicht die anwesende Spielerzahl ab (zu wenige oder zu viele), gibt es zusätzlich

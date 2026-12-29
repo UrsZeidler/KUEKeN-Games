@@ -84,7 +84,7 @@ Eingänge durch 16 solide, zweiteilige Türtexturen ohne `X`-Anflüge;
 Fachwerkbebauung. `gen_altstadt_texturen.py` reproduziert sieben PNGs aus
 den eigenen SVG-Quellen. `gen_plattenbau.py` schreibt ausschließlich
 `level7.txt`: 25 rechteckige H-Regionen mit 12.009 H-Zellen, 13.539
-Platzzellen, 32 S-Ziele, 20 Laternen und 46 P/C/N-Marker auf 192×192.
+Platzzellen, 32 S-Ziele, 20 Laternen und 48 P/C/N-Marker auf 192×192.
 `gen_plattenbau_texturen.py` reproduziert das 64×64-PNG aus dem committeten
 PNG-Wrapper-SVG.
 `gen_minimap.py` erzeugt die Minimaps aller sieben Level; Level 7 hat 576×576

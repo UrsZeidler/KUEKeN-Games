@@ -13,8 +13,8 @@ SPAWN = (80, 80)
 ROAD_CENTERS = (4, 42, 80, 118, 156, 188)
 META = {
     "zeit": 540,
-    "symbole": 8,
-    "cops": 10,
+    "symbole": 9,
+    "cops": 12,
     "passanten": 35,
     "abstand": 15,
     "spieler_min": 4,

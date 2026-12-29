@@ -595,14 +595,14 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Voxelzellen: 5.774 erreicht er vom Spawn, 8.179 bleiben absichtlich in
   geschlossenen H-Innenräumen; keine Außenzelle ist unerreichbar.
 - Level 7 „Plattenbau-Siedlung“ ist 192×192 Nodes groß und verwendet
-  `seed: 7`, `skin: plattenbau`, 540 Sekunden, acht Symbole, zehn Cops,
+  `seed: 7`, `skin: plattenbau`, 540 Sekunden, neun Symbole, zwölf Cops,
   35 Passanten, vier bis zehn Spieler und `abstand: 15`. Zwölf Straßenachsen
   (sechs je Richtung) mit Zentren bei `(4,42,80,118,156,188)` umschließen
-  25 rechteckige H-Regionen mit
-  12.009 H-Zellen; dazwischen liegen 13.539 `,`-Platzzellen. Spawn ist
-  `(80,80)`, hinzu kommen 32 S-Ziele, 20 Laternen sowie zehn C- und 35
-  N-Marker. Der Kapazitätszeuge umfasst alle 32 S-Positionen mit paarweise
-  strikt mehr als 15 Nodes Abstand und damit Reserve für acht Symbole.
+  25 rechteckige H-Regionen mit 12.009 H-Zellen; dazwischen liegen 13.539
+  `,`-Platzzellen. Spawn ist `(80,80)`, hinzu kommen 32 S-Ziele, 20 Laternen
+  sowie zwölf C- und 35 N-Marker. Der Kapazitätszeuge umfasst alle 32
+  S-Positionen mit paarweise strikt mehr als 15 Nodes Abstand und damit
+  Reserve für neun Symbole.
   Der Validator bestätigt 24.039 zusammenhängende Zeichenraster-Zellen.
   Alle 25 Häuser haben offene zwei Nodes hohe Türen; die Palette-Option
   `keep_doors_clear` schließt genau diese Zellen von den Werbetafel-
