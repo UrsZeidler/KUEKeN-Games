@@ -1312,6 +1312,7 @@ function agitator_mapgen.patrol_route(level_index, start, seed)
 		end
 		local c = grid_char(map, x, z)
 		return c == "-" or c == "C" or c == "N"
+			or (c == "," and cfg.skin == "stadion")
 	end
 	local sx = math.floor(start.x - origin.x)
 	local sz = math.floor(start.z - origin.z)
@@ -1370,6 +1371,9 @@ function agitator_mapgen.patrol_route(level_index, start, seed)
 				end
 			end
 		end
+	end
+	if fard == 0 then
+		return nil
 	end
 	local target = (#candidates > 0) and candidates[r(#candidates) + 1] or far
 

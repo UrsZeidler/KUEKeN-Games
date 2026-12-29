@@ -8611,11 +8611,10 @@ do
   paint9:remove()
   trim_objects(n9)
 
-  -- 10) core: spawn_cops-Fallback-Quadrat (Z239-245). Erreichbar ueber
-  --     einen Cop-Marker "C" am Kartenrand: cop_spawns liefert den Punkt
-  --     (marker_spawns iteriert inkl. Rand), patrol_route findet mit
-  --     start ausserhalb [1,w-2]x[1,h-2] und ohne weitere Strassenzellen
-  --     kein "best" -> nil -> Fallback.
+  -- 10) core: spawn_cops-Fallback-Quadrat (Z239-245). Ein isolierter
+  --     Cop-Marker "C" besitzt keine routbare Nachbarzelle. patrol_route
+  --     muss die degenerierte Route mit zwei identischen Punkten als nil
+  --     verwerfen, damit der vorhandene Quadrat-Fallback greift.
   --     State-Isolierung (Review PR #78 P2 + Re-Review P3): start_level
   --     hat viele Seiteneffekte. Waehrend des Aufrufs: current_level =
   --     nil (dann frueh-return in remove_old_level_entities),
@@ -8646,7 +8645,7 @@ do
   agitator_mapgen.LEVELS[98] = {
     time_limit = 60, required_symbols = 1, cops = 1, civilians = 0,
     symbol_abstand = 0, players_min = 0, players_max = 0,
-    map = {w=5, h=5, rows={"C....", ".....", ".....", ".....", "....."}, meta={}},
+    map = {w=5, h=5, rows={".....", ".###.", ".#C#.", ".###.", "....."}, meta={}},
   }
   local n10 = #objects_list
   local ok10, err10 = pcall(agitator.start_level, 98)
@@ -8658,7 +8657,7 @@ do
   end
   local wps10 = cop10 and cop10:get_luaentity().waypoints
   local origin98 = agitator_mapgen.level_origin(98)
-  local spawn10 = vector.new(origin98.x, 1, origin98.z)
+  local spawn10 = vector.new(origin98.x + 2, 1, origin98.z + 2)
   local fb10 = wps10 and #wps10 == 4
     and vector.distance(wps10[1], vector.offset(spawn10, 12, 0, 0)) < 1e-9
     and vector.distance(wps10[2], vector.offset(spawn10, 12, 0, 12)) < 1e-9
@@ -11344,7 +11343,8 @@ do
   local origin8 = mg.level_origin(8)
   local cops8, civilians8 = mg.cop_spawns(8), mg.civilian_spawns(8)
   local routes8 = #cops8 == 15 and #civilians8 == 50
-  local min_spawn8, min_pair8 = math.huge, math.huge
+  local min_spawn8, min_pair8, min_route8 = math.huge, math.huge, math.huge
+  local bad_routes8 = {}
   for index, pos in ipairs(cops8) do
     local x, z = pos.x - origin8.x, pos.z - origin8.z
     local dx, dz = (x - 95.5) / 88, (z - 95.5) / 70
@@ -11357,14 +11357,30 @@ do
         + (z - other_pos.z + origin8.z) ^ 2
       min_pair8 = math.min(min_pair8, pair_distance)
     end
-    local route = mg.patrol_route(8, pos, index)
-    routes8 = routes8 and outside and route ~= nil and #route >= 2
+    local route = mg.patrol_route(8, pos, index * 131 + 7)
+    local unique8, length8 = {}, 0
+    if route then
+      for wp = 1, #route do
+        local point = route[wp]
+        unique8[string.format("%.0f,%.0f", point.x, point.z)] = true
+        if wp > 1 then
+          length8 = length8 + vector.distance(route[wp - 1], point)
+        end
+      end
+    end
+    local unique_count8 = 0
+    for _ in pairs(unique8) do unique_count8 = unique_count8 + 1 end
+    local valid8 = route ~= nil and #route >= 2
+      and unique_count8 >= 2 and length8 > 0
+    routes8 = routes8 and outside and valid8
+    if not valid8 then bad_routes8[#bad_routes8 + 1] = index end
+    min_route8 = math.min(min_route8, length8)
   end
   routes8 = routes8 and min_spawn8 > 2500 and min_pair8 > 400
-  check("Level 8 Stadion: 15 Cops außen verteilt, 50 Passanten und Routen", routes8,
-    string.format("cops=%d civilians=%d routes=%s min_spawn=%.1f min_pair=%.1f",
-      #cops8, #civilians8, tostring(routes8),
-      math.sqrt(min_spawn8), math.sqrt(min_pair8)))
+  check("Level 8 Stadion: 15 Cops außen verteilt, 50 Passanten und positive Routen", routes8,
+    string.format("cops=%d civilians=%d routes=%s min_spawn=%.1f min_pair=%.1f min_route=%.1f bad=%s",
+      #cops8, #civilians8, tostring(routes8), math.sqrt(min_spawn8),
+      math.sqrt(min_pair8), min_route8, table.concat(bad_routes8, ",")))
 
   local saved_vm8 = vm_last
   local spawn8 = nil
