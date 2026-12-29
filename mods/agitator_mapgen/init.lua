@@ -17,6 +17,8 @@
 --   F  Fabrikhalle: mit gueltigem S-Tor hohl und 3x4x2-Oeffnung,
 --      beidseitigem Rahmen ab Boden (4 hoch), sonst massiv
 --   1..9,a..c  Stadionstufen mit exakt 1..12 Nodes Hoehe
+--   U  Begehbarer Stadion-Tunnelweg (5 Nodes Luft, Betondecke auf y=6)
+--   d,e,f,g,i,j  Tunnel unter den aeusseren Stadionstufen 7..12
 --   Z  Durchgehender Stadionzaun (12 Nodes hoch, voll kollisionsaktiv)
 --   R  Runder Schornstein: Radius 3, Band auf Node 17, Kranz auf Node 18
 --   S  Spruehwand (4 Nodes hoch); an F-Toren zusaetzlich Rahmen
@@ -601,6 +603,10 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 			["5"] = 5, ["6"] = 6, ["7"] = 7, ["8"] = 8,
 			["9"] = 9, ["a"] = 10, ["b"] = 11, ["c"] = 12,
 		}
+		local stadium_tunnel_heights = {
+			["d"] = 7, ["e"] = 8, ["f"] = 9,
+			["g"] = 10, ["i"] = 11, ["j"] = 12,
+		}
 
 		local function place_tree(x, z)
 			local s = 1 + rng(3) -- 1..3 hoch (r liefert 0..n-1)
@@ -705,6 +711,21 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 				elseif stadium_step_heights[c] then
 					local height = stadium_step_heights[c]
 					for hh = 1, height do
+						set(lx(x), ground_y + hh, lz(z), cid[pal.rank_body or "gravel"])
+					end
+					set(lx(x), ground_y + height, lz(z), cid[pal.rank_top or "concrete"])
+				elseif c == "U" then
+					for hh = 1, 5 do
+						set(lx(x), ground_y + hh, lz(z), cid.air)
+					end
+					set(lx(x), ground_y + 6, lz(z), cid[pal.rank_top or "concrete"])
+				elseif stadium_tunnel_heights[c] then
+					local height = stadium_tunnel_heights[c]
+					for hh = 1, 5 do
+						set(lx(x), ground_y + hh, lz(z), cid.air)
+					end
+					set(lx(x), ground_y + 6, lz(z), cid[pal.rank_top or "concrete"])
+					for hh = 7, height do
 						set(lx(x), ground_y + hh, lz(z), cid[pal.rank_body or "gravel"])
 					end
 					set(lx(x), ground_y + height, lz(z), cid[pal.rank_top or "concrete"])
