@@ -135,7 +135,8 @@ der inneren Rangwand unter der Decke. Rangkörper und SprühSockel verwenden die
 reduzierte Plattenbau-Textur, Wege, Trittflächen und Sprühwände das vorhandene
 Betonmaterial; Fenster, Türen und Werbetafeln entfallen. Der Spawn `(96,12)`
 liegt außerhalb. Die 15 Cops verteilen sich außerhalb mit mehr als 50 Nodes
-Spawn-Abstand und mehr als 20 Nodes zueinander.
+Spawn-Abstand und mehr als 20 Nodes zueinander. Sie patrouillieren über die
+verbundenen Straßen- und Platzzellen.
 Ein durchgehender 12 Nodes hoher Zaun mit 624 Zellen schirmt den Rasen mit
 7.300 Zellen vollständig ab. Weitere 628 `Q`/`q`-Zellen sichern die gesamte
 äußere Rangkante mit zwei Nodes Gitter auf y=13–14 gegen Abstürze. Die 50

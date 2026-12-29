@@ -52,8 +52,8 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   (#91), Level-Skins (#104), Industriebrache als Level 1 (#103), Level 5/6
   sowie Maler-Routen-Review, geschlossene Altstadt-Türen und zweigeschossige
   Fachwerkaltstadt, NPC-Reachability (PR #110), Plattenbau-Siedlung
-  als Level 7 und Stadion als Level 8: Funktionen 296/296 (100 %), Zeilen
-  4832/4872 (99 %).
+  als Level 7, Stadion als Level 8 und das Stadion-Patrouillen-Review:
+  Funktionen 296/296 (100 %), Zeilen 4835/4875 (99 %).
   Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
@@ -1710,3 +1710,52 @@ gruen. Native Luanti-, Collision-, Lighting- und automatisierte Gameplay-Tests
 wurden nicht durchgefuehrt; Geometrie, Material und Ablauf stammen aus Python,
 Lupa und den Projekt-Stubs. Ein User-Playtest des erweiterten Stadions steht
 noch aus.
+
+## Level 8 Stadion Review 5: positive Cop-Patrouillen
+
+Aktueller Stand: 794/794 Behavior-Checks und 75/75 Unittests (69 Generator-
+und Decoder-Tests plus 6 Coverage-Tests); Coverage Funktionen 296/296
+(100 %), Zeilen 4835/4875 (99 %). Es bleiben 40 bekannte Restzeilen;
+`agitator_mapgen/init.lua` ist mit 1004/1008, `agitator_nodes/init.lua` mit
+118/118 und `agitator_npcs/init.lua` mit 149/160 Zeilen erfasst. Luacheck
+meldet 0 Warnungen/0 Fehler in 24 Dateien, Pyflakes ist sauber und der native
+Lua-Detection-Test besteht 12/12. Der finale Standard-Coverage-Lauf dauerte
+409 s.
+
+Der Review zu PR #113 fand neun degenerierte Cop-Routen (Cops 1, 2, 3, 6, 7,
+11, 13, 14 und 15). Generator und Validator betrachten im Stadion `,`-Platz-
+sowie `-`-Strassenzellen als Patrouillennetz; der produktive Router akzeptierte
+dagegen nur `-`, `C` und `N`. Neun isolierte C-Marker bildeten deshalb eine
+BFS-Komponente aus genau einer Zelle. Die Zielwahl fiel auf den Start zurück
+und die Eckenkonstruktion lieferte zwei identische Wegpunkte mit Laenge 0.
+Der bisherige Test pruefte nur `#route >= 2` und verwendete `index` statt des
+produktiven Seeds `index * 131 + 7`.
+
+Der Fix ändert bewusst den Router, nicht Generator oder `level8.txt`: Nur für
+`skin: stadion` zählt `patrol_route()` jetzt auch `,` als routbare Zelle und
+entspricht damit dem bereits validierten Generator-Netz. Zusätzlich verwirft
+eine BFS mit maximaler Distanz 0 die Route als `nil`. Der vorhandene
+`spawn_cops()`-Fallback ersetzt sie durch sein Quadrat; andere Skins erhalten
+keine zusaetzlichen Platzzellen. Die Level 1-7 haben keine isolierten
+Cop-Startzellen und behalten ihre Routen.
+
+Der Level-8-Behavior-Check verwendet jetzt saemtliche produktiven Seeds,
+zaehlt eindeutige X/Z-Wegpunkte und summiert die euklidische Weglaenge. Alle
+15 Routen haben mindestens zwei eindeutige Punkte und positive Laenge. Der
+Core-Fallback-Test verwendet eine isolierte innere C-Zelle und erwartet
+weiterhin exakt vier Quadrat-Wegpunkte statt zwei identischer Punkte.
+
+Zwei neue Mutationsproben mit exakter FAIL-Attribution und byteidentischen
+Restores; nach den Proben ist die Suite wieder 794/794 gruen:
+- Stadion-`,`-Routing entfernt -> genau 1 FAIL (Level-8-Routen), 793/794;
+  erneut betroffen sind genau die Cops 1, 2, 3, 6, 7, 11, 13, 14 und 15.
+- `fard == 0`-Abbruch entfernt -> genau 1 FAIL (Core-Fallback), 793/794;
+  die isolierte Route enthaelt wieder zwei statt vier Wegpunkte.
+
+Zehn Generatorlaeufe fuer Level 1-8, Minimaps, Plattenbau- und Stadion-Textur
+veraenderten im Hash-Vergleich keine der 276 erfassten Dateien
+(REGENERIERUNGS-DIFF: 0). Level 1-7 einschliesslich TXT und Minimaps sind
+byteidentisch zu `origin/main`; Shift-Geometrie und Bestandsrouten bleiben
+gruen. Native Luanti-, Collision-, Lighting- und automatisierte Gameplay-Tests
+wurden nicht durchgefuehrt; Routing und Ablauf stammen aus Python, Lupa und
+den Projekt-Stubs. Ein User-Playtest des erweiterten Stadions steht noch aus.

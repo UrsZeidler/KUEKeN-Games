@@ -73,6 +73,11 @@ massive Rangwand; y=1..3 und y=5 bleiben frei. Die Zeichen `d`, `e`, `f`, `g`, `
 Tunnels aufrecht. `Q` und `q` setzen auf 628 Zellen der vollständigen äußeren
 Höhen-12-Kante zwei weitere Nodes `fence` auf y=13–14; die Kette ist auch mit
 strengen 4-Nachbarn zusammenhängend. Alle Wege enden am Zaun um den Rasen.
+Für `skin: stadion` akzeptiert `patrol_route()` neben `-`, `C` und `N` auch
+`,`-Platzzellen, passend zum Generator und dessen zusammenhängendem
+Patrouillennetz. Eine isolierte Startzelle ohne erreichbare Nachbarzelle
+liefert `nil`; `spawn_cops()` verwendet dann sein Quadrat-Fallback, statt zwei
+identische Wegpunkte zu akzeptieren. Andere Skins erhalten keine zusätzlichen Platzzellen.
 - **Anordnung:** Level i liegt bei Origin `x = (i-1) * 300`;
   `agitator_mapgen.level_origin(i)` liefert den Origin und
   `agitator_mapgen.level_size(level)` Kartenbreite/-höhe. Level 7 beginnt

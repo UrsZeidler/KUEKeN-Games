@@ -659,7 +659,10 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Marker liegen außen, 20 auf inneren Radial-/Tunnelwegen; zwölf `n` liegen
   im Tunnel, acht weitere `N` auf inneren Radialwegen. Die Cops liegen
   außerhalb mit mehr als 50 Nodes Abstand zum Spawn und mehr als 20 Nodes
-  zueinander. 16 S-Positionen bilden einen Kapazitätszeugen mit paarweise
+  zueinander. Das produktive Patrouillennetz nimmt im Stadion neben `-`, `C`
+  und `N` auch `,`-Platzzellen auf; alle 15 Routen sind mit den produktiven
+  Seeds `i * 131 + 7` auf mindestens zwei eindeutige Wegpunkte und positive
+  Länge geprüft. 16 S-Positionen bilden einen Kapazitätszeugen mit paarweise
   strikt mehr als 25 Nodes Abstand und damit Reserve für zehn Symbole.
   Der Validator bestätigt 18.736 zusammenhängende begehbare Außen- und
   Tunnel-Zellen. Der Post-Build-BFS zählt 26.036 freie Voxelzellen: 18.736
@@ -706,9 +709,11 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Nur wenn das leer bleibt, verwendet es dasselbe Raster ab Offset 0
   (Issue #103, fuer die Industriebrache). Bestandslevel mit vorhandenen
   Punkten behalten dadurch ihre bisherige Punktfolge.
-- Patrouillen-Routen: Breitensuche über `-`- sowie die als Straße
-  behandelten Spawnmarker `C`/`N`-Zellen, Ecken als Wegpunkte; Hin- und
-  Rückweg bilden eine geschlossene Route – kein Quadrat mehr.
+- Patrouillen-Routen: Breitensuche über `-` sowie die Spawnmarker `C`/`N`,
+  im Stadion zusätzlich über `,`-Platzzellen; Ecken werden als Wegpunkte
+  verwendet, Hin- und Rückweg bilden eine geschlossene Route. Eine isolierte
+  Startzelle ohne erreichbare Nachbarzelle liefert `nil`; der Core verwendet
+  dann sein Quadrat-Fallback, statt degenerierte Doppelpunkte zu akzeptieren.
 - Karten-Draufsicht fürs HUD kommt aus **derselben** Textkarte
   (`tools/gen_minimap.py`): Level und Karte können nicht auseinanderlaufen.
   `F` besitzt eigene Farben in Default- und Industrie-Palette; `draw_chimneys()`
