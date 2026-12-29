@@ -7,16 +7,29 @@ HERE = Path(__file__).resolve().parent
 GAME = HERE.parent
 LEVELS_DIR = GAME / "mods" / "agitator_mapgen" / "levels"
 SIZE = 192
-Z_START = 11
-Z_END = 180
-SHOP_LENGTH = Z_END - Z_START + 1
-SPAWN = (96, 11)
+VERTICAL = ((60, 89), (102, 131))
+WATER_X = (90, 101)
+CROSS_Z = ((30, 34), (90, 94), (150, 154))
+SHOP_ROWS = ((1, 59), (132, 190))
+SHOP_BANDS = (
+    ((1, 14), (15, 29)),
+    ((35, 53), (54, 71), (72, 89)),
+    ((95, 113), (114, 132), (133, 149)),
+    ((155, 172), (173, 190)),
+)
+SHOP_SEGMENTS = tuple(
+    (row_index, z0, z1)
+    for row_index in range(len(SHOP_ROWS))
+    for band in SHOP_BANDS
+    for z0, z1 in band
+)
+SPAWN = (75, 1)
 META = {
     "zeit": 480,
     "symbole": 8,
     "cops": 10,
-    "passanten": 30,
-    "abstand": 20,
+    "passanten": 60,
+    "abstand": 25,
     "spieler_min": 4,
     "spieler_max": 10,
     "seed": 9,
@@ -27,31 +40,24 @@ META_ORDER = (
     "spieler_max", "seed", "skin",
 )
 DIRECTIONS = ((1, 0), (-1, 0), (0, 1), (0, -1))
-WALKABLE = frozenset("-PCNIJ")
-ROAD = frozenset("-CN")
+WALKABLE = frozenset("-PCNIJurv")
+ROAD = frozenset("-CNIJurv")
 COP_ROAD = ROAD
+LIGHT_CHARS = frozenset("IJrv")
+BRIDGE_CHARS = frozenset("urv")
 SHOP_CHARS = frozenset("MWVOS")
-ALLOWED_CHARS = frozenset("#-PCNIJBMWVOS")
-SHOP_ROWS = (
-    (1, 25),
-    (40, 63),
-    (128, 151),
-    (166, 190),
+ALLOWED_CHARS = frozenset("#-PCNIJurvABMWVOS")
+BENCH_CELLS = tuple(
+    [(x, z) for z in (20, 80, 140, 175) for x in range(65, 70)]
+    + [(x, z) for z in (55, 115) for x in range(116, 121)]
 )
-FRONTS = (
-    (0, 25, (24, 23), 26),
-    (1, 40, (41, 42), 39),
-    (1, 63, (62, 61), 64),
-    (2, 128, (129, 130), 127),
-    (2, 151, (150, 149), 152),
-    (3, 166, (167, 168), 165),
+LIGHT_RADIUS = 5
+LIGHT_OFFSETS = tuple(
+    (dx, dz)
+    for dz in range(-LIGHT_RADIUS, LIGHT_RADIUS + 1)
+    for dx in range(-LIGHT_RADIUS, LIGHT_RADIUS + 1)
+    if abs(dx) + abs(dz) <= LIGHT_RADIUS
 )
-SEGMENTS = tuple(
-    (index, Z_START + index * 17, Z_START + index * 17 + 16)
-    for index in range(10)
-)
-BENCH_CENTERS = (25, 55, 85, 115, 145, 175)
-LIGHT_X = (32, 80, 112, 158)
 COP_SPAWN_MIN_DISTANCE = 25
 COP_PAIR_MIN_DISTANCE = 15
 
@@ -61,30 +67,39 @@ def distance_squared(a, b):
 
 
 def select_farthest(candidates, count, initial=()):
-    remaining = sorted(set(candidates) - set(initial))
+    remaining = set(candidates) - set(initial)
     reference = set(initial)
     chosen = []
     if not reference and remaining:
-        first = remaining.pop(0)
+        first = min(remaining)
         chosen.append(first)
         reference.add(first)
+        remaining.remove(first)
+    nearest = {
+        cell: min(distance_squared(cell, other) for other in reference)
+        for cell in remaining
+    }
     while remaining and len(chosen) < count:
-        cell = max(remaining, key=lambda p: (
-            min(distance_squared(p, other) for other in reference),
-            -p[0], -p[1]))
+        cell = max(remaining, key=lambda p: (nearest[p], -p[0], -p[1]))
         chosen.append(cell)
         reference.add(cell)
         remaining.remove(cell)
+        for other in remaining:
+            nearest[other] = min(nearest[other], distance_squared(other, cell))
     assert len(chosen) == count, ("Zu wenige Kandidaten", count, len(chosen))
     return chosen
 
 
 def base_grid():
-    grid = [["-" for _ in range(SIZE)] for _ in range(SIZE)]
+    grid = [["M" for _ in range(SIZE)] for _ in range(SIZE)]
     for i in range(SIZE):
         grid[0][i] = grid[SIZE - 1][i] = "#"
         grid[i][0] = grid[i][SIZE - 1] = "#"
     return grid
+
+
+def in_cross(z):
+    return any(z0 <= z <= z1 for z0, z1 in CROSS_Z)
 
 
 def spawn_candidates(grid, radius=2):
@@ -100,44 +115,137 @@ def spawn_candidates(grid, radius=2):
     return result
 
 
+def make_spec(front, behind, aisle, segment):
+    return {
+        "front": tuple(front),
+        "behind": {cell: tuple(behind(cell)) for cell in front},
+        "aisle": {cell: tuple(aisle(cell)) for cell in front},
+        "segment": segment,
+    }
+
+
+def front_specs():
+    specs = []
+    segment = 0
+    for row_index, z0, z1 in SHOP_SEGMENTS:
+        if row_index == 0:
+            x, behind_x, aisle_x = 59, (58, 57), 60
+        else:
+            x, behind_x, aisle_x = 132, (133, 134), 131
+        front = [(x, z) for z in range(z0, z1 + 1)]
+        specs.append(make_spec(
+            front,
+            lambda cell, xs=behind_x: ((xs[0], cell[1]), (xs[1], cell[1])),
+            lambda cell, ax=aisle_x: (ax, cell[1]),
+            segment,
+        ))
+        segment += 1
+    for row_index, (start, end) in enumerate(SHOP_ROWS):
+        x0, x1 = (1, 56) if row_index == 0 else (135, 190)
+        for band in SHOP_BANDS:
+            for z, direction in ((band[0][0], 1), (band[-1][1], -1)):
+                aisle_z = z - direction
+                if not in_cross(aisle_z):
+                    continue
+                front = [(x, z) for x in range(x0, x1 + 1)]
+                specs.append(make_spec(
+                    front,
+                    lambda cell, d=direction: (
+                        (cell[0], cell[1] + d),
+                        (cell[0], cell[1] + 2 * d),
+                    ),
+                    lambda cell, d=direction: (cell[0], cell[1] - d),
+                    segment,
+                ))
+                segment += 1
+    return specs
+
+
+def apply_front(grid, spec):
+    front = spec["front"]
+    middle = len(front) // 2
+    for index, (x, z) in enumerate(front):
+        if grid[z][x] != "M":
+            continue
+        if index == middle:
+            char = "S"
+        elif index == 0 or index == len(front) - 1 or index % 7 == 0:
+            char = "M"
+        else:
+            char = "V" if (x + z + spec["segment"]) % 3 else "W"
+        grid[z][x] = char
+        if char in "WV":
+            for px, pz in spec["behind"][(x, z)]:
+                if grid[pz][px] == "M":
+                    grid[pz][px] = "O"
+
+
+def place_lights(grid):
+    targets = {(x, z) for z in range(SIZE) for x in range(SIZE)
+               if grid[z][x] in "-Pu"}
+    candidates = {(x, z) for z in range(SIZE) for x in range(SIZE)
+                  if grid[z][x] in "-u"}
+    lights = {cell for cell in candidates
+              if cell[0] % 6 == 0 and cell[1] % 5 == 0}
+    for x, z in sorted(targets, key=lambda p: (p[1], p[0])):
+        if any((x + dx, z + dz) in lights for dx, dz in LIGHT_OFFSETS):
+            continue
+        if (x, z) in candidates and (x, z) not in lights:
+            chosen = (x, z)
+        else:
+            options = [(x + dx, z + dz) for dx, dz in LIGHT_OFFSETS
+                       if (x + dx, z + dz) in candidates
+                       and (x + dx, z + dz) not in lights]
+            assert options, ("Keine Lichtposition", x, z)
+            chosen = min(options, key=lambda p: (
+                distance_squared(p, (x, z)), p[1], p[0]))
+        lights.add(chosen)
+    for index, (x, z) in enumerate(sorted(lights, key=lambda p: (p[1], p[0]))):
+        flicker = index % 8 == 1
+        if grid[z][x] == "u":
+            grid[z][x] = "v" if flicker else "r"
+        else:
+            grid[z][x] = "J" if flicker else "I"
+
+
+def max_light_distance(grid):
+    lights = set()
+    for char in LIGHT_CHARS:
+        lights |= cells_with_char(grid, char)
+    worst = 0
+    for z in range(SIZE):
+        for x in range(SIZE):
+            if grid[z][x] not in WALKABLE:
+                continue
+            distance = min((abs(x - lx) + abs(z - lz) for lx, lz in lights),
+                           default=SIZE * 2)
+            worst = max(worst, distance)
+    return worst
+
+
 def make_grid():
     grid = base_grid()
-    for row_index, (start, end) in enumerate(SHOP_ROWS):
-        for segment_index, z0, z1 in SEGMENTS:
-            for z in range(z0, z1 + 1):
-                for x in range(start, end + 1):
-                    grid[z][x] = "M"
-            mid = z0 + 8
-            for z in range(z0, z1 + 1):
-                for front_row, x, behind, _ in FRONTS:
-                    if front_row != row_index:
-                        continue
-                    if z == mid:
-                        char = "S" if segment_index % 2 == 0 else "M"
-                    elif (z + segment_index) % 7 == 0:
-                        char = "M"
-                    else:
-                        char = "V" if (z + row_index) % 3 else "W"
-                    grid[z][x] = char
-                    if char in "WV":
-                        for product_x in behind:
-                            if grid[z][product_x] == "M":
-                                grid[z][product_x] = "O"
+    for start, end in VERTICAL:
+        for z in range(1, SIZE - 1):
             for x in range(start, end + 1):
-                grid[z0][x] = "M"
-                if segment_index == len(SEGMENTS) - 1:
-                    grid[z1][x] = "M"
-    for z in BENCH_CENTERS:
-        for x in range(94, 99):
-            grid[z][x] = "B"
-    for index, z in enumerate(range(15, 176, 10)):
-        char = "J" if index % 3 == 1 else "I"
-        for x in LIGHT_X:
-            grid[z][x] = char
-    for x in LIGHT_X:
-        grid[5][x] = "I"
-        grid[186][x] = "J"
+                grid[z][x] = "-"
+    for z in range(1, SIZE - 1):
+        for x in range(WATER_X[0], WATER_X[1] + 1):
+            grid[z][x] = "A"
+    for z0, z1 in CROSS_Z:
+        for z in range(z0, z1 + 1):
+            for x in range(1, SIZE - 1):
+                grid[z][x] = "-"
+            for x in range(WATER_X[0], WATER_X[1] + 1):
+                grid[z][x] = "u"
+    for spec in front_specs():
+        apply_front(grid, spec)
+    for x, z in BENCH_CELLS:
+        assert grid[z][x] == "-", ("Bankzone", x, z, grid[z][x])
+        grid[z][x] = "B"
+    assert grid[SPAWN[1]][SPAWN[0]] == "-"
     grid[SPAWN[1]][SPAWN[0]] = "P"
+    place_lights(grid)
     cop_candidates = {cell for cell in spawn_candidates(grid)
                       if distance_squared(cell, SPAWN) > COP_SPAWN_MIN_DISTANCE ** 2}
     cops = select_farthest(cop_candidates, META["cops"], {SPAWN})
@@ -150,8 +258,10 @@ def make_grid():
     return grid
 
 
-def make_map():
-    rows = ["".join(row) for row in make_grid()]
+def make_map(grid=None):
+    if grid is None:
+        grid = make_grid()
+    rows = ["".join(row) for row in grid]
     headers = [f"! {key}: {META[key]}" for key in META_ORDER]
     return "\n".join(headers + [""] + rows) + "\n"
 
@@ -177,9 +287,10 @@ def cells_with_char(grid, char):
             if grid[z][x] == char}
 
 
-def front_cells():
-    return {(x, z) for _, x, _, _ in FRONTS
-            for z in range(Z_START, Z_END + 1)}
+def front_cells(specs=None):
+    if specs is None:
+        specs = front_specs()
+    return {cell for spec in specs for cell in spec["front"]}
 
 
 def spray_capacity_witness(grid, seen):
@@ -213,43 +324,54 @@ def validate(grid):
     for i in range(SIZE):
         assert grid[0][i] == grid[SIZE - 1][i] == "#"
         assert grid[i][0] == grid[i][SIZE - 1] == "#"
-    assert SHOP_LENGTH == 170
-    assert len(SEGMENTS) * len(SHOP_ROWS) == 40
+    assert len(SHOP_SEGMENTS) == 20
+    assert len(front_specs()) == 32
     assert META["skin"] == "mall" and META["seed"] == 9
-    expected_counts = {"P": 1, "C": 10, "N": 30, "B": 30,
-                       "I": 48, "J": 28, "S": 30}
+    assert META["passanten"] == 60 and META["abstand"] == 25
+    bridges = set()
+    for char in BRIDGE_CHARS:
+        bridges |= cells_with_char(grid, char)
+    assert len(bridges) == 180, ("Bruecken", len(bridges), 180)
+    expected_counts = {
+        "P": 1, "C": 10, "N": 60, "B": 30, "S": 32, "A": 2100,
+        "I": 493, "J": 70, "u": 171, "r": 7, "v": 2,
+    }
     for char, expected in expected_counts.items():
         actual = sum(row.count(char) for row in grid)
         assert actual == expected, (char, actual, expected)
-    for start, end in SHOP_ROWS:
-        for z in range(Z_START, Z_END + 1):
+    for row_index, z0, z1 in SHOP_SEGMENTS:
+        start, end = SHOP_ROWS[row_index]
+        for z in range(z0, z1 + 1):
             for x in range(start, end + 1):
                 assert grid[z][x] in SHOP_CHARS, ("Shop offen", x, z, grid[z][x])
+    specs = front_specs()
     glass = cells_with_char(grid, "W") | cells_with_char(grid, "V")
-    assert len(glass) * 3 > len(front_cells()) * 2, "Zu wenig Schaufenster"
+    assert len(glass) * 3 > len(front_cells(specs)) * 2, "Zu wenig Schaufenster"
     assert len(cells_with_char(grid, "V")) * 2 > len(glass), "Zu wenig Licht im Glas"
-    for _, x, behind, aisle_x in FRONTS:
-        for z in range(Z_START, Z_END + 1):
-            char = grid[z][x]
-            assert grid[z][aisle_x] in WALKABLE, ("Front nicht erreichbar", x, z)
-            if char in "WV":
-                assert grid[z][behind[0]] == "O", ("Produkte fehlen", x, z)
-            if char == "S":
-                assert grid[z][aisle_x] in WALKABLE, ("S nicht erreichbar", x, z)
-    for z in BENCH_CENTERS:
-        assert {x for x in range(SIZE) if grid[z][x] == "B"} == set(range(94, 99))
-    for z in range(SIZE):
-        for x in range(SIZE):
-            if grid[z][x] in "IJ":
-                assert x in LIGHT_X, ("Lichtposition", x, z)
+    assert set(BENCH_CELLS) == cells_with_char(grid, "B")
+    assert max_light_distance(grid) <= LIGHT_RADIUS, ("Lichtabdeckung", max_light_distance(grid))
     seen = reachable(grid, SPAWN, WALKABLE)
     character_cells = {(x, z) for z in range(SIZE) for x in range(SIZE)
                        if grid[z][x] in WALKABLE}
     assert seen == character_cells, ("Wege nicht zusammenhaengend",
                                     len(character_cells - seen))
-    assert not any(grid[z][x] in SHOP_CHARS or grid[z][x] == "B" for x, z in seen)
-    for char in "PCNIJ":
+    assert not any(grid[z][x] in SHOP_CHARS or grid[z][x] in "BA"
+                   for x, z in seen)
+    for char in WALKABLE:
         assert cells_with_char(grid, char) <= seen, ("Marker nicht erreichbar", char)
+    for spec in specs:
+        spray = 0
+        for cell in spec["front"]:
+            x, z = cell
+            ax, az = spec["aisle"][cell]
+            assert grid[az][ax] in WALKABLE, ("Front nicht erreichbar", x, z)
+            char = grid[z][x]
+            if char in "WV":
+                for px, pz in spec["behind"][cell]:
+                    assert grid[pz][px] == "O", ("Produkte fehlen", x, z, px, pz)
+            if char == "S":
+                spray += 1
+        assert spray == 1, ("Spruehziel", spec["segment"], spray)
     cops = cells_with_char(grid, "C")
     for x, z in cops:
         for dz in range(-2, 3):
@@ -275,14 +397,15 @@ def main():
     levels_dir = Path(LEVELS_DIR)
     levels_dir.mkdir(parents=True, exist_ok=True)
     level_path = levels_dir / "level9.txt"
-    level_path.write_text(make_map(), encoding="ascii", newline="\n")
+    level_path.write_text(make_map(grid), encoding="ascii", newline="\n")
     seen = reachable(grid, SPAWN, WALKABLE)
     witness = spray_capacity_witness(grid, seen)
     counts = {char: sum(row.count(char) for row in grid)
               for char in sorted(ALLOWED_CHARS)}
-    print("Validiert: 192x192, 170er-Hauptgang, 2 Seitengänge, 40 Shops")
+    print("Validiert: 192x192, 2 breite Laengsgaenge, 3 Quergaenge, 20 Shops")
     print("Zeichen:", counts)
     print(f"Begehbar zusammenhaengend: {len(seen)}; Kapazitaetszeuge: {len(witness)}")
+    print("Maximaler Lichtabstand:", max_light_distance(grid))
     print("Geschrieben:", level_path)
 
 

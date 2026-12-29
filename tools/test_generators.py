@@ -77,8 +77,8 @@ class LevelGeneratorTests(unittest.TestCase):
             8: ("! zeit: 600", "! symbole: 10", "! cops: 15", "! passanten: 50",
                 "! abstand: 25", "! spieler_min: 5", "! spieler_max: 12",
                 "! seed: 8", "! skin: stadion"),
-            9: ("! zeit: 480", "! symbole: 8", "! cops: 10", "! passanten: 30",
-                "! abstand: 20", "! spieler_min: 4", "! spieler_max: 10",
+            9: ("! zeit: 480", "! symbole: 8", "! cops: 10", "! passanten: 60",
+                "! abstand: 25", "! spieler_min: 4", "! spieler_max: 10",
                 "! seed: 9", "! skin: mall"),
         }
         for level, headers in expected.items():
@@ -831,74 +831,103 @@ class MallGeneratorTests(unittest.TestCase):
         grid = mall.make_grid()
         mall.validate(grid)
         with open(os.path.join(LEVELS, "level9.txt"), encoding="ascii") as fh:
-            self.assertEqual(mall.make_map(), fh.read())
+            self.assertEqual(mall.make_map(grid), fh.read())
         self.assertEqual((len(grid), len(grid[0])), (192, 192))
         expected = {
-            "#": 764, "-": 19293, "B": 30, "C": 10, "I": 48, "J": 28,
-            "M": 14326, "N": 30, "O": 1536, "P": 1, "S": 30,
-            "V": 512, "W": 256,
+            "#": 764, "-": 12506, "A": 2100, "B": 30, "C": 10,
+            "I": 493, "J": 70, "M": 18152, "N": 60, "O": 1644,
+            "P": 1, "S": 32, "V": 548, "W": 274,
+            "r": 7, "u": 171, "v": 2,
         }
         for char, count in expected.items():
             self.assertEqual(sum(row.count(char) for row in grid), count, char)
         seen = mall.reachable(grid, mall.SPAWN, mall.WALKABLE)
-        self.assertEqual(len(seen), 19410)
-        self.assertEqual(len(mall.spray_capacity_witness(grid, seen)), 20)
+        self.assertEqual(len(seen), 13320)
+        self.assertEqual(len(mall.spray_capacity_witness(grid, seen)), 16)
+        self.assertEqual(mall.max_light_distance(grid), 5)
+        lights = sum(sum(row.count(char) for row in grid) for char in "IJrv")
+        self.assertEqual(lights, 572)
+        self.assertEqual(sum(row.count(char) for row in grid for char in "Jv"), 72)
 
     def test_shops_glas_produkte_und_gaenge(self):
         grid = mall.make_grid()
-        for start, end in mall.SHOP_ROWS:
-            for z in range(mall.Z_START, mall.Z_END + 1):
+        self.assertEqual(len(mall.SHOP_SEGMENTS), 20)
+        for row_index, z0, z1 in mall.SHOP_SEGMENTS:
+            start, end = mall.SHOP_ROWS[row_index]
+            for z in range(z0, z1 + 1):
                 for x in range(start, end + 1):
                     self.assertIn(grid[z][x], mall.SHOP_CHARS)
+        specs = mall.front_specs()
+        self.assertEqual(len(specs), 32)
+        self.assertEqual(len(mall.front_cells(specs)), 1022)
         glass = mall.cells_with_char(grid, "W") | mall.cells_with_char(grid, "V")
-        self.assertEqual(len(glass), 768)
-        self.assertEqual(len(mall.cells_with_char(grid, "V")), 512)
-        for _, x, behind, _ in mall.FRONTS:
-            for z in range(mall.Z_START, mall.Z_END + 1):
+        self.assertEqual(len(glass), 822)
+        self.assertEqual(len(mall.cells_with_char(grid, "V")), 548)
+        self.assertEqual(len(mall.cells_with_char(grid, "O")), 1644)
+        for spec in specs:
+            spray = 0
+            for cell in spec["front"]:
+                x, z = cell
+                ax, az = spec["aisle"][cell]
+                self.assertIn(grid[az][ax], mall.WALKABLE)
                 if grid[z][x] in "WV":
-                    self.assertEqual(grid[z][behind[0]], "O")
-        for xs in (range(26, 40), range(152, 166)):
-            for z in range(mall.Z_START, mall.Z_END + 1):
-                for x in xs:
+                    for px, pz in spec["behind"][cell]:
+                        self.assertEqual(grid[pz][px], "O")
+                if grid[z][x] == "S":
+                    spray += 1
+            self.assertEqual(spray, 1)
+        for z0, z1 in mall.CROSS_Z:
+            for z in range(z0, z1 + 1):
+                for x in range(1, 191):
                     self.assertIn(grid[z][x], mall.WALKABLE)
-        for z in range(mall.Z_START, mall.Z_END + 1):
-            for x in range(64, 128):
-                if grid[z][x] not in mall.WALKABLE:
-                    self.assertEqual(grid[z][x], "B")
-        for z in list(range(1, 11)) + list(range(181, 191)):
-            for xs in (range(26, 40), range(64, 128), range(152, 166)):
-                for x in xs:
-                    self.assertIn(grid[z][x], mall.WALKABLE)
-        for z in mall.BENCH_CENTERS:
-            self.assertEqual({x for x in range(mall.SIZE) if grid[z][x] == "B"},
-                             set(range(94, 99)))
+        for start, end in mall.VERTICAL:
+            for z in range(1, 191):
+                for x in range(start, end + 1):
+                    self.assertTrue(grid[z][x] in mall.WALKABLE or grid[z][x] == "B")
+        for z in range(1, 191):
+            for x in range(90, 102):
+                if mall.in_cross(z):
+                    self.assertIn(grid[z][x], mall.BRIDGE_CHARS)
+                else:
+                    self.assertEqual(grid[z][x], "A")
+        self.assertEqual(set(mall.BENCH_CELLS), mall.cells_with_char(grid, "B"))
+        self.assertEqual(mall.max_light_distance(grid), mall.LIGHT_RADIUS)
 
     def test_validator_erkennt_geometrie_und_marker(self):
         grid = mall.make_grid()
-        x, z = min(mall.cells_with_char(grid, "W") |
-                   mall.cells_with_char(grid, "V"))
-        front = next(front for front in mall.FRONTS if front[1] == x)
-        grid[z][front[2][0]] = "M"
+        spec = next(spec for spec in mall.front_specs()
+                    if any(grid[z][x] in "WV" for x, z in spec["front"]))
+        cell = next(cell for cell in spec["front"] if grid[cell[1]][cell[0]] in "WV")
+        px, pz = spec["behind"][cell][0]
+        grid[pz][px] = "M"
         self.assert_validation_error(grid, "Produkte fehlen")
         grid = mall.make_grid()
         x, z = min(mall.cells_with_char(grid, "B"))
         grid[z][x] = "-"
-        self.assert_validation_error(grid, "B")
+        self.assert_validation_error(grid, "'B', 29, 30")
         grid = mall.make_grid()
         x, z = min(mall.cells_with_char(grid, "I"))
         grid[z][x] = "-"
-        self.assert_validation_error(grid, "I")
+        self.assert_validation_error(grid, "'I', 492, 493")
+        grid = mall.make_grid()
+        x, z = min(mall.cells_with_char(grid, "u"))
+        grid[z][x] = "A"
+        self.assert_validation_error(grid, "'Bruecken', 179, 180")
+        grid = mall.make_grid()
+        x, z = min(mall.cells_with_char(grid, "A"))
+        grid[z][x] = "-"
+        self.assert_validation_error(grid, "'A', 2099, 2100")
         grid = mall.make_grid()
         x, z = min(mall.cells_with_char(grid, "S"))
         grid[z][x] = "M"
-        self.assert_validation_error(grid, "S")
+        self.assert_validation_error(grid, "'S', 31, 32")
         grid = mall.make_grid()
-        x, z = min(mall.cells_with_char(grid, "C"))
-        grid[z][x + 1] = "#"
+        grid[32][4] = "M"
         self.assert_validation_error(grid, "Cop-Zone nicht frei")
         grid = mall.make_grid()
-        for x in range(1, 191):
-            grid[4][x] = "M"
+        for start, end in mall.VERTICAL:
+            for x in range(start, end + 1):
+                grid[2][x] = "M"
         self.assert_validation_error(grid, "Wege nicht zusammenhaengend")
 
     def test_produktiv_minimap_renderer_akzeptiert_level_9(self):
@@ -910,7 +939,8 @@ class MallGeneratorTests(unittest.TestCase):
             width, height, pixels = gen_textures.read_png(output)
         self.assertEqual((width, height), (576, 576))
         grid = mall.make_grid()
-        for char in ("-", "M", "W", "V", "O", "S", "B", "I", "J", "P"):
+        for char in ("-", "M", "W", "V", "O", "S", "B", "I", "J",
+                     "A", "u", "r", "v", "P"):
             x, z = min(mall.cells_with_char(grid, char))
             self.assertEqual(pixels[z * 3][x * 3][:3],
                              gen_minimap.MALL_PALETTE[char], char)

@@ -17,6 +17,8 @@ TEXTUREN = (
     "agitator_mall_glass_lit",
     "agitator_mall_bench",
     "agitator_mall_product",
+    "agitator_mall_bridge",
+    "agitator_mall_water",
     "agitator_mall_light",
     "agitator_mall_light_dim",
 )

@@ -125,6 +125,25 @@ city_node("agitator_nodes:mall_bench", S("Mall-Bank"),
 	"agitator_mall_bench.png", { groups = { cracky = 0, level = 3, unbreakable = 1 } })
 city_node("agitator_nodes:mall_product", S("Mall-Produkte"),
 	"agitator_mall_product.png", { groups = { cracky = 0, level = 3, unbreakable = 1 } })
+city_node("agitator_nodes:mall_bridge", S("Mall-Brücke"),
+	"agitator_mall_bridge.png", { groups = { cracky = 0, level = 3, unbreakable = 1 } })
+city_node("agitator_nodes:mall_water", S("Mall-Wasser"),
+	"agitator_mall_water.png", {
+		drawtype = "liquid",
+		paramtype = "light",
+		sunlight_propagates = true,
+		walkable = false,
+		pointable = false,
+		diggable = false,
+		buildable_to = false,
+		drop = "",
+		drowning = 1,
+		liquidtype = "source",
+		liquid_alternative_source = "agitator_nodes:mall_water",
+		liquid_viscosity = 7,
+		liquid_renewable = false,
+		groups = { water = 3, liquid = 3, unbreakable = 1 },
+	})
 
 local function mall_glass_node(name, desc, texture, light)
 	city_node(name, desc, texture, {

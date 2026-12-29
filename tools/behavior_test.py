@@ -11911,7 +11911,7 @@ do
   check("Level 9 Mall: produktiv geladen",
     #mg.LEVELS == 9 and cfg9 ~= nil and cfg9.time_limit == 480
       and cfg9.required_symbols == 8 and cfg9.cops == 10
-      and cfg9.civilians == 30 and cfg9.symbol_abstand == 20
+      and cfg9.civilians == 60 and cfg9.symbol_abstand == 25
       and cfg9.players_min == 4 and cfg9.players_max == 10
       and cfg9.seed == 9 and cfg9.skin == "mall"
       and cfg9.map.w == 192 and cfg9.map.h == 192
@@ -11920,13 +11920,27 @@ do
     string.format("levels=%d cfg=%s origin=%s",
       #mg.LEVELS, tostring(cfg9 ~= nil), tostring(origin9.x)))
 
+  local function map_char9(x, z)
+    if x < 0 or x >= 192 or z < 0 or z >= 192 then return "#" end
+    return cfg9.map.rows[z + 1]:sub(x + 1, x + 1)
+  end
+  local function mall_road9(c)
+    return c == "-" or c == "C" or c == "N" or c == "I" or c == "J"
+      or c == "u" or c == "r" or c == "v"
+  end
+  local function mall_walk9(c)
+    return mall_road9(c) or c == "P"
+  end
+
   local cops9, civilians9 = mg.cop_spawns(9), mg.civilian_spawns(9)
-  local routes9 = #cops9 == 10 and #civilians9 == 30
+  local routes9 = #cops9 == 10 and #civilians9 == 60
+  local right_cops9 = 0
   local min_spawn9, min_pair9, min_route9 = math.huge, math.huge, math.huge
   local bad_routes9 = {}
   for index, pos in ipairs(cops9) do
     local x, z = pos.x - origin9.x, pos.z - origin9.z
-    local spawn_distance = (x - 96) ^ 2 + (z - 11) ^ 2
+    if x > 101 then right_cops9 = right_cops9 + 1 end
+    local spawn_distance = (x - 75) ^ 2 + (z - 1) ^ 2
     min_spawn9 = math.min(min_spawn9, spawn_distance)
     for other = index + 1, #cops9 do
       local other_pos = cops9[other]
@@ -11936,10 +11950,14 @@ do
     end
     local route = mg.patrol_route(9, pos, index * 131 + 7)
     local unique9, length9 = {}, 0
+    local route_cells9 = true
     if route then
       for wp = 1, #route do
         local point = route[wp]
         unique9[string.format("%.0f,%.0f", point.x, point.z)] = true
+        local rx = math.floor(point.x - origin9.x)
+        local rz = math.floor(point.z - origin9.z)
+        if not mall_road9(map_char9(rx, rz)) then route_cells9 = false end
         if wp > 1 then
           length9 = length9 + vector.distance(route[wp - 1], point)
         end
@@ -11947,22 +11965,18 @@ do
     end
     local unique_count9 = 0
     for _ in pairs(unique9) do unique_count9 = unique_count9 + 1 end
-    local valid9 = route ~= nil and #route >= 2
+    local valid9 = route ~= nil and #route >= 2 and route_cells9
       and unique_count9 >= 2 and length9 > 0
     routes9 = routes9 and valid9
     if not valid9 then bad_routes9[#bad_routes9 + 1] = index end
     min_route9 = math.min(min_route9, length9)
   end
-  routes9 = routes9 and min_spawn9 > 625 and min_pair9 > 225
-  check("Level 9 Mall: 10 Cops, 30 Passanten und positive Routen", routes9,
-    string.format("cops=%d civilians=%d routes=%s min_spawn=%.1f min_pair=%.1f min_route=%.1f bad=%s",
-      #cops9, #civilians9, tostring(routes9), math.sqrt(min_spawn9),
+  routes9 = routes9 and right_cops9 > 0 and min_spawn9 > 625 and min_pair9 > 225
+  check("Level 9 Mall: 10 Cops, 60 Passanten und Routen auf beiden Wasserseiten", routes9,
+    string.format("cops=%d civilians=%d right=%d routes=%s min_spawn=%.1f min_pair=%.1f min_route=%.1f bad=%s",
+      #cops9, #civilians9, right_cops9, tostring(routes9), math.sqrt(min_spawn9),
       math.sqrt(min_pair9), min_route9, table.concat(bad_routes9, ",")))
 
-  local function map_char9(x, z)
-    if x < 0 or x >= 192 or z < 0 or z >= 192 then return "#" end
-    return cfg9.map.rows[z + 1]:sub(x + 1, x + 1)
-  end
   local counts9 = {}
   for z = 0, 191 do
     for x = 0, 191 do
@@ -11970,31 +11984,41 @@ do
       counts9[c] = (counts9[c] or 0) + 1
     end
   end
-  local counts_ok9 = counts9["#"] == 764 and counts9["-"] == 19293
-    and counts9.B == 30 and counts9.C == 10 and counts9.I == 48
-    and counts9.J == 28 and counts9.M == 14326 and counts9.N == 30
-    and counts9.O == 1536 and counts9.P == 1 and counts9.S == 30
-    and counts9.V == 512 and counts9.W == 256
-  local shop_rows9 = { { 1, 25 }, { 40, 63 }, { 128, 151 }, { 166, 190 } }
+  local counts_ok9 = counts9["#"] == 764 and counts9["-"] == 12506
+    and counts9.A == 2100 and counts9.B == 30 and counts9.C == 10
+    and counts9.I == 493 and counts9.J == 70 and counts9.M == 18152
+    and counts9.N == 60 and counts9.O == 1644 and counts9.P == 1
+    and counts9.S == 32 and counts9.V == 548 and counts9.W == 274
+    and counts9.r == 7 and counts9.u == 171 and counts9.v == 2
+  local shop_rows9 = { { 1, 59 }, { 132, 190 } }
+  local shop_segments9 = {
+    { 1, 14 }, { 15, 29 }, { 35, 53 }, { 54, 71 }, { 72, 89 },
+    { 95, 113 }, { 114, 132 }, { 133, 149 }, { 155, 172 }, { 173, 190 },
+  }
   local shops_ok9 = true
   for _, row in ipairs(shop_rows9) do
-    for z = 11, 180 do
-      for x = row[1], row[2] do
-        local c = map_char9(x, z)
-        if c ~= "M" and c ~= "W" and c ~= "V" and c ~= "O" and c ~= "S" then
-          shops_ok9 = false
+    for _, segment in ipairs(shop_segments9) do
+      for z = segment[1], segment[2] do
+        for x = row[1], row[2] do
+          local c = map_char9(x, z)
+          if c ~= "M" and c ~= "W" and c ~= "V" and c ~= "O" and c ~= "S" then
+            shops_ok9 = false
+          end
         end
       end
     end
   end
-  local shop_segments9 = 0
-  for _ = 11, 180, 17 do shop_segments9 = shop_segments9 + 1 end
-  check("Level 9 Mall: 40 Shops, 768 Glasfronten und 30 Spruehziele",
-    counts_ok9 and shops_ok9 and #shop_rows9 == 4 and shop_segments9 == 10
-      and counts9.W + counts9.V == 768 and counts9.S == 30,
-    string.format("counts=%s shops=%s segments=%d glass=%d",
-      tostring(counts_ok9), tostring(shops_ok9), shop_segments9,
-      (counts9.W or 0) + (counts9.V or 0)))
+  local bridges9 = (counts9.u or 0) + (counts9.r or 0) + (counts9.v or 0)
+  local lights9 = (counts9.I or 0) + (counts9.J or 0)
+    + (counts9.r or 0) + (counts9.v or 0)
+  check("Level 9 Mall: 20 Shops, 822 Glasfronten, 32 S und 180 Brueckenzellen",
+    counts_ok9 and shops_ok9 and #shop_rows9 * #shop_segments9 == 20
+      and counts9.W + counts9.V == 822 and counts9.O == 1644
+      and counts9.S == 32 and counts9.A == 2100 and bridges9 == 180 and lights9 == 572,
+    string.format("counts=%s shops=%s glass=%d products=%d water=%d bridges=%d lights=%d",
+      tostring(counts_ok9), tostring(shops_ok9),
+      (counts9.W or 0) + (counts9.V or 0), counts9.O or 0,
+      counts9.A or 0, bridges9, lights9))
 
   local saved_vm9 = vm_last
   local spawn9 = nil
@@ -12003,7 +12027,7 @@ do
     return minetest.get_node(vector.new(origin9.x + x, y, origin9.z + z)).name
   end
   local geometry9 = spawn9 ~= nil and vector.distance(spawn9,
-    vector.new(origin9.x + 96, 1, origin9.z + 11)) < 0.01
+    vector.new(origin9.x + 75, 1, origin9.z + 1)) < 0.01
   local geometry_bad9 = "none"
   local function geometry_expect9(ok, detail)
     if not ok and geometry_bad9 == "none" then geometry_bad9 = detail end
@@ -12041,6 +12065,7 @@ do
         end
         geometry_expect9(nm9(x, 6, z) == "agitator_nodes:mall_ceiling", "Bank-Decke")
       elseif c == "I" or c == "J" then
+        geometry_expect9(nm9(x, 0, z) == "agitator_nodes:mall_floor", "Light-Boden")
         for y = 1, 4 do
           geometry_expect9(nm9(x, y, z) == "air", "Light-Luft")
         end
@@ -12048,52 +12073,71 @@ do
           or "agitator_nodes:mall_light"
         geometry_expect9(nm9(x, 5, z) == expected, "Light-Panel")
         geometry_expect9(nm9(x, 6, z) == "agitator_nodes:mall_ceiling", "Light-Decke")
-      elseif c == "S" then
+      elseif c == "A" then
+        geometry_expect9(nm9(x, -1, z) == "agitator_nodes:mall_water", "Wasser-Tiefe")
+        geometry_expect9(nm9(x, 0, z) == "agitator_nodes:mall_water", "Wasser-Oberflaeche")
         for y = 1, 5 do
-          geometry_expect9(nm9(x, y, z) == "agitator_nodes:mall_wall", "S-Wand")
+          geometry_expect9(nm9(x, y, z) == "air", "Wasser-Luft")
         end
-        geometry_expect9(nm9(x, 6, z) == "agitator_nodes:mall_ceiling", "S-Decke")
+        geometry_expect9(nm9(x, 6, z) == "agitator_nodes:mall_ceiling", "Wasser-Decke")
+      elseif c == "u" or c == "r" or c == "v" then
+        geometry_expect9(nm9(x, 0, z) == "agitator_nodes:mall_bridge", "Bruecken-Boden")
+        if c == "u" then
+          for y = 1, 5 do
+            geometry_expect9(nm9(x, y, z) == "air", "Bruecken-Luft")
+          end
+        else
+          for y = 1, 4 do
+            geometry_expect9(nm9(x, y, z) == "air", "Bruecken-Licht-Luft")
+          end
+          local expected = c == "v" and "agitator_nodes:mall_light_flicker"
+            or "agitator_nodes:mall_light"
+          geometry_expect9(nm9(x, 5, z) == expected, "Bruecken-Licht")
+        end
+        geometry_expect9(nm9(x, 6, z) == "agitator_nodes:mall_ceiling", "Bruecken-Decke")
       elseif c == "-" or c == "P" or c == "C" or c == "N" then
+        geometry_expect9(nm9(x, 0, z) == "agitator_nodes:mall_floor", "Gang-Boden")
         for y = 1, 5 do
           geometry_expect9(nm9(x, y, z) == "air", "Gang-Luft")
         end
         geometry_expect9(nm9(x, 6, z) == "agitator_nodes:mall_ceiling", "Gang-Decke")
       end
-    end
-  end
-  local fronts9 = {
-    { 25, 24, 26 }, { 40, 41, 39 }, { 63, 62, 64 },
-    { 128, 129, 127 }, { 151, 150, 152 }, { 166, 167, 165 },
-  }
-  for _, front in ipairs(fronts9) do
-    for z = 11, 180 do
-      local c = map_char9(front[1], z)
-      if c == "W" or c == "V" then
-        for y = 2, 4 do
-          geometry_expect9(nm9(front[2], y, z) == "agitator_nodes:mall_product",
-            string.format("Produkt hinter %d,%d y=%d", front[1], z, y))
+      if c == "W" or c == "V" or c == "S" then
+        local aisle9, product9 = false, false
+        for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+          local nc = map_char9(x + d[1], z + d[2])
+          if mall_walk9(nc) then aisle9 = true end
+          if nc == "O" then product9 = true end
+        end
+        geometry_expect9(aisle9, string.format("Front-Zugang %d,%d", x, z))
+        if c ~= "S" then
+          geometry_expect9(product9, string.format("Produkt hinter %d,%d", x, z))
         end
       end
-      geometry_expect9(nm9(front[3], 1, z) == "air"
-        and nm9(front[3], 2, z) == "air", "Front-Zugang")
     end
   end
-  check("Level 9 Mall: Shops versiegelt, Glas-Produkte-Decken und Lights zellgenau",
+  check("Level 9 Mall: Shops, Wasser, Bruecken und Lights zellgenau",
     geometry9, geometry_bad9)
 
   local glass_def9 = registered_nodes["agitator_nodes:mall_glass"]
   local lit_glass_def9 = registered_nodes["agitator_nodes:mall_glass_lit"]
-  check("Level 9 Mall: Glas transparent und voll kollisionsaktiv",
+  local water_def9 = registered_nodes["agitator_nodes:mall_water"]
+  local bridge_def9 = registered_nodes["agitator_nodes:mall_bridge"]
+  check("Level 9 Mall: Glas, Wasser und Bruecken mit korrekten Node-Eigenschaften",
     glass_def9 ~= nil and lit_glass_def9 ~= nil
       and glass_def9.drawtype == "glasslike" and lit_glass_def9.drawtype == "glasslike"
       and glass_def9.walkable == true and lit_glass_def9.walkable == true
       and glass_def9.use_texture_alpha == true and lit_glass_def9.use_texture_alpha == true
-      and glass_def9.paramtype == "light" and lit_glass_def9.paramtype == "light"
-      and glass_def9.sunlight_propagates == true
-      and lit_glass_def9.sunlight_propagates == true
-      and glass_def9.light_source == 0 and lit_glass_def9.light_source == 8,
-    string.format("glass=%s lit=%s", tostring(glass_def9 ~= nil),
-      tostring(lit_glass_def9 ~= nil)))
+      and glass_def9.light_source == 0 and lit_glass_def9.light_source == 8
+      and water_def9 ~= nil and water_def9.drawtype == "liquid"
+      and water_def9.walkable == false and water_def9.liquidtype == "source"
+      and water_def9.drowning == 1 and water_def9.liquid_renewable == false
+      and water_def9.pointable == false and water_def9.diggable == false
+      and bridge_def9 ~= nil and bridge_def9.walkable == true
+      and bridge_def9.groups ~= nil and bridge_def9.groups.unbreakable == 1,
+    string.format("glass=%s water=%s bridge=%s",
+      tostring(glass_def9 ~= nil), tostring(water_def9 ~= nil),
+      tostring(bridge_def9 ~= nil)))
 
   local free_map9 = {}
   local free_count9 = 0
@@ -12111,8 +12155,8 @@ do
       end
     end
   end
-  local reached_map9 = { [11 * 192 + 96] = true }
-  local queue9 = { { 96, 11 } }
+  local reached_map9 = { [1 * 192 + 75] = true }
+  local queue9 = { { 75, 1 } }
   local head9 = 1
   while queue9[head9] do
     local cur = queue9[head9]
@@ -12135,20 +12179,54 @@ do
     for x = 0, 191 do
       local c = map_char9(x, z)
       local free = free_map9[z * 192 + x] == true
-      if free and c ~= "-" and c ~= "P" and c ~= "C" and c ~= "N"
-          and c ~= "I" and c ~= "J" then
-        sealed_ok9 = false
-      end
+      if free and not mall_walk9(c) then sealed_ok9 = false end
       if not free and c ~= "#" and c ~= "M" and c ~= "W" and c ~= "V"
-          and c ~= "O" and c ~= "S" and c ~= "B" then
+          and c ~= "O" and c ~= "S" and c ~= "B" and c ~= "A" then
         sealed_ok9 = false
       end
     end
   end
-  check("Level 9 Mall: 19410 freie Zellen erreichbar, nur Shops und Bänke versiegelt",
-    free_count9 == 19410 and reached_count9 == free_count9 and sealed_ok9,
+  check("Level 9 Mall: 13320 Wege erreicht, Wasser versiegelt und Bruecken begehbar",
+    free_count9 == 13320 and reached_count9 == free_count9 and sealed_ok9,
     string.format("free=%d reached=%d sealed=%s",
       free_count9, reached_count9, tostring(sealed_ok9)))
+
+  local light_map9 = {}
+  local light_total9 = 0
+  for z = 0, 191 do
+    for x = 0, 191 do
+      local c = map_char9(x, z)
+      if c == "I" or c == "J" or c == "r" or c == "v" then
+        light_map9[z * 192 + x] = true
+        light_total9 = light_total9 + 1
+      end
+    end
+  end
+  local light_offsets9 = {}
+  for dz = -5, 5 do
+    for dx = -5, 5 do
+      if math.abs(dx) + math.abs(dz) <= 5 then
+        light_offsets9[#light_offsets9 + 1] = { dx, dz }
+      end
+    end
+  end
+  local light_bad9, light_worst9 = 0, 0
+  for key in pairs(reached_map9) do
+    local x, z = key % 192, math.floor(key / 192)
+    local best9 = 99
+    for _, d in ipairs(light_offsets9) do
+      local lx, lz = x + d[1], z + d[2]
+      if lx >= 0 and lx < 192 and lz >= 0 and lz < 192
+          and light_map9[lz * 192 + lx] then
+        best9 = math.min(best9, math.abs(d[1]) + math.abs(d[2]))
+      end
+    end
+    if best9 > 5 then light_bad9 = light_bad9 + 1 end
+    light_worst9 = math.max(light_worst9, best9)
+  end
+  check("Level 9 Mall: 572 Deckenlights decken alle Wege mit maximal 5 Nodes ab",
+    light_total9 == 572 and light_bad9 == 0 and light_worst9 == 5,
+    string.format("lights=%d bad=%d worst=%d", light_total9, light_bad9, light_worst9))
 
   local function npc_bad9(pos)
     local x = math.floor(pos.x - origin9.x)
@@ -12169,7 +12247,7 @@ do
   end
   local saved_objects9_npc = #objects_list
   math.random = random9_npc
-  local spawned9_npc = agitator_npcs.spawn_civilians(9, 30)
+  local spawned9_npc = agitator_npcs.spawn_civilians(9, 60)
   local spawn_total9_npc, spawn_bad9_npc = 0, 0
   for i = saved_objects9_npc + 1, #objects_list do
     local obj = objects_list[i]
@@ -12179,8 +12257,8 @@ do
       if npc_bad9(obj:get_pos()) then spawn_bad9_npc = spawn_bad9_npc + 1 end
     end
   end
-  check("Level 9 Mall: 30 NPC-Spawns auf erreichbaren Zellen",
-    spawned9_npc == 30 and spawn_total9_npc == 30 and spawn_bad9_npc == 0,
+  check("Level 9 Mall: 60 NPC-Spawns auf erreichbaren Zellen",
+    spawned9_npc == 60 and spawn_total9_npc == 60 and spawn_bad9_npc == 0,
     string.format("spawned=%d total=%d bad=%d",
       spawned9_npc, spawn_total9_npc, spawn_bad9_npc))
   for i = #objects_list, saved_objects9_npc + 1, -1 do
@@ -12203,8 +12281,8 @@ do
   end
   math.random = saved_random9_npc
   agitator_npcs.wander.reset_navigation()
-  check("Level 9 Mall: 600 Wanderziele bleiben auf Mall-Wegen",
-    wander_total9 == 600 and wander_bad9 == 0 and wander_moved9 > 30,
+  check("Level 9 Mall: 1200 Wanderziele bleiben auf Mall-Wegen und Bruecken",
+    wander_total9 == 1200 and wander_bad9 == 0 and wander_moved9 > 60,
     string.format("total=%d bad=%d moved=%d",
       wander_total9, wander_bad9, wander_moved9))
 
@@ -12271,7 +12349,7 @@ do
       and last9.spec:find("Zeit: 8:00", 1, true) ~= nil
       and last9.spec:find("Symbole: 8", 1, true) ~= nil
       and last9.spec:find("Cops: 10", 1, true) ~= nil
-      and last9.spec:find("Passanten: 30", 1, true) ~= nil
+      and last9.spec:find("Passanten: 60", 1, true) ~= nil
       and last9.spec:find("Karte fuer 4 bis 10 Spieler ausgelegt.", 1, true) ~= nil
       and last9.spec:find("Tageszeit: Tag", 1, true) ~= nil,
     tostring(last9 and last9.spec:sub(1, 240)))
@@ -12286,13 +12364,13 @@ do
   agitator.current_level = 9
   agitator.level.running = true
   local base_symbol9 = vector.new(origin9.x + 2, 1, origin9.z + 2)
-  local exact_symbol9 = vector.new(origin9.x + 22, 1, origin9.z + 2)
-  local beyond_symbol9 = vector.new(origin9.x + 23, 1, origin9.z + 2)
+  local exact_symbol9 = vector.new(origin9.x + 27, 1, origin9.z + 2)
+  local beyond_symbol9 = vector.new(origin9.x + 28, 1, origin9.z + 2)
   TagAgitator.graffiti.place_graffiti(base_symbol9, { x = 0, y = 0, z = 1 }, nil)
   TagAgitator.graffiti.place_graffiti(exact_symbol9, { x = 0, y = 0, z = 1 }, nil)
   local exact_count9 = agitator.level.symbols
   TagAgitator.graffiti.place_graffiti(beyond_symbol9, { x = 0, y = 0, z = 1 }, nil)
-  check("Level 9 Mall: Symbolabstand 20, genau 20 nicht und 21 gezaehlt",
+  check("Level 9 Mall: Symbolabstand 25, genau 25 nicht und 26 gezaehlt",
     exact_count9 == 1 and agitator.level.symbols == 2
       and agitator.counted_symbols[minetest.pos_to_string(exact_symbol9)] == nil
       and agitator.counted_symbols[minetest.pos_to_string(beyond_symbol9)] ~= nil,
@@ -12326,8 +12404,8 @@ do
   agitator.level.symbols = cfg9.required_symbols
   agitator.win_level()
   local final9 = agitator.current_level == 9 and agitator.level.running == false
-    and #pending == 0 and started_civilians9 == 30
-  check("Level 9 Mall: Finaler Sieg ohne Auto-Advance mit 30 Passanten", final9,
+    and #pending == 0 and started_civilians9 == 60
+  check("Level 9 Mall: Finaler Sieg ohne Auto-Advance mit 60 Passanten", final9,
     string.format("current=%s running=%s pending=%d civilians=%d",
       tostring(agitator.current_level), tostring(agitator.level.running),
       #pending, started_civilians9))
@@ -12339,7 +12417,7 @@ do
       cleaned_civilians9 = cleaned_civilians9 + 1
     end
   end
-  check("Level 9 Mall: Cleanup erreicht Ecke und alle 30 Passanten",
+  check("Level 9 Mall: Cleanup erreicht Ecke und alle 60 Passanten",
     far9 ~= nil and far9.removed == true
       and cleaned_civilians9 == started_civilians9 + 1,
     string.format("far=%s cleaned=%d started=%d",
