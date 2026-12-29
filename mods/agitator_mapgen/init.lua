@@ -16,15 +16,15 @@
 --      mit Sockel, Fensterraster, Gesims, Mansard-Dachrand, Hof innen)
 --   F  Fabrikhalle: mit gueltigem S-Tor hohl und 3x4x2-Oeffnung,
 --      beidseitigem Rahmen ab Boden (4 hoch), sonst massiv
---   1..9,a..c  Stadionstufen mit exakt 1..12 Nodes Hoehe
---   U  Begehbarer Stadion-Tunnelweg (5 Nodes Luft, Betondecke auf y=6)
---   d,e,f,g,i,j  Tunnel unter den aeusseren Stadionstufen 7..12
+--   1..9,a..c,Q,q  Stadionstufen 1..12; Q/q mit Gitter auf y=13..14
+--   U/n  Begehbarer Stadion-Tunnelweg/Passant (5 Nodes Luft, Decke y=6)
+--   d,e,f,g,i,j,q  Tunnel unter den aeusseren Stadionstufen 7..12
 --   Z  Durchgehender Stadionzaun (12 Nodes hoch, voll kollisionsaktiv)
 --   R  Runder Schornstein: Radius 3, Band auf Node 17, Kranz auf Node 18
 --   S  Spruehwand (4 Nodes hoch); an F-Toren zusaetzlich Rahmen
 --   T  Baum
---   L  Laterne
---   C  Polizist-Spawn / N  Passanten-Spawn (Boden wie Asphalt)
+--   L/l  Laterne; l zusaetzlich mit Tunneldecke auf y=6
+--   C  Polizist-Spawn / N/n  Passanten-Spawn (Boden wie Asphalt)
 --   (Werbetafeln haengt der Generator zufaellig an Hauswaende - kein
 --   Karten-Zeichen noetig)
 --   P  Spieler-Spawn
@@ -602,10 +602,11 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 			["1"] = 1, ["2"] = 2, ["3"] = 3, ["4"] = 4,
 			["5"] = 5, ["6"] = 6, ["7"] = 7, ["8"] = 8,
 			["9"] = 9, ["a"] = 10, ["b"] = 11, ["c"] = 12,
+			["Q"] = 12,
 		}
 		local stadium_tunnel_heights = {
 			["d"] = 7, ["e"] = 8, ["f"] = 9,
-			["g"] = 10, ["i"] = 11, ["j"] = 12,
+			["g"] = 10, ["i"] = 11, ["j"] = 12, ["q"] = 12,
 		}
 
 		local function place_tree(x, z)
@@ -714,7 +715,12 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 						set(lx(x), ground_y + hh, lz(z), cid[pal.rank_body or "gravel"])
 					end
 					set(lx(x), ground_y + height, lz(z), cid[pal.rank_top or "concrete"])
-				elseif c == "U" then
+					if c == "Q" then
+						for hh = 13, 14 do
+							set(lx(x), ground_y + hh, lz(z), cid[pal.fence or "fence"])
+						end
+					end
+				elseif c == "U" or c == "n" then
 					for hh = 1, 5 do
 						set(lx(x), ground_y + hh, lz(z), cid.air)
 					end
@@ -729,6 +735,11 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 						set(lx(x), ground_y + hh, lz(z), cid[pal.rank_body or "gravel"])
 					end
 					set(lx(x), ground_y + height, lz(z), cid[pal.rank_top or "concrete"])
+					if c == "q" then
+						for hh = 13, 14 do
+							set(lx(x), ground_y + hh, lz(z), cid[pal.fence or "fence"])
+						end
+					end
 				elseif c == "Z" then
 					for hh = 1, 12 do
 						set(lx(x), ground_y + hh, lz(z), cid[pal.fence or "fence"])
@@ -738,7 +749,13 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 					for hh = 2, 4 do
 						set(lx(x), ground_y + hh, lz(z), cid[pal.spray_wall])
 					end
-				elseif c == "L" then
+				elseif c == "L" or c == "l" then
+					if c == "l" then
+						for hh = 1, 5 do
+							set(lx(x), ground_y + hh, lz(z), cid.air)
+						end
+						set(lx(x), ground_y + 6, lz(z), cid[pal.rank_top or "concrete"])
+					end
 					for hh = 1, 3 do
 						set(lx(x), ground_y + hh, lz(z), cid.lantern_post)
 					end
@@ -1435,8 +1452,8 @@ function agitator_mapgen.street_points(level_index)
 	return points
 end
 
--- Spawnpunkte aus Karten-Markern: "C" = Polizist, "N" = Passant
--- (Boden der Markerzellen wird wie Asphalt gebaut). Ohne Marker im
+-- Spawnpunkte aus Karten-Markern: "C" = Polizist, "N" = Passant,
+-- "n" zusaetzlich im Stadion (Boden wie Asphalt). Ohne Marker im
 -- Level greift der Fallback auf die automatischen Strassenpunkte.
 local function marker_spawns(level_index, char)
 	local cfg = agitator_mapgen.LEVELS[level_index]
@@ -1449,7 +1466,8 @@ local function marker_spawns(level_index, char)
 	local origin = agitator_mapgen.level_origin(level_index)
 	for z = 0, h - 1 do
 		for x = 0, w - 1 do
-			if grid_char(map, x, z) == char then
+			local c = grid_char(map, x, z)
+			if c == char or (char == "N" and c == "n" and cfg.skin == "stadion") then
 				points[#points + 1] = vector.new(origin.x + x,
 					agitator_mapgen.GROUND_Y + 1, origin.z + z)
 			end
