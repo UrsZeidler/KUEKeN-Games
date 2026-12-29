@@ -346,6 +346,7 @@ local function load_levels()
 			seed = num("seed", i),
 			house_doors = parsed.meta["house_doors"] or "open",
 			house_floors = num("house_floors", nil),
+			house_solid = parsed.meta["house_solid"] == "true",
 			-- Material-Skin des Levels (Issue #104): "! skin: <name>".
 			-- Nur Material, keine Funktion; ohne Angabe/unbekannt
 			-- gilt "default" (bisheriges Mapping).
@@ -748,6 +749,11 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 					or not inregion[key(x, z - 1)]
 					or not inregion[key(x, z + 1)] then
 					is_wall[key(x, z)] = true
+				end
+			end
+			if cfg.house_solid then
+				for _, c in ipairs(cells) do
+					is_wall[key(c[1], c[2])] = true
 				end
 			end
 
