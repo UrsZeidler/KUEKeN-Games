@@ -15,10 +15,12 @@ Die Level liegen als Textkarten in `levels/level<N>.txt`:
   `parse_level_file` in `init.lua`.
 - **Karte:** ein Zeichen pro Node (`#` Mauer, `-`/`,` Strassen/Pflaster, `H` Haus,
   `F` Fabrikhalle, `R` runder Schornstein, `h`/`k` Schotterhügel,
-  `G` Gras, `T` Baum, `L` Laterne, `1`–`9`/`a`–`c` Stadionstufen mit
-  1–12 Nodes Höhe, `U` Tunnelweg, `d`/`e`/`f`/`g`/`i`/`j` überdeckte
-  Tunnelzugänge unter den Stufen 7–12, `Z` Stadionzaun,
-  `C` Polizist-Spawn, `N` Passant-Spawn, …). Level 1–6 sind 128×128,
+  `G` Gras, `T` Baum, `L`/`l` Laterne außen/im Tunnel, `1`–`9`/`a`–`c`
+  Stadionstufen mit 1–12 Nodes Höhe, `Q`/`q` zusätzlich ein zwei Nodes hohes
+  Gitter auf der äußeren Höhen-12-Kante, `U`/`n` Tunnelweg/Tunnel-Passant,
+  `d`/`e`/`f`/`g`/`i`/`j`/`q` überdeckte Tunnelzugänge unter den Stufen
+  7–12, `Z` Stadionzaun, `C` Polizist-Spawn, `N`/`n` Passant-Spawn, …).
+  Level 1–6 sind 128×128,
   Level 7 und 8 sind 192×192.
 
 `F`-Regionen werden als Fabrikhallen gebaut: kleine Hallen sind 8 Nodes
@@ -61,11 +63,14 @@ Höhe. Ihr Körper besteht aus `gravel`, die oberste Trittfläche aus `concrete`
 `Z` baut einen 12 Nodes hohen, voll kollisionsaktiven und nicht kletterbaren
 Stadionzaun. Level 8 verwendet `skin: stadion`: Wege und Spraywände bestehen
 aus Beton, die Rangkörper aus Schotter. Da die Karte keine H-/F-Regionen
-enthält, laufen weder Fenster- und Tür- noch Werbetafel-Logik. `U` baut den
-begehbaren Tunnel zwischen den Rängen mit fünf Nodes Luft und einer Betondecke
-auf y=6. Die Zeichen `d`, `e`, `f`, `g`, `i` und `j` halten über acht radiale
-Zugänge den äußeren Rang oberhalb desselben Tunnels aufrecht. Alle Wege enden
-am durchgehenden Zaun um den Rasen.
+enthält, laufen weder Fenster- und Tür- noch Werbetafel-Logik. `U` und `n`
+bauen den begehbaren Tunnel zwischen den Rängen mit fünf Nodes Luft und einer
+Betondecke auf y=6; `n` ist zusätzlich ein Passanten-Spawn. `l` baut eine
+Laterne unter derselben Decke. Die Zeichen `d`, `e`, `f`, `g`, `i`, `j` und
+`q` halten über acht radiale Zugänge den äußeren Rang oberhalb desselben
+Tunnels aufrecht. `Q` und `q` setzen auf 628 Zellen der vollständigen äußeren
+Höhen-12-Kante zwei weitere Nodes `fence` auf y=13–14; die Kette ist auch mit
+strengen 4-Nachbarn zusammenhängend. Alle Wege enden am Zaun um den Rasen.
 - **Anordnung:** Level i liegt bei Origin `x = (i-1) * 300`;
   `agitator_mapgen.level_origin(i)` liefert den Origin und
   `agitator_mapgen.level_size(level)` Kartenbreite/-höhe. Level 7 beginnt
@@ -104,14 +109,18 @@ Platzzellen, 32 S-Ziele, 20 Laternen und 48 P/C/N-Marker auf 192×192.
 `gen_plattenbau_texturen.py` reproduziert das 64×64-PNG aus dem committeten
 PNG-Wrapper-SVG. `gen_stadion.py` schreibt ausschließlich `level8.txt`:
 9.384 Stufen-Zellen in zwölf ovalen Ringen mit Höhen 1–6 und 7–12, 7.300
-G-Innenraumzellen, 624 Z-Zaunzellen, 32 S-Ziele, 24 Laternen und 16 P/C-Marker
-ohne N-Marker auf 192×192. Der Spawn `(96,12)` liegt außerhalb; die Cops
-liegen ebenfalls außen mit mehr als 50 Nodes Abstand zum Spawn und mehr als
-20 Nodes zueinander. Der Tunnel umfasst 1.640 U-Wegzellen und 200 überdeckte Zugänge.
+G-Innenraumzellen, 624 Z-Zaunzellen, 32 S-Ziele, 24 äußere `L`- und 16
+Tunnel-`l`-Laternen sowie 1 P-, 15 C- und 50 N/n-Marker auf 192×192. Der Spawn
+`(96,12)` liegt außerhalb; die Cops liegen ebenfalls außen mit mehr als 50
+Nodes Abstand zum Spawn und mehr als 20 Nodes zueinander. 30 Passanten-Marker
+liegen außen, 20 auf inneren Radial-/Tunnelwegen; 12 davon verwenden `n` im
+Tunnel. Der Tunnel umfasst 1.640 Zellen, davon 1.612 `U`, 16 `l` und 12 `n`, sowie
+200 überdeckte Zugänge. Weitere 628 `Q`/`q`-Zellen sichern die Außenkante.
 16 S-Positionen bilden einen Kapazitätszeugen mit paarweise strikt mehr als 25
 Nodes Abstand. `gen_stadion_texturen.py` reproduziert die transparente
 Zauntextur. `gen_minimap.py` erzeugt die Minimaps aller acht Level; Level 7
-und 8 haben 576×576 Pixel und jeweils eine eigene Palette.
+und 8 haben 576×576 Pixel und jeweils eine eigene Palette einschließlich
+`Q`/`q`, `l` und `n`.
 Beim damaligen Shift auf vier Level blieben Karten-Nutzdaten und Minimaps
 byteidentisch. Industriebrache und Stadtviertel verwenden Seed 1,
 Marktviertel Seed 2, Nachtlevel Seed 3, Stadtpark Seed 5, Altstadt Seed 6
@@ -124,6 +133,6 @@ Gegenüber den alten TXT-Dateien kam nur die jeweilige `! seed`-Kopfzeile hinzu.
 ## Sonstiges
 
 - **Licht:** nach dem Kartenbau wird der Licht-Block neu berechnet, damit
-  Laternen (`L`, `light_source = 14`) und erleuchtete Fenster leuchten.
+  Laternen (`L`/`l`, `light_source = 14`) und erleuchtete Fenster leuchten.
 - **Minimap-Texturen** pro Level: `textures/agitator_mapgen_minimap_level<N>.png`
   (erzeugt von `tools/gen_minimap.py`).

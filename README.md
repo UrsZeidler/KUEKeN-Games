@@ -128,15 +128,18 @@ rechteckigen H-Blöcken, engen Höfen, 13.539 Platzzellen, 32 S-Fassaden,
 20 Laternen und 25 offenen, von Werbetafeln freigehaltenen Haustüren.
 Level 8 ist das Stadion mit zwei durch einen begehbaren Tunnel getrennten
 ovalen Treppenrändern: Der innere Rang steigt von 1 auf 6 Nodes, der äußere von
-7 auf 12 Nodes. Der Tunnelweg bietet fünf Nodes lichte Höhe und eine Betondecke
-auf y=6; 200 überdeckte Zellen führen unter dem äußeren Rang hindurch. Schotter
-bildet die Rangkörper, Beton Wege und Trittflächen; Fenster, Türen und
-Werbetafeln entfallen. Der Spawn `(96,12)` liegt außerhalb. Die 15 Cops
-verteilen sich außerhalb mit mehr als 50 Nodes Spawn-Abstand und mehr als
-20 Nodes zueinander. Ein
-durchgehender 12 Nodes hoher Zaun mit 624 Zellen schirmt den Rasen mit 7.300
-Zellen vollständig ab. Es gibt keine Passanten, wohl aber 32 S-Ziele und 24
-Laternen.
+7 auf 12 Nodes. Der Tunnelweg umfasst 1.640 Zellen. Die Gehwege bieten fünf
+Nodes lichte Höhe und eine Betondecke auf y=6; 200 überdeckte Zellen führen
+unter dem äußeren Rang hindurch. 16 `l`-Laternen leuchten unter der Decke.
+Schotter bildet die Rangkörper, Beton Wege und Trittflächen; Fenster, Türen
+und Werbetafeln entfallen. Der Spawn `(96,12)` liegt außerhalb. Die 15 Cops verteilen sich
+eaußerhalb mit mehr als 50 Nodes Spawn-Abstand und mehr als 20 Nodes zueinander.
+Ein durchgehender 12 Nodes hoher Zaun mit 624 Zellen schirmt den Rasen mit
+7.300 Zellen vollständig ab. Weitere 628 `Q`/`q`-Zellen sichern die gesamte
+äußere Rangkante mit zwei Nodes Gitter auf y=13–14 gegen Abstürze. Die 50
+Passanten-Marker verteilen sich mit 30 außen und 20 auf inneren
+Radial-/Tunnelwegen, davon 12 als `n`-Marker im Tunnel. Neben 32 S-Zielen
+gibt es 24 äußere `L`- und 16 Tunnel-`l`-Laternen.
 Sie lassen sich mit `python3 tools/gen_industriebrache.py` (Level 1),
 `python3 tools/gen_level_maps.py` (Level 2 und 4),
 `python3 tools/gen_level3.py` (Level 3), `python3 tools/gen_stadtpark.py`
@@ -159,7 +162,7 @@ transparente Stadion-Zauntextur; anschließend schreibt
 | 5 (Stadtpark) | 7:00    | 8       | 7    | 18        | 2–6               |
 | 6 (Altstadt) | 7:00    | 7       | 8    | 25        | 3–8               |
 | 7 (Plattenbau-Siedlung) | 9:00 | 9       | 12   | 35        | 4–10              |
-| 8 (Stadion) | 10:00 | 10 | 15 | 0 | 5–12 |
+| 8 (Stadion) | 10:00 | 10 | 15 | 50 | 5–12 |
 
 Beim Levelstart wird angezeigt, für wie viele Spieler die Karte ausgelegt ist;
 weicht die anwesende Spielerzahl ab (zu wenige oder zu viele), gibt es zusätzlich

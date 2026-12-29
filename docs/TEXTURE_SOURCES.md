@@ -191,9 +191,10 @@ Herkunft und Transformationskette stehen in
 `python3 tools/gen_stadion_texturen.py` reproduziert das PNG deterministisch
 aus dem Wrapper über `gen_industrie_texturen.generate` und
 `gen_textures.write_png`. Tests pinnen Reproduktion und Alpha-Transparenz.
-Level 8 verwendet die Textur für den zwölf Nodes hohen, voll kollisionsaktiven
-und nicht kletterbaren `fence`-Node. Beton und Schotter des Stadions stammen
-aus den oben dokumentierten Industrie-Texturen.
+Level 8 verwendet die Textur für den voll kollisionsaktiven und nicht
+kletterbaren `fence`-Node: zwölf Nodes hoch um den Rasen sowie zwei Nodes auf
+y=13–14 über 628 `Q`/`q`-Zellen der äußeren Rangkante. Beton und Schotter des
+Stadions stammen aus den oben dokumentierten Industrie-Texturen.
 
 Für die oben genannten Industrie-Fremdquellen gilt:
 CC-Lizenz: https://creativecommons.org/publicdomain/zero/1.0/

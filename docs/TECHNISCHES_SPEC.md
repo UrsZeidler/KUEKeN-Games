@@ -618,7 +618,7 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Level 1–6 bleiben bei 128×128 und ihre TXT-
   Dateien, Minimaps sowie die gepinnte Shift-Geometrie unverändert.
 - Level 8 „Stadion“ ist 192×192 Nodes groß und verwendet `seed: 8`,
-  `skin: stadion`, 600 Sekunden, zehn Symbole, 15 Cops, **keine Passanten**,
+  `skin: stadion`, 600 Sekunden, zehn Symbole, 15 Cops, **50 Passanten**,
   fünf bis zwölf Spieler und `abstand: 25`. Der Spawn `(96,12)` liegt außerhalb
   der äußeren Rangellipse 88/70 und ist über einen Betonweg mit dem äußeren
   Straßennetz verbunden.
@@ -628,36 +628,46 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Der äußere Rang setzt mit Höhen 7–12 fort und nutzt `64+2h/46+2h` minus
   `62+2h/44+2h`. Der Tunnelweg folgt 76/58 minus 72/54, der äußere Straßenring
   92/74 minus 88/70.
-  Die Kartenzeichen `1`–`9` sowie `a`–`c` kodieren die exakten Stufen-Höhen
-  1–12. Insgesamt entstehen 9.384 Stufen-Zellen: Der Rangkörper besteht aus
+  Die Kartenzeichen `1`–`9`, `a`–`c` und `Q` kodieren die massiven Stufen;
+  insgesamt entstehen 9.384 Stufen-Zellen. Der Rangkörper besteht aus
   `gravel`, jede oberste Trittfläche aus `concrete`. Wege und S-Sprühwände
   verwenden ebenfalls Beton. Da keine H-/F-Regionen vorhanden sind, baut der
   Mapgen keine Fenster, Türen oder Werbetafeln.
-  Der Tunnel zwischen den Rängen umfasst 1.640 `U`-Zellen mit fünf Nodes Luft
-  auf y=1..5 und einer durchgehenden Betondecke auf y=6. Acht radiale Zugänge
-  führen unter dem äußeren Rang hindurch: 200 Zellen mit den Zeichen `d`, `e`,
-  `f`, `g`, `i` und `j` halten dort die Stufen 7–12 oberhalb von Decke und
-  Gehweg aufrecht. Der BFS erreicht den Tunnel vom Außen-Spawn; Decke, Luft
-  und darüberliegender Rang werden zellgenau geprüft.
+  Der Tunnel zwischen den Rängen umfasst 1.640 Zellen: 1.612 `U`, 16 `l` und
+  12 `n`. `U` und `n` bieten fünf Nodes Luft auf y=1..5 und eine Betondecke
+  auf y=6; `n` ist ein Passanten-Spawn. `l` erhält dieselbe Decke, baut einen
+  Laternenmast auf y=1..3 und `lantern_on` auf y=4; nur y=5 bleibt dort frei.
+  Acht radiale Zugänge führen unter dem äußeren Rang hindurch: 200 Zellen mit den Zeichen
+  `d`, `e`, `f`, `g`, `i`, `j` und `q` halten dort die Stufen 7–12 oberhalb
+  von Decke und Gehweg aufrecht. Der BFS erreicht den Tunnel vom Außen-Spawn;
+  Decke, Luft, Laternen und darüberliegender Rang werden zellgenau geprüft.
   Der Rasen folgt der Ellipse 58/40 und umfasst 7.300 Zellen. Ein
   durchgehender Zaun aus 624 `Z`-Zellen umschließt ihn als Ellipse 60/42 minus
   58/40. Der transparente Metallgitter-Zaun ist 12 Nodes hoch, voll
   kollisionsaktiv und nicht kletterbar; auch Tunnel und radiale Wege öffnen
-  ihn nicht. Neben 32 außen liegenden S-Zielen und 24 Laternen gibt es 1 P-
-  und 15 C-Marker, aber kein N-Marker. `passanten: 0` deaktiviert auch den
-  Spawn-Fallback. Die Cops liegen außerhalb mit mehr als 50 Nodes Abstand zum
-  Spawn und mehr als 20 Nodes zueinander. 16 S-Positionen bilden einen
-  Kapazitätszeugen mit paarweise strikt mehr als 25 Nodes Abstand und damit
-  Reserve für zehn Symbole.
-  Der Validator bestätigt 18.736 zusammenhängende begehbare Außen- und
-  Tunnel-Zellen. Der Post-Build-BFS zählt 26.036 freie Voxelzellen: 18.736
+  ihn nicht. Die vollständige äußere Höhen-12-Kante ist zusätzlich durch 628
+  `Q`/`q`-Zellen abgesichert: 608 `Q` auf massiven Stufen und 20 `q` über
+  Tunnelzellen tragen zwei Nodes `fence` auf y=13–14, y=15 bleibt Luft. Die
+  Menge entspricht exakt der 8-Nachbar-Außenkante von 88/70 und ist auch mit
+  strikten 4-Nachbarn eine zusammenhängende Kette.
+  Neben 32 außen liegenden S-Zielen gibt es 24 äußere `L`- und 16 Tunnel-`l`-
+  Laternen sowie 1 P-, 15 C- und 50 Passanten-Marker (38 `N`, 12 `n`). 30
+  Marker liegen außen, 20 auf inneren Radial-/Tunnelwegen; zwölf `n` liegen
+  im Tunnel, acht weitere `N` auf inneren Radialwegen. Die Cops liegen
+  außerhalb mit mehr als 50 Nodes Abstand zum Spawn und mehr als 20 Nodes
+  zueinander. 16 S-Positionen bilden einen Kapazitätszeugen mit paarweise
+  strikt mehr als 25 Nodes Abstand und damit Reserve für zehn Symbole.
+  Der Validator bestätigt 18.720 zusammenhängende begehbare Außen- und
+  Tunnel-Zellen. Der Post-Build-BFS zählt 26.020 freie Voxelzellen: 18.720
   erreicht er vom Außen-Spawn, genau die 7.300 Rasen-Zellen bleiben
-  unerreichbar; keine andere Zelle ist versiegelt. Level 8 beginnt bei Origin
+  unerreichbar; keine andere Zelle ist versiegelt. Alle 50 NPC-Spawns und
+  1.000 Wanderziele bleiben auf diesen Wegen. Level 8 beginnt bei Origin
   x=2100 und endet bei x=2291, nach Level 7 bei x=1800 bis 1991. Menü und HUD
   verwenden die 192er-Grenzen und die 576×576-Minimap mit eigener
-  Stadion-Palette; der Entity-Cleanup erreicht `(191,191)`. Nach Level 7 folgt
-  automatisch Level 8, nach Level 8 gibt es den finalen Sieg ohne Auto-Advance.
-  Die TXT-Dateien, Minimaps, Seeds und Shift-Geometrie der Level 1–7 bleiben
+  Stadion-Palette einschließlich `Q`/`q`, `l` und `n`; der Entity-Cleanup
+  erreicht `(191,191)` und alle 50 Passanten. Nach Level 7 folgt automatisch
+  Level 8, nach Level 8 gibt es den finalen Sieg ohne Auto-Advance. Die
+  TXT-Dateien, Minimaps, Seeds und Shift-Geometrie der Level 1–7 bleiben
   unverändert.
 - `F`-Regionen (Issue #103) werden zu Fabrikhallen: kleine Hallen sind
   8 Nodes hoch, zusammenhängende Grundrisse ab 30×20 Nodes 10 Nodes.
