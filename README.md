@@ -126,10 +126,14 @@ und 16 geschlossenen Haustüren. Ihre Häuser haben zwei Fachwerk-Geschosse und
 vier Altstadt-Fensterarten. Level 7 ist die Plattenbau-Siedlung mit 25
 rechteckigen H-Blöcken, engen Höfen, 13.539 Platzzellen, 32 S-Fassaden,
 20 Laternen und 25 offenen, von Werbetafeln freigehaltenen Haustüren.
-Level 8 ist das Stadion mit zwei durch einen Weg getrennten ovalen
-Treppenrändern: Der innere Rang steigt von 1 auf 6 Nodes, der äußere von 7 auf
-12 Nodes. Schotter bildet die Rangkörper, Beton Wege und Trittflächen; Fenster,
-Türen und Werbetafeln entfallen. Der Spawn `(96,12)` liegt außerhalb. Ein
+Level 8 ist das Stadion mit zwei durch einen begehbaren Tunnel getrennten
+ovalen Treppenrändern: Der innere Rang steigt von 1 auf 6 Nodes, der äußere von
+7 auf 12 Nodes. Der Tunnelweg bietet fünf Nodes lichte Höhe und eine Betondecke
+auf y=6; 200 überdeckte Zellen führen unter dem äußeren Rang hindurch. Schotter
+bildet die Rangkörper, Beton Wege und Trittflächen; Fenster, Türen und
+Werbetafeln entfallen. Der Spawn `(96,12)` liegt außerhalb. Die 15 Cops
+verteilen sich außerhalb mit mehr als 50 Nodes Spawn-Abstand und mehr als
+20 Nodes zueinander. Ein
 durchgehender 12 Nodes hoher Zaun mit 624 Zellen schirmt den Rasen mit 7.300
 Zellen vollständig ab. Es gibt keine Passanten, wohl aber 32 S-Ziele und 24
 Laternen.
@@ -164,10 +168,11 @@ eine Warnung – gespielt werden kann trotzdem.
 Ziel: gemeinsam die geforderte Anzahl Symbole sprühen, bevor die Zeit abläuft –
 der Zähler ist ein Team-Fortschritt, jeder gesprühte Symbolpunkt zählt für
 alle. In **Level 1–4 und 6** zählt ein Symbol nur, wenn kein anderes gezähltes
-Symbol in 20 Nodes Umkreis liegt; **Level 5** verwendet 24 Nodes und
-**Level 7 und 8** 15 Nodes (`! abstand` in der jeweiligen Karten-Datei). Der Abstand
-muss echt größer als der Eintrag sein – genau 24 Nodes zählen im Stadtpark,
-genau 20 in Level 1–4 und 6 sowie genau 15 in Plattenbau-Siedlung und Stadion nicht.
+Symbol in 20 Nodes Umkreis liegt; **Level 5** verwendet 24 Nodes, **Level 7**
+15 Nodes und **Level 8** 25 Nodes (`! abstand` in der jeweiligen Karten-Datei).
+Der Abstand muss echt größer als der Eintrag sein – genau 24 Nodes zählen im
+Stadtpark, genau 20 in Level 1–4 und 6, genau 15 in der Plattenbau-Siedlung
+und genau 25 im Stadion nicht.
 Symbole müssen über die Karte verteilt werden. Zu nah gesprühte Symbole
 bleiben sichtbar (Passanten, Maler, Befreiung), zählen aber nicht.
 Bei einem normalen Levelsieg und bei einer Niederlage werden Polizei, Passanten

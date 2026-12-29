@@ -16,7 +16,8 @@ Die Level liegen als Textkarten in `levels/level<N>.txt`:
 - **Karte:** ein Zeichen pro Node (`#` Mauer, `-`/`,` Strassen/Pflaster, `H` Haus,
   `F` Fabrikhalle, `R` runder Schornstein, `h`/`k` Schotterhügel,
   `G` Gras, `T` Baum, `L` Laterne, `1`–`9`/`a`–`c` Stadionstufen mit
-  1–12 Nodes Höhe, `Z` Stadionzaun,
+  1–12 Nodes Höhe, `U` Tunnelweg, `d`/`e`/`f`/`g`/`i`/`j` überdeckte
+  Tunnelzugänge unter den Stufen 7–12, `Z` Stadionzaun,
   `C` Polizist-Spawn, `N` Passant-Spawn, …). Level 1–6 sind 128×128,
   Level 7 und 8 sind 192×192.
 
@@ -60,8 +61,11 @@ Höhe. Ihr Körper besteht aus `gravel`, die oberste Trittfläche aus `concrete`
 `Z` baut einen 12 Nodes hohen, voll kollisionsaktiven und nicht kletterbaren
 Stadionzaun. Level 8 verwendet `skin: stadion`: Wege und Spraywände bestehen
 aus Beton, die Rangkörper aus Schotter. Da die Karte keine H-/F-Regionen
-enthält, laufen weder Fenster- und Tür- noch Werbetafel-Logik. Acht radiale
-Wege durchqueren die Ränge, enden aber am durchgehenden Zaun um den Rasen.
+enthält, laufen weder Fenster- und Tür- noch Werbetafel-Logik. `U` baut den
+begehbaren Tunnel zwischen den Rängen mit fünf Nodes Luft und einer Betondecke
+auf y=6. Die Zeichen `d`, `e`, `f`, `g`, `i` und `j` halten über acht radiale
+Zugänge den äußeren Rang oberhalb desselben Tunnels aufrecht. Alle Wege enden
+am durchgehenden Zaun um den Rasen.
 - **Anordnung:** Level i liegt bei Origin `x = (i-1) * 300`;
   `agitator_mapgen.level_origin(i)` liefert den Origin und
   `agitator_mapgen.level_size(level)` Kartenbreite/-höhe. Level 7 beginnt
@@ -101,8 +105,10 @@ Platzzellen, 32 S-Ziele, 20 Laternen und 48 P/C/N-Marker auf 192×192.
 PNG-Wrapper-SVG. `gen_stadion.py` schreibt ausschließlich `level8.txt`:
 9.384 Stufen-Zellen in zwölf ovalen Ringen mit Höhen 1–6 und 7–12, 7.300
 G-Innenraumzellen, 624 Z-Zaunzellen, 32 S-Ziele, 24 Laternen und 16 P/C-Marker
-ohne N-Marker auf 192×192. Der Spawn `(96,12)` liegt außerhalb. Alle 32
-S-Positionen bilden einen Kapazitätszeugen mit paarweise strikt mehr als 15
+ohne N-Marker auf 192×192. Der Spawn `(96,12)` liegt außerhalb; die Cops
+liegen ebenfalls außen mit mehr als 50 Nodes Abstand zum Spawn und mehr als
+20 Nodes zueinander. Der Tunnel umfasst 1.640 U-Wegzellen und 200 überdeckte Zugänge.
+16 S-Positionen bilden einen Kapazitätszeugen mit paarweise strikt mehr als 25
 Nodes Abstand. `gen_stadion_texturen.py` reproduziert die transparente
 Zauntextur. `gen_minimap.py` erzeugt die Minimaps aller acht Level; Level 7
 und 8 haben 576×576 Pixel und jeweils eine eigene Palette.
