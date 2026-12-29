@@ -1,7 +1,6 @@
-# Quelle der Hallentor-Texturen (hallentor_v2)
+# Quelle der Hallentor-Textur (hallentor_v2)
 
-Die beiden Hallentor-Varianten verwenden eine fremde SVG-Vorlage als
-Materialgrundlage. Die Quellenangabe muss bei jeder weiteren Verwendung,
+Die Hallentor-Textur verwendet eine fremde SVG-Vorlage als Materialgrundlage. Die Quellenangabe muss bei jeder weiteren Verwendung,
 auch bei der Integration ins Spiel im Rahmen von #103/#104, mitgefuehrt
 werden.
 
@@ -30,7 +29,7 @@ reproduzierbar ist.
 - `ableiten.py` rendert das Original mit dem Pfad-Parser aus
   `../beton_v2/ableiten.py` auf 1024x1024. Wie bei den frueheren
   Ableitungen ist der Hintergrund grau; der SVG-eigene Filter wird beim
-  Preview-Rendering nicht ausgewertet. Alle 10.867 Pfade haben ein
+  Rendering nicht ausgewertet. Alle 10.867 Pfade haben ein
   `fill`-Attribut.
 - Die Rippenperiode wurde per Autokorrelation mit 113,5 Pixeln bestimmt.
   Der Crop `(39,60)` bis `(947,968)` ist 908x908 gross und umfasst damit
@@ -45,11 +44,8 @@ reproduzierbar ist.
   Schmutzlaeufer. Der fruehere gelb-schwarze Warnstreifen bei y=52..57 ist
   auf Nutzerwunsch entfernt. Diese Torelemente stammen nicht aus der
   Openclipart-Vorlage.
-- **Alternative:** `alternativ_ohne_tor_elemente.png` und `.svg` zeigen
-  ausschliesslich das abgeleitete RibbedConcrete-Material ohne zusaetzliche
-  Torelemente.
-- Beide SVGs sind Wrapper mit base64-eingettetem PNG. Sie sind keine
-  reinen Vektorform-Nachbildungen.
+- Der SVG-Wrapper enthält das finale PNG base64-eingettet und ist keine
+  reine Vektorform-Nachbildung.
 
 ## Reproduktion
 
@@ -65,16 +61,11 @@ angegeben werden. Benoetigt wird Pillow.
 
 ## Dateien
 
-- `beispiel_hallentor_v2.png` und `.svg` — Hauptvariante mit Torelementen.
-- `alternativ_ohne_tor_elemente.png` und `.svg` — reines Material.
-- `ableiten.py` — reproduzierbare Ableitung beider Varianten.
-- `quelle_ribbed_concrete_original.svg` — unveraendertes Original.
-- `original_vorschau.png` — 512x512-Vorschau des Originals.
-- `ableitung_vorschau.png` und `alternativ_vorschau.png` — 8-fach
-  vergrosserte Varianten.
-- `kachelprobe.png` und `alternativ_kachelprobe.png` — 2x2-Proben.
-- `vergleich.png` — Original, bisherige prozedurale Variante, neue
-  Torvariante und reine Materialalternative nebeneinander.
+- `beispiel_hallentor_v2.png` und `.svg` — finale Variante mit Torelementen.
+- `ableiten.py` — reproduzierbare Ableitung genau dieser finalen Dateien.
+- `quelle_ribbed_concrete_original.svg` — unverändertes Original.
+
+Frühere Materialalternativen und Vorschaubilder sind entfernt.
 
 ## Hinweis fuer die Integration
 

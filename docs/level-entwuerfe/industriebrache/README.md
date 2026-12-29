@@ -97,12 +97,13 @@ Marker und Perimeter bleiben unverändert.
 
 Der Schornstein besitzt 16 Nodes Schaft, ein dunkles Band auf Node 17 und
 einen Kranz auf Node 18. Die übrigen Level liegen als Level 2
-(Stadtviertel), Level 3 (Marktviertel), Level 4 (Nachtlevel) und Level 5
-(Stadtpark) vor. Beim damaligen Shift der Bestandslevel auf Level 2–4 blieben
+(Stadtviertel), Level 3 (Marktviertel), Level 4 (Nachtlevel), Level 5
+(Stadtpark) und Level 6 (Altstadt) vor. Beim damaligen Shift der Bestandslevel auf Level 2–4 blieben
 Karten-Nutzdaten und Minimaps byteidentisch, die normalisierten Node-Namen-
 Streams und Patrouillenrouten unverändert; in den TXT-Dateien kam nur die
 jeweilige `! seed`-Kopfzeile hinzu. Auch die Level-5-Aktivierung ließ die
-vier Bestands-TXTs und Minimaps byteidentisch.
+vier Bestands-TXTs und Minimaps byteidentisch; die Level-6-Aktivierung ließ
+alle fünf Bestands-TXTs und Minimaps byteidentisch.
 
 Der produktive Generator prüft Dimensionen, Marker, Schornsteinpad,
 zusammenhängende begehbare Flächen, das Straßennetz, beide Umgehungsrouten
@@ -112,7 +113,7 @@ Fussabdrücke mit insgesamt 550 Zellen und die Höhenlimits 6 beziehungsweise
 4 geprüft. Behavior-Tests prüfen die gebauten Nodes, die Durchgänge, die
 beidseitigen Rahmen ab Boden, alle vier großen Hügelzentren bis y=6, beide
 kleinen Zentren bis y=4 sowie Kanten und die Luft darüber; die Generator-Tests
-die Reproduzierbarkeit aller fünf Level und Minimaps. Invalid-Grid-Tests
+die Reproduzierbarkeit aller sechs Level und Minimaps. Invalid-Grid-Tests
 sichern Schornsteinpad, Sprühziele, Straßennetz, beide Umgehungen,
 Toröffnungen, Torrahmen, die spezifische Tor-Erreichbarkeitsdiagnose sowie
 fehlende große und kleine Hügel, zu hohe kleine Hügel und einen verschobenen

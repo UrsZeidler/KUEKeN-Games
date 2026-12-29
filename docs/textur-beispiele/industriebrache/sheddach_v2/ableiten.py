@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Leitet zwei 64x64-Sheddach-Texturen aus der Openclipart-Vorlage ab.
+"""Leitet die produktive 64x64-Sheddach-Textur aus der Openclipart-Vorlage ab.
 
 QUELLE: "Corrugated asbestos" von Firkin, Openclipart, 2016-10-24,
 https://openclipart.org/detail/264812/corrugated-asbestos
@@ -13,13 +13,12 @@ Das Original liegt als quelle_corrugated_asbestos_original.svg bei und
 funktioniert offline. Falls es fehlt, laedt --download es nach; alternativ
 kann SHEDDACH_SOURCE auf eine vorhandene Datei zeigen.
 
-Ableitung: zwei 296x296-Crops mit acht Sickenperioden mit 37 Pixeln.
-- Haupttextur: Plattennaht in der Mitte, Crop (32,172)-(328,468).
-- Alternative: sauberes Feld, Crop (32,340)-(328,636).
+Ableitung: 296x296-Crop mit acht Sickenperioden mit 37 Pixeln und
+Plattennaht in der Mitte, Crop (32,172)-(328,468).
 Ein Plateau-Offset-Blend (inner=0.50, outer=0.90) glaettet nur die
 aeusseren Uebergaenge und laesst die Bildmitte unveraendert. Danach
 folgt LANCZOS auf 64x64. Der SVG-Filter des Originals wird beim
-Preview-Rendering nicht ausgewertet; ein Pfad ohne fill wird SVG-konform
+Rendering nicht ausgewertet; ein Pfad ohne fill wird SVG-konform
 schwarz gerendert. Benoetigt wird Pillow.
 """
 
@@ -32,14 +31,13 @@ import sys
 import urllib.request
 import xml.etree.ElementTree as ET
 
-from PIL import Image, ImageChops, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SOURCE_URL = "https://openclipart.org/download/264812/CorrugatedAsbestos.svg"
 SRC = os.environ.get(
     "SHEDDACH_SOURCE",
     os.path.join(HERE, "quelle_corrugated_asbestos_original.svg"))
-FIELD_CROP = (32, 340, 328, 636)
 SEAM_CROP = (32, 172, 328, 468)
 
 spec = importlib.util.spec_from_file_location(
@@ -129,32 +127,6 @@ def write_wrapper(tile, stem, title, description):
     return png_path, svg_path, payload, svg.encode("utf-8")
 
 
-def write_comparison(original, field, seam):
-    previous_path = os.path.join(
-        HERE, "..", "details_v2", "beispiel_dach_sheddach.png")
-    previous = Image.open(previous_path).convert("RGB").resize(
-        (512, 512), Image.Resampling.NEAREST)
-    original_preview = original.resize((512, 336), Image.Resampling.LANCZOS)
-    field_preview = field.resize((512, 512), Image.Resampling.NEAREST)
-    seam_preview = seam.resize((512, 512), Image.Resampling.NEAREST)
-    canvas = Image.new("RGB", (2048, 552), "#f4f1ea")
-    canvas.paste(original_preview, (0, 128))
-    canvas.paste(previous, (512, 40))
-    canvas.paste(seam_preview, (1024, 40))
-    canvas.paste(field_preview, (1536, 40))
-    draw = ImageDraw.Draw(canvas)
-    for x in (510, 1022, 1534):
-        draw.rectangle((x, 40, x + 3, 551), fill="#f4f1ea")
-    font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-    font = (ImageFont.truetype(font_path, 18)
-            if os.path.exists(font_path) else ImageFont.load_default())
-    draw.text((16, 10), "Original (1024x672)", fill="#302c28", font=font)
-    draw.text((528, 10), "Prozedural bisher", fill="#302c28", font=font)
-    draw.text((1040, 10), "Neu: Plattennaht", fill="#302c28", font=font)
-    draw.text((1552, 10), "Alternative: Sickenfeld", fill="#302c28", font=font)
-    canvas.save(os.path.join(HERE, "vergleich.png"))
-
-
 def main():
     if not os.path.exists(SRC):
         if "--download" in sys.argv:
@@ -164,40 +136,16 @@ def main():
                 "Original fehlt. Mit --download laden oder SHEDDACH_SOURCE "
                 "auf eine vorhandene CorrugatedAsbestos.svg setzen.")
     original = render_original()
-    original.resize((512, 336), Image.Resampling.LANCZOS).save(
-        os.path.join(HERE, "original_vorschau.png"))
-    field = derive(original, FIELD_CROP)
     seam = derive(original, SEAM_CROP)
-    seam.resize((512, 512), Image.Resampling.NEAREST).save(
-        os.path.join(HERE, "ableitung_vorschau.png"))
-    field.resize((512, 512), Image.Resampling.NEAREST).save(
-        os.path.join(HERE, "alternativ_vorschau.png"))
-    beton.kachelprobe(seam, scale=4).save(
-        os.path.join(HERE, "kachelprobe.png"))
-    beton.kachelprobe(field, scale=4).save(
-        os.path.join(HERE, "alternativ_kachelprobe.png"))
-    outputs = []
-    outputs.append(write_wrapper(
+    png_path, svg_path, png_bytes, svg_bytes = write_wrapper(
         seam, "beispiel_dach_sheddach_v2",
         "Sheddach v2 - Plattennaht aus Corrugated asbestos",
         "64x64-Wellblech mit mittiger Plattennaht fuer Issue #103 aus "
         "Corrugated asbestos von Firkin (CC0 1.0), acht Sickenperioden "
-        "und Plateau-Offset-Blend."))
-    outputs.append(write_wrapper(
-        field, "alternativ_ohne_naht",
-        "Sheddach v2 - Sickenfeld aus Corrugated asbestos",
-        "Nahtloses 64x64-Wellblechfeld fuer Issue #103 aus Corrugated "
-        "asbestos von Firkin (CC0 1.0), acht Sickenperioden und "
-        "Plateau-Offset-Blend."))
-    write_comparison(original, field, seam)
-    for png_path, svg_path, png_bytes, svg_bytes in outputs:
-        print("geschrieben:", os.path.basename(png_path),
-              os.path.basename(svg_path))
-        print("  PNG SHA256:", hashlib.sha256(png_bytes).hexdigest())
-        print("  SVG SHA256:", hashlib.sha256(svg_bytes).hexdigest())
-    print("geschrieben: original_vorschau.png, ableitung_vorschau.png, "
-          "alternativ_vorschau.png, kachelprobe.png, "
-          "alternativ_kachelprobe.png, vergleich.png")
+        "und Plateau-Offset-Blend.")
+    print("geschrieben:", os.path.basename(png_path), os.path.basename(svg_path))
+    print("  PNG SHA256:", hashlib.sha256(png_bytes).hexdigest())
+    print("  SVG SHA256:", hashlib.sha256(svg_bytes).hexdigest())
 
 
 if __name__ == "__main__":

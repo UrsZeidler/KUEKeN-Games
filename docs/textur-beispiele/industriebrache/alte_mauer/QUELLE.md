@@ -31,22 +31,18 @@ Referenz.
   Rechtecke; es gibt keine Filter, eingebetteten Bitmaps oder Pfade.
 - Die aktuelle Detailstufe ergaenzt 83 kleine Rechtecke fuer Materialflecken,
   1-Pixel-Kantenabnutzung, kuerzere Moertelabschnitte, zwei feine Risse und
-  zwei schwache Salzausbluehungen. `vergleich_detailstufen.png` zeigt den
-  Vorher/Nachher-Vergleich (117 vs. 200 Rechtecke).
+  zwei schwache Salzausbluehungen. Die finale Detailstufe umfasst 200 Rechtecke.
 - Formen an den Kachelrändern werden auf der gegenueberliegenden Seite
-  fortgesetzt. `kachelprobe.png` zeigt die 2x2-Kachelprobe ohne Naht.
+  fortgesetzt.
 - Die Quelle steht zusaetzlich im XML-Kommentar und in `title`/`desc`
   der SVG-Datei.
 
-## Vorschau-Dateien
+## Finale Dateien
 
+- `beispiel_mauer_alte_backsteine.svg` — editierbare 64x64-Quelle.
 - `beispiel_mauer_alte_backsteine.png` — gerenderte 64x64-Textur.
-- `abstrakt_vorschau.png` — 8-fach vergroesserte Einzelkachel.
-- `original_vorschau.png` — 512x512-Vorschau der Originalgeometrie; der
-  SVG-eigene Filter wurde beim Preview-Rendering nicht ausgewertet.
-- `vergleich_original_abstrakt.png` — Original und Abstraktion nebeneinander.
-- `vergleich_detailstufen.png` — bisherige und erweiterte Detailstufe.
-- `kachelprobe.png` — 2x2-Kacheln, jeweils 8-fach vergrossert.
+
+Frühere Original-, Detail- und Kachelvorschaubilder sind entfernt.
 
 ## Hinweis fuer die Integration
 

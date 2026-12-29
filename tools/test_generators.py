@@ -13,6 +13,8 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import gen_altstadt as altstadt
+import gen_altstadt_texturen
 import gen_industrie_texturen
 import gen_industriebrache
 import gen_level3
@@ -29,7 +31,7 @@ LEVELS = os.path.join(ROOT, "mods", "agitator_mapgen", "levels")
 
 class LevelGeneratorTests(unittest.TestCase):
     def test_committed_levels_are_reproducible(self):
-        modules = (gen_industriebrache, gen_level_maps, gen_level3, stadtpark)
+        modules = (gen_industriebrache, gen_level_maps, gen_level3, stadtpark, altstadt)
         old_dirs = {module: module.LEVELS_DIR for module in modules}
         for module, old_dir in old_dirs.items():
             self.addCleanup(setattr, module, "LEVELS_DIR", old_dir)
@@ -40,8 +42,8 @@ class LevelGeneratorTests(unittest.TestCase):
                 for module in modules:
                     module.main()
             self.assertEqual(sorted(os.listdir(tmp)),
-                             [f"level{i}.txt" for i in (1, 2, 3, 4, 5)])
-            for level in (1, 2, 3, 4, 5):
+                             [f"level{i}.txt" for i in (1, 2, 3, 4, 5, 6)])
+            for level in (1, 2, 3, 4, 5, 6):
                 with open(os.path.join(LEVELS, f"level{level}.txt")) as fh:
                     expected = fh.read()
                 with open(os.path.join(tmp, f"level{level}.txt")) as fh:
@@ -57,6 +59,11 @@ class LevelGeneratorTests(unittest.TestCase):
                 "! abstand: 24", "! spieler_min: 2", "! spieler_max: 6",
                 "! seed: 5", "! tageszeit: 0.5", "! polizei_tempo: 2.0",
                 "! skin: default"),
+            6: ("! zeit: 420", "! symbole: 7", "! cops: 8", "! passanten: 25",
+                "! abstand: 20", "! spieler_min: 3", "! spieler_max: 8",
+                "! seed: 6", "! tageszeit: 0.75", "! polizei_tempo: 3.0",
+                "! skin: altstadt", "! house_floors: 2",
+                "! house_doors: closed"),
         }
         for level, headers in expected.items():
             with self.subTest(level=level):
@@ -89,6 +96,157 @@ class StadtparkGeneratorTests(unittest.TestCase):
             width, height, pixels = gen_textures.read_png(output)
         self.assertEqual((width, height), (384, 384))
         self.assertEqual(pixels[0][0][:3], gen_minimap.PALETTE["#"])
+
+
+class AltstadtGeneratorTests(unittest.TestCase):
+    def test_karte_ist_reproduzierbar_und_valide(self):
+        grid = altstadt.make_grid()
+        altstadt.validate(grid)
+        with open(os.path.join(LEVELS, "level6.txt"), encoding="ascii") as fh:
+            self.assertEqual(altstadt.make_map(), fh.read())
+        self.assertEqual(sum(row.count("H") for row in grid), 10060)
+        self.assertEqual(altstadt.META["skin"], "altstadt")
+        self.assertEqual(altstadt.META["house_floors"], 2)
+        self.assertEqual(len(altstadt.regions(grid, "H")), 16)
+        self.assertEqual(altstadt.narrow_gaps(grid), set())
+        for char, count in {"P": 1, "C": 8, "N": 25, "S": 28, "L": 14}.items():
+            self.assertEqual(sum(row.count(char) for row in grid), count, char)
+
+    def test_h_regionen_und_hofbaeume_sind_geometrisch_sicher(self):
+        grid = altstadt.make_grid()
+        regions = altstadt.regions(grid, "H")
+        self.assertEqual(len(regions), 16)
+        rectangular = 0
+        for region in regions:
+            width = max(x for x, z in region) - min(x for x, z in region) + 1
+            depth = max(z for x, z in region) - min(z for x, z in region) + 1
+            if len(region) == width * depth:
+                rectangular += 1
+            if not altstadt.tree_safe(region):
+                continue
+            center_x = (min(x for x, z in region) + max(x for x, z in region)) // 2
+            center_z = (min(z for x, z in region) + max(z for x, z in region)) // 2
+            for z in range(center_z - 1, center_z + 2):
+                for x in range(center_x - 1, center_x + 2):
+                    self.assertEqual(grid[z][x], "H", (x, z))
+        self.assertEqual(rectangular, 4)
+        self.assertEqual(sum(altstadt.tree_safe(region) for region in regions), 11)
+
+    def test_tuerkandidaten_haben_keine_x_anfluege(self):
+        grid = altstadt.make_grid()
+        self.assertEqual(sum(row.count("X") for row in grid), 0)
+        doors = []
+        for region in altstadt.regions(grid, "H"):
+            door, out = altstadt.house_door(grid, region)
+            self.assertIsNotNone(door, min(region))
+            x, z = door
+            ox, oz = out
+            self.assertIn(grid[z + oz][x + ox], altstadt.DOOR_ROAD)
+            doors.append(door)
+        self.assertEqual(len(doors), 16)
+        self.assertEqual(len(set(doors)), 16)
+
+    def test_spruehflaeche_hat_abstand_und_reserve(self):
+        grid = altstadt.make_grid()
+        seen = altstadt.reachable(grid, altstadt.SPAWN, altstadt.WALKABLE)
+        witness = altstadt.spray_capacity_witness(grid, seen)
+        self.assertEqual(len(witness), 24)
+        self.assertGreater(len(witness), altstadt.META["symbole"])
+        ordered = sorted(witness)
+        for index, (x, z) in enumerate(ordered):
+            for ox, oz in ordered[index + 1:]:
+                distance_squared = (x - ox) ** 2 + (z - oz) ** 2
+                self.assertGreater(distance_squared, altstadt.META["abstand"] ** 2)
+
+    def test_marker_haben_freie_5x5_zonen_und_zusammenhaengende_gassen(self):
+        grid = altstadt.make_grid()
+        markers = set()
+        for char in "PCN":
+            markers |= altstadt.cells_with_char(grid, char)
+        self.assertEqual(len(markers), 34)
+        for x, z in markers:
+            for dz in range(-2, 3):
+                for dx in range(-2, 3):
+                    self.assertIn(grid[z + dz][x + dx], altstadt.ROAD, (x, z))
+        road_cells = set()
+        for char in "-CNP":
+            road_cells |= altstadt.cells_with_char(grid, char)
+        self.assertEqual(
+            altstadt.reachable(grid, altstadt.SPAWN, altstadt.ROAD), road_cells)
+
+    def test_produktiv_minimap_renderer_akzeptiert_level_6(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = os.path.join(tmp, "minimap.png")
+            with contextlib.redirect_stdout(io.StringIO()):
+                gen_minimap.render_map(
+                    os.path.join(LEVELS, "level6.txt"), output)
+            width, height, pixels = gen_textures.read_png(output)
+        self.assertEqual((width, height), (384, 384))
+        self.assertEqual(pixels[0][0][:3], gen_minimap.PALETTE["#"])
+
+
+class AltstadtTextureTests(unittest.TestCase):
+    def test_committed_altstadt_texturen_sind_reproduzierbar(self):
+        old_dir = gen_altstadt_texturen.TEX_DIR
+        self.addCleanup(setattr, gen_altstadt_texturen, "TEX_DIR", old_dir)
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in gen_altstadt_texturen.TEXTUREN:
+                shutil.copy(os.path.join(old_dir, name + ".svg"), tmp)
+            gen_altstadt_texturen.TEX_DIR = tmp
+            with contextlib.redirect_stdout(io.StringIO()):
+                gen_altstadt_texturen.main()
+            for name in gen_altstadt_texturen.TEXTUREN:
+                with open(os.path.join(old_dir, name + ".png"), "rb") as fh:
+                    expected = fh.read()
+                with open(os.path.join(tmp, name + ".png"), "rb") as fh:
+                    self.assertEqual(fh.read(), expected, name)
+
+    def test_altstadt_texturen_haben_griff_und_fensterfarben(self):
+        pixels = {}
+        for name in gen_altstadt_texturen.TEXTUREN:
+            width, height, rows = gen_textures.read_png(os.path.join(
+                gen_altstadt_texturen.TEX_DIR, name + ".png"))
+            self.assertEqual((width, height), (64, 64))
+            pixels[name] = {pixel for row in rows for pixel in row}
+        self.assertIn((210, 170, 78, 255), pixels["agitator_door_lower"])
+        self.assertIn((96, 125, 134, 255), pixels["agitator_door_upper"])
+
+    def test_fachwerk_und_fenster_varianten_sind_sichtbar_verschieden(self):
+        names = gen_altstadt_texturen.TEXTUREN[2:]
+        pixel_sets = {}
+        for name in names:
+            width, height, rows = gen_textures.read_png(os.path.join(
+                gen_altstadt_texturen.TEX_DIR, name + ".png"))
+            self.assertEqual((width, height), (64, 64))
+            pixel_sets[name] = {pixel for row in rows for pixel in row}
+        self.assertEqual(len({frozenset(values) for values in pixel_sets.values()}),
+                         len(names))
+        self.assertIn((85, 67, 47, 255), pixel_sets["agitator_fachwerk"])
+        self.assertIn((74, 59, 45, 255), pixel_sets["agitator_fachwerk"])
+        for name in names[1:]:
+            self.assertIn((74, 59, 45, 255), pixel_sets[name], name)
+        self.assertIn((184, 206, 210, 255),
+                      pixel_sets["agitator_window_altstadt"])
+        self.assertIn((199, 187, 165, 255),
+                      pixel_sets["agitator_window_altstadt_curtain"])
+        self.assertIn((38, 59, 71, 255),
+                      pixel_sets["agitator_window_altstadt_dark"])
+        self.assertIn((243, 217, 140, 255),
+                      pixel_sets["agitator_window_altstadt_lit"])
+
+    def test_rasterizer_erkennt_alle_altstadt_formen(self):
+        for name in gen_altstadt_texturen.TEXTUREN:
+            with self.subTest(name=name):
+                with open(os.path.join(gen_altstadt_texturen.TEX_DIR,
+                                       name + ".svg"), encoding="utf-8") as fh:
+                    svg = fh.read()
+                svg = re.sub(r"<defs>.*?</defs>", "", svg, flags=re.S)
+                matches = list(gen_industrie_texturen.SHAPE.finditer(svg))
+                for kind in ("rect", "circle", "ellipse", "polygon"):
+                    expected = len(re.findall(r"<" + kind + r" ", svg))
+                    drawn = sum(m.group(0).startswith("<" + kind)
+                                for m in matches)
+                    self.assertEqual(drawn, expected, name + " " + kind)
 
 
 class IndustriebracheGeneratorTests(unittest.TestCase):
@@ -257,7 +415,7 @@ class MinimapGeneratorTests(unittest.TestCase):
             gen_minimap.CORE_TEX = os.path.join(tmp, "core")
             with contextlib.redirect_stdout(io.StringIO()):
                 gen_minimap.main()
-            for level in (1, 2, 3, 4, 5):
+            for level in (1, 2, 3, 4, 5, 6):
                 name = f"agitator_mapgen_minimap_level{level}.png"
                 with open(os.path.join(old_mapgen, name), "rb") as fh:
                     expected = fh.read()
@@ -659,6 +817,7 @@ class MinimapSkinTests(unittest.TestCase):
                           gen_minimap.PALETTE)
         self.assertIs(gen_minimap.palette_for("industrie"),
                       gen_minimap.INDUSTRIE_PALETTE)
+        self.assertIs(gen_minimap.palette_for("altstadt"), gen_minimap.PALETTE)
 
     def test_render_map_nutzt_skin_farben(self):
         # Issue #104: '.' wird mit Skin "industrie" beton-grau, ohne

@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
-"""Leitet zwei 64x64-Hallentor-Beispiele aus der CC0-Vorlage RibbedConcrete ab.
+"""Leitet die produktive 64x64-Hallentor-Textur aus RibbedConcrete ab.
 
 Ohne Argumente wird das committed Original verwendet. Optional laedt --download
 die Quelle erneut; HALLENTOR_SOURCE setzt einen anderen lokalen SVG-Pfad.
-
-Die Hauptdatei ergaenzt eigene Torelemente. Die Alternative bleibt das reine,
-aus der Vorlage abgeleitete Rippenmaterial. Beide SVGs betten ihr PNG ein.
+Die finale Textur ergaenzt eigene Torelemente; der SVG-Wrapper bettet ihr PNG ein.
 """
 
 import argparse
@@ -17,7 +15,7 @@ from pathlib import Path
 import urllib.request
 import xml.etree.ElementTree as ET
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
 INDUSTRIE = HERE.parent
@@ -38,7 +36,6 @@ beton = load_module("hallentor_beton", INDUSTRIE / "beton_v2" / "ableiten.py")
 sheddach = load_module(
     "hallentor_sheddach", INDUSTRIE / "sheddach_v2" / "ableiten.py"
 )
-FONT = ImageFont.load_default(size=18)
 
 
 def render_original(path):
@@ -105,28 +102,6 @@ def write_wrapper(path, png_path, title, description):
     path.write_text(svg, encoding="ascii")
 
 
-def save_preview(image, path):
-    image.resize((512, 512), Image.Resampling.NEAREST).save(path)
-
-
-def write_comparison(original, gate, material):
-    previous_path = INDUSTRIE / "details_v2" / "beispiel_hallentor_metall.png"
-    previous = Image.open(previous_path).convert("RGB")
-    panels = [
-        ("Original: RibbedConcrete", original.resize((512, 512), Image.Resampling.LANCZOS)),
-        ("Bisher: prozedural", previous.resize((512, 512), Image.Resampling.NEAREST)),
-        ("Neu: Tor-Elemente", gate.resize((512, 512), Image.Resampling.NEAREST)),
-        ("Alternativ: nur Material", material.resize((512, 512), Image.Resampling.NEAREST)),
-    ]
-    canvas = Image.new("RGB", (2048, 552), "white")
-    draw = ImageDraw.Draw(canvas)
-    for index, (label, panel) in enumerate(panels):
-        x = index * 512
-        canvas.paste(panel, (x, 40))
-        draw.text((x + 8, 10), label, fill="black", font=FONT)
-    canvas.save(HERE / "vergleich.png")
-
-
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--download", action="store_true")
@@ -138,30 +113,14 @@ def main():
     original = render_original(source)
     material = derive_material(original)
     gate = add_gate_elements(material)
-
-    save_preview(original, HERE / "original_vorschau.png")
     gate.save(HERE / "beispiel_hallentor_v2.png")
-    material.save(HERE / "alternativ_ohne_tor_elemente.png")
-    save_preview(gate, HERE / "ableitung_vorschau.png")
-    save_preview(material, HERE / "alternativ_vorschau.png")
-    beton.kachelprobe(gate).save(HERE / "kachelprobe.png")
-    beton.kachelprobe(material).save(HERE / "alternativ_kachelprobe.png")
-    write_comparison(original, gate, material)
-
     write_wrapper(
         HERE / "beispiel_hallentor_v2.svg",
         HERE / "beispiel_hallentor_v2.png",
         "Hallentor v2 mit Tor-Elementen",
         "RibbedConcrete-Ableitung mit eigenen Rahmen, Schrauben und Paneelfugen ohne Warnstreifen.",
     )
-    write_wrapper(
-        HERE / "alternativ_ohne_tor_elemente.svg",
-        HERE / "alternativ_ohne_tor_elemente.png",
-        "Hallentor v2 ohne Tor-Elemente",
-        "Reine RibbedConcrete-Materialableitung ohne zusaetzliche Torelemente.",
-    )
-
-    for name in ("beispiel_hallentor_v2.png", "beispiel_hallentor_v2.svg", "alternativ_ohne_tor_elemente.png", "alternativ_ohne_tor_elemente.svg"):
+    for name in ("beispiel_hallentor_v2.png", "beispiel_hallentor_v2.svg"):
         data = (HERE / name).read_bytes()
         print(name, hashlib.sha256(data).hexdigest())
 

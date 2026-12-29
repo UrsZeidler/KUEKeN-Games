@@ -36,7 +36,10 @@ Formspecs, i18n): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.m
   sich nicht an einem Punkt sammeln. Ein Ruf ist 15 s gesperrt.
 - **Maler:** entdeckt die Patrouille ein Graffiti in ihrer Nähe, ruft sie den
   Maler (`ich_ruf_den_maler`); er läuft hin und übermalt das Symbol in 20 s –
-  das senkt den gemeinsamen Score.
+  das senkt den gemeinsamen Score. Bei der Spawn-Suche in 18–22 Blöcken
+  Entfernung bevorzugt er innerhalb von bis zu 96 Versuchen freie Punkte mit lokaler
+  BFS-Route; hat keiner eine Route, bleibt der erste freie Punkt mit
+  Direktlauf und Timeout-Fallback erhalten.
 - **Bewegung:** Der Weg vor der Patrouille wird geprüft. Eine 1-Node-Stufe
   mit freiem Kopf überwindet sie per `stepheight`, ohne zu springen. Bei
   einer Wand weicht sie seitlich aus (zunächst nach rechts), Wasser (und
@@ -183,6 +186,7 @@ Die spielübergreifenden Verhaltenstests laufen über `tools/behavior_test.py`
   bei Waffenwechsel/Drehen
 - `src/captured.lua` – Passanten-Modus nach Verhaftung (Look, Tempo, HUD-Balken,
   Befreiung durch Symbol) sowie Cop-Modus mit Cop-KI (Issue #16)
+- `src/painter_path.lua` – freie Spawn-Suche, optionale Routenprüfung und BFS
 - `src/painter.lua` – Entity `tag_agitator:painter`, läuft zum Graffiti und
   übermalt es
 - `src/sprint.lua` – Sprint mit Ausdauer (`E`), HUD-Balken

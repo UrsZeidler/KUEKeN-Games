@@ -1,14 +1,15 @@
 -- Agitator – Passanten-Bewegung und Wandern
 -- Aus init.lua ausgelagert (Refactoring-Schritt der Qualitaetsoffensive,
 -- Muster wie police_move/painter_path): node_walkable/body_base_y/
--- is_free_spot, wander_target (Zielwahl mit Fallback-Log-Throttle) sowie
--- die on_step-Bloecke Stuck-Erkennung (stuck_step) und Bewegung
--- (move_step: Hindernis-Umgehung, Velocity/Yaw, Animationswechsel).
--- Einziger Modul-Zustand: fallback_log_timer (globaler Log-Throttle ueber
--- alle Passanten, wie bisher) — er wird ueber decay() aus on_step
--- heruntergezaehlt, damit die Reihenfolge des urspruenglichen on_step
--- erhalten bleibt. Load-Reihenfolge: init.lua setzt agitator_npcs = {}
--- und laedt diese Datei per dofile vor dem Rest; init.lua greift ueber
+-- is_free_spot/is_reachable_spot, wander_target (Zielwahl mit Fallback-
+-- Log-Throttle) sowie die on_step-Bloecke Stuck-Erkennung (stuck_step) und
+-- Bewegung (move_step: Hindernis-Umgehung, Velocity/Yaw, Animationswechsel).
+-- Modul-Zustand: fallback_log_timer (globaler Log-Throttle) und der pro
+-- Level gecachte Aussenflaechen-BFS (navigation_cache). Der Timer wird ueber
+-- decay() aus on_step heruntergezaehlt, damit die Reihenfolge des
+-- urspruenglichen on_step erhalten bleibt. Load-Reihenfolge: init.lua
+-- setzt agitator_npcs = {} und laedt diese Datei per dofile vor dem Rest;
+-- init.lua greift ueber
 -- agitator_npcs.wander zu.
 
 local WALK_SPEED = 1.2
@@ -20,6 +21,7 @@ local STUCK_MIN_MOVE = 0.3
 -- Diagnose-Logging: max. eine Zeile je Kategorie und Passant pro Intervall.
 local LOG_THROTTLE = 30.0
 local fallback_log_timer = 0
+local navigation_cache = {}
 
 local function node_walkable(pos)
 	local def = minetest.registered_nodes[minetest.get_node(pos).name]
@@ -44,6 +46,130 @@ local function is_free_spot(pos)
 	return true
 end
 
+local function grounded_free_spot(pos)
+	local y = body_base_y(pos)
+	return is_free_spot(pos) and node_walkable(vector.new(
+		math.floor(pos.x), y - 1, math.floor(pos.z)))
+end
+
+local function level_index_at(pos)
+	for index, cfg in pairs(agitator_mapgen.LEVELS) do
+		local origin = agitator_mapgen.level_origin(index)
+		if pos.x >= origin.x and pos.x < origin.x + cfg.map.w
+			and pos.z >= origin.z and pos.z < origin.z + cfg.map.h then
+			return index
+		end
+	end
+	return nil
+end
+
+local function navigation_data(level_index)
+	local cfg = level_index and agitator_mapgen.LEVELS[level_index]
+	if not cfg then
+		return nil
+	end
+	local data = navigation_cache[level_index]
+	if data and data.map == cfg.map then
+		return data
+	end
+	data = {
+		map = cfg.map,
+		origin = agitator_mapgen.level_origin(level_index),
+		w = cfg.map.w,
+		h = cfg.map.h,
+		components = {},
+	}
+	for z = 0, data.h - 1 do
+		local px = (cfg.map.rows[z + 1] or ""):find("P", 1, true)
+		if px then
+			data.spawn = { x = px - 1, z = z }
+			break
+		end
+	end
+	navigation_cache[level_index] = data
+	return data
+end
+
+local function local_cell(data, pos)
+	local x = math.floor(pos.x - data.origin.x)
+	local z = math.floor(pos.z - data.origin.z)
+	if x < 0 or x >= data.w or z < 0 or z >= data.h then
+		return nil
+	end
+	return x, z, z * data.w + x
+end
+
+local function component_for(data, home)
+	local sx, sz, start_key
+	if data.spawn then
+		sx, sz = data.spawn.x, data.spawn.z
+		start_key = sz * data.w + sx
+	else
+		sx, sz, start_key = local_cell(data, home)
+	end
+	if data.components[start_key] then
+		return data.components[start_key]
+	end
+	local y = body_base_y(home)
+	local function walkable(x, z)
+		return grounded_free_spot(vector.new(
+			data.origin.x + x, y, data.origin.z + z))
+	end
+	if not walkable(sx, sz) then
+		return nil
+	end
+	local component = { [start_key] = true }
+	local queue = { { sx, sz, start_key } }
+	local head = 1
+	while queue[head] do
+		local cur = queue[head]
+		head = head + 1
+		for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+			local nx, nz = cur[1] + d[1], cur[2] + d[2]
+			if nx >= 0 and nx < data.w and nz >= 0 and nz < data.h then
+				local key = nz * data.w + nx
+				if not component[key] and walkable(nx, nz) then
+					component[key] = true
+					queue[#queue + 1] = { nx, nz, key }
+				end
+			end
+		end
+	end
+	for _, cell in ipairs(queue) do
+		data.components[cell[3]] = component
+	end
+	return component
+end
+
+local function is_reachable_spot(pos, level_index, home)
+	if not level_index or not home then
+		return is_free_spot(pos)
+	end
+	local data = navigation_data(level_index)
+	if not data or body_base_y(pos) ~= body_base_y(home) then
+		return false
+	end
+	local x, _, key = local_cell(data, pos)
+	if not x or not grounded_free_spot(pos) then
+		return false
+	end
+	local hx, _, home_key = local_cell(data, home)
+	if not hx then
+		return false
+	end
+	local component = component_for(data, home)
+	return component ~= nil and component[home_key] == true
+		and component[key] == true
+end
+
+local function reset_navigation(level_index)
+	if level_index then
+		navigation_cache[level_index] = nil
+	else
+		navigation_cache = {}
+	end
+end
+
 -- Animationframes des person.b3d (police.b3d-Geometrie, Idle 0-24,
 -- Walk 24-72 - gleiche verifizierte Pipeline wie beim Polizisten)
 local ANIM_STAND = { x = 0, y = 24 }
@@ -51,23 +177,29 @@ local ANIM_WALK = { x = 24, y = 72 }
 
 local function wander_target(self)
 	local origin = self.home_origin
+	local current = self.object:get_pos()
+	local level_index = self.level_index or level_index_at(origin)
 	local r = 24
 	-- Ziele in Mauern/Gebaeuden sind nie erreichbar und lassen den
 	-- Passanten an der Fassade kleben: nur freie Punkte akzeptieren.
 	for _ = 1, 8 do
 		local x = origin.x + math.random(-r, r)
 		local z = origin.z + math.random(-r, r)
-		local pos = vector.new(x, self.object:get_pos().y, z)
-		if is_free_spot(pos) then
+		local pos = vector.new(x, current.y, z)
+		if is_reachable_spot(pos, level_index, origin) then
 			return pos
 		end
 	end
+	local fallback = vector.new(origin.x, current.y, origin.z)
+	if not is_reachable_spot(fallback, level_index, origin) then
+		fallback = vector.new(current.x, current.y, current.z)
+	end
 	if fallback_log_timer <= 0 then
 		fallback_log_timer = LOG_THROTTLE
-		minetest.log("warning", "[agitator] Passant: kein freies Wanderziel gefunden, gehe zur Heimat "
-			.. minetest.pos_to_string(origin))
+		minetest.log("warning", "[agitator] Passant: kein freies Wanderziel gefunden, Fallback "
+			.. minetest.pos_to_string(fallback))
 	end
-	return vector.new(origin.x, self.object:get_pos().y, origin.z)
+	return fallback
 end
 
 -- Modul-Zustand fallback_log_timer wird aus on_step heraus gedecayed
@@ -140,7 +272,13 @@ local function move_step(self, pos)
 		if node_walkable(vector.new(side.x, base_y, side.z)) then
 			self.target = wander_target(self)
 		else
-			self.target = vector.add(pos, vector.multiply(dir, 6))
+			local side_target = vector.add(pos, vector.multiply(dir, 6))
+			local level_index = self.level_index or level_index_at(self.home_origin)
+			if is_reachable_spot(side_target, level_index, self.home_origin) then
+				self.target = side_target
+			else
+				self.target = wander_target(self)
+			end
 		end
 		return
 	end
@@ -169,6 +307,8 @@ agitator_npcs.wander = {
 	ANIM_STAND = ANIM_STAND,
 	ANIM_WALK = ANIM_WALK,
 	is_free_spot = is_free_spot,
+	is_reachable_spot = is_reachable_spot,
+	reset_navigation = reset_navigation,
 	wander_target = wander_target,
 	decay = decay,
 	stuck_step = stuck_step,

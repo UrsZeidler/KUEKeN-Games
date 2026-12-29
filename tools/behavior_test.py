@@ -890,12 +890,12 @@ if themef then themef:close() end
 -- Uebersichtskarte: HUD-Bild beim Join, Karten-Grundriss + Markierungen
 -- (Polizisten, andere Spieler) im Wahrnehmungsradius, Update per Globalstep.
 local map_base_ok = true
-for i = 1, 5 do
+for i = 1, 6 do
   local mf = io.open(minetest.get_modpath("agitator_mapgen")
     .. "/textures/agitator_mapgen_minimap_level" .. i .. ".png", "rb")
   if not mf then map_base_ok = false else mf:close() end
 end
-check("Karten-Grundriss-Texturen vorhanden (Level 1-5)", map_base_ok)
+check("Karten-Grundriss-Texturen vorhanden (Level 1-6)", map_base_ok)
 local map_player = make_player("map_test", {x=12, y=1, z=12})
 players_list[#players_list+1] = map_player
 for _, f in ipairs(registered_on_join) do f(map_player) end
@@ -1545,7 +1545,10 @@ for _, p in ipairs(agitator_mapgen.civilian_spawns(3)) do
   nset[minetest.pos_to_string(p)] = true
 end
 local n_before = #objects_list
+local saved_vm_marker = vm_last
+agitator_mapgen.build_level(3)
 agitator_npcs.spawn_civilians(3, 2)
+vm_last = saved_vm_marker
 local n_on_marker = 0
 for i = n_before + 1, #objects_list do
   local e = objects_list[i]:get_luaentity()
@@ -2375,7 +2378,7 @@ do
   agitator.show_level_menu("urs")
   local last3 = shown_formspecs[#shown_formspecs]
   check("Esc vergisst Dropdown-Auswahl (menu_sel aufgeraeumt)", last3 ~= nil
-    and last3.spec:find("level_sel;Level 1,Level 2,Level 3,Level 4,Level 5;2]", 1, true) ~= nil,
+    and last3.spec:find("level_sel;Level 1,Level 2,Level 3,Level 4,Level 5,Level 6;2]", 1, true) ~= nil,
     tostring(last3 and last3.spec:sub(1, 200)))
 end
 
@@ -7171,19 +7174,19 @@ do
     string.format("target=%s", tostring(e4.target)))
 
   -- N3: Wand vorn -> Debug-Log, Drehung, Seitliche frei -> Ziel seitlich
-  build_cells(95, 95, 110, 110, {{100, 1, 101}, {100, 2, 101}})
-  local o3, e3 = spawn_passant(100, 1, 100)
+  build_cells(1995, 1995, 2010, 2010, {{2000, 1, 2001}, {2000, 2, 2001}})
+  local o3, e3 = spawn_passant(2000, 1, 2000)
   e3.check_timer = 999
   e3.stuck_timer = 0
   e3.block_log_timer = 0
-  e3.target = {x = 100, y = 1, z = 106}
+  e3.target = {x = 2000, y = 1, z = 2006}
   TagAgitator.config.debug = true
   local nlog3 = #log_lines
   passant_def.on_step(e3, 0.1)
   TagAgitator.config.debug = saved_debug
   check("Passant Wand: Block-Log + 90-Grad-Drehung + neues Seitenziel",
     log_contains("blockiert bei", nlog3 + 1)
-      and e3.target ~= nil and e3.target.x == 106 and e3.target.z == 100,
+      and e3.target ~= nil and e3.target.x == 2006 and e3.target.z == 2000,
     string.format("log=%s target=%s",
       tostring(log_contains("blockiert bei", nlog3 + 1)),
       tostring(e3.target)))
@@ -7251,10 +7254,29 @@ do
 
   -- N9: spawn_civilians Basis-Fallback (Z368-369): alle 8 Zufalls-
   -- kandidaten blockiert (math.random gepatcht auf +6/+6), Basis frei.
-  build_cells(695, 695, 715, 715, {{706, 1, 706}, {706, 2, 706}})
-  agitator_mapgen.civilian_spawns = function()
-    return {{x = 700, y = 1, z = 700}}
+  local rows9 = {}
+  for z = 0, 14 do
+    local row = {}
+    for x = 0, 14 do
+      row[x + 1] = (x == 7 and z == 7) and "N" or "."
+    end
+    rows9[z + 1] = table.concat(row)
   end
+  agitator_mapgen.LEVELS[98] = {
+    map = {w = 15, h = 15, meta = {}, rows = rows9}}
+  local origin9 = agitator_mapgen.level_origin(98)
+  local base9 = agitator_mapgen.civilian_spawns(98)[1]
+  local cells9 = {}
+  for x = 0, 14 do
+    for z = 0, 14 do
+      cells9[#cells9 + 1] = {origin9.x + x, 0, origin9.z + z}
+    end
+  end
+  cells9[#cells9 + 1] = {base9.x + 6, 1, base9.z + 6}
+  cells9[#cells9 + 1] = {base9.x + 6, 2, base9.z + 6}
+  local saved_vm9 = vm_last
+  build_cells(origin9.x - 1, origin9.z - 1,
+    origin9.x + 15, origin9.z + 15, cells9)
   local old_random = math.random
   math.random = function(a, b)
     if b ~= nil then
@@ -7266,14 +7288,17 @@ do
       return old_random()
     end
   end
-  local n9 = agitator_npcs.spawn_civilians(1, 1)
+  local n9 = agitator_npcs.spawn_civilians(98, 1)
   math.random = old_random
-  agitator_mapgen.civilian_spawns = old_civ
   local o9 = objects_list[#objects_list]
   local p9 = o9 and o9:get_pos()
   check("Passant spawn_civilians: Kandidaten zu -> Spawn auf Basis",
-    n9 == 1 and p9 ~= nil and p9.x == 700 and p9.y == 1 and p9.z == 700,
+    n9 == 1 and p9 ~= nil and p9.x == base9.x and p9.y == base9.y
+      and p9.z == base9.z,
     string.format("n=%s pos=%s", tostring(n9), tostring(p9)))
+  agitator_mapgen.LEVELS[98] = nil
+  agitator_npcs.wander.reset_navigation(98)
+  vm_last = saved_vm9
 
   -- N10: count_graffiti_near bei Storage nil -> 0 (Z109), happy bleibt false
   local o10, e10 = spawn_passant(650, 1, 650)
@@ -10237,7 +10262,7 @@ do
   local mg = agitator_mapgen
   local cfg5 = mg.LEVELS[5]
   check("Level 5 Stadtpark: produktiv geladen",
-    #mg.LEVELS == 5 and cfg5 ~= nil and cfg5.time_limit == 420
+    cfg5 ~= nil and cfg5.time_limit == 420
       and cfg5.required_symbols == 8 and cfg5.cops == 7
       and cfg5.civilians == 18 and cfg5.symbol_abstand == 24
       and cfg5.players_min == 2 and cfg5.players_max == 6
@@ -10373,6 +10398,646 @@ do
       tostring(planned5), tostring(advanced5), tostring(agitator.current_level)))
   math.random = saved_random5
   players_list, pending = saved_players5, saved_pending5
+end
+
+do
+  local mg = agitator_mapgen
+  local cfg6 = mg.LEVELS[6]
+  check("Level 6 Altstadt: produktiv geladen",
+    #mg.LEVELS == 6 and cfg6 ~= nil and cfg6.time_limit == 420
+      and cfg6.required_symbols == 7 and cfg6.cops == 8
+      and cfg6.civilians == 25 and cfg6.symbol_abstand == 20
+      and cfg6.players_min == 3 and cfg6.players_max == 8
+      and cfg6.seed == 6 and cfg6.tageszeit == 0.75
+      and cfg6.police_speed == 3.0 and cfg6.skin == "altstadt"
+      and cfg6.house_floors == 2 and mg.LEVELS[5].house_floors == nil
+      and cfg6.house_doors == "closed" and mg.LEVELS[5].house_doors == "open"
+      and cfg6.map.w == 128 and cfg6.map.h == 128,
+    string.format("levels=%d cfg=%s", #mg.LEVELS, tostring(cfg6 ~= nil)))
+
+  local cops6, civilians6 = mg.cop_spawns(6), mg.civilian_spawns(6)
+  local points6 = mg.street_points(6)
+  local routes6 = #cops6 == 8 and #civilians6 == 25 and #points6 > 0
+  for index, pos in ipairs(cops6) do
+    local route = mg.patrol_route(6, pos, index)
+    routes6 = routes6 and route ~= nil and #route >= 2
+  end
+  check("Level 6 Altstadt: Marker und alle Patrouillenrouten", routes6,
+    string.format("cops=%d civilians=%d points=%d routes=%s",
+      #cops6, #civilians6, #points6, tostring(routes6)))
+
+  local saved_vm6 = vm_last
+  local spawn6 = nil
+  mg.build_level(6, function(spawn) spawn6 = spawn end)
+  local origin6 = mg.level_origin(6)
+  local function nm6(x, y, z)
+    return minetest.get_node(vector.new(origin6.x + x, y, origin6.z + z)).name
+  end
+  local walls6 = spawn6 ~= nil and vector.distance(spawn6,
+    vector.new(origin6.x + 66, 1, origin6.z + 64)) < 0.01
+  local lanterns6 = true
+  local spray_count6, lantern_count6 = 0, 0
+  local wall_bad6 = "none"
+  for z = 0, 127 do
+    local row = cfg6.map.rows[z + 1]
+    for x = 0, 127 do
+      local c = row:sub(x + 1, x + 1)
+      if c == "S" then
+        spray_count6 = spray_count6 + 1
+        local wall_ok = nm6(x, 1, z) == "agitator_nodes:rusticated"
+        for y = 2, 4 do
+          wall_ok = wall_ok and nm6(x, y, z) == "agitator_nodes:fachwerk"
+        end
+        wall_ok = wall_ok and nm6(x, 5, z) == "air"
+        if not wall_ok and wall_bad6 == "none" then
+          wall_bad6 = string.format("%d,%d nodes=%s/%s/%s/%s/%s",
+            x, z, nm6(x, 1, z), nm6(x, 2, z), nm6(x, 3, z),
+            nm6(x, 4, z), nm6(x, 5, z))
+        end
+        walls6 = walls6 and wall_ok
+      elseif c == "L" then
+        lantern_count6 = lantern_count6 + 1
+        for y = 1, 3 do
+          lanterns6 = lanterns6 and nm6(x, y, z) == "agitator_nodes:lantern_post"
+        end
+        lanterns6 = lanterns6 and nm6(x, 4, z) == "agitator_nodes:lantern_on"
+          and nm6(x, 5, z) == "air"
+      end
+    end
+  end
+  check("Level 6 Altstadt: Spawn und 28 Spruehwaende gebaut",
+    walls6 and spray_count6 == 28,
+    string.format("spawn=%s local=%d,%d,%d walls=%d bad=%s", tostring(spawn6),
+      spawn6 and spawn6.x - origin6.x or -1,
+      spawn6 and spawn6.y or -1, spawn6 and spawn6.z - origin6.z or -1,
+      spray_count6, wall_bad6))
+
+  local function map_char6(x, z)
+    if x < 0 or x >= 128 or z < 0 or z >= 128 then return "#" end
+    return cfg6.map.rows[z + 1]:sub(x + 1, x + 1)
+  end
+  local house_cells6, narrow6, trees6 = 0, 0, 0
+  local ground_bad6 = "none"
+  for z = 0, 127 do
+    for x = 0, 127 do
+      local c = map_char6(x, z)
+      if c == "H" then
+        house_cells6 = house_cells6 + 1
+        if nm6(x, 0, z) == "air" and ground_bad6 == "none" then
+          ground_bad6 = string.format("%d,%d", x, z)
+        end
+      elseif c == "," then
+        local horizontal = map_char6(x - 1, z) == "H"
+          and map_char6(x + 1, z) == "H"
+        local vertical = map_char6(x, z - 1) == "H"
+          and map_char6(x, z + 1) == "H"
+        if horizontal or vertical then narrow6 = narrow6 + 1 end
+      end
+      if nm6(x, 1, z) == "agitator_nodes:tree_trunk" then
+        trees6 = trees6 + 1
+      end
+    end
+  end
+  check("Level 6 Altstadt: 10060 H-Zellen ohne Ein-Zellen-Luecken",
+    house_cells6 == 10060 and narrow6 == 0 and ground_bad6 == "none",
+    string.format("H=%d enge=%d boden=%s", house_cells6, narrow6, ground_bad6))
+  check("Level 6 Altstadt: 11 Hofbaeume in sicheren H-Regionen",
+    trees6 == 11, tostring(trees6))
+  check("Level 6 Altstadt: 14 Laternen gebaut",
+    lanterns6 and lantern_count6 == 14,
+    string.format("lanterns=%d ok=%s", lantern_count6, tostring(lanterns6)))
+
+  local function exterior_wall6(x, z)
+    return map_char6(x, z) == "H" and (map_char6(x - 1, z) ~= "H"
+      or map_char6(x + 1, z) ~= "H" or map_char6(x, z - 1) ~= "H"
+      or map_char6(x, z + 1) ~= "H")
+  end
+  local exterior6, height_bad6 = 0, "none"
+  for z = 0, 127 do
+    for x = 0, 127 do
+      if exterior_wall6(x, z) then
+        exterior6 = exterior6 + 1
+        if (nm6(x, 5, z) ~= "agitator_nodes:fachwerk"
+          or nm6(x, 8, z) ~= "agitator_nodes:cornice"
+          or nm6(x, 9, z) ~= "agitator_nodes:roof"
+          or nm6(x, 11, z) ~= "air") and height_bad6 == "none" then
+          height_bad6 = string.format("%d,%d nodes=%s/%s/%s/%s", x, z,
+            nm6(x, 5, z), nm6(x, 8, z), nm6(x, 9, z), nm6(x, 11, z))
+        end
+      end
+    end
+  end
+  check("Level 6 Altstadt: genau zwei Fachwerk-Geschosse",
+    exterior6 == 1828 and height_bad6 == "none",
+    string.format("exterior=%d height=%s", exterior6, height_bad6))
+
+  local window_names6 = {
+    "agitator_nodes:window_altstadt",
+    "agitator_nodes:window_altstadt_curtain",
+    "agitator_nodes:window_altstadt_dark",
+    "agitator_nodes:window_altstadt_lit",
+  }
+  local window_counts6, old_windows6 = {}, 0
+  for _, y in ipairs({3, 7}) do
+    for z = 0, 127 do
+      for x = 0, 127 do
+        if exterior_wall6(x, z) then
+          local name = nm6(x, y, z)
+          if name == "agitator_nodes:window"
+            or name == "agitator_nodes:window_lit" then
+            old_windows6 = old_windows6 + 1
+          end
+          if name:find("window_altstadt", 1, true) then
+            local k = name .. "@" .. y
+            window_counts6[k] = (window_counts6[k] or 0) + 1
+          end
+        end
+      end
+    end
+  end
+  local windows_ok6 = old_windows6 == 0
+    and registered_nodes["agitator_nodes:window_altstadt_lit"].light_source == 6
+  local window_detail6 = {}
+  for _, name in ipairs(window_names6) do
+    local lower = window_counts6[name .. "@3"] or 0
+    local upper = window_counts6[name .. "@7"] or 0
+    windows_ok6 = windows_ok6 and lower > 0 and upper > 0
+    window_detail6[#window_detail6 + 1] = string.format("%s=%d/%d",
+      name:match("([^:]+)$"), lower, upper)
+  end
+  check("Level 6 Altstadt: vier Fensterarten in beiden Geschossen",
+    windows_ok6, table.concat(window_detail6, ",")
+      .. string.format(" old=%d", old_windows6))
+
+  local function voxel_key6(x, z) return z * 128 + x end
+  local function free_cell6(x, z)
+    if x < 0 or x >= 128 or z < 0 or z >= 128 then return false end
+    return nm6(x, 0, z) ~= "air" and nm6(x, 1, z) == "air"
+      and nm6(x, 2, z) == "air"
+  end
+  local free_voxels6 = {}
+  for z = 0, 127 do
+    for x = 0, 127 do
+      if free_cell6(x, z) then free_voxels6[voxel_key6(x, z)] = true end
+    end
+  end
+  local reached_voxels6 = {}
+  local queue6 = {}
+  local start_key6 = voxel_key6(66, 64)
+  if free_voxels6[start_key6] then
+    reached_voxels6[start_key6] = true
+    queue6[1] = {66, 64}
+  end
+  local head6 = 1
+  while queue6[head6] do
+    local cur = queue6[head6]
+    head6 = head6 + 1
+    for _, d in ipairs({{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) do
+      local nx, nz = cur[1] + d[1], cur[2] + d[2]
+      local key = voxel_key6(nx, nz)
+      if nx >= 0 and nx < 128 and nz >= 0 and nz < 128
+        and free_voxels6[key] and not reached_voxels6[key] then
+        reached_voxels6[key] = true
+        queue6[#queue6 + 1] = {nx, nz}
+      end
+    end
+  end
+  local doors6, door_count6 = true, 0
+  local door_bad6 = "none"
+  for _, pos in ipairs({
+      {5, 8, 5, 9}, {10, 54, 10, 55}, {10, 104, 10, 105},
+      {5, 112, 5, 111}, {42, 20, 42, 21}, {44, 64, 44, 65},
+      {44, 104, 44, 105}, {52, 100, 52, 99}, {78, 20, 78, 21},
+      {87, 48, 87, 49}, {92, 106, 92, 107}, {84, 100, 84, 99},
+      {115, 58, 115, 59}, {115, 106, 115, 107}, {120, 8, 120, 9},
+      {120, 114, 120, 113}}) do
+    local dx, dz, ox, oz = pos[1], pos[2], pos[3], pos[4]
+    local ix, iz = dx - (ox - dx), dz - (oz - dz)
+    local inside_key = voxel_key6(ix, iz)
+    local closed = nm6(dx, 1, dz) == "agitator_nodes:door_lower"
+      and nm6(dx, 2, dz) == "agitator_nodes:door_upper"
+    local outside = nm6(ox, 1, oz) == "air" and nm6(ox, 2, oz) == "air"
+      and reached_voxels6[voxel_key6(ox, oz)] == true
+    local sealed = not free_voxels6[inside_key] or not reached_voxels6[inside_key]
+    local ok = closed and outside and sealed
+    if not ok and door_bad6 == "none" then
+      door_bad6 = string.format(
+        "%d,%d -> %d,%d nodes=%s/%s outside=%s inside=%s",
+        dx, dz, ox, oz, nm6(dx, 1, dz), nm6(dx, 2, dz),
+        tostring(outside), tostring(reached_voxels6[inside_key]))
+    end
+    doors6 = doors6 and ok
+    door_count6 = door_count6 + 1
+  end
+  check("Level 6 Altstadt: 16 geschlossene Tueren mit Textur",
+    doors6 and door_count6 == 16, door_bad6)
+
+  local interiors6, interior_bad6 = true, "none"
+  for z = 0, 127 do
+    for x = 0, 127 do
+      local key = voxel_key6(x, z)
+      if map_char6(x, z) == "H" and free_voxels6[key]
+        and reached_voxels6[key] then
+        interiors6 = false
+        if interior_bad6 == "none" then
+          interior_bad6 = string.format("%d,%d erreicht", x, z)
+        end
+      end
+    end
+  end
+  check("Level 6 Altstadt: H-Innenraeume sind geschlossen",
+    interiors6, interior_bad6)
+
+  local free_count6, reached_count6, sealed_count6 = 0, 0, 0
+  local outside_samples6 = {}
+  for z = 0, 127 do
+    for x = 0, 127 do
+      local key = voxel_key6(x, z)
+      if free_voxels6[key] then
+        free_count6 = free_count6 + 1
+        if reached_voxels6[key] then
+          reached_count6 = reached_count6 + 1
+        else
+          sealed_count6 = sealed_count6 + 1
+          if map_char6(x, z) ~= "H" and #outside_samples6 < 12 then
+            outside_samples6[#outside_samples6 + 1] = string.format(
+              "%d,%d:%s", x, z, map_char6(x, z))
+          end
+        end
+      end
+    end
+  end
+  check("Level 6 Altstadt: Aussenwege zusammenhaengend und Innenraeume zu",
+    free_count6 == 13953 and reached_count6 == 5774
+      and sealed_count6 == 8179 and #outside_samples6 == 0,
+    string.format("free=%d reached=%d sealed=%d outside=%s",
+      free_count6, reached_count6, sealed_count6,
+      table.concat(outside_samples6, ",")))
+
+  local wander6 = agitator_npcs.wander
+  local home6 = civilians6[1]
+  local sealed6 = vector.new(origin6.x + 4, 1, origin6.z + 29)
+  wander6.reset_navigation(6)
+  check("Level 6 Passanten: Aussen- und Innenzellen werden unterschieden",
+    home6 ~= nil and wander6.is_reachable_spot(home6, 6, home6)
+      and free_voxels6[voxel_key6(4, 29)]
+      and not reached_voxels6[voxel_key6(4, 29)]
+      and not wander6.is_reachable_spot(sealed6, 6, home6),
+    string.format("home=%s sealed_free=%s sealed_reached=%s",
+      tostring(home6 ~= nil and wander6.is_reachable_spot(home6, 6, home6)),
+      tostring(free_voxels6[voxel_key6(4, 29)]),
+      tostring(reached_voxels6[voxel_key6(4, 29)])))
+  local saved_civilians6b = agitator_mapgen.civilian_spawns
+  local saved_random6b = math.random
+  local saved_objects6b = #objects_list
+  agitator_mapgen.civilian_spawns = function() return {sealed6} end
+  math.random = function(a, b)
+    if a == -6 and b == 6 then return -6 end
+    if a ~= nil and b == nil then return 1 end
+    return 0.5
+  end
+  local sealed_spawned6b = agitator_npcs.spawn_civilians(6, 1)
+  agitator_mapgen.civilian_spawns = saved_civilians6b
+  math.random = saved_random6b
+  for i = #objects_list, saved_objects6b + 1, -1 do
+    objects_list[i]:remove()
+    objects_list[i] = nil
+  end
+  check("Level 6 Passanten: Versiegelte Basis wird nicht als Fallback gespawnt",
+    sealed_spawned6b == 0 and #objects_list == saved_objects6b,
+    string.format("spawned=%d objects=%d/%d", sealed_spawned6b,
+      #objects_list, saved_objects6b))
+
+  local vm_ground6 = vm_last
+  local ground_index6 = (home6.z - vm_ground6.emin.z) * vm_ground6.W
+    * vm_ground6.H + (0 - vm_ground6.emin.y) * vm_ground6.W
+    + (home6.x - vm_ground6.emin.x) + 1
+  local saved_ground6 = vm_ground6.data[ground_index6]
+  local outside6 = vector.new(origin6.x + 129, 1, origin6.z + 11)
+  local outside_ground_index6 = (outside6.z - vm_ground6.emin.z)
+    * vm_ground6.W * vm_ground6.H + (0 - vm_ground6.emin.y) * vm_ground6.W
+    + (outside6.x - vm_ground6.emin.x) + 1
+  local saved_outside_ground6 = vm_ground6.data[outside_ground_index6]
+  vm_ground6.data[outside_ground_index6] = saved_ground6
+  wander6.reset_navigation(6)
+  local outside_rejected6 = not wander6.is_reachable_spot(outside6, 6, home6)
+  vm_ground6.data[outside_ground_index6] = saved_outside_ground6
+  wander6.reset_navigation(6)
+  local collision_key6 = voxel_key6(129, 11)
+  local invalid_level_rejected6 = not wander6.is_reachable_spot(home6, 999, home6)
+  local wrong_height_rejected6 = not wander6.is_reachable_spot(
+    vector.new(home6.x, 2, home6.z), 6, home6)
+  local outside_home_rejected6 = not wander6.is_reachable_spot(home6, 6,
+    vector.new(origin6.x - 1, 1, home6.z))
+  check("Level 6 Passanten: Kartenrand wird abgelehnt",
+    outside_rejected6 and invalid_level_rejected6 and wrong_height_rejected6
+      and outside_home_rejected6 and collision_key6 == voxel_key6(1, 12)
+      and reached_voxels6[collision_key6]
+      and vm_ground6.data[outside_ground_index6] == saved_outside_ground6,
+    string.format("rejected=%s level=%s height=%s home=%s collision=%s reached=%s restored=%s",
+      tostring(outside_rejected6), tostring(invalid_level_rejected6),
+      tostring(wrong_height_rejected6), tostring(outside_home_rejected6),
+      tostring(collision_key6 == voxel_key6(1, 12)),
+      tostring(reached_voxels6[collision_key6]),
+      tostring(vm_ground6.data[outside_ground_index6] == saved_outside_ground6)))
+
+  vm_ground6.data[ground_index6] = 0
+  wander6.reset_navigation(6)
+  local ground_rejected6 = not wander6.is_reachable_spot(home6, 6, home6)
+  vm_ground6.data[ground_index6] = saved_ground6
+  wander6.reset_navigation(6)
+  local spawn_ground_index6 = (spawn6.z - vm_ground6.emin.z) * vm_ground6.W
+    * vm_ground6.H + (0 - vm_ground6.emin.y) * vm_ground6.W
+    + (spawn6.x - vm_ground6.emin.x) + 1
+  local saved_spawn_ground6 = vm_ground6.data[spawn_ground_index6]
+  vm_ground6.data[spawn_ground_index6] = 0
+  wander6.reset_navigation(6)
+  local spawn_ground_rejected6 = not wander6.is_reachable_spot(home6, 6, home6)
+  vm_ground6.data[spawn_ground_index6] = saved_spawn_ground6
+  wander6.reset_navigation(6)
+  check("Level 6 Passanten: Fehlender Boden wird abgelehnt",
+    ground_rejected6 and spawn_ground_rejected6
+      and vm_ground6.data[ground_index6] == saved_ground6
+      and vm_ground6.data[spawn_ground_index6] == saved_spawn_ground6,
+    string.format("rejected=%s spawn=%s restored=%s/%s",
+      tostring(ground_rejected6), tostring(spawn_ground_rejected6),
+      tostring(vm_ground6.data[ground_index6] == saved_ground6),
+      tostring(vm_ground6.data[spawn_ground_index6] == saved_spawn_ground6)))
+
+  local saved_random6n = math.random
+  local random_state6n = 1
+  local function random6n(a, b)
+    random_state6n = (random_state6n * 74 + 39) % 2147483647
+    local value = random_state6n / 2147483647
+    if a ~= nil and b ~= nil then
+      return a + math.floor(value * (b - a + 1))
+    end
+    if a ~= nil then
+      return 1 + math.floor(value * a)
+    end
+    return value
+  end
+  local function npc_cell_bad6(pos)
+    local x = math.floor(pos.x - origin6.x)
+    local z = math.floor(pos.z - origin6.z)
+    if x < 0 or x >= 128 or z < 0 or z >= 128 then
+      return true
+    end
+    return not reached_voxels6[voxel_key6(x, z)]
+  end
+  local function side_case6(want_valid)
+    for z = 0, 127 do
+      for x = 0, 127 do
+        if reached_voxels6[voxel_key6(x, z)] then
+          for _, d in ipairs({{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) do
+            local fx, fz = x + d[1], z + d[2]
+            local feet = registered_nodes[nm6(fx, 1, fz)]
+            local head = registered_nodes[nm6(fx, 2, fz)]
+            if (feet and feet.walkable) or (head and head.walkable) then
+              local sx, sz = d[2], -d[1]
+              local side = registered_nodes[nm6(x + sx, 1, z + sz)]
+              if not (side and side.walkable) then
+                local tx, tz = x + sx * 6, z + sz * 6
+                local valid = tx >= 0 and tx < 128 and tz >= 0 and tz < 128
+                  and reached_voxels6[voxel_key6(tx, tz)] == true
+                if valid == want_valid then
+                  return {x = x, z = z, dx = d[1], dz = d[2], tx = tx, tz = tz}
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+    return nil
+  end
+  local function run_side_case6(case)
+    local pos = vector.new(origin6.x + case.x, 1, origin6.z + case.z)
+    local entity = {
+      home_origin = home6,
+      level_index = 6,
+      block_log_timer = 999,
+      happy = false,
+      target = vector.new(pos.x + case.dx * 2, 1, pos.z + case.dz * 2),
+      object = {get_pos = function() return pos end},
+    }
+    wander6.move_step(entity, pos)
+    return entity.target
+  end
+  local valid_side6 = side_case6(true)
+  local invalid_side6 = side_case6(false)
+  local saved_random6s = math.random
+  random_state6n = 777
+  math.random = random6n
+  wander6.reset_navigation(6)
+  local valid_target6 = valid_side6 and run_side_case6(valid_side6) or nil
+  local invalid_target6 = invalid_side6 and run_side_case6(invalid_side6) or nil
+  math.random = saved_random6s
+  local valid_side_ok6 = valid_side6 and valid_target6
+    and valid_target6.x == origin6.x + valid_side6.tx
+    and valid_target6.z == origin6.z + valid_side6.tz
+  local invalid_side_ok6 = invalid_side6 and invalid_target6
+    and (invalid_target6.x ~= origin6.x + invalid_side6.tx
+      or invalid_target6.z ~= origin6.z + invalid_side6.tz)
+    and not npc_cell_bad6(invalid_target6)
+  check("Level 6 Passanten: Ausweichziele verwenden die Reachability",
+    valid_side_ok6 and invalid_side_ok6,
+    string.format("valid=%s invalid=%s target=%s",
+      tostring(valid_side_ok6), tostring(invalid_side_ok6),
+      invalid_target6 and minetest.pos_to_string(invalid_target6) or "nil"))
+
+  local spawn_total6n, spawn_bad6n = 0, 0
+  math.random = random6n
+  for seed = 1, 10 do
+    random_state6n = seed
+    local before = #objects_list
+    local spawned = agitator_npcs.spawn_civilians(6, 25)
+    if spawned ~= 25 then
+      spawn_bad6n = spawn_bad6n + 1
+    end
+    for i = before + 1, #objects_list do
+      local obj = objects_list[i]
+      local ent = obj and obj:get_luaentity()
+      if ent and ent.name == "agitator_npcs:passant" then
+        spawn_total6n = spawn_total6n + 1
+        if npc_cell_bad6(obj:get_pos()) then
+          spawn_bad6n = spawn_bad6n + 1
+        end
+      end
+    end
+    for i = #objects_list, before + 1, -1 do
+      objects_list[i]:remove()
+      objects_list[i] = nil
+    end
+  end
+  check("Level 6 Passanten: 250 deterministische Spawns erreichen die Aussenflaeche",
+    spawn_total6n == 250 and spawn_bad6n == 0,
+    string.format("total=%d bad=%d", spawn_total6n, spawn_bad6n))
+
+  local wander_total6n, wander_bad6n, wander_moved6n = 0, 0, 0
+  random_state6n = 991
+  for _, base in ipairs(civilians6) do
+    local entity = {home_origin = base,
+      object = {get_pos = function() return base end}}
+    for _ = 1, 40 do
+      local target = wander6.wander_target(entity)
+      wander_total6n = wander_total6n + 1
+      if npc_cell_bad6(target) then
+        wander_bad6n = wander_bad6n + 1
+      end
+      if target.x ~= base.x or target.z ~= base.z then
+        wander_moved6n = wander_moved6n + 1
+      end
+    end
+  end
+  math.random = saved_random6n
+  check("Level 6 Passanten: 1000 Wanderziele bleiben auf der Aussenflaeche",
+    wander_total6n == 1000 and wander_bad6n == 0 and wander_moved6n > 100,
+    string.format("total=%d bad=%d moved=%d",
+      wander_total6n, wander_bad6n, wander_moved6n))
+  wander6.reset_navigation()
+
+  local painter_key6 = "altstadt-review-route"
+  local saved_storage6p = TagAgitator.graffiti.storage
+  local saved_persisted6p = storage_data["graffiti"]
+  local saved_objects6p = #objects_list
+  local saved_random6p = math.random
+  local painter_entry6 = {
+    pos = vector.new(origin6.x + 1, 1, origin6.z + 9),
+    dir = {x = 1, y = 0, z = 0},
+  }
+  TagAgitator.graffiti.storage = {[painter_key6] = painter_entry6}
+  local painter_target6 = vector.new(origin6.x + 2, 1, origin6.z + 9)
+  local random_values6 = {0.224444609188, 0.495901120946, 0, 0.5}
+  local random_calls6 = 0
+  math.random = function()
+    random_calls6 = random_calls6 + 1
+    return random_values6[random_calls6] or 0.5
+  end
+  local bad_spawn6 = TagAgitator.painter_path.find_spawn_pos(
+    painter_entry6, painter_target6)
+  local default_calls6 = random_calls6
+  local bad_route6
+  if bad_spawn6 then
+    bad_route6 = TagAgitator.painter.find_path(bad_spawn6, painter_target6)
+  end
+  local bad_free6 = bad_spawn6
+    and TagAgitator.painter_path.free_spot(bad_spawn6) or false
+  local bad_cell_x6 = bad_spawn6
+    and math.floor(bad_spawn6.x - origin6.x + 0.5) or -1
+  local bad_cell_z6 = bad_spawn6
+    and math.floor(bad_spawn6.z - origin6.z + 0.5) or -1
+  local bad_char6 = map_char6(bad_cell_x6, bad_cell_z6)
+  check("Level 6 Maler: Review-Spawn ist freier H-Innenraum ohne Lokalroute",
+    bad_cell_x6 == 4 and bad_cell_z6 == 29 and bad_char6 == "H"
+      and default_calls6 == 2 and bad_spawn6 ~= nil
+      and math.abs(bad_spawn6.x - (origin6.x + 4.194982)) < 0.000001
+      and math.abs(bad_spawn6.z - (origin6.z + 28.726544)) < 0.000001
+      and bad_free6 and bad_route6 == nil,
+    string.format("char=%s cell=%d,%d calls=%d spawn=%s free=%s route=%s",
+      bad_char6, bad_cell_x6, bad_cell_z6, default_calls6,
+      bad_spawn6 and string.format("%.3f,%.3f",
+        bad_spawn6.x - origin6.x, bad_spawn6.z - origin6.z) or "nil",
+      tostring(bad_free6), tostring(bad_route6 ~= nil)))
+
+  random_calls6 = 0
+  local called6p = TagAgitator.painter.summon_near(painter_target6)
+  math.random = saved_random6p
+  local painter_object6 = objects_list[#objects_list]
+  local painter_entity6 = painter_object6 and painter_object6:get_luaentity()
+  local painter_spawn6 = painter_object6 and painter_object6:get_pos()
+  local route_retry6 = called6p and painter_entity6 ~= nil
+    and painter_entity6.route ~= nil and #painter_entity6.route >= 1
+    and random_calls6 == 4 and painter_spawn6 ~= nil
+    and math.abs(painter_spawn6.x - (origin6.x + 21)) < 0.001
+    and math.abs(painter_spawn6.z - (origin6.z + 9)) < 0.001
+  check("Level 6 Maler: summon_near wechselt nach fehlender Route den Spawn",
+    route_retry6,
+    string.format("called=%s calls=%d spawn=%s route=%s",
+      tostring(called6p), random_calls6,
+      painter_spawn6 and string.format("%.3f,%.3f",
+        painter_spawn6.x - origin6.x, painter_spawn6.z - origin6.z) or "nil",
+      tostring(painter_entity6 and painter_entity6.route ~= nil)))
+
+  local removed6p, removal_dist6p, removal_age6p = false, nil, nil
+  if painter_entity6 then
+    local painter_def6 = registered_entities["tag_agitator:painter"]
+    for _ = 1, 400 do
+      painter_def6.on_step(painter_entity6, 0.2)
+      local pos = painter_entity6.object:get_pos()
+      local dist = vector.distance(vector.new(pos.x, 0, pos.z),
+        vector.new(painter_target6.x, 0, painter_target6.z))
+      if not TagAgitator.graffiti.storage[painter_key6] then
+        removed6p, removal_dist6p, removal_age6p = true, dist, painter_entity6.age
+        break
+      end
+    end
+  end
+  check("Level 6 Maler: Anfahrt uebertuencht nah am Symbol statt per Timeout",
+    removed6p and removal_dist6p < 0.8 and removal_age6p < 60,
+    string.format("removed=%s dist=%s age=%s", tostring(removed6p),
+      tostring(removal_dist6p), tostring(removal_age6p)))
+
+  TagAgitator.painter.clear_summon(painter_key6)
+  TagAgitator.graffiti.storage = saved_storage6p
+  storage_data["graffiti"] = saved_persisted6p
+  math.random = saved_random6p
+  for i = #objects_list, saved_objects6p + 1, -1 do
+    objects_list[i]:remove()
+    objects_list[i] = nil
+  end
+
+  vm_last = saved_vm6
+
+  local menu6 = make_player("altstadt_menu", {x=0, y=20, z=0})
+  players_by_name["altstadt_menu"] = menu6
+  local saved_shown6 = shown_formspecs
+  shown_formspecs = {}
+  for _, f in ipairs(registered_on_receive) do
+    f(menu6, "agitator:levels", { level_sel = "Level 6" })
+  end
+  local last6 = shown_formspecs[#shown_formspecs]
+  check("Level 6 Altstadt: Menue mit Meta und Minimap",
+    last6 ~= nil and last6.spec:find("agitator_mapgen_minimap_level6.png", 1, true) ~= nil
+      and last6.spec:find("Zeit: 7:00", 1, true) ~= nil
+      and last6.spec:find("Symbole: 7", 1, true) ~= nil
+      and last6.spec:find("Cops: 8", 1, true) ~= nil
+      and last6.spec:find("Passanten: 25", 1, true) ~= nil
+      and last6.spec:find("Karte fuer 3 bis 8 Spieler ausgelegt.", 1, true) ~= nil
+      and last6.spec:find("Tageszeit: Daemmerung", 1, true) ~= nil,
+    tostring(last6 and last6.spec:sub(1, 240)))
+  shown_formspecs = saved_shown6
+  players_by_name["altstadt_menu"] = nil
+
+  local saved_players6, saved_pending6 = players_list, pending
+  local saved_random6 = math.random
+  players_list, pending = {}, {}
+  math.random = function(_) return 1 end
+  agitator.start_level(5)
+  agitator.level.running = true
+  agitator.win_level()
+  local planned6 = #pending > 0 and agitator.current_level == 5
+  for _, p in ipairs(pending) do p.f() end
+  local advanced6 = agitator.current_level == 6 and agitator.level.running == true
+  check("Level 6 Altstadt: Auto-Advance von Level 5", planned6 and advanced6,
+    string.format("planned=%s advanced=%s current=%s",
+      tostring(planned6), tostring(advanced6), tostring(agitator.current_level)))
+
+  players_list, pending = {}, {}
+  agitator.start_level(6)
+  for _, p in ipairs(pending) do p.f() end
+  pending = {}
+  agitator.level.running = true
+  agitator.win_level()
+  local final6 = agitator.current_level == 6 and agitator.level.running == false
+    and #pending == 0
+  check("Level 6 Altstadt: Finaler Sieg ohne Auto-Advance", final6,
+    string.format("current=%s running=%s pending=%d",
+      tostring(agitator.current_level), tostring(agitator.level.running), #pending))
+  agitator.start_level(2)
+  for _, p in ipairs(pending) do p.f() end
+  math.random = saved_random6
+  players_list, pending = saved_players6, saved_pending6
 end
 
 do

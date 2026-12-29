@@ -110,9 +110,41 @@ Reproduzierbarkeits-, Quellenpixel- und SVG-Metadaten-Tests in
 | agitator_gravel.png | **"Stones" von Firkin**, 22.10.2016, https://openclipart.org/detail/264715/stones, **CC0 1.0**. Die Detailseite nennt zusaetzlich "From an image on opengameart.org shared by Scouser". Ableitung in `schotter_v2/`: 512x512-Crop, Offset-Blend, LANCZOS auf 64x64. |
 | agitator_factory_wall.png | Eigene prozedurale Detailgrafik aus `details_v2/beispiel_fabrikfassade_klinker.svg` (229 Formen, keine externe Bildquelle). |
 | agitator_gate_metal.png | **"Ribbed concrete" von Firkin**, 29.10.2016, https://openclipart.org/detail/265263/ribbed-concrete, **CC0 1.0**. Die Detailseite nennt "From an image on opengameart.org shared by scouser". Ableitung in `hallentor_v2/`: 908x908-Crop mit acht Rippenperioden, Plateau-Blend und LANCZOS; Rahmen, Schrauben und Fugen sind eigene Ergaenzungen; ohne gelben Warnstreifen. |
-| agitator_roof_shed.png | **"Corrugated asbestos" von Firkin**, 24.10.2016, https://openclipart.org/detail/264812/corrugated-asbestos, **CC0 1.0**. Die Detailseite nennt zusaetzlich "From an image on opengameart.org shared by Scouser". Ableitung in `sheddach_v2/`: 296x296-Crops mit acht Sickenperioden, Plateau-Blend und LANCZOS. |
+| agitator_roof_shed.png | **"Corrugated asbestos" von Firkin**, 24.10.2016, https://openclipart.org/detail/264812/corrugated-asbestos, **CC0 1.0**. Die Detailseite nennt zusaetzlich "From an image on opengameart.org shared by Scouser". Ableitung in `sheddach_v2/`: 296x296-Crop mit acht Sickenperioden, Plateau-Blend und LANCZOS. |
 | agitator_perimeter_brick.png | **"Old brick wall 3" von Firkin**, 24.10.2016, https://openclipart.org/detail/264781/old-brick-wall-3, **CC0 1.0**. Eigene Abstraktion in `alte_mauer/` mit 200 Rechtecken und 12 Fill-Farben statt 28.348 Originalpfaden. Als `perimeter_brick` unzerstoerbar registriert. |
 
+Die Ableitungsskripte in den Ordnern `beton_v2`, `schotter_v2`,
+`hallentor_v2` und `sheddach_v2` erzeugen nur noch die finalen PNG-/SVG-Paare.
+Frühere Alternativvarianten, Kontaktbögen und Vorschaubilder sind entfernt.
+Die finalen Quellen, vorhandenen Original-SVGs und `QUELLE.md`-Dateien bleiben
+für Reproduktion und Lizenznachweis erhalten.
+
+## Altstadt-Fachwerk, Fenster und Haustüren
+
+`agitator_door_lower.png` und `agitator_door_upper.png` sind eigene
+64x64-Vektorzeichnungen ohne externe Bildquelle. Die untere Hälfte enthält
+Holzfelder und einen Messinggriff, die obere ein Vierfachfenster; Steinrahmen
+und Holzplanken sind aufeinander abgestimmt. Level 6 setzt die beiden soliden
+Nodes mit `house_doors: closed` nach den Werbetafeln ein.
+
+`agitator_fachwerk.png` sowie `agitator_window_altstadt.png`,
+`agitator_window_altstadt_curtain.png`, `agitator_window_altstadt_dark.png`
+und `agitator_window_altstadt_lit.png` sind ebenfalls eigene 64x64-
+Vektorzeichnungen ohne externe Bildquelle. Sie übernehmen den Stil der vom
+User gelieferten Fotovorlage – heller Putz, warmbraune Balken, weiße Sprossen,
+Vorhänge und Glasreflexionen –, aber keine Bildpixel. Die Fachwerkfassade
+nutzt Polygone für diagonale Streben; der gemeinsame SVG-Rasterizer in
+`tools/gen_industrie_texturen.py` unterstützt diese jetzt neben Rechtecken,
+Kreisen und Ellipsen.
+
+`python3 tools/gen_altstadt_texturen.py` rasterisiert alle sieben SVG-Quellen
+deterministisch über den gemeinsamen Rasterizer und
+`gen_textures.write_png`. Reproduzierbarkeit, sichtbare Farbvarianten und
+volle SVG-Formabdeckung sind in `tools/test_generators.py` gepinnt. Level 6
+verwendet den Skin `altstadt` und setzt alle vier Fensterarten auf y=3 und
+y=7; die Warmlichtvariante hat `light_source = 6`.
+
+Für die oben genannten Industrie-Fremdquellen gilt:
 CC-Lizenz: https://creativecommons.org/publicdomain/zero/1.0/
 Die Quellenverweise und die Hinweise auf Scouser/opengameart.org sind bei
 jeder Weiterverwendung mitzufuehren. Sie stehen zusaetzlich in den SVG-

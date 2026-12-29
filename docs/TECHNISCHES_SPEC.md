@@ -457,6 +457,14 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Sonden immer mit `floor(pos.y + 0.6)` (plus 1 fuer den Kopf) bauen,
   das funktioniert fuer 0.5 und 1.0. Diagnose: Log-Zeilen
   `blockiert ... (fuss=asphalt)` und `kein freies Wanderziel`.
+- **NPC-Spawns und Wanderziele (Review PR #110):** `wander.is_reachable_spot`
+  prueft zusaetzlich zur Fuss-/Kopf-Sonde den tragenden Node, die Kartengrenzen
+  und eine einheitliche Koerperhoehe. Eine pro Level gecachte Voxel-BFS startet
+  am `P`-Spielerspawn; Heimat und Ziel muessen in ihrer Komponente liegen.
+  `spawn_civilians` invalidiert den Cache und speichert den Level-Index am
+  Entity. Auch das Ausweichziel nach einer 90-Grad-Drehung verwendet diese
+  Pruefung. Damit sind versiegelte H-Innenraeume und Zellen ausserhalb der
+  128x128-Karte keine zulaessigen Spawns oder Wanderziele mehr.
 
 ### 12.5 HUD-Übersichtskarte
 
@@ -491,11 +499,11 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
 
 - 1 Zeichen = 1 Node, Draufsicht; Meta-Zeilen als `! schluessel: wert`
   (zeit, symbole, cops, passanten, abstand, spieler_min, spieler_max,
-  seed, tageszeit, polizei_tempo, skin).
+  seed, tageszeit, polizei_tempo, skin, house_doors, house_floors).
   Neue Level = neue Datei `levels/level<N>.txt`; die reproduzierbare
   Erzeugung liegt in `tools/gen_industriebrache.py` (Level 1),
-  `tools/gen_level_maps.py` (Level 2/4), `tools/gen_level3.py` (Level 3) und
-  `tools/gen_stadtpark.py` (Level 5).
+  `tools/gen_level_maps.py` (Level 2/4), `tools/gen_level3.py` (Level 3),
+  `tools/gen_stadtpark.py` (Level 5) und `tools/gen_altstadt.py` (Level 6).
 - `spieler_min` (Default 1) / `spieler_max` (Default 0 = keine
   Obergrenze): Notiz, fuer wie viele Spieler die Karte ausgelegt ist.
   Beim Levelstart Info-Zeile; liegt die anwesende Spielerzahl
@@ -504,7 +512,8 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Karte. H-Bau, Baeume und Patrouillenrouten verwenden `cfg.seed`;
   Karten ohne das Feld fallen auf den Index zurueck. Beim damaligen Shift auf
   vier Level trugen Stadtviertel/Marktviertel/Nachtlevel die Original-Seeds
-  1/2/3, die Industriebrache 1; der Stadtpark als Level 5 verwendet Seed 5.
+  1/2/3, die Industriebrache 1; der Stadtpark als Level 5 verwendet Seed 5,
+  die Altstadt als Level 6 verwendet Seed 6.
   Normalisierte Node-Namen- und Routenvergleiche gegen
   `main` sind in `tools/behavior_test.py` gepinnt (Review PR #106 P2).
 - `polizei_tempo` (Issue #91, ohne Angabe kein Override): Patrouillen-
@@ -516,8 +525,19 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   `police_patrol_speed`, diese schlaegt den Default 2,0. Level 4
   (Nachtlevel) setzt `! polizei_tempo: 2.6` (Generator:
   `tools/gen_level_maps.py` META-Tabelle), Level 1 (Industriebrache)
-  `! polizei_tempo: 1.8` (`tools/gen_industriebrache.py`) und Level 5
-  (Stadtpark) explizit `! polizei_tempo: 2.0` (`tools/gen_stadtpark.py`).
+  `! polizei_tempo: 1.8` (`tools/gen_industriebrache.py`), Level 5
+  (Stadtpark) explizit `! polizei_tempo: 2.0` (`tools/gen_stadtpark.py`) und
+  Level 6 (Altstadt) `! polizei_tempo: 3.0` (`tools/gen_altstadt.py`).
+- `house_doors` (Default `open`): `open` schneidet die bisherigen zwei Nodes
+  hohen Haustür-Öffnungen samt Pflasterweg frei. `closed` lässt die Wand
+  geschlossen und setzt erst nach den Werbetafeln die soliden Nodes
+  `door_lower` und `door_upper` mit eigener zweiteiliger Textur. Level 6
+  verwendet `closed`; alle Bestandslevel bleiben bei `open`.
+- `house_floors` (ohne Angabe `nil`): feste Stockwerkszahl zu je vier Nodes.
+  Der Zufallswert für zwei bis vier Standardgeschosse wird trotzdem gelesen,
+  damit Wandfarben, Werbetafeln und Folge-Zufall stabil bleiben. Level 6 setzt
+  `2`: Außenwände enden auf y=8 mit dem Gesims, y=9/10 tragen das Dach und
+  y=11 ist Luft. Alle anderen Level behalten die Zufallshöhe.
 - `skin` (Issue #104, ohne Angabe `default`): Material-Skin des Levels.
   Die Karten-Zeichen behalten ihre Funktion, nur die Node-Auswahl kommt
   aus einer Palette (`resolve_skin`/`skin_palette` in `agitator_mapgen`):
@@ -525,14 +545,17 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   (`spray_base`/`spray_wall`), Dach, Perimeter (`perimeter`) und
   Schornstein (`chimney`/`chimney_cap`). Default-Skin = bisheriges
   Mapping (Bestandslevel unveraendert). Nicht skin-gesteuert bleiben
-  Bordsteine, Tuer-Pflasterweg, Innenhof-Gras, Werbetafeln und das
-  Fensterraster (Funktion). Bekannte Skins: `default`, `industrie`
-  (Betonplatten/Schotter/Klinker/Hallentor/Sheddach/Backstein-Perimeter,
-  sechs Nodes in `agitator_nodes`, Texturen via
-  `tools/gen_industrie_texturen.py`). Level 1 verwendet `industrie`.
+  Bordsteine, Tuer-Pflasterweg, Innenhof-Gras und Werbetafeln. Das klassische
+  Fensterraster bleibt Default-logik; eine Palette kann mit `windows` und
+  `window_lit` eigene Fenster-Nodes liefern. Bekannte Skins: `default`,
+  `industrie` (Betonplatten/Schotter/Klinker/Hallentor/Sheddach/
+  Backstein-Perimeter, Texturen via `tools/gen_industrie_texturen.py`) und
+  `altstadt` (Fachwerk sowie vier Fensterarten via
+  `tools/gen_altstadt_texturen.py`). Level 1 verwendet `industrie`, Level 6
+  `altstadt`; dessen Minimap nutzt bewusst die Default-Farben.
   Minimap-Farben pro Skin: `tools/gen_minimap.py` (`read_skin`/
-  `palette_for`). Material-Mix innerhalb eines Levels ist bewusst
-  nicht Teil des Skins (dafuer waeren neue Zeichen noetig).
+  `palette_for`). Freie Material-Zuordnung pro Kartenzeichen und funktionale
+  Neu-Zeichen bleiben bewusst außerhalb des Skins.
 - `H`-Regionen werden zu Gebäuden (Sockel/Fenster/Gesims/Mansard-Dach/Hof),
   Bordsteine setzt der Generator automatisch an Straßenkanten. Level 5
   „Stadtpark“ nutzt drei solche Regionen für Café, Pavillon und Gartenhaus,
@@ -545,6 +568,24 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   15.527 freie Voxelzellen sind vollständig vom Spawn erreichbar. Davon zu
   unterscheiden sind die 15.450 zusammenhängenden Zellen des Python-
   Zeichenrasters, das Bäume und H-Innenräume nicht als Voxelgeometrie abbildet.
+- Level 6 „Altstadt“ nutzt sechs versetzte, fünf Nodes breite `-`-Gassenzüge,
+  16 H-Regionen mit 10.060 H-Zellen, 28 `S`-Fassaden, 14 Laternen, acht C-
+  und 25 N-Markern sowie den zentralen Spawn `(66,64)`. Der Generator
+  schließt 320 Ein-Zellen-Lücken in beiden Richtungen; nur vier der 16
+  Regionen bleiben rechteckig. `house_doors: closed` verhindert echte
+  Eingänge und setzt 16 Türpaare aus `door_lower`/`door_upper` erst nach den
+  Postern, sodass die Textur sichtbar bleibt. `X`-Türanflüge entfallen.
+  `house_floors: 2` und `skin: altstadt` erzeugen genau zwei Fachwerk-Geschosse:
+  1.828 Außenwandzellen haben Fachwerk auf y=5, Gesims auf y=8, Dach auf y=9
+  und Luft auf y=11. Klare, Vorhang-, Dunkel- und Warmlichtfenster sitzen auf
+  y=3 und y=7; alle vier Arten kommen in beiden Geschossen vor. Auch die 28
+  S-Sprühwände verwenden auf y=2..4 Fachwerk über dem rustizierten Sockel.
+  Elf Hofbäume bleiben nur in Regionen mit Stamm und vollständiger 3×3-Krone
+  innerhalb der H-Region. Der Validator bestätigt 5.774 zusammenhängende
+  Zeichenraster-Zellen und 24 Kapazitätszeugen mit paarweise strikt mehr als
+  20 Nodes Abstand für sieben Symbole. Der Post-Build-BFS zählt 13.953 freie
+  Voxelzellen: 5.774 erreicht er vom Spawn, 8.179 bleiben absichtlich in
+  geschlossenen H-Innenräumen; keine Außenzelle ist unerreichbar.
 - `F`-Regionen (Issue #103) werden zu Fabrikhallen: kleine Hallen sind
   8 Nodes hoch, zusammenhängende Grundrisse ab 30×20 Nodes 10 Nodes.
   Außenwände erhalten Sockel und Cornice; Fenster sitzen nur auf
@@ -838,11 +879,20 @@ Kommt ein Polizist an einem gesprühten Symbol vorbei, ruft er den Maler
   (Anfahrtsweg ~20 Blöcke) und läuft per `set_pos`-Schritten mit
   Fuss/Kopf-Sonden. Findet er keinen freien Spawnpunkt, wird kein Maler
   erzeugt; der Polizist kann beim nächsten Check erneut rufen. Es gibt
-  keinen Spawn direkt am Symbol. **Route per Breitensuche:** beim Ruf wird
-  eine BFS-Route über begehbare Zellen (`free_spot`, eine Ebene, Rechteck
-  Start↔Ziel +2 Rand, max. 80×80 Zellen) berechnet
-  (`TagAgitator.painter.find_path`) und als Ecken-Wegpunkte im Entity
-  hinterlegt; ohne Route läuft er direkt. Kein Fortschritt über 3 s →
+  keinen Spawn direkt am Symbol. **Route per Breitensuche:** `summon_near`
+  ruft `find_spawn_pos` mit Route-Präferenz auf. Innerhalb von bis zu 96
+  Spawn-Versuchen wird jeder freie Kandidat zusätzlich mit einer BFS über
+  begehbare Zellen (`free_spot`, eine Ebene, Rechteck Start↔Ziel +2 Rand,
+  max. 80×80 Zellen) geprüft. Der erste Kandidat mit Route wird samt
+  Ecken-Wegpunkten im Entity hinterlegt; dieselbe BFS ist über
+  `TagAgitator.painter.find_path` sichtbar. Das verwirft freie Spawns ohne
+  lokale Route, wenn ein späterer Kandidat eine Route hat – etwa in großen
+  H-Innenräumen mit Ausgang außerhalb dieser Box. Hat keiner der 48
+  Kandidaten eine Route, bleibt der erste freie Kandidat mit Direktlauf und
+  Timeout-Fallback erhalten. Der bisherige Aufruf von `find_spawn_pos` ohne
+  Route-Präferenz verwendet weiterhin 24 Versuche und liefert den ersten freien
+  Kandidaten.
+  Kein Fortschritt über 3 s →
   Route vom aktuellen Standpunkt neu berechnen. (Früher nur ein
   Seitwärtsschritt bei Blockade – Simulation auf den Levelkarten: nur
   ~47–60 % Ankunft vor dem 60-s-Timeout, der Maler blieb unsichtbar an
@@ -875,8 +925,8 @@ den Maler ruft (Abschnitt 16).
 
 Level-Meta `! abstand: <nodes>` (Default 0 = keine Sperre): Ein neu
 gesprühtes Symbol zählt **nur** in den Level-Score, wenn kein bereits
-GEZAEHLTEN Symbol im Umkreis liegt. Level 1–4 verwenden 20 Nodes, Level 5
-(Stadtpark) 24 Nodes (`! abstand` in der jeweiligen `levels/level<N>.txt`).
+GEZAEHLTEN Symbol im Umkreis liegt. Level 1–4 und 6 verwenden 20 Nodes,
+Level 5 (Stadtpark) 24 Nodes (`! abstand` in der jeweiligen `levels/level<N>.txt`).
 Der Abstand muss strikt größer als der Eintrag sein; genau 24 Nodes werden im
 Stadtpark abgelehnt.
 

@@ -6,5 +6,7 @@
 | `WISSEN.md` | Wissens-/Handoff-Dokument: Setup, Verfahren (Branches, Tests, Push), Design-Entscheidungen, offene Punkte, Meilensteine |
 | `TEXTURE_SOURCES.md` | Herkunft und Lizenzen der Texturen (SharpNet, Unlicense) plus Regeneration |
 | `CODEREVIEW.md` | Ergebnisse/Notizen aus Code-Reviews |
+| `level-entwuerfe/industriebrache/` | Produktive Level-1-Draufsicht, TXT-Kopie und Preview-Renderer |
+| `textur-beispiele/industriebrache/` | Finale editierbare Texturquellen, vorhandene Original-SVGs und Lizenznachweise |
 
 Das Spiel selbst ist in `README.md` (Repo-Root) beschrieben.

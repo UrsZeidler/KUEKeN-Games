@@ -10,8 +10,8 @@ Die Level liegen als Textkarten in `levels/level<N>.txt`:
 - **Meta-Zeilen** (beginnen mit `!`): `zeit`, `symbole`, `cops`, `passanten`,
   `abstand`, `spieler_min`, `spieler_max`, `seed` (stabiler prozeduraler
   Seed, Default Level-Index), `tageszeit` (0–1, 0.5 = Mittag),
-  `polizei_tempo` und `skin` (`default` oder `industrie`) — siehe
-  `parse_level_file` in `init.lua`.
+  `polizei_tempo`, `house_doors`, `house_floors` und `skin` (`default`,
+  `industrie` oder `altstadt`) — siehe `parse_level_file` in `init.lua`.
 - **Karte:** ein Zeichen pro Node (`#` Mauer, `-`/`,` Strassen/Pflaster, `H` Haus,
   `F` Fabrikhalle, `R` runder Schornstein, `h`/`k` Schotterhügel,
   `G` Gras, `T` Baum, `L` Laterne,
@@ -39,6 +39,14 @@ Spawn Radius 4.
 dunklem Band auf Node 17 und einem Kranz mit Radius 4 auf Node 18.
 Materialien kommen aus der Level-Palette; ohne industrielle Palette
 gelten die Bestandsmaterialien.
+
+`H`-Gebäude haben ohne `house_floors` zwei bis vier zufällige Geschosse zu je
+vier Nodes. Eine feste Angabe wird zusätzlich zum Zufallswert gelesen, sodass
+die deterministische Folge für Wandfarben und Werbetafeln erhalten bleibt.
+Level 6 setzt `house_floors: 2` und `skin: altstadt`: Außenwände tragen
+Fachwerk, y=8 das Gesims, y=9/10 das Dach und y=11 ist wieder Luft. Die vier
+Altstadt-Fensterarten sitzen auf y=3 und y=7; auch die S-Sprühwände verwenden
+Fachwerk. Andere Level behalten Skin, Fensterraster und Höhenlogik.
 - **Anordnung:** Level i liegt bei Origin `x = (i-1) * 300`;
   `agitator_mapgen.level_origin(i)` liefert den Origin und
   `agitator_mapgen.level_size(level)` Kartenbreite/-höhe.
@@ -50,17 +58,26 @@ python3 tools/gen_industriebrache.py  # Level 1 "Industriebrache"
 python3 tools/gen_level_maps.py       # Level 2 "Stadtviertel", Level 4 "Nachtlevel"
 python3 tools/gen_level3.py           # Level 3 "Marktviertel"
 python3 tools/gen_stadtpark.py        # Level 5 "Stadtpark"
-python3 tools/gen_minimap.py          # Minimaps fuer Level 1 bis 5
+python3 tools/gen_altstadt.py         # Level 6 "Altstadt"
+python3 tools/gen_altstadt_texturen.py # Altstadt-Fachwerk, Fenster und Haustüren
+python3 tools/gen_minimap.py          # Minimaps fuer Level 1 bis 6
 ```
 
 Die Generatoren schreiben Meta + Karte deterministisch; Änderungen immer im
 Generator machen, nicht von Hand in `levels/*.txt`. So erzeugt der
 Reproduzierbarkeitstest die committeten Dateien weiterhin exakt. `gen_stadtpark.py`
-schreibt ausschließlich die produktive `level5.txt`; `gen_minimap.py` erzeugt
-die zugehörige Minimap und die der anderen Level.
+schreibt ausschließlich die produktive `level5.txt`; `gen_altstadt.py` schreibt
+`level6.txt`, schließt alle Ein-Zellen-Lücken zwischen H-Blöcken und erzeugt
+16 H-Regionen mit 10.060 H-Zellen. `house_doors: closed` ersetzt die echten
+Eingänge durch 16 solide, zweiteilige Türtexturen ohne `X`-Anflüge;
+`house_floors: 2` und `skin: altstadt` erzeugen die zweigeschossige
+Fachwerkbebauung. `gen_altstadt_texturen.py` reproduziert sieben PNGs aus
+den eigenen SVG-Quellen.
+`gen_minimap.py` erzeugt die Minimaps aller sechs Level.
 Beim damaligen Shift auf vier Level blieben Karten-Nutzdaten und Minimaps
 byteidentisch. Industriebrache und Stadtviertel verwenden Seed 1,
-Marktviertel Seed 2, Nachtlevel Seed 3 und Stadtpark Seed 5; dadurch sind auch
+Marktviertel Seed 2, Nachtlevel Seed 3, Stadtpark Seed 5 und Altstadt Seed 6;
+dadurch sind auch
 die normalisierten Node-Namen-Streams und Patrouillenrouten der Bestandslevel
 unverändert.
 Gegenüber den alten TXT-Dateien kam nur die jeweilige `! seed`-Kopfzeile hinzu.

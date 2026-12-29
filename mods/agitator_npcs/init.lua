@@ -208,6 +208,7 @@ minetest.register_entity("agitator_npcs:passant", {
 
 -- Spawnt n Passanten auf Spawn-Markern (N) bzw. Strassenpunkten des Levels.
 function agitator_npcs.spawn_civilians(level_index, count)
+	wander.reset_navigation(level_index)
 	local points = agitator_mapgen.civilian_spawns(level_index)
 	if #points == 0 then
 		minetest.log("warning", "[agitator] spawn_civilians: keine Strassenpunkte")
@@ -221,23 +222,27 @@ function agitator_npcs.spawn_civilians(level_index, count)
 	for i = 1, count do
 		local base = points[(i - 1) % #points + 1]
 		-- Zufaelliger Versatz kann in ein Gebaeude/Hof zeigen: nur
-		-- freie Stellen benutzen, sonst gar nicht spawnen.
+		-- Stellen mit Boden in der erreichbaren Aussenflaeche benutzen.
 		local pos = nil
 		for _ = 1, 8 do
 			local cand = vector.offset(base, math.random(-6, 6), 0,
 				math.random(-6, 6))
-			if wander.is_free_spot(cand) then
+			if wander.is_reachable_spot(cand, level_index, base) then
 				pos = cand
 				break
 			end
 		end
-		if not pos and wander.is_free_spot(base) then
+		if not pos and wander.is_reachable_spot(base, level_index, base) then
 			pos = base
 		end
 		if pos then
 			local obj = minetest.add_entity(pos, "agitator_npcs:passant",
 				("%d,%d,%d"):format(base.x, base.y, base.z))
 			if obj then
+				local ent = obj:get_luaentity()
+				if ent then
+					ent.level_index = level_index
+				end
 				spawned = spawned + 1
 			end
 		end
