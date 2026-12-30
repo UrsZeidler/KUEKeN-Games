@@ -67,18 +67,20 @@ Werbetafel-Poster sind eigens generierte 256×256-PNGs. Herkunftstabelle und Reg
   64×64-Texturen. `mall_glass` und `mall_glass_lit` sind transparente
   `glasslike`-Nodes mit voller Kollision und Unzerstörbarkeit; die beleuchtete
   Variante hat `light_source = 8`. `mall_water` ist ein nicht begehbarer
-  Flüssigkeits-Node (`liquidtype = "source"`, `walkable = false`) und liegt im
-  Mittelstreifen zwei Nodes tief. Die Mall verwendet für 350 `E`-Wasserzaun-
-  und 72 `G`-Brückengeländerzellen denselben transparenten, voll kollisions-
+  Flüssigkeits-Node (`liquidtype = "source"`, `walkable = false`,
+  `paramtype = "light"`, `light_source = 6`) und liegt im Mittelstreifen zwei
+  Nodes tief; das Wasser selbst hellt seine Umgebung auf. Die Mall verwendet
+  für 350 `E`-Wasserzaun- und 72 `G`-Brückengeländerzellen denselben transparenten, voll kollisions-
   aktiven und nicht kletterbaren `fence`-Node wie das Stadion, in der Mall aber
   nur auf y=1..2; y=3..10 bleibt frei. Eine zusätzliche Mall-Zauntextur ist
   nicht nötig. Die Lampen stehen nicht in der Kartendatei: Der Mapgen setzt auf
   begehbaren Zellen mit geradem `x` und `z` ein Panel auf y=10. `mall_light`
   leuchtet statisch mit 14; die nach ihrer Rasterposition ausgewählten
   `mall_light_flicker`-Panels schalten per deterministischem ABM zwischen
-  `mall_light_flicker` (14) und `mall_light_dim` (3), ohne `math.random` zu
-  verbrauchen. `tools/gen_mall_texturen.py` reproduziert alle elf PNGs aus den
-  danebenstehenden SVG-Wrappern.
+  `mall_light_flicker` (14) und `mall_light_dim` (6), ohne `math.random` zu
+  verbrauchen. 14 ist das Luanti-Maximum; die Übersichtskarte zeigt die
+  prozeduralen Deckenlampen nicht. `tools/gen_mall_texturen.py` reproduziert
+  alle elf PNGs aus den danebenstehenden SVG-Wrappern.
 
 Die Altstadt-Fachwerk-, Fenster- und Türtexturen sind eigene
 Vektorzeichnungen ohne SharpNet- oder sonstige Fremdquelle. Sie greifen den

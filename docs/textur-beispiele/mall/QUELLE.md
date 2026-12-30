@@ -67,16 +67,21 @@ deren Sichtbarkeit und den eindeutigen Helligkeitsunterschied der beleuchteten
 Variante. Die Minimap-Prüfung bestätigte außerdem ausreichende Kontraste für
 Wasser, Längsgänge und die drei Brücken. Die spätere Zaunrevision wurde ebenfalls
 bildgeprüft: `E`-Wasserzäune und `G`-Brückengeländer sind als durchgehende
-Linien erkennbar, die begehbaren Brückenmitten bleiben sichtbar.
+Linien erkennbar, die begehbaren Brückenmitten bleiben sichtbar. Die aktuelle
+Übersichtskarte lässt die prozeduralen Deckenlampen vollständig weg; die
+Bildprüfung und der zellgenaue Palettenvergleich bestätigen die ruhige
+Darstellung.
 
 Im Spiel verwenden `mall_glass` und `mall_glass_lit` `glasslike`,
 `use_texture_alpha`, volle Kollision und Unzerstörbarkeit; die beleuchtete
 Variante hat `light_source = 8`. `mall_water` verwendet `drawtype = "liquid"`,
-`liquidtype = "source"` und `walkable = false` auf y=-1 und y=0. `mall_bridge`
+`liquidtype = "source"`, `walkable = false`, `paramtype = "light"` und
+`light_source = 6` auf y=-1 und y=0. `mall_bridge`
 ist voll kollisionsaktiv und unzerstörbar. Statische und flackernde Deckenlights
 nutzen die hellen und gedimmten Paneltexturen auf y=10 unter der Decke auf
 y=11. Die 3.393 Lampen werden ohne Kartenzeichen prozedural im 2er-Raster
-platziert; 2.971 sind statisch und 422 flackern. Für die 422 `E`/`G`-Zaunzellen
-wird keine zwölfte Mall-Textur erzeugt: Sie verwenden denselben
+platziert; 2.971 sind statisch und 422 flackern. Helle Panels nutzen maximal
+14, das gedimmte Panel 6; die Übersichtskarte zeigt diese Lampen nicht. Für
+die 422 `E`/`G`-Zaunzellen wird keine zwölfte Mall-Textur erzeugt: Sie verwenden denselben
 kollisionsaktiven `agitator_fence.png`-Node wie das Stadion, in der Mall nur auf
 y=1..2; die Zahl der Mall-Texturen und ihrer 22 Hashes bleibt unverändert.

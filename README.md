@@ -156,7 +156,9 @@ Längsgänge auf. Shopwände reichen bis y=10, die durchgehende Decke liegt auf
 y=11. Die Lampen stehen nicht in der Kartendatei: `build_level()` setzt auf
 jeder begehbaren Zelle mit geradem `x` und `z` automatisch ein Panel auf y=10.
 Das 2er-Raster erzeugt 3.393 Lampen, davon 2.971 statische und 422 flackernde;
-jede begehbare Zelle ist höchstens zwei Nodes von einer Lampe entfernt. 32
+jede begehbare Zelle ist höchstens zwei Nodes von einer Lampe entfernt. Helle
+Panels nutzen mit 14 das Luanti-Maximum; `mall_light_dim` und das Wasser
+emittieren mit 6. Die Übersichtskarte zeigt bewusst keine Deckenlampen. 32
 S-Ziele liegen an den Shopfronten. Der Spawn `(75,1)` steht am oberen Ende des
 linken Längsgangs; 13.248 Wegezellen sind zusammenhängend erreichbar.
 Sie lassen sich mit `python3 tools/gen_industriebrache.py` (Level 1),

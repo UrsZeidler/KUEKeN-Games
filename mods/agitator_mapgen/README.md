@@ -93,8 +93,9 @@ Die Lampen werden nicht in `level9.txt` gespeichert. Nach dem Deckenbau setzt
 und `z` ein Panel auf y=10. Ergibt `(floor(x/2)*3 + floor(z/2)*5) % 8 == 1`
 wird `mall_light_flicker` statt `mall_light` eingesetzt. So entstehen 3.393
 Lampen: 2.971 statische und 422 flackernde. Jede begehbare Zelle hat höchstens
-zwei Nodes Manhattan-Abstand zur nächsten Lampe. Level 9 verwendet `skin: mall`
-und besitzt zwei breite Längsgänge auf x=60..89 und x=102..131, einen
+zwei Nodes Manhattan-Abstand zur nächsten Lampe. Helle Panels bleiben bei 14
+(Luanti-Maximum), das Flackerminimum und das Wasser bei 6. Level 9 verwendet
+`skin: mall` und besitzt zwei breite Längsgänge auf x=60..89 und x=102..131, einen
 Wasserstreifen auf x=90..101 sowie drei Querwege auf z=30..34, z=90..94 und
 z=150..154. Die 180 Brückenstrukturzellen umfassen 108 begehbare Zellen; 422
 Zaunzellen sichern Wasser und Brückenränder. Hinzu kommen 20 Shops, 822
@@ -154,15 +155,16 @@ Nodes Abstand. `gen_stadion_texturen.py` reproduziert die transparente
 Zauntextur. `gen_minimap.py` erzeugt die Minimaps aller neun Level; Level 7
 bis 9 haben 576×576 Pixel und jeweils eine eigene Palette; die Stadion-Palette
 enthält zusätzlich `Q`/`q`, `l` und `n`. Die Mall-Palette enthält die Boden-,
-Wasser-, Brücken- und Zaunzeichen; `mall_light_at()` leitet die Lampenfarben
-für die Minimap mit derselben 2er-Regel wie der Lua-Mapgen ab.
+Wasser-, Brücken- und Zaunzeichen. Deckenlampen werden in der Übersichtskarte
+bewusst nicht dargestellt; der Renderer verwendet ausschließlich diese
+Zeichenpalette.
 `gen_mall.py` schreibt ausschließlich `level9.txt` ohne Lampenzeichen: zwei 30
 Nodes breite Längsgänge, drei fünf Nodes breite Querwege, 2.100 `A`/`E`-Wasser-
 zellen, 180 Brückenstrukturzellen (108 begehbar) und 422 zweistöckige `E`/`G`-
 Zaunzellen, 20 versiegelte Shops in zwei Reihen, 822 Glasfronten (548
 beleuchtet), 1.644 Produktzellen, 30 Bench-Zellen, 10 C-, 60 N- und 32
 S-Marker. Der Validator bestätigt 13.248 zusammenhängende begehbare Zellen und
-16 Kapazitätszeugen bei `abstand: 25`. Mapgen und Minimap erzeugen zusätzlich
+16 Kapazitätszeugen bei `abstand: 25`. Der Mapgen erzeugt zusätzlich
 3.393 Lampen (2.971 statisch, 422 flackernd) mit höchstens zwei Nodes Abstand.
 `gen_mall_texturen.py` reproduziert elf originale 64×64-PNGs aus ihren
 SVG-Wrappern.

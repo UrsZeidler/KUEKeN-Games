@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 810/810 Behavior-Checks und 81/81 Unittests grün.
+  Stand: 811/811 Behavior-Checks und 81/81 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -53,7 +53,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   sowie Maler-Routen-Review, geschlossene Altstadt-Türen und zweigeschossige
   Fachwerkaltstadt, NPC-Reachability (PR #110), Plattenbau-Siedlung
   als Level 7, Stadion als Level 8, Stadion-Patrouillen-Review und Shopping
-  Mall als Level 9: Funktionen 298/298 (100 %), Zeilen 4980/5020 (99 %).
+  Mall als Level 9: Funktionen 298/298 (100 %), Zeilen 4981/5021 (99 %).
   Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
@@ -1762,11 +1762,11 @@ den Projekt-Stubs. Ein User-Playtest des erweiterten Stadions steht noch aus.
 
 ## Level 9 Shopping Mall (Issue #88)
 
-Aktueller Stand: 810/810 Behavior-Checks und 81/81 Unittests (75 Generator-
-und Decoder-Tests plus 6 Coverage-Tests, 253 s); Coverage Funktionen 298/298
-(100 %), Zeilen 4980/5020 (99 %). Es bleiben 40 bekannte Restzeilen;
+Aktueller Stand: 811/811 Behavior-Checks und 81/81 Unittests (75 Generator-
+und Decoder-Tests plus 6 Coverage-Tests, 257 s); Coverage Funktionen 298/298
+(100 %), Zeilen 4981/5021 (99 %). Es bleiben 40 bekannte Restzeilen;
 `agitator_mapgen/init.lua` ist mit 1087/1091, `agitator_nodes/init.lua` mit
-180/180 und `agitator_npcs/init.lua` mit 149/160 Zeilen erfasst. Luacheck
+181/181 und `agitator_npcs/init.lua` mit 149/160 Zeilen erfasst. Luacheck
 meldet 0 Warnungen/0 Fehler in 24 Dateien, Pyflakes ist sauber und der native
 Lua-Detection-Test besteht 12/12. Der Standard-Coverage-Lauf wurde mit einem
 Timeout von 570 s erfolgreich ausgeführt.
@@ -1787,8 +1787,9 @@ und 548 V-Glaszellen, 1.644 O-Produktzellen, 32 S-Sprühziele, 30 B-Bänke,
 13.069 `-`-Wegzellen und 108 `u`-Brückenzellen. Glas liegt auf y=2..4, ist
 transparent und `glasslike`, aber voll kollisionsaktiv und unzerstörbar; direkt
 dahinter stehen Produkte. Wasser ist ein nicht begehbarer Flüssigkeits-Node auf
-y=-1 und y=0, Brücken sind begehbarer Boden auf y=0. Shopwände und Sprühwände
-reichen bis y=10; y=11 ist durchgehend Mall-Decke.
+y=-1 und y=0 und emittiert mit `paramtype = "light"` und `light_source = 6`;
+Brücken sind begehbarer Boden auf y=0. Shopwände und Sprühwände reichen bis
+y=10; y=11 ist durchgehend Mall-Decke.
 
 Die 350 `E`-Zellen sichern beide Wasserlängskanten auf z=1..190 außerhalb der
 Querwege, die 72 `G`-Zellen beide Längsränder jeder Brücke. Alle 422 verwenden
@@ -1803,8 +1804,9 @@ und `z` ein Panel auf y=10. Ist `(floor(x/2)*3 + floor(z/2)*5) % 8 == 1`, wird
 `mall_light_flicker` statt `mall_light` gesetzt. Das ergibt 3.393 Lampen: 2.971
 statische und 422 flackernde. Jede begehbare Zelle hat höchstens zwei Nodes
 Manhattan-Abstand zur nächsten Lampe. `mall_light_flicker` schaltet per ABM ohne
-`math.random` zwischen Helligkeit 14 und `mall_light_dim` (3). Durch das
-Entfernen der früheren Lichtbelegung veränderten sich neun Passantenmarker bei
+`math.random` zwischen Helligkeit 14 (Luanti-Maximum) und `mall_light_dim` (6).
+Das Wasser emittiert ebenfalls mit 6 und hellt den Mittelstreifen auf. Durch
+das Entfernen der früheren Lichtbelegung veränderten sich neun Passantenmarker bei
 der neutralen Neuverteilung; Spawn und alle zehn Cops bleiben identisch. Die
 Tests beweisen Raster, Node-Anzahl und ABM-Logik, nicht eine additive native
 Helligkeit mehrerer Lichtquellen.
@@ -1814,15 +1816,16 @@ Glas, Bank, Produkte, Brücke, Wasser sowie helle und gedimmte Panels entstehen
 aus committeten PNG-Wrapper-SVGs über `tools/gen_mall_texturen.py`. Hashes und
 Transformationskette stehen in `docs/textur-beispiele/mall/QUELLE.md`; alle 22
 Dateihashes sind verifiziert. Die Revision benötigt keine neue Textur. Die
-Minimap nutzt `mall_light_at()` mit derselben Rasterregel wie der Lua-Mapgen.
-Die Gesamtansicht wurde bildgeprüft; zusätzlich sind alle 3.393 Lampenpixel
-programmatisch gegen Palette und Rasterposition verifiziert.
+Minimap zeigt bewusst keine Deckenlampen und verwendet ausschließlich die
+Zeichenpalette. Die Gesamtansicht wurde bildgeprüft; ein zellgenauer Test
+vergleicht alle 36.864 Kartenpositionen mit dieser Palette.
 
-Der Level-9-Behavior-Block prüft 16 Bereiche: produktives Meta und Origins,
+Der Level-9-Behavior-Block prüft 17 Bereiche: produktives Meta und Origins,
 10 positive Cop-Routen auf beiden Wasserseiten, 20 Shops und Zeichenzahlen,
 zellgenaue Voxelgeometrie bis y=11, zweistöckige Zaun- und Geländerverläufe mit
 Luft auf y=3..10, Glas-/Wasser-/Brücken-/Zaun-Nodeeigenschaften einschließlich
-voller Zaun-Kollisionsbox, 13.248 freie und erreichte Zellen, 3.393 prozedurale
+voller Zaun-Kollisionsbox, Wasser- und Restlicht mit 6 sowie helle Panels mit
+maximal 14, 13.248 freie und erreichte Zellen, 3.393 prozedurale
 Lampen mit korrektem statisch/flackernd-Raster und maximal zwei Nodes Abstand,
 60 NPC-Spawns, 1.200 Wanderziele, deterministisches Flackern, 192er-Grenzen,
 Menü und 576er-Minimap, Symbolgrenze 25/26 sowie finalen Sieg und Cleanup.
@@ -1858,12 +1861,25 @@ Restores; nach den Proben ist die Suite wieder 810/810 grün:
 - Generator ohne `G`-Brückengeländer -> Validator meldet
   `('Bruecken begehbar', 180, 108)`.
 
-Zwölf Generatorlaeufe fuer Level 1-9, Minimaps, Plattenbau-, Stadion- und
-Mall-Texturen veraendern im Hash-Vergleich keine der 303 erfassten Dateien
-(REGENERIERUNGS-DIFF: 0). Level 1-8 einschliesslich TXT und Minimaps sind
-byteidentisch zu `origin/main`. Native Luanti-, Liquid-Fluss-/Schwimm-,
-Collision-, Lighting- und automatisierte Gameplay-Tests wurden nicht
-durchgefuehrt; Geometrie, ABM-Logik und Ablauf stammen aus Python, Lupa und
-den Projekt-Stubs. Das native Wasser-, Zaun-Kollisions-, Licht- und
-Flackerverhalten, die subjektive Helligkeit des Rasters sowie ein User-Playtest
-der Mall stehen noch aus.
+Vier weitere Mutationsproben mit exakter FAIL-Attribution und byteidentischen
+Restores; nach den Proben ist die Suite wieder 811/811 grün:
+- Wasseremission entfernt -> genau 1 FAIL (Wasser/Restlicht), 810/811;
+  Diagnose `water=nil dim=6 bright=14 flicker=14`.
+- `mall_light_dim` auf 3 zurückgesetzt -> genau 1 FAIL, 810/811;
+  Diagnose `water=6 dim=3 bright=14 flicker=14`.
+- Helles Deckenlicht auf 15 erhöht -> genau 1 FAIL (Maximalwert), 810/811;
+  Diagnose `water=6 dim=6 bright=15 flicker=14`.
+- Minimap-Lichtoverride wieder eingefügt -> genau 1 fokussierter Unittest-FAIL;
+  an `(60,2)` erscheint Weiss `(255,255,235)` statt Boden `(110,125,135)`.
+
+Die zwölf Generatorläufe für Level 1-9, Minimaps, Plattenbau-, Stadion- und
+Mall-Texturen reproduzieren nach dieser Revision alle 303 versionierten Dateien
+ohne weiteren Hash-Diff (REGENERIERUNGS-DIFF: 0). Gegenüber dem vorherigen
+PR-Stand ändert sich von den generierten Dateien ausschließlich die Level-9-
+Minimap; `level9.txt` bleibt unverändert. Level 1-8 einschliesslich TXT und
+Minimaps sind byteidentisch zu `origin/main`; alle 22 Mall-Texturhashes stimmen.
+Native Luanti-, Liquid-Fluss-/Schwimm-, Collision-, Lighting- und
+automatisierte Gameplay-Tests wurden nicht durchgeführt; Geometrie, ABM-Logik
+und Ablauf stammen aus Python, Lupa und den Projekt-Stubs. Das native Wasser-,
+Zaun-Kollisions-, Licht- und Flackerverhalten, die subjektive Helligkeit von
+Wasseremission und Restlicht sowie ein User-Playtest der Mall stehen noch aus.

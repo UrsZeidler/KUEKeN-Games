@@ -695,29 +695,32 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   1.644 O-Produktzellen, 32 S-Sprühziele, 30 B-Bänke, 13.069 `-`-Wegzellen und
   108 `u`-Brückenzellen. Glas liegt auf y=2..4, ist transparent und `glasslike`,
   aber voll kollisionsaktiv und unzerstörbar; direkt dahinter stehen Produkte.
-  Wasser ist ein nicht begehbarer Flüssigkeits-Node auf y=-1 und y=0, Brücken
-  sind begehbarer Boden auf y=0. Shopwände und Sprühwände reichen bis y=10,
+  Wasser ist ein nicht begehbarer Flüssigkeits-Node auf y=-1 und y=0 und
+  emittiert mit `paramtype = "light"` und `light_source = 6`; Brücken sind
+  begehbarer Boden auf y=0. Shopwände und Sprühwände reichen bis y=10,
   y=11 ist durchgehend Mall-Decke.
   Die Kartendatei enthält keine Lampenzeichen. Nach dem Deckenbau setzt
   `build_level()` auf jeder Zelle mit `-`, `P`, `C`, `N` oder `u` und geradem
   `x` und `z` ein Panel auf y=10. Ist `(floor(x/2)*3 + floor(z/2)*5) % 8 == 1`,
   wird `mall_light_flicker` statt `mall_light` gesetzt. Das ergibt 3.393 Lampen,
   davon 2.971 statische und 422 flackernde. `mall_light_flicker` schaltet per
-  deterministischem ABM ohne `math.random` zwischen Helligkeit 14 und
-  `mall_light_dim` (3). Jede begehbare Zelle hat höchstens zwei Nodes
-  Manhattan-Abstand zur nächsten Lampe. Durch das Entfernen der früheren
+  deterministischem ABM ohne `math.random` zwischen Helligkeit 14
+  (Luanti-Maximum) und `mall_light_dim` (6). Jede begehbare Zelle hat
+  höchstens zwei Nodes Manhattan-Abstand zur nächsten Lampe. Durch das Entfernen der früheren
   Lichtbelegung veränderten sich neun Passantenmarker bei der neutralen
   Neuverteilung; Spawn und alle zehn Cops bleiben identisch.
   Der Validator und der Post-Build-BFS bestätigen 13.248 freie und vom Spawn
   erreichte Zellen sowie durchgehende zweistöckige Zäune. Der Behavior-Test
-  prüft außerdem jede prozedurale Lampe und jede lampenfreie Zelle auf y=10.
+  prüft außerdem Wasser- und Restlicht mit 6, helle Panels mit maximal 14,
+  jede prozedurale Lampe und jede lampenfreie Zelle auf y=10.
   Alle 60 NPC-Spawns und 1.200 Wanderziele bleiben auf Wegen und Brücken, 16
   S-Positionen bilden den Kapazitätszeugen. Level 9 beginnt bei Origin x=2400
   und endet bei x=2591. Nach Level 8 folgt automatisch Level 9, nach Level 9
   gibt es den finalen Sieg ohne Auto-Advance. Menü, HUD und Entity-Cleanup
-  verwenden die 192er-Grenzen und die 576×576-Minimap. Deren Renderer nutzt
-  `mall_light_at()` mit derselben Rasterregel. Die TXT-Dateien, Minimaps, Seeds
-  und Geometrie der Level 1–8 bleiben unverändert.
+  verwenden die 192er-Grenzen und die 576×576-Minimap. Deren Renderer zeigt
+  ausschließlich die Zeichenpalette und lässt die prozeduralen Deckenlampen
+  bewusst weg. Die TXT-Dateien, Minimaps, Seeds und Geometrie der Level 1–8
+  bleiben unverändert.
 - `F`-Regionen (Issue #103) werden zu Fabrikhallen: kleine Hallen sind
   8 Nodes hoch, zusammenhängende Grundrisse ab 30×20 Nodes 10 Nodes.
   Außenwände erhalten Sockel und Cornice; Fenster sitzen nur auf
