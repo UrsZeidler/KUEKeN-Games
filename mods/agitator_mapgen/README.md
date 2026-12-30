@@ -11,7 +11,7 @@ Die Level liegen als Textkarten in `levels/level<N>.txt`:
   `abstand`, `spieler_min`, `spieler_max`, `seed` (stabiler prozeduraler
   Seed, Default Level-Index), `tageszeit` (0–1, 0.5 = Mittag),
   `polizei_tempo`, `house_doors`, `house_floors` und `skin` (`default`,
-  `industrie`, `altstadt`, `plattenbau` oder `stadion`) — siehe
+  `industrie`, `altstadt`, `plattenbau`, `stadion` oder `mall`) — siehe
   `parse_level_file` in `init.lua`.
 - **Karte:** ein Zeichen pro Node (`#` Mauer, `-`/`,` Strassen/Pflaster, `H` Haus,
   `F` Fabrikhalle, `R` runder Schornstein, `h`/`k` Schotterhügel,
@@ -21,7 +21,7 @@ Die Level liegen als Textkarten in `levels/level<N>.txt`:
   `d`/`e`/`f`/`g`/`i`/`j`/`q` überdeckte Tunnelzugänge unter den Stufen
   7–12, `Z` Stadionzaun, `C` Polizist-Spawn, `N`/`n` Passant-Spawn, …).
   Level 1–6 sind 128×128,
-  Level 7 und 8 sind 192×192.
+  Level 7 bis 9 sind 192×192.
 
 `F`-Regionen werden als Fabrikhallen gebaut: kleine Hallen sind 8 Nodes
 hoch, zusammenhängende Grundrisse ab 30×20 Nodes sind 10 Nodes hoch. Regionen
@@ -78,11 +78,51 @@ Für `skin: stadion` akzeptiert `patrol_route()` neben `-`, `C` und `N` auch
 Patrouillennetz. Eine isolierte Startzelle ohne erreichbare Nachbarzelle
 liefert `nil`; `spawn_cops()` verwendet dann sein Quadrat-Fallback, statt zwei
 identische Wegpunkte zu akzeptieren. Andere Skins erhalten keine zusätzlichen Platzzellen.
+Die Mall-Zeichen `M`, `W`, `V`, `O`, `S` und `B` bauen massive Shop- und
+Sprühwände bis y=10, normales beziehungsweise beleuchtetes Glas auf y=2..4,
+Produkte auf y=1..4 und Bänke auf y=1. Aus den 6.576 Produkt-Node-Positionen
+wählt der Mapgen ohne `math.random` sechs Produktsorten und vier ladengenaue
+Plakate auf y=2: Rabe zu L03, Bäckerei zu L06, Lampen zu R03 und Lotterie zu
+R09. L04 bleibt ohne Plakat; die Drogerie-Grafik wird nicht platziert. Jedes
+Plakat liegt mittig unter seinem Schild und zeigt zur angrenzenden Glasfront.
+`A` ist ein nicht begehbarer Flüssigkeits-Node auf y=-1 und y=0; `E` ergänzt
+350 Zellen an den Wasserlängskanten. `u` ist begehbarer Brückenboden auf y=0.
+Die 350 `E`- und 72 `G`-Zellen verwenden denselben kollisionsaktiven `fence`-Node wie das
+Stadion, aber nur auf y=1..2; y=3..10 bleibt darüber frei. Gänge und Brücken
+bleiben auf y=1..10 frei; y=11 ist durchgehend Mall-Decke. Glas ist transparent,
+aber wie Shopwände, Produkte, Plakate und Zäune voll kollisionsaktiv; normales
+Glas emittiert mit 3, beleuchtetes Glas mit 10, Plakate mit 6.
+
+Die Lampen werden nicht in `level9.txt` gespeichert. Nach dem Deckenbau setzt
+`build_level()` auf jeder Zelle mit `-`, `P`, `C`, `N` oder `u` und geradem `x`
+und `z` ein Panel auf y=10. Ergibt `(floor(x/2)*3 + floor(z/2)*5) % 8 == 1`
+wird `mall_light_flicker` statt `mall_light` eingesetzt. So entstehen 3.393
+Lampen: 2.971 statische und 422 flackernde. Jede begehbare Zelle hat höchstens
+zwei Nodes Manhattan-Abstand zur nächsten Lampe. Helle Panels bleiben bei 14
+(Luanti-Maximum), das Flackerminimum und das Wasser bei 6. Level 9 verwendet
+`skin: mall` und besitzt zwei breite Längsgänge auf x=60..89 und x=102..131, einen
+Wasserstreifen auf x=90..101 sowie drei Querwege auf z=30..34, z=90..94 und
+z=150..154. Die 180 Brückenstrukturzellen umfassen 108 begehbare Zellen; 422
+Zaunzellen sichern Wasser und Brückenränder. Hinzu kommen 20 Shops, 822
+Glasfronten, 1.644 Produktzellen, 30 Bench-Zellen und 32 S-Ziele. Der Spawn
+liegt bei `(75,1)`; Patrouillen akzeptieren auf der Mall zusätzlich `u`, aber
+nicht `E` oder `G`, als Wegzellen. An den 20 Hauptfronten ersetzt `build_level()`
+außerdem Wandzellen durch 492 Schilder-Nodes. 20 Schilder liegen auf y=5..6;
+das zusätzliche gelbe R11 mit `Schuster - Schustar` liegt über R06 auf y=7..8. Die generierte Datei
+`mods/agitator_nodes/mall_schilder.lua` enthält Namen, Positionen, Atlasnamen,
+Lichtwerte und Phasen. Siebzehn Schilder bleiben statisch; vier ABMs schalten
+zwei Pulse und zwei Textwechsel deterministisch. Statische Schilder und
+Textwechsel leuchten mit 7, Pulse zwischen 9 und 6. Entsprechend den UV-Achsen aus
+Luanti 5.18.1 läuft die Kachelfolge bei `xp` mit z und bei `xn` entgegen z;
+Bildoben liegt auf y=6, Bildunten auf y=5. Der gemeinsame `fence`-Node ist mit
+`not_sprayable = 1` gegen Besprühen gesperrt. Beide Glasvarianten tragen
+`shop_window = 1` für den stillen Ladenalarm in `tag_agitator`.
 - **Anordnung:** Level i liegt bei Origin `x = (i-1) * 300`;
   `agitator_mapgen.level_origin(i)` liefert den Origin und
   `agitator_mapgen.level_size(level)` Kartenbreite/-höhe. Level 7 beginnt
-  daher bei x=1800 und endet bei x=1991; Level 8 liegt bei x=2100 bis 2291.
-  Level 6 endet bei x=1627, sodass trotz `LEVEL_SPACING = 300` nichts
+  daher bei x=1800 und endet bei x=1991; Level 8 liegt bei x=2100 bis 2291,
+  Level 9 bei x=2400 bis 2591. Level 6 endet bei x=1627, sodass trotz
+  `LEVEL_SPACING = 300` nichts
   überlappt.
 
 ## Regeneration
@@ -98,7 +138,11 @@ python3 tools/gen_plattenbau.py       # Level 7 "Plattenbau-Siedlung" (192x192)
 python3 tools/gen_plattenbau_texturen.py # reduzierte Plattenbaufassade
 python3 tools/gen_stadion.py         # Level 8 "Stadion" (192x192)
 python3 tools/gen_stadion_texturen.py # transparente Stadion-Zauntextur
-python3 tools/gen_minimap.py          # Minimaps fuer Level 1 bis 8
+python3 tools/gen_mall.py             # Level 9 "Shopping Mall" (192x192)
+python3 tools/gen_mall_texturen.py    # elf eigene Mall-Materialtexturen
+python3 tools/gen_mall_auslagen.py   # fuenf Produktauslagen und fuenf Plakate
+python3 tools/gen_mall_schilder.py   # 21 Leuchtreklamen, Atlanten und Lua-Daten
+python3 tools/gen_minimap.py          # Minimaps fuer Level 1 bis 9
 ```
 
 Die Generatoren schreiben Meta + Karte deterministisch; Änderungen immer im
@@ -125,13 +169,30 @@ Tunnel. Der Tunnel umfasst 1.640 Zellen, davon 1.612 `U`, 16 `l` und 12 `n`, sow
 200 überdeckte Zugänge. Weitere 628 `Q`/`q`-Zellen sichern die Außenkante.
 16 S-Positionen bilden einen Kapazitätszeugen mit paarweise strikt mehr als 25
 Nodes Abstand. `gen_stadion_texturen.py` reproduziert die transparente
-Zauntextur. `gen_minimap.py` erzeugt die Minimaps aller acht Level; Level 7
-und 8 haben 576×576 Pixel und jeweils eine eigene Palette einschließlich
-`Q`/`q`, `l` und `n`.
+Zauntextur. `gen_minimap.py` erzeugt die Minimaps aller neun Level; Level 7
+bis 9 haben 576×576 Pixel und jeweils eine eigene Palette; die Stadion-Palette
+enthält zusätzlich `Q`/`q`, `l` und `n`. Die Mall-Palette enthält die Boden-,
+Wasser-, Brücken- und Zaunzeichen. Deckenlampen werden in der Übersichtskarte
+bewusst nicht dargestellt; der Renderer verwendet ausschließlich diese
+Zeichenpalette.
+`gen_mall.py` schreibt ausschließlich `level9.txt` ohne Lampenzeichen: zwei 30
+Nodes breite Längsgänge, drei fünf Nodes breite Querwege, 2.100 `A`/`E`-Wasser-
+zellen, 180 Brückenstrukturzellen (108 begehbar) und 422 zweistöckige `E`/`G`-
+Zaunzellen, 20 versiegelte Shops in zwei Reihen, 822 Glasfronten (548
+beleuchtet), 1.644 Produktzellen, 30 Bench-Zellen, 10 C-, 60 N- und 32
+S-Marker. Der Validator bestätigt 13.248 zusammenhängende begehbare Zellen und
+16 Kapazitätszeugen bei `abstand: 25`. Der Mapgen erzeugt zusätzlich
+3.393 Lampen (2.971 statisch, 422 flackernd) mit höchstens zwei Nodes Abstand.
+`gen_mall_texturen.py` reproduziert elf originale 64×64-PNGs; die beiden
+Glassorten leitet es aus ihren dokumentierten Original-Wrappern ab.
+`gen_mall_auslagen.py` reproduziert fünf Produkte mit 64×64, fünf Plakate mit
+256×256 und `mall_auslagen.lua`. `gen_mall_schilder.py` erzeugt zusätzlich 25
+Schilder-Atlanten mit PNG-/SVG-Wrappern und die gemeinsame Lua-Datendatei; TXT
+und Minimap bleiben davon unverändert.
 Beim damaligen Shift auf vier Level blieben Karten-Nutzdaten und Minimaps
 byteidentisch. Industriebrache und Stadtviertel verwenden Seed 1,
 Marktviertel Seed 2, Nachtlevel Seed 3, Stadtpark Seed 5, Altstadt Seed 6
-Plattenbau-Siedlung Seed 7 und Stadion Seed 8;
+Plattenbau-Siedlung Seed 7, Stadion Seed 8 und Shopping Mall Seed 9;
 dadurch sind auch
 die normalisierten Node-Namen-Streams und Patrouillenrouten der Bestandslevel
 unverändert.

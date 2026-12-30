@@ -504,7 +504,8 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Erzeugung liegt in `tools/gen_industriebrache.py` (Level 1),
   `tools/gen_level_maps.py` (Level 2/4), `tools/gen_level3.py` (Level 3),
   `tools/gen_stadtpark.py` (Level 5), `tools/gen_altstadt.py` (Level 6),
-  `tools/gen_plattenbau.py` (Level 7) und `tools/gen_stadion.py` (Level 8).
+  `tools/gen_plattenbau.py` (Level 7), `tools/gen_stadion.py` (Level 8) und
+  `tools/gen_mall.py` (Level 9).
 - `spieler_min` (Default 1) / `spieler_max` (Default 0 = keine
   Obergrenze): Notiz, fuer wie viele Spieler die Karte ausgelegt ist.
   Beim Levelstart Info-Zeile; liegt die anwesende Spielerzahl
@@ -515,7 +516,8 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   vier Level trugen Stadtviertel/Marktviertel/Nachtlevel die Original-Seeds
   1/2/3, die Industriebrache 1; der Stadtpark als Level 5 verwendet Seed 5,
   die Altstadt als Level 6 Seed 6, die Plattenbau-Siedlung als Level 7
-  Seed 7 und das Stadion als Level 8 Seed 8.
+  Seed 7, das Stadion als Level 8 Seed 8 und die Shopping Mall als Level 9
+  Seed 9.
   Normalisierte Node-Namen- und Routenvergleiche gegen
   `main` sind in `tools/behavior_test.py` gepinnt (Review PR #106 P2).
 - `polizei_tempo` (Issue #91, ohne Angabe kein Override): Patrouillen-
@@ -559,12 +561,14 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Backstein-Perimeter, Texturen via `tools/gen_industrie_texturen.py`),
   `altstadt` (Fachwerk sowie vier Fensterarten via
   `tools/gen_altstadt_texturen.py`), `plattenbau` (reduzierte 64×64-Fassade
-  mit 16 Farben via `tools/gen_plattenbau_texturen.py`) und `stadion` (Beton,
+  mit 16 Farben via `tools/gen_plattenbau_texturen.py`), `stadion` (Beton,
   Plattenbau-Material und transparenter Zaun via
-  `tools/gen_stadion_texturen.py`). Level 1
-  verwendet `industrie`, Level 6 `altstadt`, Level 7 `plattenbau` und Level 8
-  `stadion`. Die Altstadt-Minimap nutzt die Default-Farben, Level 7 und 8
-  jeweils eine eigene Palette.
+  `tools/gen_stadion_texturen.py`) und `mall` (eigene Boden-, Wand-, Decken-,
+  Glas-, Bank-, Produkt-, Brücken-, Wasser- und Lichttexturen via
+  `tools/gen_mall_texturen.py`).
+  Level 1 verwendet `industrie`, Level 6 `altstadt`, Level 7 `plattenbau`,
+  Level 8 `stadion` und Level 9 `mall`. Die Altstadt-Minimap nutzt die
+  Default-Farben, Level 7 bis 9 jeweils eine eigene Palette.
   Minimap-Farben pro Skin: `tools/gen_minimap.py` (`read_skin`/
   `palette_for`). Freie Material-Zuordnung pro Kartenzeichen und funktionale
   Neu-Zeichen bleiben bewusst außerhalb des Skins.
@@ -673,9 +677,89 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   verwenden die 192er-Grenzen und die 576×576-Minimap mit eigener
   Stadion-Palette einschließlich `Q`/`q`, `l` und `n`; der Entity-Cleanup
   erreicht `(191,191)` und alle 50 Passanten. Nach Level 7 folgt automatisch
-  Level 8, nach Level 8 gibt es den finalen Sieg ohne Auto-Advance. Die
-  TXT-Dateien, Minimaps, Seeds und Shift-Geometrie der Level 1–7 bleiben
-  unverändert.
+  Level 8 und nach Level 8 die Shopping Mall als Level 9. Die TXT-Dateien,
+  Minimaps, Seeds und Shift-Geometrie der Level 1–7 bleiben unverändert.
+- Level 9 „Shopping Mall“ ist 192×192 Nodes groß und verwendet `seed: 9`,
+  `skin: mall`, 480 Sekunden, acht Symbole, zehn Cops, 60 Passanten, vier bis
+  zehn Spieler und `abstand: 25`. Der Spawn `(75,1)` liegt am oberen Ende des
+  linken Längsgangs. Zwei 30 Nodes breite Längsgänge auf x=60..89 und x=102..131
+  erstrecken sich über z=1..190. Der Mittelstreifen x=90..101 besteht aus 2.100
+  `A`/`E`-Wasserzellen; drei fünf Nodes breite Querwege auf z=30..34, z=90..94
+  und z=150..154 enthalten 180 Brückenstrukturzellen und verbinden beide
+  Wasserseiten. Davon sind 108 `u`-Zellen begehbar; 72 `G`-Zellen an den
+  Brückenrändern und 350 `E`-Zellen an den Wasserlängskanten verwenden denselben
+  voll kollisionsaktiven, nicht kletterbaren `fence`-Node wie das Stadion,
+  jedoch nur auf y=1..2. y=3..10 ist über allen 422 Zaunzellen Luft.
+  Shopblöcke auf x=1..59 und x=132..190 sind in 20 nicht betretbare Geschäfte
+  geteilt. Die Karte enthält 18.152 M-Wandzellen, 274 W- und 548 V-Glaszellen,
+  1.644 O-Produktzellen, 32 S-Sprühziele, 30 B-Bänke, 13.069 `-`-Wegzellen und
+  108 `u`-Brückenzellen. Glas liegt auf y=2..4, ist transparent und `glasslike`,
+  aber voll kollisionsaktiv und unzerstörbar; direkt dahinter stehen Produkte.
+  Beide Glasscheiben sind einfarbig transparent und ohne Rahmen, Kreuz oder
+  Reflexionen. Normales Glas emittiert mit 3, beleuchtetes Glas mit 10. Aus den
+  6.576 Produkt-Node-Positionen wählt der Mapgen deterministisch 1.104 Nodes
+  mit Büchern, 5.468 Nodes mit fünf neuen Produktsorten sowie vier Plakate.
+  Die Zuordnung ist Rabe→L03 `(58,2,43)`, Bäckerei→L06 `(58,2,103)`,
+  Lampen→R03 `(133,2,43)` und Lotterie→R09 `(133,2,163)`. Damit liegen
+  xp/xn/zp/zn bei 2/2/0/0. L04 hat bewusst kein Plakat; an `(58,2,62)`
+  steht wieder Spielzeug. Die Drogerie-Grafik bleibt unplatziert.
+  Jedes Plakat leuchtet mit 6 und zeigt nur zur angrenzenden Glasfront.
+  Produkte und Plakate sind solide, unzerstörbar und tragen kein `shop_window`.
+  Wasser ist ein nicht begehbarer Flüssigkeits-Node auf y=-1 und y=0 und
+  emittiert mit `paramtype = "light"` und `light_source = 6`; Brücken sind
+  begehbarer Boden auf y=0. Shopwände und Sprühwände reichen bis y=10,
+  y=11 ist durchgehend Mall-Decke.
+  Die Kartendatei enthält keine Lampenzeichen. Nach dem Deckenbau setzt
+  `build_level()` auf jeder Zelle mit `-`, `P`, `C`, `N` oder `u` und geradem
+  `x` und `z` ein Panel auf y=10. Ist `(floor(x/2)*3 + floor(z/2)*5) % 8 == 1`,
+  wird `mall_light_flicker` statt `mall_light` gesetzt. Das ergibt 3.393 Lampen,
+  davon 2.971 statische und 422 flackernde. `mall_light_flicker` schaltet per
+  deterministischem ABM ohne `math.random` zwischen Helligkeit 14
+  (Luanti-Maximum) und `mall_light_dim` (6). Jede begehbare Zelle hat
+  höchstens zwei Nodes Manhattan-Abstand zur nächsten Lampe. Durch das Entfernen der früheren
+  Lichtbelegung veränderten sich neun Passantenmarker bei der neutralen
+  Neuverteilung; Spawn und alle zehn Cops bleiben identisch.
+  Zusätzlich ersetzt `build_level()` an 20 Hauptfronten Wandzellen durch 492
+  Leuchtreklamen-Basis-Nodes. 20 Schilder liegen auf y=5..6; das zusätzliche
+  gelbe R11 mit `Schuster - Schustar` liegt über R06 auf y=7..8.
+  `tools/gen_mall_schilder.py` erzeugt 25 Atlanten und `mods/agitator_nodes/mall_schilder.lua` als gemeinsame
+  Datenquelle für Positionen, Node-Varianten und Animationsparameter. Die
+  Tile-Namen nutzen `[sheet:<breite>x2:<x>,<y>]`. Entsprechend den UV-Achsen
+  aus Luanti 5.18.1 läuft die Kachelfolge auf `xp` mit z und auf `xn` entgegen
+  z; Bildoben liegt beim Standard-Schild auf y=6, Bildunten auf y=5, bei R11
+  entsprechend auf y=8 und y=7. Siebzehn Schilder leuchten statisch mit 7,
+  zwei Pulse wechseln zwischen 9 und 6, zwei Textwechsel bei jeweils 7. Sechs Namen verwenden echte Umlaute:
+  `font_text()` liefert die Grundbuchstaben, `draw_sign_text()` ergänzt deren
+  zwei Punkte und `mall_schilder.lua` wird als UTF-8 geschrieben. Der Validator
+  akzeptiert ASCII und ÄÖÜäöü und weist andere Unicode-Zeichen zurück.
+  Der gemeinsame `fence`-Node trägt `not_sprayable = 1`; `on_use_spray()` und
+  `place_graffiti()` lehnen ihn dadurch ohne Job, Cooldown, Sound oder Symbol ab.
+  Beide Glasvarianten tragen `shop_window = 1`. Schon ein gültiger Sprühstart
+  ruft `shop_alarm_at()` ohne Telefon- oder Alarmsound auf. Die Funktion wählt
+  ausschließlich die nächste aktive Patrouille im Zustand `PATROL`, setzt deren
+  `last_known` auf die Gangzelle vor dem Fenster in Spielerfußhöhe und lässt
+  sie nach der Anfahrt mit der vorhandenen Suche um diesen Punkt arbeiten.
+  `SUSPICIOUS`-, `CHASE`- und `RETURN`-Cops werden nicht umgeleitet. Ein
+  früherer Fensteralarm behält deshalb Ziel und Suche; ein weiterer Alarm wählt
+  den nächsten freien Cop. Verdacht und HUD eines nicht ausgewählten Cops
+  bleiben unverändert und werden durch dessen normale Rückkehr zurückgesetzt.
+  Der Validator und der Post-Build-BFS bestätigen 13.248 freie und vom Spawn
+  erreichte Zellen sowie durchgehende zweistöckige Zäune. Der Behavior-Test
+  prüft außerdem Wasser- und Restlicht mit 6, helle Panels mit maximal 14,
+  jede prozedurale Lampe und jede lampenfreie Zelle auf y=10 sowie sämtliche
+  6.576 Auslagen mit vier ladengenauen Plakaten unten auf y=2 und L04 ohne Plakat,
+  492 Schilder-Platzierungen, UV-Eckkacheln, 582 Node-Varianten und vier
+  Schilder-ABMs sowie Zaun-Sprühschutz, stummer Schaufensteralarm nur für freie
+  `PATROL`-Cops, dessen Suche am Fenster, die Auswahl bei einem zweiten Alarm
+  sowie unveränderter Verdacht und HUD-Rücksetzung eines anderen Cops.
+  Alle 60 NPC-Spawns und 1.200 Wanderziele bleiben auf Wegen und Brücken, 16
+  S-Positionen bilden den Kapazitätszeugen. Level 9 beginnt bei Origin x=2400
+  und endet bei x=2591. Nach Level 8 folgt automatisch Level 9, nach Level 9
+  gibt es den finalen Sieg ohne Auto-Advance. Menü, HUD und Entity-Cleanup
+  verwenden die 192er-Grenzen und die 576×576-Minimap. Deren Renderer zeigt
+  ausschließlich die Zeichenpalette und lässt die prozeduralen Deckenlampen
+  und Leuchtreklamen bewusst weg. Die TXT-Dateien, Minimaps, Seeds und
+  Geometrie der Level 1–8 bleiben unverändert.
 - `F`-Regionen (Issue #103) werden zu Fabrikhallen: kleine Hallen sind
   8 Nodes hoch, zusammenhängende Grundrisse ab 30×20 Nodes 10 Nodes.
   Außenwände erhalten Sockel und Cornice; Fenster sitzen nur auf

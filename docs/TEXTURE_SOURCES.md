@@ -198,6 +198,93 @@ Sprühwände verwenden den oben dokumentierten Industrie-Beton; Rangkörper und
 SprühSockel verwenden die reduzierte Plattenbau-Textur. Der Stadion-Skin
 verwendet keine Schottertextur mehr.
 
+## Shopping-Mall-Texturen (Level 9, Issue #88)
+
+Die elf ursprünglichen Mall-Materialtexturen sind originale, für das
+KUEKeN-Projekt erstellte 64×64-RGBA-Grafiken ohne externe Bildquelle. Neun
+blieben bei den Glasrevisionen unverändert; beide Glassorten erzeugt
+`gen_mall_texturen.py` jetzt als klare, einfarbige Transparentscheiben ohne
+Rahmen, Kreuz oder Reflexionen. Normale Glasscheiben emittieren mit 3,
+beleuchtete mit 10.
+
+| Agitator-Datei | Inhalt |
+|---|---|
+| agitator_mall_floor.png | helle Großformatfliesen mit Fugen |
+| agitator_mall_wall.png | helle Paneelwand mit türkisem Sockelband |
+| agitator_mall_ceiling.png | helle Deckenkacheln |
+| agitator_mall_glass.png | klare kühle Scheibe ohne Rahmen, Kreuz oder Reflexionen |
+| agitator_mall_glass_lit.png | klare warme Scheibe ohne Rahmen, Kreuz oder Reflexionen |
+| agitator_mall_bench.png | Holzplanken und Metallfüße |
+| agitator_mall_product.png | bunte Bücherpakete auf Regalböden |
+| agitator_mall_bridge.png | Holzplanken mit dunklen Metallkanten |
+| agitator_mall_water.png | blaue Wasserfläche mit hellen Wellenlinien |
+| agitator_mall_light.png | helles LED-Deckenpanel |
+| agitator_mall_light_dim.png | gedimmtes LED-Deckenpanel |
+
+Neun Material-PNGs dekodiert der Generator aus ihren PNG-Wrapper-SVGs; für
+beide Glasvarianten erzeugt er nach der Größenprüfung des Original-Wrappers
+ein einheitliches 64×64-Bild mit genau einer RGBA-Farbe. Tests pinnen
+Reproduktion, Größe, Alpha < 255, das Fehlen von `<path>`-Elementen sowie
+rahmen-, kreuz- und reflexionsfreie Zeilen, Spalten und Ränder. Dateihashes und die
+Transformationskette stehen in `docs/textur-beispiele/mall/QUELLE.md`.
+Wasser, Brücken, Zäune und Minimap blieben unverändert; die Wasseremission
+liegt weiterhin bei 6.
+
+### Leuchtreklamen
+
+Für die 21 Leuchtreklamen erzeugt `tools/gen_mall_schilder.py` 25 opake
+Atlanten mit höchstens 16 Farben, 25 SVG-Wrapper und die gemeinsame
+`mall_schilder.lua`. Grundlage bleibt die vom User selbst erstellte SVG-Vorlage
+`blinkende-laden-schilder-40-animierte-schilder.svg` mit SHA-256
+`dae4faf628b2395a86ce4c2e14f89e056bd024c4d5c13e77e4e91fd25c1c5cd6`.
+Der Standardhintergrund wurde von `(74,81,120)` auf `(82,90,130)` aufgehellt;
+der Dimfaktor stieg von 0,70 auf 0,80. Siebzehn statische Schilder und zwei
+Textwechsel leuchten mit 7, zwei Pulse zwischen 9 und 6. Das zusätzliche gelbe
+R11 trägt exakt `Schuster - Schustar`, verwendet Hintergrund
+`(250,198,55)` und Text `(45,35,20)` und sitzt über dem unveränderten R06 auf
+y=7..8. Damit entstehen 492 Basis-Nodes und 582 Node-Varianten.
+
+Sechs Namen verwenden echte Umlaute. Da die PIL-Standardfont ÄÖÜäöü durch
+Ersatzkästchen ersetzt, liefert `font_text()` die Grundbuchstaben und
+`draw_sign_text()` ergänzt zwei Punkte pro Umlaut; eine systemabhängige
+Zusatzschrift ist nicht nötig. Der Validator akzeptiert ASCII und ÄÖÜäöü,
+`mall_schilder.lua` wird als UTF-8 geschrieben. Die Mapgen-Folge läuft gemäß
+den Luanti-UV-Achsen auf `xp` mit z und auf `xn` entgegen z. Alle 50 PNG-/SVG-
+Dateien und die Lua-Datei sind byteidentisch reproduzierbar. Die Bildprüfung
+der Helligkeitsrevision fand lesbare Texte, ein kontrastreiches R11 und keine
+abgeschnittenen Motive.
+
+### Produktauslagen und Werbeplakate nach User-Uploads
+
+Der User stellte sechs selbst erstellte beziehungsweise generierte SVGs bereit:
+eine 1400×1240-Datei mit fünf 400×560-Werbeplakaten sowie fünf 64×64-
+Produktgrafiken für Kleidung, Spielzeug, Flaschen, Schuhe und Hüte. Die
+Upload-Hashes, C2PA-Hinweise und finalen Dateihashes stehen in
+`docs/textur-beispiele/mall/QUELLE.md`; es wird keine externe Bildquelle oder
+Fremdlizenz angenommen.
+
+Die fünf hochgeladenen Plakatmotive wurden einmalig mit CairoSVG gerendert,
+exakt an ihren Gruppengrenzen zugeschnitten, mit LANCZOS auf 256×256 skaliert und mit
+MEDIANCUT auf 16 Farben ohne Dithering reduziert. 128×128 wurde nach der
+Bildprüfung wegen der kleinen Banner- und Unterzeilen verworfen. Die
+Produktgrafiken behalten ihre ursprünglichen 16–63 Farben, damit keine feinen
+Pixeldetails verloren gehen. CairoSVG ist nur ein Ableitungswerkzeug und keine
+neue Repo-Laufzeitabhängigkeit: `tools/gen_mall_auslagen.py` dekodiert die
+committeten PNG-Wrapper mit dem vorhandenen Projekt-Decoder und schreibt alle
+zehn PNGs sowie `mall_auslagen.lua` byteidentisch neu.
+
+Im Mapgen ersetzen die neuen Nodes deterministisch einen Teil der bisherigen
+Buchendauslagen, ohne `level9.txt`, die Minimap oder `math.random` zu
+verändern. Von 6.576 Produkt-Node-Positionen bleiben 1.104 Bücher-Nodes;
+5.468 Nodes verteilen sich auf die fünf neuen Produktsorten und vier Nodes auf
+die ladengenauen Plakate. Die Zuordnung ist Rabe→L03 `(58,2,43)`,
+Bäckerei→L06 `(58,2,103)`, Lampen→R03 `(133,2,43)` und Lotterie→R09
+`(133,2,163)`; xp/xn/zp/zn zählen 2/2/0/0. L04 bleibt ausdrücklich ohne
+Plakat, an `(58,2,62)` steht wieder Spielzeug. Die Drogerie-Grafik bleibt als
+unplatzierte Vorlage registriert. Jedes Plakat liegt auf y=2, leuchtet mit 6
+und besitzt nur auf der zur Glasfront gerichteten Seite das Plakatbild. Produkte und Plakate sind voll
+kollisionsaktiv, unzerstörbar und tragen kein `shop_window`.
+
 Für die oben genannten Industrie-Fremdquellen gilt:
 CC-Lizenz: https://creativecommons.org/publicdomain/zero/1.0/
 Die Quellenverweise und die Hinweise auf Scouser/opengameart.org sind bei

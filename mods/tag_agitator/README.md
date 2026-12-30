@@ -23,6 +23,21 @@ Formspecs, i18n): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.m
   sprüht (`spray_hiss.ogg`) – Aufenthaltsdauer ist Risiko. Schaden, Waffenwechsel,
   Drehen um mehr als 30°, losgelassene Maustaste, Ausloggen, Verhaftung sowie
   Levelstart, -neustart und -ende brechen den Sprühvorgang ab.
+- **Sprühschutz:** Nodes mit `not_sprayable = 1` können weder beim Start noch
+  durch `place_graffiti()` besprüht werden. Der gemeinsame Stadion- und
+  Mall-Zaun verwendet diese Sperre und meldet „Diese Fläche kann nicht besprüht
+  werden.“; es entstehen weder Sprühjob, Cooldown, Sound noch Symbol.
+- **Stiller Ladenalarm:** Ein gültiger Sprühstart auf einem Node mit
+  `shop_window = 1` – in der Mall beide Schaufenstervarianten – reicht für den
+  Alarm; das fertige Symbol ist nicht nötig. `shop_alarm_at()` wählt aus den
+  aktiven Patrouillen ausschließlich die nächste im Zustand `PATROL`, ohne
+  Telefon- oder Alarmsound. Sie erhält die Gangzelle vor dem Fenster in
+  Spielerfußhöhe als `last_known`, läuft dorthin und nutzt danach die vorhandene
+  Suche im Umkreis. Cops in `SUSPICIOUS`, `CHASE` oder `RETURN` werden nicht
+  umgeleitet. Auch ein Cop, der bereits einem früheren Fensteralarm folgt,
+  behält dessen Ziel und Suche; ein weiterer Alarm nimmt den nächsten freien
+  Cop. Ein nicht ausgewählter Verdachtsfall behält Spielerziel und HUD, sodass
+  seine normale Rückkehr zu `PATROL` die Anzeige wieder auf „Sicher“ setzt.
 - **Sicht:** Patrouillen sehen im 140°-Sichtkegel bis 15 Nodes weit (Sichtlinie
   auf Augenhöhe). Erst Verdacht (Alarm „Verdacht", gelb), nach 1,5 s
   Verfolgung (Alarm „Verfolgung!", rot, pulsierend). Geduckte

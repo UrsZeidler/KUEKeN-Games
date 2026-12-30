@@ -45,12 +45,20 @@
 --                      Auswahl aendert sich, die Zeichen behalten ihre
 --                      Funktion. Ohne Angabe gilt "default" (bisheriges
 --                      Mapping). Bekannte Skins: default, industrie, altstadt,
---                      plattenbau, stadion.
+--                      plattenbau, stadion, mall.
 --   ! house_floors: 2  Feste Stockwerkszahl a 4 Nodes (Default: 2-4 zufaellig)
 
 agitator_mapgen = {}
 
 local N = "agitator_nodes:"
+local MALL_SIGNS = dofile(minetest.get_modpath("agitator_nodes")
+	.. "/mall_schilder.lua")
+local MALL_DISPLAYS = dofile(minetest.get_modpath("agitator_nodes")
+	.. "/mall_auslagen.lua")
+local MALL_POSTER_BY_KEY = {}
+for _, poster in ipairs(MALL_DISPLAYS.posters) do
+	MALL_POSTER_BY_KEY[poster.key] = poster
+end
 
 -- Legacy-Groesse der 128er-Bestandslevel; abweichende Karten nutzen
 -- level_size(). Level-Origin alle 300 Nodes.
@@ -292,6 +300,25 @@ local SKINS = {
 		rank_top = "concrete",
 		fence = "fence",
 	},
+	mall = {
+		ground_default = "mall_floor",
+		ground = {
+			["-"] = "mall_floor", ["C"] = "mall_floor", ["N"] = "mall_floor",
+			[","] = "mall_floor", ["X"] = "mall_floor", ["#"] = "mall_floor",
+			["A"] = "mall_water", ["E"] = "mall_water",
+			["u"] = "mall_bridge", ["G"] = "mall_bridge",
+		},
+		walls = { "mall_wall" },
+		sockel = "mall_wall",
+		cornice = "mall_wall",
+		spray_base = "mall_wall",
+		spray_wall = "mall_wall",
+		roof = "mall_ceiling",
+		perimeter = "perimeter",
+		chimney = "mall_wall",
+		chimney_cap = "mall_wall",
+		fence = "fence",
+	},
 	plattenbau = {
 		ground_default = "concrete",
 		ground = {
@@ -518,6 +545,17 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 			concrete = N .. "concrete",
 			gravel = N .. "gravel",
 			fence = N .. "fence",
+			mall_floor = N .. "mall_floor",
+			mall_bridge = N .. "mall_bridge",
+			mall_water = N .. "mall_water",
+			mall_wall = N .. "mall_wall",
+			mall_ceiling = N .. "mall_ceiling",
+			mall_glass = N .. "mall_glass",
+			mall_glass_lit = N .. "mall_glass_lit",
+			mall_bench = N .. "mall_bench",
+			mall_product = N .. "mall_product",
+			mall_light = N .. "mall_light",
+			mall_light_flicker = N .. "mall_light_flicker",
 			factory_wall = N .. "factory_wall",
 			gate_metal = N .. "gate_metal",
 			roof_shed = N .. "roof_shed",
@@ -541,6 +579,17 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 			billboard_xp3 = N .. "billboard_wall_xp_spray",
 		}) do
 			cid[key] = minetest.get_content_id(name)
+		end
+		if cfg.skin == "mall" then
+			for _, product in ipairs(MALL_DISPLAYS.products) do
+				cid[product.key] = minetest.get_content_id(product.name)
+			end
+			for _, poster in ipairs(MALL_DISPLAYS.posters) do
+				for _, side in ipairs({ "xp", "xn", "zp", "zn" }) do
+					cid[poster.key .. "_" .. side] = minetest.get_content_id(
+						poster.name .. "_" .. side)
+				end
+			end
 		end
 
 		-- Skin-Palette des Levels (Issue #104): Material-Auswahl fuer
@@ -630,6 +679,46 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 		-- Charakter eindeutig indizieren (Rand-sicher, siehe unten).
 		local key = function(x, z) return (z + 1) * (w + 2) + (x + 1) end
 
+		local function mall_product_node(x, y, z)
+			local index = (x * 7 + z * 11 + y * 3) % 6
+			if index == 0 then
+				return cid.mall_product
+			end
+			return cid[MALL_DISPLAYS.products[index].key]
+		end
+
+		local mall_poster_at = {}
+		if cfg.skin == "mall" then
+			for _, sign in ipairs(MALL_SIGNS) do
+				if sign.poster then
+					local center2 = 2 * sign.z0 + sign.width - 1
+					local best_z, best_distance = nil, nil
+					for z = sign.front0, sign.front1 do
+						local c = grid_char(map, sign.x, z)
+						if c == "W" or c == "V" then
+							local distance = math.abs(2 * z - center2)
+							if not best_distance or distance < best_distance then
+								best_z = z
+								best_distance = distance
+							end
+						end
+					end
+					if best_z then
+						local poster = MALL_POSTER_BY_KEY[sign.poster]
+						if sign.side == "xp" then
+							mall_poster_at[key(sign.x - 1, best_z)] = {
+								poster = poster, side = "xp",
+							}
+						elseif sign.side == "xn" then
+							mall_poster_at[key(sign.x + 1, best_z)] = {
+								poster = poster, side = "xn",
+							}
+						end
+					end
+				end
+			end
+		end
+
 		-- Grundplatte: Boden je Kartenzeichen
 		local spawn = nil
 		for z = 0, h - 1 do
@@ -641,6 +730,9 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 				-- (sidewalk/asphalt/cobble/cobble_trim/grass/courtyard/base).
 				local g = cid[pal.ground[c] or pal.ground_default]
 				set(lx(x), ground_y, lz(z), g)
+				if cfg.skin == "mall" and (c == "A" or c == "E") then
+					set(lx(x), ground_y - 1, lz(z), cid.mall_water)
+				end
 				if c == "P" and not spawn then
 					spawn = vector.new(lx(x), ground_y + 1, lz(z))
 				end
@@ -652,7 +744,7 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 		for z = 0, h - 1 do
 			for x = 0, w - 1 do
 				local sc = grid_char(map, x, z)
-				if sc == "-" or sc == "C" or sc == "N" then
+				if cfg.skin ~= "mall" and (sc == "-" or sc == "C" or sc == "N") then
 					for _, n in ipairs({ { x - 1, z }, { x + 1, z },
 							{ x, z - 1 }, { x, z + 1 } }) do
 						local nx, nz = n[1], n[2]
@@ -744,6 +836,67 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 					for hh = 1, 12 do
 						set(lx(x), ground_y + hh, lz(z), cid[pal.fence or "fence"])
 					end
+				elseif cfg.skin == "mall" and (c == "M" or c == "W" or c == "V"
+					or c == "O" or c == "B" or c == "S" or c == "A" or c == "E"
+					or c == "G" or c == "u" or c == "-" or c == "P"
+					or c == "C" or c == "N") then
+					if c == "M" then
+						for hh = 1, 10 do
+							set(lx(x), ground_y + hh, lz(z), cid.mall_wall)
+						end
+					elseif c == "W" or c == "V" then
+						set(lx(x), ground_y + 1, lz(z), cid.mall_wall)
+						for hh = 2, 4 do
+							set(lx(x), ground_y + hh, lz(z),
+								(c == "V") and cid.mall_glass_lit or cid.mall_glass)
+						end
+						for hh = 5, 10 do
+							set(lx(x), ground_y + hh, lz(z), cid.mall_wall)
+						end
+					elseif c == "O" then
+						local display = mall_poster_at[key(x, z)]
+						for hh = 1, 4 do
+							local node = mall_product_node(x, hh, z)
+							if display and hh == 2 then
+								node = cid[display.poster.key .. "_" .. display.side]
+							end
+							set(lx(x), ground_y + hh, lz(z), node)
+						end
+						for hh = 5, 10 do
+							set(lx(x), ground_y + hh, lz(z), cid.mall_wall)
+						end
+					elseif c == "B" then
+						set(lx(x), ground_y + 1, lz(z), cid.mall_bench)
+						for hh = 2, 10 do
+							set(lx(x), ground_y + hh, lz(z), cid.air)
+						end
+					elseif c == "S" then
+						set(lx(x), ground_y + 1, lz(z), cid[pal.spray_base])
+						for hh = 2, 4 do
+							set(lx(x), ground_y + hh, lz(z), cid[pal.spray_wall])
+						end
+						for hh = 5, 10 do
+							set(lx(x), ground_y + hh, lz(z), cid.mall_wall)
+						end
+					elseif c == "E" or c == "G" then
+						for hh = 1, 2 do
+							set(lx(x), ground_y + hh, lz(z), cid[pal.fence or "fence"])
+						end
+						for hh = 3, 10 do
+							set(lx(x), ground_y + hh, lz(z), cid.air)
+						end
+					else
+						for hh = 1, 10 do
+							set(lx(x), ground_y + hh, lz(z), cid.air)
+						end
+					end
+					set(lx(x), ground_y + 11, lz(z), cid.mall_ceiling)
+					if (c == "-" or c == "P" or c == "C" or c == "N" or c == "u")
+						and x % 2 == 0 and z % 2 == 0 then
+						local flicker = (math.floor(x / 2) * 3 + math.floor(z / 2) * 5) % 8 == 1
+						set(lx(x), ground_y + 10, lz(z),
+							flicker and cid.mall_light_flicker or cid.mall_light)
+					end
 				elseif c == "S" then
 					set(lx(x), ground_y + 1, lz(z), cid[pal.spray_base])
 					for hh = 2, 4 do
@@ -764,6 +917,22 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 					end
 				elseif c == "T" then
 					place_tree(x, z)
+				end
+			end
+		end
+
+		if cfg.skin == "mall" then
+			for _, sign in ipairs(MALL_SIGNS) do
+				for tile = 0, sign.tiles - 1 do
+					local column = tile % sign.width
+					local row = math.floor(tile / sign.width)
+					local z = sign.z0 + column
+					if sign.side == "xn" then
+						z = sign.z0 + sign.width - 1 - column
+					end
+					local y = ground_y + (sign.y0 or 6) - row
+					set(lx(sign.x), y, lz(z),
+						minetest.get_content_id(sign.name .. "_" .. tile .. "_base"))
 				end
 			end
 		end
@@ -1313,6 +1482,7 @@ function agitator_mapgen.patrol_route(level_index, start, seed)
 		local c = grid_char(map, x, z)
 		return c == "-" or c == "C" or c == "N"
 			or (c == "," and cfg.skin == "stadion")
+			or (cfg.skin == "mall" and c == "u")
 	end
 	local sx = math.floor(start.x - origin.x)
 	local sz = math.floor(start.z - origin.z)
@@ -1426,6 +1596,7 @@ function agitator_mapgen.street_points(level_index)
 	local function road(x, z)
 		local c = grid_char(map, x, z)
 		return c == "-" or c == "C" or c == "N"
+			or (cfg.skin == "mall" and c == "u")
 	end
 	local function collect(offset)
 		local found = {}

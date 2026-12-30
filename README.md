@@ -115,7 +115,7 @@ der bisherige offene Tür-Modus aktiv. `! house_floors: 2` legt zwei Geschosse
 zu je vier Nodes fest; ohne den Eintrag bleiben zwei bis vier zufällige
 Geschosse. Neue Level werden in den Generatoren gepflegt und als Textkarte
 plus Minimap erzeugt.
-Die Level 1–6 sind je 128×128 Nodes groß, Level 7 und 8 sind 192×192 Nodes groß;
+Die Level 1–6 sind je 128×128 Nodes groß, Level 7 bis 9 sind 192×192 Nodes groß;
 alle sind von einer unüberwindbaren Perimeter-Mauer umgeben: Level 1 ist die
 Industriebrache mit Fabrikhallen, rundem Schornstein und wenigen Gegnern zum
 Üben; Level 2 das Stadtviertel, Level 3 das Marktviertel, Level 4 das
@@ -143,17 +143,61 @@ Ein durchgehender 12 Nodes hoher Zaun mit 624 Zellen schirmt den Rasen mit
 Passanten-Marker verteilen sich mit 30 außen und 20 auf inneren
 Radial-/Tunnelwegen, davon 12 als `n`-Marker im Tunnel. Neben 32 S-Zielen
 gibt es 24 äußere `L`- und 16 Tunnel-`l`-Laternen.
+Level 9 ist die Shopping Mall mit zwei breiten Längsgängen auf x=60..89 und
+x=102..131. Ein zwölf Nodes breiter Wasserstreifen auf x=90..101 trennt sie;
+drei fünf Nodes breite Querwege auf z=30..34, z=90..94 und z=150..154
+verbinden beide Seiten über 180 Brückenstrukturzellen, davon 108 begehbar.
+350 `E`-Wasserzaunzellen und 72 `G`-Brückengeländerzellen verwenden denselben
+kollisionsaktiven Stadionzaun auf y=1..2; y=3..10 bleibt darüber frei. In den
+Shopblöcken links und rechts liegen 20 nicht betretbare Geschäfte mit 822 großen
+Schaufenstern, davon 548 beleuchtet, und 1.644 O-Produktzellen dahinter. Deren
+6.576 Node-Positionen zeigen deterministisch sechs Produktsorten und vier
+ladengenaue Werbeplakate unten auf y=2; L04 bleibt ohne Plakat. `level9.txt`
+und die Minimap bleiben dafür unverändert. Beide Glasscheiben sind klar und
+ohne Rahmen, Kreuz oder Reflexionen, aber voll kollisionsaktiv; normales Glas leuchtet mit 3,
+beleuchtetes Glas mit 10. 30 Bench-Zellen lockern die breiten
+Längsgänge auf. Shopwände reichen bis y=10, die durchgehende Decke liegt auf
+y=11. Die Lampen stehen nicht in der Kartendatei: `build_level()` setzt auf
+jeder begehbaren Zelle mit geradem `x` und `z` automatisch ein Panel auf y=10.
+Das 2er-Raster erzeugt 3.393 Lampen, davon 2.971 statische und 422 flackernde;
+jede begehbare Zelle ist höchstens zwei Nodes von einer Lampe entfernt. Helle
+Panels nutzen mit 14 das Luanti-Maximum; `mall_light_dim` und das Wasser
+emittieren mit 6. Die Übersichtskarte zeigt bewusst keine Deckenlampen oder
+Leuchtreklamen. Über den 20 Shops sitzen 21 prozedural platzierte Schilder:
+17 leuchten statisch mit 7, zwei Pulse wechseln zwischen 9 und 6, zwei
+Textwechsel bleiben bei 7. Das zusätzliche gelbe R11 mit `Schuster - Schustar`
+sitzt über R06 auf y=7..8; R06 bleibt auf y=5..6 erhalten. 25 Atlanten
+versorgen über `[sheet]` 582 registrierte Node-Varianten; 492 Basis-Nodes
+werden platziert. Die UV-Zuordnung folgt auf `xp` mit z und auf `xn` entgegen
+z; sechs Namen verwenden echte Umlaute, deren Punkte der Generator selbst
+zeichnet. `level9.txt` bleibt dafür unverändert. 32 S-Ziele liegen an den Shopfronten. Der Spawn `(75,1)` steht am
+oberen Ende des linken Längsgangs; 13.248 Wegezellen sind zusammenhängend
+erreichbar.
+
+Der gemeinsame Stadion- und Mall-Zaun ist über `not_sprayable` sowohl beim
+Sprühstart als auch bei der Direktplatzierung gesperrt. Ein Sprühstart auf
+`mall_glass` oder `mall_glass_lit` löst dagegen einen stillen Ladenalarm aus:
+Nur die nächste freie Patrouille im Zustand `PATROL` läuft zur Gangzelle vor
+dem Fenster und sucht dort; ein Telefon- oder Alarmsound wird nicht abgespielt.
+Cops in Verdacht, Verfolgung, Positionssuche oder Rückkehr werden nicht
+umgeleitet. Ein weiterer Alarm wählt daher gegebenenfalls einen anderen freien
+Cop; Ziel und HUD eines Verdachtsfalls bleiben unverändert.
+
 Sie lassen sich mit `python3 tools/gen_industriebrache.py` (Level 1),
 `python3 tools/gen_level_maps.py` (Level 2 und 4),
 `python3 tools/gen_level3.py` (Level 3), `python3 tools/gen_stadtpark.py`
 (Level 5), `python3 tools/gen_altstadt.py` (Level 6),
-`python3 tools/gen_plattenbau.py` (Level 7) sowie
-`python3 tools/gen_stadion.py` (Level 8) neu erzeugen;
+`python3 tools/gen_plattenbau.py` (Level 7), `python3 tools/gen_stadion.py`
+(Level 8) sowie `python3 tools/gen_mall.py` (Level 9) neu erzeugen;
 `python3 tools/gen_altstadt_texturen.py` erzeugt Fachwerk-, Fenster- und
 Türtexturen der Altstadt, `python3 tools/gen_plattenbau_texturen.py` die
-reduzierte Plattenbaufassade und `python3 tools/gen_stadion_texturen.py` die
-transparente Stadion-Zauntextur; anschließend schreibt
-`python3 tools/gen_minimap.py` alle acht Minimaps.
+reduzierte Plattenbaufassade, `python3 tools/gen_stadion_texturen.py` die
+transparente Stadion-Zauntextur, `python3 tools/gen_mall_texturen.py` die
+elf Mall-Materialtexturen, `python3 tools/gen_mall_auslagen.py` fünf
+Produktauslagen und fünf Werbeplakate samt Lua-Daten und
+`python3 tools/gen_mall_schilder.py` die 25 Schilder-Atlanten samt
+Lua-Platzierungsdaten; anschließend schreibt
+`python3 tools/gen_minimap.py` alle neun Minimaps.
 Änderungen gehören in die Generatoren.
 
 | Level | Zeitlimit | Symbole | Cops | Passanten | Spieler (Min–Max) |
@@ -166,6 +210,7 @@ transparente Stadion-Zauntextur; anschließend schreibt
 | 6 (Altstadt) | 7:00    | 7       | 8    | 25        | 3–8               |
 | 7 (Plattenbau-Siedlung) | 9:00 | 9       | 12   | 35        | 4–10              |
 | 8 (Stadion) | 10:00 | 10 | 15 | 50 | 5–12 |
+| 9 (Shopping Mall) | 8:00 | 8 | 10 | 60 | 4–10 |
 
 Beim Levelstart wird angezeigt, für wie viele Spieler die Karte ausgelegt ist;
 weicht die anwesende Spielerzahl ab (zu wenige oder zu viele), gibt es zusätzlich
@@ -175,16 +220,17 @@ Ziel: gemeinsam die geforderte Anzahl Symbole sprühen, bevor die Zeit abläuft 
 der Zähler ist ein Team-Fortschritt, jeder gesprühte Symbolpunkt zählt für
 alle. In **Level 1–4 und 6** zählt ein Symbol nur, wenn kein anderes gezähltes
 Symbol in 20 Nodes Umkreis liegt; **Level 5** verwendet 24 Nodes, **Level 7**
-15 Nodes und **Level 8** 25 Nodes (`! abstand` in der jeweiligen Karten-Datei).
-Der Abstand muss echt größer als der Eintrag sein – genau 24 Nodes zählen im
-Stadtpark, genau 20 in Level 1–4 und 6, genau 15 in der Plattenbau-Siedlung
-und genau 25 im Stadion nicht.
+15 Nodes, **Level 8 und 9** je 25 Nodes (`! abstand` in der jeweiligen
+Karten-Datei). Der Abstand muss echt größer als der Eintrag sein – genau 24
+Nodes zählen im Stadtpark, genau 20 in Level 1–4 und 6, genau 15 in der
+Plattenbau-Siedlung und genau 25 im Stadion und in der Mall nicht; 26 Nodes
+zählen dort.
 Symbole müssen über die Karte verteilt werden. Zu nah gesprühte Symbole
 bleiben sichtbar (Passanten, Maler, Befreiung), zählen aber nicht.
 Bei einem normalen Levelsieg und bei einer Niederlage werden Polizei, Passanten
 und Maler entfernt, Gefangene freigelassen, Alarme zurückgesetzt und alle Spieler
 auf die Lobby teleportiert. Nach einem normalen Sieg startet das nächste Level
-automatisch nach 4 s. Alle acht Level geschafft → gemeinsamer Sieg; dann
+automatisch nach 4 s. Alle neun Level geschafft → gemeinsamer Sieg; dann
 bleiben die Spieler in der Stadt und können risikofrei weiter sprühen.
 Erwischt → Rückteleport zum Spawnpunkt, Absitzenzeit als
 Passant – die gesprühten Symbole bleiben erhalten, die anderen können

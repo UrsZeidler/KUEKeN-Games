@@ -113,8 +113,160 @@ city_node("agitator_nodes:fence", S("Stadionzaun"), "agitator_fence.png", {
 	climbable = false,
 	collision_box = { type = "fixed",
 		fixed = { { -0.5, -0.5, -0.5, 0.5, 0.5, 0.5 } } },
-	groups = { cracky = 0, level = 3, unbreakable = 1 },
+	groups = { cracky = 0, level = 3, unbreakable = 1, not_sprayable = 1 },
 })
+city_node("agitator_nodes:mall_floor", S("Mall-Boden"),
+	"agitator_mall_floor.png")
+city_node("agitator_nodes:mall_wall", S("Mall-Wand"),
+	"agitator_mall_wall.png", { groups = { cracky = 0, level = 3, unbreakable = 1 } })
+city_node("agitator_nodes:mall_ceiling", S("Mall-Decke"),
+	"agitator_mall_ceiling.png")
+city_node("agitator_nodes:mall_bench", S("Mall-Bank"),
+	"agitator_mall_bench.png", { groups = { cracky = 0, level = 3, unbreakable = 1 } })
+city_node("agitator_nodes:mall_product", S("Mall-Produkte"),
+	"agitator_mall_product.png", { groups = { cracky = 0, level = 3, unbreakable = 1 } })
+local MALL_DISPLAYS = dofile(minetest.get_modpath("agitator_nodes")
+	.. "/mall_auslagen.lua")
+for _, product in ipairs(MALL_DISPLAYS.products) do
+	city_node(product.name, S("Mall-Auslage") .. " " .. product.label,
+		product.texture, { groups = { cracky = 0, level = 3, unbreakable = 1 } })
+end
+local MALL_POSTER_FACE = { xp = 3, xn = 4, zp = 5, zn = 6 }
+for _, poster in ipairs(MALL_DISPLAYS.posters) do
+	for side, face in pairs(MALL_POSTER_FACE) do
+		local tiles = {}
+		for index = 1, 6 do
+			tiles[index] = "agitator_mall_product.png"
+		end
+		tiles[face] = poster.texture
+		city_node(poster.name .. "_" .. side,
+			S("Mall-Werbeplakat") .. " " .. poster.label, poster.texture, {
+				tiles = tiles,
+				paramtype = "light",
+				light_source = 6,
+				groups = { cracky = 0, level = 3, unbreakable = 1 },
+			})
+	end
+end
+city_node("agitator_nodes:mall_bridge", S("Mall-Brücke"),
+	"agitator_mall_bridge.png", { groups = { cracky = 0, level = 3, unbreakable = 1 } })
+city_node("agitator_nodes:mall_water", S("Mall-Wasser"),
+	"agitator_mall_water.png", {
+		drawtype = "liquid",
+		paramtype = "light",
+		light_source = 6,
+		sunlight_propagates = true,
+		walkable = false,
+		pointable = false,
+		diggable = false,
+		buildable_to = false,
+		drop = "",
+		drowning = 1,
+		liquidtype = "source",
+		liquid_alternative_source = "agitator_nodes:mall_water",
+		liquid_viscosity = 7,
+		liquid_renewable = false,
+		groups = { water = 3, liquid = 3, unbreakable = 1 },
+	})
+
+local function mall_glass_node(name, desc, texture, light)
+	city_node(name, desc, texture, {
+		drawtype = "glasslike",
+		paramtype = "light",
+		sunlight_propagates = true,
+		use_texture_alpha = true,
+		walkable = true,
+		light_source = light,
+		groups = { cracky = 0, level = 3, unbreakable = 1, shop_window = 1 },
+	})
+end
+
+mall_glass_node("agitator_nodes:mall_glass", S("Schaufenster"),
+	"agitator_mall_glass.png", 3)
+mall_glass_node("agitator_nodes:mall_glass_lit", S("Schaufenster (beleuchtet)"),
+	"agitator_mall_glass_lit.png", 10)
+city_node("agitator_nodes:mall_light", S("Mall-Deckenlicht"),
+	"agitator_mall_light.png", { light_source = 14 })
+city_node("agitator_nodes:mall_light_flicker", S("Mall-Deckenlicht (flackernd)"),
+	"agitator_mall_light.png", { light_source = 14 })
+city_node("agitator_nodes:mall_light_dim", S("Mall-Deckenlicht (gedimmt)"),
+	"agitator_mall_light_dim.png", { light_source = 6 })
+
+local MALL_LIGHT_BRIGHT = "agitator_nodes:mall_light_flicker"
+local MALL_LIGHT_DIM = "agitator_nodes:mall_light_dim"
+local function mall_flicker(pos, node)
+	local tick = math.floor(minetest.get_us_time() / 180000)
+	local phase = (tick + pos.x * 3 + pos.z * 5) % 16
+	local dim = phase == 0 or phase == 3 or phase == 4 or phase == 10
+	local target = dim and MALL_LIGHT_DIM or MALL_LIGHT_BRIGHT
+	if node.name ~= target then
+		minetest.swap_node(pos, { name = target })
+	end
+end
+
+minetest.register_abm({
+	label = "Mall-Deckenlicht flackert deterministisch",
+	nodenames = { MALL_LIGHT_BRIGHT, MALL_LIGHT_DIM },
+	interval = 1,
+	chance = 1,
+	action = mall_flicker,
+})
+
+local MALL_SIGNS = dofile(minetest.get_modpath("agitator_nodes")
+	.. "/mall_schilder.lua")
+local MALL_SIGN_FACE = { xp = 3, xn = 4 }
+
+local function mall_sign_texture(sign, state, tile)
+	local x = tile % sign.width
+	local y = math.floor(tile / sign.width)
+	return sign.texture .. "_" .. state.suffix .. ".png^[sheet:"
+		.. sign.width .. "x2:" .. x .. "," .. y
+end
+
+local function register_mall_sign_abm(sign, nodenames)
+	minetest.register_abm({
+		label = "Mall-Leuchtreklame " .. sign.id .. " deterministisch",
+		nodenames = nodenames,
+		interval = 1,
+		chance = 1,
+		action = function(pos, node)
+			local phase = (minetest.get_us_time() / 1000000 + sign.phase) % sign.period
+			local state = phase >= sign.switch and sign.states[2] or sign.states[1]
+			local rest = node.name:sub(#sign.name + 2)
+			local tile = rest:match("^(%d+)_%a+$")
+			if not tile then return end
+			local target = sign.name .. "_" .. tile .. "_" .. state.suffix
+			if node.name ~= target then
+				minetest.swap_node(pos, { name = target })
+			end
+		end,
+	})
+end
+
+for _, sign in ipairs(MALL_SIGNS) do
+	local nodenames = {}
+	for tile = 0, sign.tiles - 1 do
+		for _, state in ipairs(sign.states) do
+			local tiles = {}
+			for i = 1, 6 do
+				tiles[i] = "agitator_mall_wall.png"
+			end
+			tiles[MALL_SIGN_FACE[sign.side]] = mall_sign_texture(sign, state, tile)
+			local name = sign.name .. "_" .. tile .. "_" .. state.suffix
+			nodenames[#nodenames + 1] = name
+			city_node(name, S("Mall-Leuchtreklame") .. " " .. sign.label,
+				"agitator_mall_wall.png", {
+				tiles = tiles,
+				light_source = state.light,
+				groups = { cracky = 0, level = 3, unbreakable = 1 },
+			})
+		end
+	end
+	if sign.effect ~= "static" then
+		register_mall_sign_abm(sign, nodenames)
+	end
+end
+
 city_node("agitator_nodes:factory_wall", S("Fabrikfassade (Klinker)"),
 	"agitator_factory_wall.png")
 city_node("agitator_nodes:gate_metal", S("Hallentor (Metall)"),

@@ -114,12 +114,33 @@ STADION_PALETTE = {
     "g": (88, 88, 86), "i": (94, 94, 92), "j": (100, 100, 98),
 }
 
+MALL_PALETTE = {
+    **PALETTE,
+    ".": (110, 125, 135),
+    ",": (110, 125, 135),
+    "-": (110, 125, 135),
+    "C": (110, 125, 135),
+    "N": (110, 125, 135),
+    "A": (25, 80, 150),
+    "E": (100, 130, 140),
+    "G": (230, 230, 220),
+    "u": (210, 145, 70),
+    "M": (215, 218, 220),
+    "W": (140, 210, 225),
+    "V": (255, 235, 165),
+    "O": (210, 80, 160),
+    "S": (45, 135, 145),
+    "B": (145, 95, 55),
+}
+
+
 SKIN_PALETTES = {
     "default": PALETTE,
     "industrie": INDUSTRIE_PALETTE,
     "altstadt": PALETTE,
     "plattenbau": PLATTENBAU_PALETTE,
     "stadion": STADION_PALETTE,
+    "mall": MALL_PALETTE,
 }
 
 
@@ -198,7 +219,8 @@ def render_map(src, dst):
     if not rows:
         print("ueberspringe", src, "(keine Zeilen)")
         return
-    pal = palette_for(read_skin(src))
+    skin = read_skin(src)
+    pal = palette_for(skin)
     fallback = pal["."]
     w = max(len(r) for r in rows)
     h = len(rows)
@@ -208,7 +230,8 @@ def render_map(src, dst):
         row = rows[z]
         prow = []
         for x in range(w):
-            color = pal.get(row[x] if x < len(row) else ".", fallback)
+            char = row[x] if x < len(row) else "."
+            color = pal.get(char, fallback)
             rgba = (color[0], color[1], color[2], 255)
             prow.extend([rgba] * PPN)
         for _ in range(PPN):

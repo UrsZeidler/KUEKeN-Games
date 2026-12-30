@@ -747,6 +747,38 @@ function TagAgitator.police.call_reinforcements(pos, radius, spread, exclude)
 	return called, any_female
 end
 
+function TagAgitator.police.shop_alarm_at(pos)
+	local best, best_dist
+	for obj in pairs(TagAgitator.police.active) do
+		local ent = obj and obj:get_luaentity()
+		if ent and ent.name == "tag_agitator:police"
+			and ent.state == STATE.PATROL then
+			local obj_pos = obj:get_pos()
+			if obj_pos then
+				local dist = vector.distance(obj_pos, pos)
+				if not best_dist or dist < best_dist then
+					best, best_dist = ent, dist
+				end
+			end
+		end
+	end
+	if not best then
+		return 0
+	end
+	end_chase(best)
+	set_state(best, STATE.CHASE)
+	best.target = nil
+	best.last_known = vector.new(pos.x, pos.y, pos.z)
+	best.lost_timer = -ALARM_GRACE
+	best.searching = false
+	best.search_repick = 0
+	best.search_target = nil
+	best.search_anchor = nil
+	best.search_stuck = 0
+	best.stuck_timer = 0
+	return 1
+end
+
 -- Alarm (z. B. Angriff auf den Maler): grosser Radius, alle Patrouillen
 -- laufen gebuendelt zur Quelle (kein Verteilen).
 function TagAgitator.police.alarm_at(pos)

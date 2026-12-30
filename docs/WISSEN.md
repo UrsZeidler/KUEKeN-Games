@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 794/794 Behavior-Checks und 75/75 Unittests grün.
+  Stand: 822/822 Behavior-Checks und 90/90 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -52,9 +52,12 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   (#91), Level-Skins (#104), Industriebrache als Level 1 (#103), Level 5/6
   sowie Maler-Routen-Review, geschlossene Altstadt-Türen und zweigeschossige
   Fachwerkaltstadt, NPC-Reachability (PR #110), Plattenbau-Siedlung
-  als Level 7, Stadion als Level 8 und das Stadion-Patrouillen-Review:
-  Funktionen 296/296 (100 %), Zeilen 4835/4875 (99 %).
-  Der Zeilen-Nenner kommt
+  als Level 7, Stadion als Level 8, Stadion-Patrouillen-Review und Shopping
+  Mall als Level 9 inklusive Leuchtreklamen, Zaun-Schutz, stillem Ladenalarm,
+  Mall-Helligkeit, gelbem R11, neuen Schaufensterauslagen, klaren
+  Glasscheiben, vier ladengenauen Plakaten, L04 ohne Drogerie-Plakat
+  und freier PATROL-Auswahl beim Schaufensteralarm:
+  Funktionen 303/303 (100 %), Zeilen 5149/5189 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -1759,3 +1762,378 @@ byteidentisch zu `origin/main`; Shift-Geometrie und Bestandsrouten bleiben
 gruen. Native Luanti-, Collision-, Lighting- und automatisierte Gameplay-Tests
 wurden nicht durchgefuehrt; Routing und Ablauf stammen aus Python, Lupa und
 den Projekt-Stubs. Ein User-Playtest des erweiterten Stadions steht noch aus.
+
+## Level 9 Shopping Mall (Issue #88)
+
+Aktueller Stand: 819/819 Behavior-Checks und 86/86 Unittests (80 Generator-
+und Decoder-Tests plus 6 Coverage-Tests, 270 s); Coverage Funktionen 302/302
+(100 %), Zeilen 5079/5119 (99 %). Es bleiben 40 bekannte Restzeilen;
+`agitator_mapgen/init.lua` ist mit 1101/1105, `agitator_nodes/init.lua` mit
+223/223, `agitator_npcs/init.lua` mit 149/160, `tag_agitator/src/police.lua`
+mit 566/579 und `tag_agitator/src/graffiti.lua` mit 327/331 Zeilen erfasst.
+Luacheck meldet 0 Warnungen/0 Fehler in 25 Dateien, Pyflakes ist sauber und der native
+Lua-Detection-Test besteht 12/12. Der Standard-Coverage-Lauf wurde mit einem
+Timeout von 570 s erfolgreich ausgeführt.
+
+Die Mall folgt der Nutzer-Skizze mit zwei breiten Längsgängen und drei
+senkrechten Querwegen. Meta: 480 s, 8 Symbole, 10 Cops, 60 Passanten, 4-10
+Spieler, `abstand: 25`, Seed 9 und `skin: mall`. Die Karte ist 192×192 groß.
+Die Längsgänge auf x=60..89 und x=102..131 erstrecken sich über z=1..190; der
+Spawn `(75,1)` liegt oben links. Der Mittelstreifen x=90..101 enthält 1.750
+`A`- und 350 `E`-Wasserzellen, zusammen 2.100. Die Querwege auf z=30..34,
+z=90..94 und z=150..154 enthalten 180 Brückenstrukturzellen: 108 begehbare
+`u`-Zellen und 72 `G`-Geländerzellen. Level 9 beginnt bei Origin x=2400 und
+endet bei x=2591.
+
+Zwei Shopblöcke auf x=1..59 und x=132..190 enthalten 20 nicht betretbare
+Geschäfte und 32 Frontabschnitte. Die Karte enthält 18.152 M-Wandzellen, 274 W-
+und 548 V-Glaszellen, 1.644 O-Produktzellen, 32 S-Sprühziele, 30 B-Bänke,
+13.069 `-`-Wegzellen und 108 `u`-Brückenzellen. Glas liegt auf y=2..4, ist
+transparent und `glasslike`, aber voll kollisionsaktiv und unzerstörbar; direkt
+dahinter stehen Produkte. Wasser ist ein nicht begehbarer Flüssigkeits-Node auf
+y=-1 und y=0 und emittiert mit `paramtype = "light"` und `light_source = 6`;
+Brücken sind begehbarer Boden auf y=0. Shopwände und Sprühwände reichen bis
+y=10; y=11 ist durchgehend Mall-Decke.
+
+Die 350 `E`-Zellen sichern beide Wasserlängskanten auf z=1..190 außerhalb der
+Querwege, die 72 `G`-Zellen beide Längsränder jeder Brücke. Alle 422 verwenden
+denselben transparenten, voll kollisionsaktiven, nicht kletterbaren und
+unzerstörbaren `agitator_nodes:fence`-Node wie das Stadion, nur auf y=1..2;
+y=3..10 ist darüber Luft. Die begehbare Brückenmitte bleibt drei Nodes breit;
+`E` und `G` sind weder für Passanten noch für Patrouillen begehbar.
+
+Die Kartendatei enthält keine Lampenzeichen mehr. Nach dem Deckenbau setzt
+`build_level()` auf jeder Zelle mit `-`, `P`, `C`, `N` oder `u` und geradem `x`
+und `z` ein Panel auf y=10. Ist `(floor(x/2)*3 + floor(z/2)*5) % 8 == 1`, wird
+`mall_light_flicker` statt `mall_light` gesetzt. Das ergibt 3.393 Lampen: 2.971
+statische und 422 flackernde. Jede begehbare Zelle hat höchstens zwei Nodes
+Manhattan-Abstand zur nächsten Lampe. `mall_light_flicker` schaltet per ABM ohne
+`math.random` zwischen Helligkeit 14 (Luanti-Maximum) und `mall_light_dim` (6).
+Das Wasser emittiert ebenfalls mit 6 und hellt den Mittelstreifen auf. Durch
+das Entfernen der früheren Lichtbelegung veränderten sich neun Passantenmarker bei
+der neutralen Neuverteilung; Spawn und alle zehn Cops bleiben identisch. Die
+Tests beweisen Raster, Node-Anzahl und ABM-Logik, nicht eine additive native
+Helligkeit mehrerer Lichtquellen.
+
+Über den 20 Hauptfronten ersetzt `build_level()` Wandzellen auf y=5..6 durch
+468 Leuchtreklamen-Basis-Nodes. `tools/gen_mall_schilder.py` erzeugt 24
+opake Atlanten mit höchstens 16 Farben, ihre SVG-Wrapper und die gemeinsame
+`mods/agitator_nodes/mall_schilder.lua`. Damit registriert `agitator_nodes`
+558 Node-Varianten mit voller Kollision; sie sind unzerstörbar. Sechzehn
+Schilder leuchten statisch mit 6; L01 und L06 pulsieren zwischen 8 und 4, L03
+und R02 wechseln zwischen Ladenname und Aufruf bei jeweils 6. Vier ABMs
+arbeiten deterministisch ohne `math.random`. Die `[sheet]`-Syntax bleibt
+unverändert; gemäß den UV-Achsen aus Luanti 5.18.1 läuft die Kachelfolge auf
+`xp` mit z und auf `xn` entgegen z, Bildoben auf y=6 und Bildunten auf y=5.
+Sechs Namen verwenden echte Umlaute. `font_text()` liefert die Grundbuchstaben,
+`draw_sign_text()` ergänzt deren zwei Punkte und die Lua-Datei wird als UTF-8
+geschrieben; eine systemabhängige Zusatzschrift ist nicht nötig.
+
+Der gemeinsame `fence`-Node trägt `not_sprayable = 1`. Sowohl `on_use_spray()`
+als auch `place_graffiti()` lehnen ihn ohne Job, Cooldown, Sound oder Symbol ab.
+Beide Glasvarianten tragen `shop_window = 1`. Schon der gültige Sprühstart ruft
+`shop_alarm_at()` ohne Telefon- oder Alarmsound auf. Aus der aktiven Registry
+wird die nächste Patrouille ohne sichtbare Verfolgung gewählt; ihr `last_known`
+liegt auf der Gangzelle vor dem Fenster in Spielerfußhöhe. Nach der Anfahrt
+nutzt sie die vorhandene Suche um diesen Punkt.
+
+Elf originale 64×64-Texturen für Boden, Wand, Decke, normales und beleuchtetes
+Glas, Bank, Produkte, Brücke, Wasser sowie helle und gedimmte Panels entstehen
+aus committeten PNG-Wrapper-SVGs über `tools/gen_mall_texturen.py`. Hashes und
+Transformationskette stehen in `docs/textur-beispiele/mall/QUELLE.md`; alle 22
+Dateihashes sind verifiziert. Die vorherige Lichtrevision benötigte keine
+neue Textur; die Schilder-Revision ergänzt 24 Atlanten und 48 PNG-/SVG-Dateien.
+Die Minimap zeigt bewusst weder Deckenlampen noch Leuchtreklamen und
+verwendet ausschließlich die Zeichenpalette. Die Gesamtansicht wurde
+bildgeprüft; ein zellgenauer Test vergleicht alle 36.864 Kartenpositionen mit
+dieser Palette.
+
+Der Level-9-Behavior-Block prüft 25 Bereiche: produktives Meta und Origins,
+10 positive Cop-Routen auf beiden Wasserseiten, 20 Shops und Zeichenzahlen,
+zellgenaue Voxelgeometrie bis y=11, zweistöckige Zaun- und Geländerverläufe mit
+Luft auf y=3..10, Glas-/Wasser-/Brücken-/Zaun-Nodeeigenschaften einschließlich
+voller Zaun-Kollisionsbox, 468 korrekt orientierte Schilder-Platzierungen und
+UV-Eckkacheln auf beiden Gangseiten, 558 Schilder-Varianten mit Atlas, Licht
+und Kollision sowie vier deterministische Schilder-ABMs ohne Zufall, Zaun-Schutz
+bei Start und Direktplatzierung, stummer Schaufensteralarm nur für den nächsten
+Cop sowie dessen Suche am Fenster, Wasser- und Restlicht mit 6 sowie helle
+Panels mit maximal 14, 13.248 freie und erreichte Zellen, 3.393 prozedurale
+Lampen mit korrektem statisch/flackernd-Raster und maximal zwei Nodes Abstand,
+60 NPC-Spawns, 1.200 Wanderziele, deterministisches Flackern, 192er-Grenzen,
+Menü und 576er-Minimap, Symbolgrenze 25/26 sowie finalen Sieg und Cleanup.
+Level 8 besitzt Auto-Advance zu Level 9; nur Level 9 endet mit dem finalen
+Sieg. Die Level 1-8 bleiben unverändert.
+
+Fünfzehn Mutationsproben mit exakter FAIL-Attribution und byteidentischen
+Restores; nach den Proben ist die Suite wieder 810/810 grün:
+- Prozedurale Lampen deaktiviert -> genau 2 FAILs (Zellgeometrie und
+  Lichtraster), 808/810.
+- Falsches Raster nur über `x % 2` -> genau 2 FAILs, 808/810.
+- Flackern deaktiviert -> genau 2 FAILs, 808/810.
+- Lampen auch über Nicht-Wegzellen -> genau 3 FAILs (Zellgeometrie, Zauncheck
+  und Lichtraster), 807/810.
+- `E`/`G`-Zäune wieder auf y=1..10 erhöht -> genau 2 FAILs (Zellgeometrie und
+  Zaunverläufe), 808/810.
+- `E`/`G`-Zäune durch Luft ersetzt -> genau 4 FAILs (Zellgeometrie,
+  Zaunverläufe, BFS und Lichtabdeckung), 806/810; dabei 13.320 freie und
+  erreichte Zellen sowie 30 Zellen ohne Lampe im 2er-Umkreis.
+- Mall-Decke von y=11 auf y=6 zurückgesetzt -> genau 2 FAILs, 808/810.
+- Wasser auf `walkable = true` -> genau 2 FAILs (Node-Eigenschaften und BFS),
+  808/810.
+- Brücke auf `walkable = false` -> genau 5 FAILs (Node-Eigenschaften, BFS,
+  NPC-Spawns, Wanderziele, finaler Sieg), 805/810.
+- Ein Lampen-Kartenzeichen wieder eingefügt -> genau 2 FAILs (Zeichenzahlen
+  und BFS), 808/810; der Generator-Validator meldet zusätzlich
+  `Unbekanntes Zeichen`.
+- `abstand: 24` statt 25 -> genau 2 FAILs (produktives Meta und Symbolgrenze),
+  808/810.
+- Generator ohne Produkte hinter Glas -> Validator meldet `Produkte fehlen`.
+- `BRIDGE_CHARS` ohne `G` -> Validator meldet `('Bruecken', 108, 180)`.
+- Generator ohne `E`-Wasserzäune -> Validator meldet `Wasserzaun`.
+- Generator ohne `G`-Brückengeländer -> Validator meldet
+  `('Bruecken begehbar', 180, 108)`.
+
+Vier weitere Mutationsproben mit exakter FAIL-Attribution und byteidentischen
+Restores; nach den Proben ist die Suite wieder 811/811 grün:
+- Wasseremission entfernt -> genau 1 FAIL (Wasser/Restlicht), 810/811;
+  Diagnose `water=nil dim=6 bright=14 flicker=14`.
+- `mall_light_dim` auf 3 zurückgesetzt -> genau 1 FAIL, 810/811;
+  Diagnose `water=6 dim=3 bright=14 flicker=14`.
+- Helles Deckenlicht auf 15 erhöht -> genau 1 FAIL (Maximalwert), 810/811;
+  Diagnose `water=6 dim=6 bright=15 flicker=14`.
+- Minimap-Lichtoverride wieder eingefügt -> genau 1 fokussierter Unittest-FAIL;
+  an `(60,2)` erscheint Weiss `(255,255,235)` statt Boden `(110,125,135)`.
+
+Sieben weitere Mutationsproben mit exakter FAIL-Attribution und byteidentischen
+Restores; nach den Proben ist die Suite wieder 814/814 grün:
+- Schilder-Platzierung deaktiviert -> genau 2 FAILs (Geometrie und Platzierung),
+  812/814.
+- Linke Leserichtung umgedreht -> genau 2 FAILs, 812/814; L01 erwartet Kachel 0,
+  erhält Kachel 9.
+- Atlas-Koordinaten vertauscht -> genau 1 FAIL (558 Varianten), 813/814.
+- Schild-Lichtwert verändert -> genau 1 FAIL (Node-Eigenschaften), 813/814.
+- Schilder-ABMs deaktiviert -> genau 1 FAIL, 813/814; keine Schilder-ABMs gefunden.
+- Animationsphase ignoriert -> genau 1 FAIL, 813/814; zuerst Schedule L03.
+- Generator-Atlas verändert -> genau 1 fokussierter Reproduktionstest-FAIL.
+
+Sieben Follow-up-Mutationen mit exakter FAIL-Attribution und byteidentischen
+Restores; nach den Proben ist die Suite wieder 819/819 grün:
+- UV-Richtung zurückgedreht -> genau 3 FAILs (Geometrie, Platzierung und UV),
+  816/819.
+- Zaun-Startschutz entfernt -> genau 1 FAIL, 818/819.
+- Schaufenster-Auslöser entfernt -> genau 2 FAILs (Alarm und Suche), 817/819.
+- Weiterer statt nächster Cop -> genau 2 FAILs (Alarm und Suche), 817/819.
+- Telefonsound ergänzt -> genau 1 FAIL (stummer Alarm), 818/819.
+- `searching` vor der Anfahrt auf true gesetzt -> genau 1 FAIL, 818/819.
+- Umlautpunkte deaktiviert -> genau 1 fokussierter Unittest-FAIL.
+
+Die 13 Generatorläufe für Level 1-9, Minimaps, Plattenbau-, Stadion-, Mall-
+Material- und Schilder-Texturen reproduzieren nach dieser Revision alle 353
+versionierten Dateien ohne Hash-Diff (REGENERIERUNGS-DIFF: 0). `level9.txt` und
+die Level-9-Minimap bleiben unverändert. Level 1-8 einschliesslich TXT und
+Minimaps sind byteidentisch zu `origin/main`; alle 22 bisherigen Mall-
+Texturhashes sowie die 48 neuen Schilder-PNG-/SVG-Dateien und `mall_schilder.lua`
+sind reproduzierbar. Die Umlautrevision ändert davon sieben PNG- und acht
+SVG-Dateien sowie `mall_schilder.lua`; alle 22 bisherigen Material-Hashes bleiben
+unverändert. Der native User-Screenshot `grafik.png` mit SHA-256
+`dd48c955e4d9eb08f2c918f72e676570f24b733a7f7656a3674c4a2dfd5aff50` zeigte die
+vertauschte Schilderordnung und fehlenden Umlaute. Die Korrektur stützt sich auf
+die Luanti-5.18.1-UV-Quellen, Python, Lupa und die Projekt-Stubs. Ein erneuter
+nativer Playtest steht aus: tatsächlich lesbare Schilder auf beiden Gangseiten,
+Umlautdarstellung, Zaunmeldung, Anfahrt und Fenstersuche des alarmierten Cops,
+Wasser, Licht, Flackern, Kollision und ABM-Performance.
+
+## Mall-Helligkeit, gelbes R11 und neue Schaufensterauslagen
+
+Follow-up zu PR #114 nach der nativen Rückmeldung, dass die korrigierten
+Schilder gut aussehen. Der Standard-Schildhintergrund stieg von
+`(74,81,120)` auf `(82,90,130)`, der Dimfaktor von 0,70 auf 0,80. Statische
+Schilder und Textwechsel leuchten mit 7, Pulse zwischen 9 und 6. Das zusätzliche
+gelbe R11 trägt exakt `Schuster - Schustar` und liegt auf y=7..8 über dem
+unveränderten R06. Damit gibt es 21 Schilder, 25 Atlanten, 492 Basis-Nodes und
+582 Node-Varianten; die vier deterministischen ABMs bleiben unverändert.
+
+Beide Glassorten leitete `gen_mall_texturen.py` aus nun committeten Original-
+Wrappern unter `docs/textur-beispiele/mall/original/` ab. Ihre RGB-Mittelwerte
+steigen, die Alpha-Mittelwerte sinken; die Node-Lichtstufen steigen von 0/8 auf
+3/10. Produkte und Plakate dahinter bleiben sichtbar und lösen keinen Alarm aus.
+
+Sechs weitere User-Uploads lieferten fünf 400×560-Werbeplakate in einer
+1400×1240-SVG und fünf 64×64-Produktauslagen. Die Plakate wurden exakt
+zugeschnitten, mit LANCZOS auf 256×256 skaliert und auf 16 Farben reduziert;
+128×128 war nach der Bildprüfung zu klein. Die Produkte behalten ihre
+ursprünglichen 16–63 Farben. Upload- und Final-Hashes sowie die vollständige
+Ableitungskette stehen in `docs/textur-beispiele/mall/QUELLE.md`. CairoSVG war
+nur das einmalige Ableitungswerkzeug; `gen_mall_auslagen.py` reproduziert die
+committeten Wrapper ohne diese Zusatzabhängigkeit.
+
+Der Mapgen verteilt ohne `math.random` und ohne TXT-/Minimap-Änderung auf
+6.576 Produkt-Node-Positionen 1.041 bisherige Bücher-Nodes, 5.470 Nodes der
+fünf neuen Produktsorten und 65 einzelne Plakate auf y=2..4. Die Motive
+Bäckerei/Rabe/Drogerie/Lampen/Lotterie zählen 13/14/12/14/12, die Seiten
+xp/xn/zp/zn 11/9/27/18. Fünf Produkt-Nodes und 20 seitenabhängige Plakat-Nodes
+sind solide, unzerstörbar und haben kein `shop_window`; Plakate leuchten
+mit 6 und zeigen nur zur angrenzenden Glasfront.
+
+Verifikation dieser Revision:
+- 820/820 Behavior-Checks, einschließlich aller 6.576 Auslagen, 65 Plakate,
+  492 Schilder-Platzierungen und 582 Schilder-Varianten.
+- Elf fokussierte Generator-/Texturtests grün; Alt/Neu-Glaswerte, Dimfaktor,
+  R11 und byteidentische Reproduktion sind gepinnt.
+- Neun Mutationsproben mit exakter Attribution und byteidentischen Restores:
+  Dimfaktor und R11-Text jeweils ein fokussierter Unittest-FAIL; R11-Höhe zwei
+  FAILs, 818/820; Glaslicht ein FAIL, 819/820; Glasfarben ein fokussierter
+  Unittest-FAIL; Plakatauswahl zwei FAILs, 818/820; Plakatausrichtung ein
+  FAIL, 819/820; Produktformel zwei FAILs, 818/820; Plakatgröße ein
+  fokussierter Reproduktionstest-FAIL. Danach 820/820 und elf fokussierte
+  Tests frisch grün. Schnelle Python-Mutationen erfordern `PYTHONDONTWRITEBYTECODE=1`
+  beziehungsweise entfernte `__pycache__`, damit gleiche Zeitstempel keine
+  veralteten Bytecode-Dateien wiederverwenden.
+- Vierzehn Generatorläufe über 379 Dateien ohne Hash-Diff; Level 1–9, alle
+  TXT-Dateien und Minimaps blieben unverändert.
+
+Offen bleibt der native Playtest der neuen Helligkeit, R11-Position, Plakat-
+leserichtung auf vier Frontausrichtungen, Sicht hinter beiden Glassorten und
+Performance.
+- Vollständiger Abschlusslauf: 90/90 Unittests in 269 s, 12/12 Detection-
+  Tests, Luacheck mit 26 Dateien ohne Befund, Pyflakes und Whitespace sauber.
+  Coverage mit 570-s-Timeout: 304/304 Funktionen und 5135/5175 Zeilen (99 %),
+  40 bekannte Restzeilen; agitator_nodes 244/244, agitator_mapgen 1136/1140.
+- Finale Kontaktbögen aller 25 Schilder-Atlanten und zehn Auslagentexturen:
+  keine konkreten Probleme, keine abgeschnittenen Motive oder starken
+  Artefakte; R11 exakt und die sehr kleinen Plakat-Fußzeilen noch entzifferbar.
+
+## Plakate in der untersten Schaufensterreihe
+
+Die native Rückmeldung bestätigte die Lesbarkeit der Plakate, wünschte sie aber
+unten statt oben. Die variable Position `2 + (x*13 + z*7) % 3` ist deshalb
+entfallen. Der Mapgen ersetzt ein ausgewähltes Plakat jetzt ausschliesslich bei
+`hh == 2`; alle 65 Plakate liegen in der untersten Schaufensterreihe und keines
+auf y=3 oder y=4. Motiv-, Seiten- und Produktzaehlungen bleiben unveraendert.
+
+Der Behavior-Test prueft jetzt zusaetzlich jede einzelne Plakatposition auf
+y=2. Verifikation: 820/820 Behavior-Checks, 90/90 Unittests in 266 s, 12/12
+Detection-Tests, Luacheck mit 26 Dateien und Pyflakes ohne Befund. Eine Mutation
+nach y=3 erzeugte exakt zwei FAILs (Geometrie und Plakat-Hoehe), 818/820; der
+Restore war byteidentisch und danach wieder 820/820 gruen. Vierzehn
+Generatorlaeufe ueber 379 Dateien ohne Hash-Diff liessen Karten und Minimaps
+unveraendert. Coverage: 304/304 Funktionen und 5134/5174 Zeilen (99 %), Nodes
+244/244, Mapgen 1135/1139. Die native Bestaetigung der neuen unteren Position
+steht noch aus.
+
+## Klare Schaufenster und ladengenaue Plakate
+
+Follow-up zu PR #114 nach der nativen Rückmeldung, dass Rahmen und Kreuz der
+Fenstertexturen wie kein Schaufenster wirkten und die Plakate zu den passenden
+Läden gehören sollen. Beide 64×64-Glassorten sind jetzt vollständig einfarbige
+Transparentscheiben: normales Glas `(165,225,235,45)`, beleuchtetes Glas
+`(255,244,196,28)`. Es gibt keine deckenden Pixel, Rahmen, Kreuze oder
+Reflexionsstreifen mehr. `derive_glass()` verwendet den Original-Wrapper nur
+noch zur Größenprüfung; Lichtstufen 3/10, Kollision, Unzerstörbarkeit und
+`shop_window = 1` bleiben unverändert. Die finale Bildprüfung über dem
+Raben-Plakat fand keine konkreten Probleme.
+
+Die Schilder-Spezifikation besitzt jetzt validierte `poster`-Zuordnungen. Der
+Mapgen sucht je Schild die glasseitige Zelle mit dem geringsten Abstand zum
+Schildzentrum und ersetzt den Produkt-Node direkt dahinter ausschliesslich auf
+y=2. Die fünf festen Ziele sind Rabe→L03 `(58,2,43)`, Drogerie→L04
+`(58,2,62)`, Bäckerei→L06 `(58,2,103)`, Lampen→R03 `(133,2,43)` und
+Lotterie→R09 `(133,2,163)`. Für die Drogerie gibt es kein gleichnamiges Schild;
+L04 `WACHS & WESEN` ist die dokumentierte thematische Annäherung und braucht
+native Bestätigung. Die alten koordinatenbasierten Zufallsformeln für 65
+Plakate sind entfernt.
+
+Von den weiterhin 6.576 Auslagenpositionen bleiben 1.104 Bücher-Nodes, 5.467
+Nodes der fünf neuen Produktsorten und genau fünf Plakate. Die Plakatseiten
+xp/xn/zp/zn zählen 3/2/0/0. Karten, TXT-Dateien und Minimaps bleiben
+unverändert; Schilder-PNGs wurden nicht neu erzeugt, nur `mall_schilder.lua`
+erhält die fünf Zuordnungsfelder.
+
+Verifikation dieser Revision: 820/820 Behavior-Checks mit fünf unabhängig
+gepinnten Zielzellen, 90/90 Unittests in 270,723 s, 12/12 Detection-Tests,
+Luacheck mit 26 Dateien und Pyflakes ohne Befund. Drei neue Mutationsproben
+hatten exakte Attribution und byteidentische Restores: deckender Glaspixel ein
+fokussierter Unittest-FAIL; falsches Plakatmotiv und verschobene Zielzelle je
+zwei FAILs (818/820). Vierzehn Generatorläufe reproduzieren 379 Dateien ohne
+Hash-Diff. Coverage: 303/303 Funktionen und 5149/5189 Zeilen (99 %), Nodes
+244/244, Mapgen 1150/1154. Offen bleiben die native Wirkung der klaren
+Glasscheiben und die fünf Laden-Zuordnungen, besonders Drogerie→L04.
+
+## L04 ohne Drogerie-Plakat
+
+Der User hat die vier anderen Laden-Zuordnungen bestätigt und die zuvor
+thematisch begründete Drogerie-Zuordnung zu L04 ausdrücklich verworfen. Die
+vorherige Fünfer-Zuordnung in der letzten Revision ist damit überholt. In
+`tools/gen_mall_schilder.py` besitzt L04 kein `poster`-Feld mehr; der Validator
+erlaubt exakt noch L03/Rabe, L06/Bäckerei, R03/Lampen und R09/Lotterie. Die
+generierte `mall_schilder.lua` enthält entsprechend nur noch vier
+Zuordnungsfelder. Der generische Mapgen-Code musste nicht geändert werden:
+Er überspringt Schilder ohne `poster` bereits und besitzt keine zweite
+Plakat-Platzierungsstelle.
+
+Die vier Ziele bleiben `(58,2,43)`, `(58,2,103)`, `(133,2,43)` und
+`(133,2,163)`, alle auf y=2. An der ehemaligen L04-Zelle `(58,2,62)` steht nach
+der deterministischen Produktformel wieder Spielzeug. Damit lauten die Zahlen
+1.104 Bücher-Nodes, 1.088 Kleidung, 1.094 Spielzeug, 1.104 Flaschen, 1.088
+Schuhe und 1.094 Hüte: 6.572 Produkt-Nodes plus vier Plakate ergeben weiterhin
+6.576 Positionen. Die neuen Produktsorten umfassen 5.468 Nodes, die Plakatseiten
+xp/xn/zp/zn zählen 2/2/0/0. Alle fünf hochgeladenen Plakatgrafiken und ihre
+Node-Varianten bleiben als Vorlagen registriert; die Drogerie wird nirgends
+platziert.
+
+Die Doku-Prüfung hat außer den Fünfer-Werten auch zwei veraltete
+Glasbeschreibungen in `mods/agitator_nodes/README.md` und `tools/README.md`
+korrigiert: Der Generator leitet die klaren Scheiben nicht mehr farblich aus
+den Originalen ab, sondern prüft nur deren Größe und erzeugt einfarbige
+Transparentscheiben. Die aktuellen Mall-Dokumente nennen übereinstimmend vier
+Platzierungen, L04 ohne Plakat und die unplatzierte Drogerie-Vorlage; ältere
+WISSEN-Abschnitte bleiben als Historie erkennbar.
+
+Verifikation dieser Revision: 820/820 Behavior-Checks mit vier gepinnten
+Zielzellen und ausdrücklich null Drogerie-Plakaten, 90/90 Unittests in 265,537 s,
+12/12 Detection-Tests, Luacheck mit 26 Dateien und Pyflakes ohne Befund. Die
+Mutation mit künstlich wiedereingeführtem L04-Plakat erzeugte exakt zwei FAILs
+(Geometrie und Auslagen, 818/820); der Restore war byteidentisch auf SHA-256
+`b93e7e01b06bd6aef2b03395224e20bab829c8a7cca1bc7ef59c36119e856065`.
+Vierzehn Generatorläufe reproduzieren 379 Dateien ohne Hash-Diff, Karten und
+Minimaps bleiben unverändert. 46 dokumentierte Material-, Originalglas-, R11-
+und Auslagen-Hashes wurden gegen die Dateien verifiziert. Coverage: 303/303
+Funktionen und 5149/5189 Zeilen (99 %), Nodes 244/244, Mapgen 1150/1154.
+Offen bleibt die native Sichtprüfung des finalen Standes mit klaren
+Glasscheiben, vier Plakaten und ohne L04-Plakat; die früher genannten nativen
+Checks zu Helligkeit, Kollision und Performance bleiben ebenfalls offen.
+
+## Review-Fix: Schaufensteralarm nur mit freien Patrouillen
+
+Der P2-Review zu PR #114 hatte zwei Fehler in `shop_alarm_at()` nachgewiesen:
+Der bisherige Filter ließ `SUSPICIOUS`-Cops und bereits positionsuchende
+`CHASE`-Cops ohne `target` zu. Ein zweiter Fensteralarm konnte deshalb den
+ersten Alarm überschreiben. Bei einem verdächtigten Cop wurde außerdem dessen
+Spielerziel gelöscht, ohne dass die Verdachtsanzeige über den normalen
+`enter_patrol()`-Pfad zurückgesetzt werden konnte.
+
+Die Auswahl in `mods/tag_agitator/src/police.lua` akzeptiert jetzt
+ausdrücklich nur noch `ent.state == STATE.PATROL`. `SUSPICIOUS`, `CHASE` und
+`RETURN` werden nicht umgeleitet; die übrige Alarm-, Anfahrts- und Suchlogik
+ist unverändert. Damit bleibt auch die HUD-Buchhaltung eines nicht
+ausgewählten Verdachtsfalls intakt. README, Tag-Agitator-README und die
+technische Spezifikation definieren „verfügbar“ entsprechend eindeutig.
+
+Zwei neue Behavior-Regressionen decken den Review ab: Nach der ursprünglichen
+Fenstersuche muss ein zweiter Alarm den anderen freien Cop wählen, während
+der erste Cop Zustand, Suchflag und `last_known` behält. Im zweiten Fall wird
+ein Verdacht tatsächlich über die produktive `on_step`-Logik aus `PATROL`
+erreicht. Der Alarm muss den anderen freien Cop nehmen; Spielerziel,
+`last_known` und „Verdacht“ bleiben beim ersten Cop erhalten. Nach Verlust des
+Sichtkontakts und einem weiteren produktiven `on_step` kehrt dieser Cop zu
+`PATROL` zurück und das HUD zeigt wieder „Sicher“.
+
+Verifikation: 822/822 Behavior-Checks, 90/90 Unittests in 272,865 s, 12/12
+Detection-Tests, Luacheck mit 26 Dateien und Pyflakes ohne Befund. Die
+Mutationsprobe mit dem alten Filter erzeugte exakt diese zwei neuen FAILs
+(820/822), ohne den vorherigen Suchtest mitreißen zu lassen. Der Restore war
+byteidentisch auf SHA-256
+`6bc98a8e9eb94b9ab3e1d492082d6109a6f04fbe896275f40caed28179344b50`.
+Coverage: 303/303 Funktionen und 5149/5189 Zeilen (99 %),
+Nodes 244/244, Mapgen 1150/1154. Die Prüfungen nutzen Lupa und Projekt-Stubs;
+eine native Luanti-Bestätigung wird nicht behauptet.

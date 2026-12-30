@@ -57,10 +57,52 @@ Werbetafel-Poster sind eigens generierte 256×256-PNGs. Herkunftstabelle und Reg
   Tunnel-`l`-Laternen bestehen nur aus `lantern_on` auf y=4 direkt an einer
   massiven Rangwand, ohne `lantern_post`. `fence` ist ein transparenter
   Metallgitter-Zaun mit voller Kollision, ohne Klettermöglichkeit und ohne
-  externe Bildquelle. Er schirmt den Rasen zwölf Nodes hoch ab und sichert auf
-  628 `Q`/`q`-Zellen die äußere Rangkante mit zwei Nodes auf y=13–14.
+  externe Bildquelle. Seine Gruppe `not_sprayable = 1` verhindert den Sprühstart
+  und die direkte Graffiti-Platzierung. Er schirmt den Rasen zwölf Nodes hoch ab
+  und sichert auf 628 `Q`/`q`-Zellen die äußere Rangkante mit zwei Nodes auf
+  y=13–14.
   `tools/gen_stadion_texturen.py` reproduziert seine 64×64-Textur aus dem
   danebenstehenden SVG-Wrapper.
+
+- **Shopping Mall (Level 9):** `mall_floor`, `mall_wall`, `mall_ceiling`,
+  `mall_bench`, `mall_product` und `mall_bridge` verwenden eigene reduzierte
+  64×64-Texturen. Fünf weitere 64×64-Auslagen zeigen Kleidung, Spielzeug,
+  Flaschen, Schuhe und Hüte; fünf 256×256-Werbeplakate stehen in vier
+  Frontausrichtungen als eigene Nodes zur Verfügung. `mall_glass` und
+  `mall_glass_lit` sind klare, rahmen- und kreuzfreie `glasslike`-Nodes ohne
+  Reflexionsstreifen, mit voller Kollision, Unzerstörbarkeit und
+  `shop_window = 1` für den stillen Ladenalarm; ihre Lichtstufen sind 3 und 10.
+  Alle Produkte und Plakate bleiben solide und unzerstörbar, lösen aber keinen
+  Ladenalarm aus. Vier Plakate sind ladengenau auf y=2 platziert, leuchten mit
+  6 und zeigen nur zur angrenzenden Glasfront. L04 bleibt ohne Plakat; die
+  Drogerie-Grafik ist nur als unplatzierte Node-Vorlage registriert.
+  `mall_water` ist ein nicht begehbarer Flüssigkeits-Node (`liquidtype = "source"`, `walkable = false`,
+  `paramtype = "light"`, `light_source = 6`) und liegt im Mittelstreifen zwei
+  Nodes tief. Die Mall verwendet für 350 `E`-Wasserzaun- und 72
+  `G`-Brückengeländerzellen denselben transparenten, voll kollisionsaktiven,
+  nicht kletterbaren und unbesprühbaren `fence`-Node wie das Stadion, in der
+  Mall nur auf y=1..2. Die Lampen stehen nicht in der Kartendatei: Der Mapgen
+  setzt auf begehbaren Zellen mit geradem `x` und `z` ein Panel auf y=10.
+  `mall_light` leuchtet statisch mit 14; die nach ihrer Rasterposition
+  ausgewählten `mall_light_flicker`-Panels schalten per deterministischem ABM
+  zwischen 14 und `mall_light_dim` (6), ohne `math.random` zu verbrauchen.
+  Die Übersichtskarte zeigt diese Lampen nicht. `tools/gen_mall_texturen.py`
+  reproduziert alle elf Material-PNGs; beide klaren Glassorten erzeugt es nach
+  der Größenprüfung der Original-Wrapper unter
+  `docs/textur-beispiele/mall/original/` als einfarbige Transparentscheiben.
+  `tools/gen_mall_auslagen.py` reproduziert die zehn neuen Auslagentexturen
+  und `mall_auslagen.lua`. Die 21 Leuchtreklamen bestehen aus 582
+  Node-Varianten mit voller Kollision und sind unzerstörbar. Siebzehn
+  statische Schilder und zwei Textwechsel leuchten mit 7, zwei Pulse wechseln
+  zwischen 9 und 6. Das zusätzliche gelbe R11 mit `Schuster - Schustar` sitzt
+  über R06 auf y=7..8; R06 bleibt erhalten. `tools/gen_mall_schilder.py`
+  erzeugt 25 opake Atlanten mit höchstens 16 Farben, ihre SVG-Wrapper und
+  `mall_schilder.lua`. Die Node-Tiles verwenden `[sheet]`; vier ABMs schalten
+  ohne `math.random`. Sechs Namen verwenden echte Umlaute: `font_text()`
+  liefert die Grundbuchstaben und `draw_sign_text()` ergänzt deren zwei
+  Punkte, ohne eine systemabhängige Zusatzschrift zu benötigen.
+  `mall_schilder.lua` wird als UTF-8 geschrieben. Die Mapgen-Kachelfolge
+  läuft auf `xp` mit z und auf `xn` entgegen z.
 
 Die Altstadt-Fachwerk-, Fenster- und Türtexturen sind eigene
 Vektorzeichnungen ohne SharpNet- oder sonstige Fremdquelle. Sie greifen den

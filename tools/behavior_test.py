@@ -77,6 +77,7 @@ math.atan2 = function(y, x) return math.atan(y, x) end
 math.randomseed(12345)
 TagAgitator = {config = {}}
 registered_nodes = {}
+registered_abms = {}
 registered_entities = {}
 registered_chatcommands = {}
 registered_globalsteps = {}
@@ -136,6 +137,7 @@ minetest = {
     end
   end,
   register_entity = function(name, def) registered_entities[name] = def end,
+  register_abm = function(def) registered_abms[#registered_abms + 1] = def end,
   register_alias = function() end,
   register_node = function(name, def)
     -- Luanti-Default: solide Nodes sind begehbar (walkable=true), der
@@ -892,12 +894,12 @@ if themef then themef:close() end
 -- Uebersichtskarte: HUD-Bild beim Join, Karten-Grundriss + Markierungen
 -- (Polizisten, andere Spieler) im Wahrnehmungsradius, Update per Globalstep.
 local map_base_ok = true
-for i = 1, 8 do
+for i = 1, 9 do
   local mf = io.open(minetest.get_modpath("agitator_mapgen")
     .. "/textures/agitator_mapgen_minimap_level" .. i .. ".png", "rb")
   if not mf then map_base_ok = false else mf:close() end
 end
-check("Karten-Grundriss-Texturen vorhanden (Level 1-8)", map_base_ok)
+check("Karten-Grundriss-Texturen vorhanden (Level 1-9)", map_base_ok)
 local map_player = make_player("map_test", {x=12, y=1, z=12})
 players_list[#players_list+1] = map_player
 for _, f in ipairs(registered_on_join) do f(map_player) end
@@ -2380,7 +2382,7 @@ do
   agitator.show_level_menu("urs")
   local last3 = shown_formspecs[#shown_formspecs]
   check("Esc vergisst Dropdown-Auswahl (menu_sel aufgeraeumt)", last3 ~= nil
-    and last3.spec:find("level_sel;Level 1,Level 2,Level 3,Level 4,Level 5,Level 6,Level 7,Level 8;2]", 1, true) ~= nil,
+    and last3.spec:find("level_sel;Level 1,Level 2,Level 3,Level 4,Level 5,Level 6,Level 7,Level 8,Level 9;2]", 1, true) ~= nil,
     tostring(last3 and last3.spec:sub(1, 200)))
 end
 
@@ -3361,7 +3363,7 @@ do
         detail[#detail + 1] = ("L%d:%dx%d"):format(i, cfg.map.w, cfg.map.h)
       end
     end
-    check("Mapgen: Levelgroessen (1-6=128, 7-8=192)",
+    check("Mapgen: Levelgroessen (1-6=128, 7-9=192)",
       levels_ok, table.concat(detail, " "))
 
     -- Leerzeile INNERHALB der Karte zaehlt als '.'-Zeile + Warning.
@@ -10406,7 +10408,7 @@ do
   local mg = agitator_mapgen
   local cfg6 = mg.LEVELS[6]
   check("Level 6 Altstadt: produktiv geladen",
-    #mg.LEVELS == 8 and cfg6 ~= nil and cfg6.time_limit == 420
+    #mg.LEVELS == 9 and cfg6 ~= nil and cfg6.time_limit == 420
       and cfg6.required_symbols == 7 and cfg6.cops == 8
       and cfg6.civilians == 25 and cfg6.symbol_abstand == 20
       and cfg6.players_min == 3 and cfg6.players_max == 8
@@ -11051,7 +11053,7 @@ do
   local mg = agitator_mapgen
   local cfg7 = mg.LEVELS[7]
   check("Level 7 Plattenbau: produktiv geladen",
-    #mg.LEVELS == 8 and cfg7 ~= nil and cfg7.time_limit == 540
+    #mg.LEVELS == 9 and cfg7 ~= nil and cfg7.time_limit == 540
       and cfg7.required_symbols == 9 and cfg7.cops == 12
       and cfg7.civilians == 35 and cfg7.symbol_abstand == 15
       and cfg7.players_min == 4 and cfg7.players_max == 10
@@ -11331,7 +11333,7 @@ do
   local mg = agitator_mapgen
   local cfg8 = mg.LEVELS[8]
   check("Level 8 Stadion: produktiv geladen",
-    #mg.LEVELS == 8 and cfg8 ~= nil and cfg8.time_limit == 600
+    #mg.LEVELS == 9 and cfg8 ~= nil and cfg8.time_limit == 600
       and cfg8.required_symbols == 10 and cfg8.cops == 15
       and cfg8.civilians == 50 and cfg8.symbol_abstand == 25
       and cfg8.players_min == 5 and cfg8.players_max == 12
@@ -11872,12 +11874,16 @@ do
   agitator.level.running = true
   agitator.level.symbols = cfg8.required_symbols
   agitator.win_level()
-  local final8 = agitator.current_level == 8 and agitator.level.running == false
-    and #pending == 0 and started_civilians8 == 50
-  check("Level 8 Stadion: Finaler Sieg ohne Auto-Advance mit 50 Passanten", final8,
-    string.format("current=%s running=%s pending=%d civilians=%d",
-      tostring(agitator.current_level), tostring(agitator.level.running),
-      #pending, started_civilians8))
+  local planned8_advance = #pending > 0 and agitator.current_level == 8
+    and agitator.level.running == false and started_civilians8 == 50
+  for _, p in ipairs(pending) do p.f() end
+  local advanced8 = agitator.current_level == 9 and agitator.level.running == true
+  check("Level 8 Stadion: Auto-Advance zu Level 9",
+    planned8_advance and advanced8,
+    string.format("planned=%s advanced=%s current=%s civilians=%d",
+      tostring(planned8_advance), tostring(advanced8),
+      tostring(agitator.current_level), started_civilians8))
+  pending = {}
   local cleaned_civilians8 = 0
   for i = saved_objects_final8 + 1, #objects_list do
     local obj = objects_list[i]
@@ -11891,10 +11897,1126 @@ do
       and cleaned_civilians8 == started_civilians8 + 1,
     string.format("far=%s cleaned=%d started=%d",
       tostring(far8 and far8.removed), cleaned_civilians8, started_civilians8))
+  pending = {}
   agitator.start_level(2)
   for _, p in ipairs(pending) do p.f() end
   math.random = saved_random8_final
   players_list, pending = saved_players8, saved_pending8
+end
+
+do
+  local mg = agitator_mapgen
+  local cfg9 = mg.LEVELS[9]
+  local origin9 = mg.level_origin(9)
+  check("Level 9 Mall: produktiv geladen",
+    #mg.LEVELS == 9 and cfg9 ~= nil and cfg9.time_limit == 480
+      and cfg9.required_symbols == 8 and cfg9.cops == 10
+      and cfg9.civilians == 60 and cfg9.symbol_abstand == 25
+      and cfg9.players_min == 4 and cfg9.players_max == 10
+      and cfg9.seed == 9 and cfg9.skin == "mall"
+      and cfg9.map.w == 192 and cfg9.map.h == 192
+      and mg.LEVELS[8].skin == "stadion" and origin9.x == 2400
+      and mg.level_origin(8).x + 192 < origin9.x,
+    string.format("levels=%d cfg=%s origin=%s",
+      #mg.LEVELS, tostring(cfg9 ~= nil), tostring(origin9.x)))
+
+  local function map_char9(x, z)
+    if x < 0 or x >= 192 or z < 0 or z >= 192 then return "#" end
+    return cfg9.map.rows[z + 1]:sub(x + 1, x + 1)
+  end
+  local function mall_road9(c)
+    return c == "-" or c == "C" or c == "N" or c == "u"
+  end
+  local function mall_walk9(c)
+    return mall_road9(c) or c == "P"
+  end
+
+  local cops9, civilians9 = mg.cop_spawns(9), mg.civilian_spawns(9)
+  local routes9 = #cops9 == 10 and #civilians9 == 60
+  local right_cops9 = 0
+  local min_spawn9, min_pair9, min_route9 = math.huge, math.huge, math.huge
+  local bad_routes9 = {}
+  for index, pos in ipairs(cops9) do
+    local x, z = pos.x - origin9.x, pos.z - origin9.z
+    if x > 101 then right_cops9 = right_cops9 + 1 end
+    local spawn_distance = (x - 75) ^ 2 + (z - 1) ^ 2
+    min_spawn9 = math.min(min_spawn9, spawn_distance)
+    for other = index + 1, #cops9 do
+      local other_pos = cops9[other]
+      local pair_distance = (pos.x - other_pos.x) ^ 2
+        + (pos.z - other_pos.z) ^ 2
+      min_pair9 = math.min(min_pair9, pair_distance)
+    end
+    local route = mg.patrol_route(9, pos, index * 131 + 7)
+    local unique9, length9 = {}, 0
+    local route_cells9 = true
+    if route then
+      for wp = 1, #route do
+        local point = route[wp]
+        unique9[string.format("%.0f,%.0f", point.x, point.z)] = true
+        local rx = math.floor(point.x - origin9.x)
+        local rz = math.floor(point.z - origin9.z)
+        if not mall_road9(map_char9(rx, rz)) then route_cells9 = false end
+        if wp > 1 then
+          length9 = length9 + vector.distance(route[wp - 1], point)
+        end
+      end
+    end
+    local unique_count9 = 0
+    for _ in pairs(unique9) do unique_count9 = unique_count9 + 1 end
+    local valid9 = route ~= nil and #route >= 2 and route_cells9
+      and unique_count9 >= 2 and length9 > 0
+    routes9 = routes9 and valid9
+    if not valid9 then bad_routes9[#bad_routes9 + 1] = index end
+    min_route9 = math.min(min_route9, length9)
+  end
+  routes9 = routes9 and right_cops9 > 0 and min_spawn9 > 625 and min_pair9 > 225
+  check("Level 9 Mall: 10 Cops, 60 Passanten und Routen auf beiden Wasserseiten", routes9,
+    string.format("cops=%d civilians=%d right=%d routes=%s min_spawn=%.1f min_pair=%.1f min_route=%.1f bad=%s",
+      #cops9, #civilians9, right_cops9, tostring(routes9), math.sqrt(min_spawn9),
+      math.sqrt(min_pair9), min_route9, table.concat(bad_routes9, ",")))
+
+  local counts9 = {}
+  for z = 0, 191 do
+    for x = 0, 191 do
+      local c = map_char9(x, z)
+      counts9[c] = (counts9[c] or 0) + 1
+    end
+  end
+  local counts_ok9 = counts9["#"] == 764 and counts9["-"] == 13069
+    and counts9.A == 1750 and counts9.E == 350 and counts9.G == 72
+    and counts9.B == 30 and counts9.C == 10 and counts9.M == 18152
+    and counts9.N == 60 and counts9.O == 1644 and counts9.P == 1
+    and counts9.S == 32 and counts9.V == 548 and counts9.W == 274
+    and counts9.u == 108
+  local shop_rows9 = { { 1, 59 }, { 132, 190 } }
+  local shop_segments9 = {
+    { 1, 14 }, { 15, 29 }, { 35, 53 }, { 54, 71 }, { 72, 89 },
+    { 95, 113 }, { 114, 132 }, { 133, 149 }, { 155, 172 }, { 173, 190 },
+  }
+  local shops_ok9 = true
+  for _, row in ipairs(shop_rows9) do
+    for _, segment in ipairs(shop_segments9) do
+      for z = segment[1], segment[2] do
+        for x = row[1], row[2] do
+          local c = map_char9(x, z)
+          if c ~= "M" and c ~= "W" and c ~= "V" and c ~= "O" and c ~= "S" then
+            shops_ok9 = false
+          end
+        end
+      end
+    end
+  end
+  local bridge_walk9 = counts9.u or 0
+  local bridges9 = bridge_walk9 + (counts9.G or 0)
+  local fences9 = (counts9.E or 0) + (counts9.G or 0)
+  check("Level 9 Mall: 20 Shops, 822 Glasfronten, 32 S, 422 Zaun- und 180 Brueckenzellen",
+    counts_ok9 and shops_ok9 and #shop_rows9 * #shop_segments9 == 20
+      and counts9.W + counts9.V == 822 and counts9.O == 1644
+      and counts9.S == 32 and counts9.A + counts9.E == 2100
+      and bridge_walk9 == 108 and bridges9 == 180 and fences9 == 422,
+    string.format("counts=%s shops=%s glass=%d products=%d water=%d walk=%d bridges=%d fences=%d",
+      tostring(counts_ok9), tostring(shops_ok9),
+      (counts9.W or 0) + (counts9.V or 0), counts9.O or 0,
+      (counts9.A or 0) + (counts9.E or 0), bridge_walk9, bridges9, fences9))
+
+  local saved_vm9 = vm_last
+  local spawn9 = nil
+  mg.build_level(9, function(spawn) spawn9 = spawn end)
+  local function nm9(x, y, z)
+    return minetest.get_node(vector.new(origin9.x + x, y, origin9.z + z)).name
+  end
+  local sign_defs9 = dofile("mods/agitator_nodes/mall_schilder.lua")
+  local display_defs9 = dofile("mods/agitator_nodes/mall_auslagen.lua")
+  local sign_at9 = {}
+  local sign_base_count9 = 0
+  for _, sign in ipairs(sign_defs9) do
+    for tile = 0, sign.tiles - 1 do
+      local column = tile % sign.width
+      local row = math.floor(tile / sign.width)
+      local z = sign.z0 + column
+      if sign.side == "xn" then
+        z = sign.z0 + sign.width - 1 - column
+      end
+      local y = (sign.y0 or 6) - row
+      sign_at9[sign.x .. "," .. y .. "," .. z] = sign.name .. "_" .. tile .. "_base"
+      sign_base_count9 = sign_base_count9 + 1
+    end
+  end
+  local function mall_wall9(x, y, z)
+    return sign_at9[x .. "," .. y .. "," .. z] or "agitator_nodes:mall_wall"
+  end
+  local geometry9 = spawn9 ~= nil and vector.distance(spawn9,
+    vector.new(origin9.x + 75, 1, origin9.z + 1)) < 0.01
+  local geometry_bad9 = "none"
+  local function geometry_expect9(ok, detail)
+    if not ok and geometry_bad9 == "none" then geometry_bad9 = detail end
+    geometry9 = geometry9 and ok
+  end
+  local function mall_light_name9(x, z, c)
+    if (c == "-" or c == "P" or c == "C" or c == "N" or c == "u")
+        and x % 2 == 0 and z % 2 == 0 then
+      local flicker = (math.floor(x / 2) * 3 + math.floor(z / 2) * 5) % 8 == 1
+      return flicker and "agitator_nodes:mall_light_flicker" or "agitator_nodes:mall_light"
+    end
+    return "air"
+  end
+  local function mall_product_name9(x, y, z)
+    local index = (x * 7 + z * 11 + y * 3) % 6
+    if index == 0 then return "agitator_nodes:mall_product" end
+    return display_defs9.products[index].name
+  end
+  local poster_at9 = {
+    ["58,43"] = "agitator_nodes:mall_poster_rabe_xp",
+    ["58,103"] = "agitator_nodes:mall_poster_baeckerei_xp",
+    ["133,43"] = "agitator_nodes:mall_poster_lampen_xn",
+    ["133,163"] = "agitator_nodes:mall_poster_lotterie_xn",
+  }
+  local function mall_display_name9(x, y, z)
+    local poster = poster_at9[x .. "," .. z]
+    if poster and y == 2 then return poster end
+    return mall_product_name9(x, y, z)
+  end
+  for z = 0, 191 do
+    for x = 0, 191 do
+      local c = map_char9(x, z)
+      if c == "M" then
+        for y = 1, 10 do
+          geometry_expect9(nm9(x, y, z) == mall_wall9(x, y, z),
+            string.format("M %d,%d y=%d %s", x, z, y, nm9(x, y, z)))
+        end
+        geometry_expect9(nm9(x, 11, z) == "agitator_nodes:mall_ceiling", "M-Decke")
+      elseif c == "W" or c == "V" then
+        local expected = c == "V" and "agitator_nodes:mall_glass_lit"
+          or "agitator_nodes:mall_glass"
+        geometry_expect9(nm9(x, 1, z) == "agitator_nodes:mall_wall", "Glas-Sockel")
+        for y = 2, 4 do
+          geometry_expect9(nm9(x, y, z) == expected,
+            string.format("Glas %d,%d y=%d %s", x, z, y, nm9(x, y, z)))
+        end
+        for y = 5, 10 do
+          geometry_expect9(nm9(x, y, z) == mall_wall9(x, y, z), "Glas-Sturz")
+        end
+        geometry_expect9(nm9(x, 11, z) == "agitator_nodes:mall_ceiling", "Glas-Decke")
+      elseif c == "O" then
+        for y = 1, 4 do
+          geometry_expect9(nm9(x, y, z) == mall_display_name9(x, y, z), "Auslage")
+        end
+        for y = 5, 10 do
+          geometry_expect9(nm9(x, y, z) == mall_wall9(x, y, z), "Produkt-Sturz")
+        end
+        geometry_expect9(nm9(x, 11, z) == "agitator_nodes:mall_ceiling", "Produkt-Decke")
+      elseif c == "S" then
+        for y = 1, 10 do
+          geometry_expect9(nm9(x, y, z) == mall_wall9(x, y, z), "Spruehwand")
+        end
+        geometry_expect9(nm9(x, 11, z) == "agitator_nodes:mall_ceiling", "Spruehwand-Decke")
+      elseif c == "B" then
+        geometry_expect9(nm9(x, 1, z) == "agitator_nodes:mall_bench", "Bank")
+        for y = 2, 10 do
+          geometry_expect9(nm9(x, y, z) == "air", "Bank-Luft")
+        end
+        geometry_expect9(nm9(x, 11, z) == "agitator_nodes:mall_ceiling", "Bank-Decke")
+      elseif c == "A" then
+        geometry_expect9(nm9(x, -1, z) == "agitator_nodes:mall_water", "Wasser-Tiefe")
+        geometry_expect9(nm9(x, 0, z) == "agitator_nodes:mall_water", "Wasser-Oberflaeche")
+        for y = 1, 10 do
+          geometry_expect9(nm9(x, y, z) == "air", "Wasser-Luft")
+        end
+        geometry_expect9(nm9(x, 11, z) == "agitator_nodes:mall_ceiling", "Wasser-Decke")
+      elseif c == "E" then
+        geometry_expect9(nm9(x, -1, z) == "agitator_nodes:mall_water", "Zaun-Wasser-Tiefe")
+        geometry_expect9(nm9(x, 0, z) == "agitator_nodes:mall_water", "Zaun-Wasser-Oberflaeche")
+        for y = 1, 2 do
+          geometry_expect9(nm9(x, y, z) == "agitator_nodes:fence", "Wasser-Zaun")
+        end
+        for y = 3, 10 do
+          geometry_expect9(nm9(x, y, z) == "air", "Wasser-Zaun-Luft")
+        end
+        geometry_expect9(nm9(x, 11, z) == "agitator_nodes:mall_ceiling", "Wasser-Zaun-Decke")
+      elseif c == "G" then
+        geometry_expect9(nm9(x, 0, z) == "agitator_nodes:mall_bridge", "Gelaender-Boden")
+        for y = 1, 2 do
+          geometry_expect9(nm9(x, y, z) == "agitator_nodes:fence", "Bruecken-Gelaender")
+        end
+        for y = 3, 10 do
+          geometry_expect9(nm9(x, y, z) == "air", "Gelaender-Luft")
+        end
+        geometry_expect9(nm9(x, 11, z) == "agitator_nodes:mall_ceiling", "Gelaender-Decke")
+      elseif c == "u" then
+        geometry_expect9(nm9(x, 0, z) == "agitator_nodes:mall_bridge", "Bruecken-Boden")
+        for y = 1, 9 do
+          geometry_expect9(nm9(x, y, z) == "air", "Bruecken-Luft")
+        end
+        geometry_expect9(nm9(x, 10, z) == mall_light_name9(x, z, c), "Bruecken-Licht")
+        geometry_expect9(nm9(x, 11, z) == "agitator_nodes:mall_ceiling", "Bruecken-Decke")
+      elseif c == "-" or c == "P" or c == "C" or c == "N" then
+        geometry_expect9(nm9(x, 0, z) == "agitator_nodes:mall_floor", "Gang-Boden")
+        for y = 1, 9 do
+          geometry_expect9(nm9(x, y, z) == "air", "Gang-Luft")
+        end
+        geometry_expect9(nm9(x, 10, z) == mall_light_name9(x, z, c), "Gang-Licht")
+        geometry_expect9(nm9(x, 11, z) == "agitator_nodes:mall_ceiling", "Gang-Decke")
+      end
+      if c == "W" or c == "V" or c == "S" then
+        local aisle9, product9 = false, false
+        for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+          local nc = map_char9(x + d[1], z + d[2])
+          if mall_walk9(nc) then aisle9 = true end
+          if nc == "O" then product9 = true end
+        end
+        geometry_expect9(aisle9, string.format("Front-Zugang %d,%d", x, z))
+        if c ~= "S" then
+          geometry_expect9(product9, string.format("Produkt hinter %d,%d", x, z))
+        end
+      end
+    end
+  end
+  check("Level 9 Mall: Shops, Wasser, Bruecken, Zaune und Lights zellgenau",
+    geometry9, geometry_bad9)
+
+  do
+    local product_expected9 = {
+      ["agitator_nodes:mall_product"] = 1104,
+      ["agitator_nodes:mall_product_kleidung"] = 1088,
+      ["agitator_nodes:mall_product_spielzeug"] = 1094,
+      ["agitator_nodes:mall_product_flaschen"] = 1104,
+      ["agitator_nodes:mall_product_schuhe"] = 1088,
+      ["agitator_nodes:mall_product_huete"] = 1094,
+    }
+    local poster_expected9 = {
+      baeckerei = 1, rabe = 1, drogerie = 0, lampen = 1, lotterie = 1,
+    }
+    local side_expected9 = { xp = 2, xn = 2, zp = 0, zn = 0 }
+    local product_counts9, poster_counts9, side_counts9 = {}, {}, {}
+    local display_total9, poster_total9 = 0, 0
+    local displays_ok9 = true
+    local display_bad9 = "none"
+    local function display_expect9(ok, detail)
+      if not ok then
+        displays_ok9 = false
+        if display_bad9 == "none" then display_bad9 = detail end
+      end
+    end
+    for z = 0, 191 do
+      for x = 0, 191 do
+        if map_char9(x, z) == "O" then
+          for y = 1, 4 do
+            local name = nm9(x, y, z)
+            display_total9 = display_total9 + 1
+            local key, side = name:match("^agitator_nodes:mall_poster_([a-z]+)_([a-z][a-z])$")
+            if key then
+              poster_total9 = poster_total9 + 1
+              poster_counts9[key] = (poster_counts9[key] or 0) + 1
+              side_counts9[side] = (side_counts9[side] or 0) + 1
+              display_expect9(y == 2,
+                string.format("Plakat-Hoehe x=%d z=%d y=%d %s", x, z, y, name))
+            else
+              product_counts9[name] = (product_counts9[name] or 0) + 1
+            end
+          end
+        end
+      end
+    end
+    display_expect9(display_total9 == 6576 and poster_total9 == 4,
+      string.format("total=%d posters=%d", display_total9, poster_total9))
+    for name, expected in pairs(product_expected9) do
+      display_expect9(product_counts9[name] == expected,
+        string.format("%s=%s expected=%d", name, tostring(product_counts9[name]), expected))
+    end
+    for key, expected in pairs(poster_expected9) do
+      display_expect9((poster_counts9[key] or 0) == expected,
+        string.format("poster %s=%s expected=%d", key, tostring(poster_counts9[key]), expected))
+    end
+    for side, expected in pairs(side_expected9) do
+      display_expect9((side_counts9[side] or 0) == expected,
+        string.format("side %s=%s expected=%d", side, tostring(side_counts9[side]), expected))
+    end
+    local poster_faces9 = { xp = 3, xn = 4, zp = 5, zn = 6 }
+    for _, product in ipairs(display_defs9.products) do
+      local def = registered_nodes[product.name]
+      display_expect9(def ~= nil and def.tiles[1] == product.texture
+        and def.walkable == true and def.groups ~= nil
+        and def.groups.unbreakable == 1 and not def.groups.shop_window,
+        "Produkt-Node " .. product.key)
+    end
+    for _, poster in ipairs(display_defs9.posters) do
+      for side, face in pairs(poster_faces9) do
+        local name = poster.name .. "_" .. side
+        local def = registered_nodes[name]
+        display_expect9(def ~= nil and def.light_source == 6
+          and def.paramtype == "light" and def.walkable == true
+          and def.groups ~= nil and def.groups.unbreakable == 1
+          and not def.groups.shop_window, "Plakat-Node " .. name)
+        if def then
+          for index = 1, 6 do
+            local expected = index == face and poster.texture or "agitator_mall_product.png"
+            display_expect9(def.tiles[index] == expected,
+              string.format("Plakat-Tile %s %d", name, index))
+          end
+        end
+      end
+    end
+    check("Level 9 Mall: 6576 Auslagen, 4 zugeordnete Plakate unten auf y=2, L04 ohne Plakat und sechs Produktsorten",
+      displays_ok9, display_bad9)
+  end
+
+  do
+    local signs_ok9 = #sign_defs9 == 21 and sign_base_count9 == 492
+    local sign_bad9 = "none"
+    for _, sign in ipairs(sign_defs9) do
+      for tile = 0, sign.tiles - 1 do
+        local column = tile % sign.width
+        local row = math.floor(tile / sign.width)
+        local z = sign.z0 + column
+        if sign.side == "xn" then
+          z = sign.z0 + sign.width - 1 - column
+        end
+        local y = (sign.y0 or 6) - row
+        local expected = sign.name .. "_" .. tile .. "_base"
+        local actual = nm9(sign.x, y, z)
+        if actual ~= expected and sign_bad9 == "none" then
+          sign_bad9 = string.format("%s %d,%d,%d expected=%s actual=%s",
+            sign.id, sign.x, y, z, expected, actual)
+        end
+        signs_ok9 = signs_ok9 and actual == expected
+      end
+    end
+    check("Level 9 Mall: 21 Leuchtreklamen mit 492 korrekt orientierten Basis-Nodes",
+      signs_ok9, string.format("count=%d bad=%s", sign_base_count9, sign_bad9))
+  end
+
+  do
+    local left01, right01 = sign_defs9[1], sign_defs9[11]
+    local uv_ok9 = left01 ~= nil and right01 ~= nil
+      and nm9(left01.x, 6, left01.z0) == left01.name .. "_0_base"
+      and nm9(left01.x, 6, left01.z0 + left01.width - 1)
+        == left01.name .. "_" .. (left01.width - 1) .. "_base"
+      and nm9(left01.x, 5, left01.z0)
+        == left01.name .. "_" .. left01.width .. "_base"
+      and nm9(right01.x, 6, right01.z0)
+        == right01.name .. "_" .. (right01.width - 1) .. "_base"
+      and nm9(right01.x, 6, right01.z0 + right01.width - 1)
+        == right01.name .. "_0_base"
+      and nm9(right01.x, 5, right01.z0 + right01.width - 1)
+        == right01.name .. "_" .. right01.width .. "_base"
+    check("Level 9 Mall: Schilder-UV folgt +X mit z und -X entgegen z", uv_ok9,
+      string.format("L01=%s R01=%s",
+        nm9(left01.x, 6, left01.z0), nm9(right01.x, 6, right01.z0)))
+  end
+
+  do
+    local variant_count9 = 0
+    local variants_ok9 = true
+    local variant_bad9 = "none"
+    local function variant_expect9(ok, detail)
+      if not ok then
+        variants_ok9 = false
+        if variant_bad9 == "none" then variant_bad9 = detail end
+      end
+    end
+    for _, sign in ipairs(sign_defs9) do
+      for _, state in ipairs(sign.states) do
+        local atlas = sign.texture .. "_" .. state.suffix .. ".png"
+        local file = io.open(minetest.get_modpath("agitator_nodes")
+          .. "/textures/" .. atlas, "rb")
+        variant_expect9(file ~= nil, "Atlas fehlt " .. atlas)
+        if file then file:close() end
+        for tile = 0, sign.tiles - 1 do
+          local name = sign.name .. "_" .. tile .. "_" .. state.suffix
+          variant_count9 = variant_count9 + 1
+          local def = registered_nodes[name]
+          variant_expect9(def ~= nil, "Node fehlt " .. name)
+          if def then
+            variant_expect9(def.light_source == state.light
+              and def.walkable == true and def.groups ~= nil
+              and def.groups.unbreakable == 1,
+              "Node-Eigenschaften " .. name)
+            local face = sign.side == "xp" and 3 or 4
+            local column = tile % sign.width
+            local row = math.floor(tile / sign.width)
+            local sign_texture = sign.texture .. "_" .. state.suffix
+              .. ".png^[sheet:" .. sign.width .. "x2:" .. column .. "," .. row
+            for index = 1, 6 do
+              local expected = index == face and sign_texture
+                or "agitator_mall_wall.png"
+              variant_expect9(def.tiles[index] == expected,
+                string.format("Tile %s %d expected=%s actual=%s",
+                  name, index, expected, tostring(def.tiles[index])))
+            end
+          end
+        end
+      end
+    end
+    check("Level 9 Mall: 582 Schilder-Varianten mit Atlas, Licht und Kollision",
+      variant_count9 == 582 and variants_ok9,
+      string.format("count=%d bad=%s", variant_count9, variant_bad9))
+  end
+
+  do
+    local sign_abms9 = {}
+    for _, def in ipairs(registered_abms) do
+      local id = def.label and def.label:match(
+        "^Mall%-Leuchtreklame (%u%d%d) deterministisch$")
+      if id then sign_abms9[id] = def end
+    end
+    local abm_count9 = 0
+    for _ in pairs(sign_abms9) do abm_count9 = abm_count9 + 1 end
+    local animations_ok9 = abm_count9 == 4
+    local animation_bad9 = "none"
+    local saved_time9_signs = minetest.get_us_time
+    local saved_swap9_signs = minetest.swap_node
+    local saved_random9_signs = math.random
+    local swaps9_signs = {}
+    minetest.swap_node = function(_, node)
+      swaps9_signs[#swaps9_signs + 1] = node.name
+    end
+    math.random = function() error("Unerwarteter Zufall im Schilder-ABM") end
+    for _, sign in ipairs(sign_defs9) do
+      if sign.effect ~= "static" then
+        local def = sign_abms9[sign.id]
+        local valid = def ~= nil and def.interval == 1 and def.chance == 1
+          and #def.nodenames == sign.tiles * #sign.states
+        animations_ok9 = animations_ok9 and valid
+        if not valid and animation_bad9 == "none" then
+          animation_bad9 = "ABM " .. sign.id
+        end
+        if def then
+          local base_us = ((sign.switch - sign.phase - 0.5) % sign.period) * 1000000
+          local alternate_us = ((sign.switch - sign.phase) % sign.period) * 1000000
+          local base_name = sign.name .. "_0_" .. sign.states[1].suffix
+          local alternate_name = sign.name .. "_0_" .. sign.states[2].suffix
+          local before = #swaps9_signs
+          minetest.get_us_time = function() return base_us end
+          def.action({ x = 0, y = 5, z = 0 }, { name = alternate_name })
+          minetest.get_us_time = function() return alternate_us end
+          def.action({ x = 0, y = 5, z = 0 }, { name = base_name })
+          def.action({ x = 0, y = 5, z = 0 }, { name = alternate_name })
+          if sign.id == "L01" then
+            def.action({ x = 0, y = 5, z = 0 }, { name = "invalid" })
+          end
+          local switches_ok = #swaps9_signs == before + 2
+            and swaps9_signs[before + 1] == base_name
+            and swaps9_signs[before + 2] == alternate_name
+          animations_ok9 = animations_ok9 and switches_ok
+          if not switches_ok and animation_bad9 == "none" then
+            animation_bad9 = "Schedule " .. sign.id
+          end
+        end
+      end
+    end
+    minetest.get_us_time = saved_time9_signs
+    minetest.swap_node = saved_swap9_signs
+    math.random = saved_random9_signs
+    check("Level 9 Mall: Vier Schilder-ABMs schalten deterministisch ohne Zufall",
+      animations_ok9, string.format("abms=%d bad=%s", abm_count9, animation_bad9))
+  end
+
+  local fences_ok9 = true
+  local fence_bad9 = "none"
+  local function fence_expect9(ok, detail)
+    if not ok and fence_bad9 == "none" then fence_bad9 = detail end
+    fences_ok9 = fences_ok9 and ok
+  end
+  local function mall_cross9(z)
+    return (z >= 30 and z <= 34) or (z >= 90 and z <= 94)
+      or (z >= 150 and z <= 154)
+  end
+  for z = 1, 190 do
+    if not mall_cross9(z) then
+      for _, x in ipairs({ 90, 101 }) do
+        fence_expect9(map_char9(x, z) == "E",
+          string.format("Wasser-Zaun fehlt %d,%d", x, z))
+        for y = 1, 2 do
+          fence_expect9(nm9(x, y, z) == "agitator_nodes:fence",
+            string.format("Wasser-Zaun %d,%d y=%d", x, z, y))
+        end
+        for y = 3, 10 do
+          fence_expect9(nm9(x, y, z) == "air",
+            string.format("Wasser-Zaun-Luft %d,%d y=%d", x, z, y))
+        end
+      end
+    end
+  end
+  for _, z in ipairs({ 30, 34, 90, 94, 150, 154 }) do
+    for x = 90, 101 do
+      fence_expect9(map_char9(x, z) == "G",
+        string.format("Gelaender fehlt %d,%d", x, z))
+      for y = 1, 2 do
+        fence_expect9(nm9(x, y, z) == "agitator_nodes:fence",
+          string.format("Gelaender %d,%d y=%d", x, z, y))
+      end
+      for y = 3, 10 do
+        fence_expect9(nm9(x, y, z) == "air",
+          string.format("Gelaender-Luft %d,%d y=%d", x, z, y))
+      end
+    end
+  end
+  check("Level 9 Mall: Durchgehende Wasser-Zaune und Bruecken-Gelaender auf y=1..2",
+    fences_ok9, fence_bad9)
+
+  local glass_def9 = registered_nodes["agitator_nodes:mall_glass"]
+  local lit_glass_def9 = registered_nodes["agitator_nodes:mall_glass_lit"]
+  local water_def9 = registered_nodes["agitator_nodes:mall_water"]
+  local bridge_def9 = registered_nodes["agitator_nodes:mall_bridge"]
+  local fence_def9 = registered_nodes["agitator_nodes:fence"]
+  local fence_box9 = fence_def9 and fence_def9.collision_box
+    and fence_def9.collision_box.fixed and fence_def9.collision_box.fixed[1]
+  check("Level 9 Mall: Glas, Wasser, Bruecken und Stadionzaun mit korrekten Node-Eigenschaften",
+    glass_def9 ~= nil and lit_glass_def9 ~= nil
+      and glass_def9.drawtype == "glasslike" and lit_glass_def9.drawtype == "glasslike"
+      and glass_def9.walkable == true and lit_glass_def9.walkable == true
+      and glass_def9.use_texture_alpha == true and lit_glass_def9.use_texture_alpha == true
+      and glass_def9.groups ~= nil and glass_def9.groups.shop_window == 1
+      and lit_glass_def9.groups ~= nil and lit_glass_def9.groups.shop_window == 1
+      and glass_def9.light_source == 3 and lit_glass_def9.light_source == 10
+      and water_def9 ~= nil and water_def9.drawtype == "liquid"
+      and water_def9.walkable == false and water_def9.liquidtype == "source"
+      and water_def9.drowning == 1 and water_def9.liquid_renewable == false
+      and water_def9.pointable == false and water_def9.diggable == false
+      and bridge_def9 ~= nil and bridge_def9.walkable == true
+      and bridge_def9.groups ~= nil and bridge_def9.groups.unbreakable == 1
+      and fence_def9 ~= nil and fence_def9.drawtype == "glasslike"
+      and fence_def9.walkable == true and fence_def9.climbable == false
+      and fence_def9.groups ~= nil and fence_def9.groups.unbreakable == 1
+      and fence_def9.groups.not_sprayable == 1
+      and fence_box9 ~= nil and fence_box9[1] == -0.5 and fence_box9[2] == -0.5
+      and fence_box9[3] == -0.5 and fence_box9[4] == 0.5
+      and fence_box9[5] == 0.5 and fence_box9[6] == 0.5,
+    string.format("glass=%s water=%s bridge=%s fence=%s box=%s",
+      tostring(glass_def9 ~= nil), tostring(water_def9 ~= nil),
+      tostring(bridge_def9 ~= nil), tostring(fence_def9 ~= nil),
+      tostring(fence_box9 ~= nil)))
+
+  local light_def9 = registered_nodes["agitator_nodes:mall_light"]
+  local flicker_def9 = registered_nodes["agitator_nodes:mall_light_flicker"]
+  local dim_def9 = registered_nodes["agitator_nodes:mall_light_dim"]
+  check("Level 9 Mall: Wasser und Restlicht auf 6, helle Deckenlampen maximal 14",
+    water_def9 ~= nil and water_def9.paramtype == "light"
+      and water_def9.light_source == 6
+      and light_def9 ~= nil and light_def9.light_source == 14
+      and flicker_def9 ~= nil and flicker_def9.light_source == 14
+      and dim_def9 ~= nil and dim_def9.light_source == 6,
+    string.format("water=%s dim=%s bright=%s flicker=%s",
+      tostring(water_def9 and water_def9.light_source),
+      tostring(dim_def9 and dim_def9.light_source),
+      tostring(light_def9 and light_def9.light_source),
+      tostring(flicker_def9 and flicker_def9.light_source)))
+
+  local free_map9 = {}
+  local free_count9 = 0
+  for z = 0, 191 do
+    for x = 0, 191 do
+      local ground_def = registered_nodes[nm9(x, 0, z)]
+      local feet_def = registered_nodes[nm9(x, 1, z)]
+      local head_def = registered_nodes[nm9(x, 2, z)]
+      local free = ground_def and ground_def.walkable
+        and not (feet_def and feet_def.walkable)
+        and not (head_def and head_def.walkable)
+      if free then
+        free_map9[z * 192 + x] = true
+        free_count9 = free_count9 + 1
+      end
+    end
+  end
+  local reached_map9 = { [1 * 192 + 75] = true }
+  local queue9 = { { 75, 1 } }
+  local head9 = 1
+  while queue9[head9] do
+    local cur = queue9[head9]
+    head9 = head9 + 1
+    for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+      local nx, nz = cur[1] + d[1], cur[2] + d[2]
+      if nx >= 0 and nx < 192 and nz >= 0 and nz < 192 then
+        local key = nz * 192 + nx
+        if free_map9[key] and not reached_map9[key] then
+          reached_map9[key] = true
+          queue9[#queue9 + 1] = { nx, nz }
+        end
+      end
+    end
+  end
+  local reached_count9 = 0
+  for _ in pairs(reached_map9) do reached_count9 = reached_count9 + 1 end
+  local sealed_ok9 = true
+  for z = 0, 191 do
+    for x = 0, 191 do
+      local c = map_char9(x, z)
+      local free = free_map9[z * 192 + x] == true
+      if free and not mall_walk9(c) then sealed_ok9 = false end
+      if not free and c ~= "#" and c ~= "M" and c ~= "W" and c ~= "V"
+          and c ~= "O" and c ~= "S" and c ~= "B" and c ~= "A"
+          and c ~= "E" and c ~= "G" then
+        sealed_ok9 = false
+      end
+    end
+  end
+  check("Level 9 Mall: 13248 Wege erreicht, Wasser und Zaune versiegelt, Bruecken begehbar",
+    free_count9 == 13248 and reached_count9 == free_count9 and sealed_ok9,
+    string.format("free=%d reached=%d sealed=%s",
+      free_count9, reached_count9, tostring(sealed_ok9)))
+
+  local light_map9 = {}
+  local light_total9, light_static9, light_flicker9 = 0, 0, 0
+  local light_rule_bad9 = "none"
+  for z = 0, 191 do
+    for x = 0, 191 do
+      local c = map_char9(x, z)
+      local expected9 = mall_light_name9(x, z, c)
+      local actual9 = nm9(x, 10, z)
+      local actual_light9 = actual9 == "agitator_nodes:mall_light"
+        or actual9 == "agitator_nodes:mall_light_flicker"
+      if actual_light9 then
+        light_total9 = light_total9 + 1
+        light_map9[z * 192 + x] = true
+        if actual9 == "agitator_nodes:mall_light_flicker" then
+          light_flicker9 = light_flicker9 + 1
+        else
+          light_static9 = light_static9 + 1
+        end
+      end
+      if mall_walk9(c) then
+        if actual9 ~= expected9 and light_rule_bad9 == "none" then
+          light_rule_bad9 = string.format("%d,%d %s expected=%s actual=%s",
+            x, z, c, expected9, actual9)
+        end
+      elseif actual_light9 and light_rule_bad9 == "none" then
+        light_rule_bad9 = string.format("Licht ueber %s %d,%d", c, x, z)
+      end
+    end
+  end
+  local light_offsets9 = {}
+  for dz = -2, 2 do
+    for dx = -2, 2 do
+      if math.abs(dx) + math.abs(dz) <= 2 then
+        light_offsets9[#light_offsets9 + 1] = { dx, dz }
+      end
+    end
+  end
+  local light_bad9, light_worst9 = 0, 0
+  for key in pairs(reached_map9) do
+    local x, z = key % 192, math.floor(key / 192)
+    local best9 = 99
+    for _, d in ipairs(light_offsets9) do
+      local lx, lz = x + d[1], z + d[2]
+      if lx >= 0 and lx < 192 and lz >= 0 and lz < 192
+          and light_map9[lz * 192 + lx] then
+        best9 = math.min(best9, math.abs(d[1]) + math.abs(d[2]))
+      end
+    end
+    if best9 > 2 then light_bad9 = light_bad9 + 1 end
+    light_worst9 = math.max(light_worst9, best9)
+  end
+  check("Level 9 Mall: 3393 prozedurale Lights im 2er-Raster mit maximal 2 Nodes Abstand",
+    light_total9 == 3393 and light_static9 == 2971 and light_flicker9 == 422
+      and light_rule_bad9 == "none" and light_bad9 == 0 and light_worst9 == 2,
+    string.format("lights=%d static=%d flicker=%d bad=%d worst=%d rule=%s",
+      light_total9, light_static9, light_flicker9, light_bad9, light_worst9,
+      light_rule_bad9))
+
+  local function npc_bad9(pos)
+    local x = math.floor(pos.x - origin9.x)
+    local z = math.floor(pos.z - origin9.z)
+    if x < 0 or x >= 192 or z < 0 or z >= 192 then return true end
+    return reached_map9[z * 192 + x] ~= true
+  end
+  local saved_random9_npc = math.random
+  local random_state9_npc = 1
+  local function random9_npc(a, b)
+    random_state9_npc = (random_state9_npc * 74 + 39) % 2147483647
+    local value = random_state9_npc / 2147483647
+    if a ~= nil and b ~= nil then
+      return a + math.floor(value * (b - a + 1))
+    end
+    if a ~= nil then return 1 + math.floor(value * a) end
+    return value
+  end
+  local saved_objects9_npc = #objects_list
+  math.random = random9_npc
+  local spawned9_npc = agitator_npcs.spawn_civilians(9, 60)
+  local spawn_total9_npc, spawn_bad9_npc = 0, 0
+  for i = saved_objects9_npc + 1, #objects_list do
+    local obj = objects_list[i]
+    local ent = obj and obj:get_luaentity()
+    if ent and ent.name == "agitator_npcs:passant" then
+      spawn_total9_npc = spawn_total9_npc + 1
+      if npc_bad9(obj:get_pos()) then spawn_bad9_npc = spawn_bad9_npc + 1 end
+    end
+  end
+  check("Level 9 Mall: 60 NPC-Spawns auf erreichbaren Zellen",
+    spawned9_npc == 60 and spawn_total9_npc == 60 and spawn_bad9_npc == 0,
+    string.format("spawned=%d total=%d bad=%d",
+      spawned9_npc, spawn_total9_npc, spawn_bad9_npc))
+  for i = #objects_list, saved_objects9_npc + 1, -1 do
+    objects_list[i]:remove()
+    objects_list[i] = nil
+  end
+  local wander_total9, wander_bad9, wander_moved9 = 0, 0, 0
+  random_state9_npc = 991
+  for _, base in ipairs(civilians9) do
+    local entity = { home_origin = base,
+      object = { get_pos = function() return base end } }
+    for _ = 1, 20 do
+      local target = agitator_npcs.wander.wander_target(entity)
+      wander_total9 = wander_total9 + 1
+      if npc_bad9(target) then wander_bad9 = wander_bad9 + 1 end
+      if target.x ~= base.x or target.z ~= base.z then
+        wander_moved9 = wander_moved9 + 1
+      end
+    end
+  end
+  math.random = saved_random9_npc
+  agitator_npcs.wander.reset_navigation()
+  check("Level 9 Mall: 1200 Wanderziele bleiben auf Mall-Wegen und Bruecken",
+    wander_total9 == 1200 and wander_bad9 == 0 and wander_moved9 > 60,
+    string.format("total=%d bad=%d moved=%d",
+      wander_total9, wander_bad9, wander_moved9))
+
+  local flicker_abm9 = nil
+  for _, def in ipairs(registered_abms) do
+    if def.label == "Mall-Deckenlicht flackert deterministisch" then
+      flicker_abm9 = def
+      break
+    end
+  end
+  local flicker9 = flicker_abm9 ~= nil and flicker_abm9.interval == 1
+    and flicker_abm9.chance == 1 and flicker_abm9.nodenames[1] == "agitator_nodes:mall_light_flicker"
+    and flicker_abm9.nodenames[2] == "agitator_nodes:mall_light_dim"
+  if flicker_abm9 then
+    local saved_time9 = minetest.get_us_time
+    local saved_swap9 = minetest.swap_node
+    local saved_random9_flicker = math.random
+    local swaps9 = {}
+    minetest.swap_node = function(_, node) swaps9[#swaps9 + 1] = node.name end
+    math.random = function() error("Unerwarteter Zufall im Flacker-ABM") end
+    local function flicker_at9(us, name)
+      minetest.get_us_time = function() return us end
+      flicker_abm9.action({ x = 0, y = 10, z = 0 }, { name = name })
+    end
+    flicker_at9(0, "agitator_nodes:mall_light_flicker")
+    flicker_at9(180000, "agitator_nodes:mall_light_dim")
+    flicker_at9(360000, "agitator_nodes:mall_light_flicker")
+    flicker9 = flicker9 and #swaps9 == 2
+      and swaps9[1] == "agitator_nodes:mall_light_dim"
+      and swaps9[2] == "agitator_nodes:mall_light_flicker"
+    minetest.get_us_time = saved_time9
+    minetest.swap_node = saved_swap9
+    math.random = saved_random9_flicker
+  end
+  check("Level 9 Mall: Flacker-ABM schaltet deterministisch hell und gedimmt",
+    flicker9, string.format("abm=%s", tostring(flicker_abm9 ~= nil)))
+
+  do
+    local saved_active_alarm9 = TagAgitator.police.active
+    local saved_players_alarm9 = players_list
+    local saved_pending_alarm9 = pending
+    local saved_objects_alarm9 = #objects_list
+    local saved_shake_alarm9 = TagAgitator.config.spray_shake_sound
+    local saved_spray_alarm9 = TagAgitator.config.spray_sound
+    local saved_random_alarm9 = math.random
+    TagAgitator.police.active = {}
+    players_list, pending = {}, {}
+    TagAgitator.config.spray_shake_sound = ""
+    TagAgitator.config.spray_sound = ""
+
+    local fence_under9 = vector.new(origin9.x + 90, 2, origin9.z + 1)
+    local fence_above9 = vector.new(fence_under9.x, 3, fence_under9.z)
+    local fence_player9 = make_player("mall_fence_spray", fence_above9)
+    players_by_name["mall_fence_spray"] = fence_player9
+    local fence_key9 = minetest.pos_to_string(fence_under9)
+    local fence_sounds9 = #played_sounds
+    local fence_chat9 = #chat_lines
+    TagAgitator.graffiti.on_use_spray(nil, fence_player9, {
+      type = "node", under = fence_under9, above = fence_above9 }, "LMB")
+    local fence_warned9 = false
+    for i = fence_chat9 + 1, #chat_lines do
+      if chat_lines[i]:find("Diese Fläche kann nicht besprüht werden", 1, true) then
+        fence_warned9 = true
+      end
+    end
+    local fence_start_ok9 = nm9(90, 2, 1) == "agitator_nodes:fence"
+      and TagAgitator.graffiti.active["mall_fence_spray"] == nil
+      and TagAgitator.graffiti.cooldowns["mall_fence_spray"] == nil
+      and #played_sounds == fence_sounds9 and fence_warned9
+    check("Level 9 Mall: Zaun startet keinen Spruehvorgang", fence_start_ok9,
+      string.format("active=%s cooldown=%s sounds=+%d warned=%s",
+        tostring(TagAgitator.graffiti.active["mall_fence_spray"] ~= nil),
+        tostring(TagAgitator.graffiti.cooldowns["mall_fence_spray"]),
+        #played_sounds - fence_sounds9, tostring(fence_warned9)))
+    local fence_direct9 = TagAgitator.graffiti.place_graffiti(
+      fence_under9, { x = 0, y = 1, z = 0 }, "mall_fence_spray")
+    check("Level 9 Mall: Zaun nimmt auch kein direktes Graffiti an",
+      fence_direct9 == false and TagAgitator.graffiti.storage[fence_key9] == nil,
+      string.format("direct=%s stored=%s", tostring(fence_direct9),
+        tostring(TagAgitator.graffiti.storage[fence_key9] ~= nil)))
+    TagAgitator.graffiti.remove_entry(fence_key9)
+    TagAgitator.graffiti.cancel_spray(fence_player9)
+    players_by_name["mall_fence_spray"] = nil
+
+    local glass_under9, glass_above9
+    for z = 1, 190 do
+      for x = 1, 190 do
+        local c = map_char9(x, z)
+        if not glass_under9 and (c == "W" or c == "V") then
+          for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+            local nx, nz = x + d[1], z + d[2]
+            if mall_walk9(map_char9(nx, nz))
+                and nm9(nx, 1, nz) == "air" and nm9(nx, 2, nz) == "air" then
+              glass_under9 = vector.new(origin9.x + x, 2, origin9.z + z)
+              glass_above9 = vector.new(origin9.x + nx, 2, origin9.z + nz)
+              break
+            end
+          end
+        end
+      end
+    end
+    local glass_target9 = vector.new(glass_above9.x, 1, glass_above9.z)
+    local no_cop_called9 = TagAgitator.police.shop_alarm_at(glass_target9)
+    local near_obj9 = minetest.add_entity(
+      vector.new(glass_target9.x + 4, 1, glass_target9.z), "tag_agitator:police")
+    local far_obj9 = minetest.add_entity(
+      vector.new(glass_target9.x + 20, 1, glass_target9.z), "tag_agitator:police")
+    local near9 = near_obj9:get_luaentity()
+    local far9 = far_obj9:get_luaentity()
+    near9.state, far9.state = "PATROL", "PATROL"
+    near9.waypoints, far9.waypoints = nil, nil
+    near9.female, far9.female = false, false
+    local shop_player9 = make_player("mall_shop_spray", glass_target9)
+    players_by_name["mall_shop_spray"] = shop_player9
+    local shop_sounds9 = #played_sounds
+    TagAgitator.graffiti.on_use_spray(nil, shop_player9, {
+      type = "node", under = glass_under9, above = glass_above9 }, "LMB")
+    local shop_job9 = TagAgitator.graffiti.active["mall_shop_spray"]
+    local shop_alarm_ok9 = no_cop_called9 == 0 and shop_job9 ~= nil
+      and near9.state == "CHASE" and far9.state == "PATROL"
+      and near9.target == nil and near9.searching == false
+      and near9.last_known ~= nil
+      and vector.distance(near9.last_known, glass_target9) < 0.01
+      and #played_sounds == shop_sounds9
+    check("Level 9 Mall: Schaufenster alarmiert beim Start nur den naechsten Cop stumm",
+      shop_alarm_ok9,
+      string.format("none=%d job=%s near=%s far=%s target=%s sounds=+%d",
+        no_cop_called9, tostring(shop_job9 ~= nil), near9.state, far9.state,
+        minetest.pos_to_string(near9.last_known or { x = 0, y = 0, z = 0 }),
+        #played_sounds - shop_sounds9))
+
+    near_obj9:set_pos(vector.new(glass_target9.x, 1, glass_target9.z + 1))
+    math.random = function() return 0.5 end
+    registered_entities["tag_agitator:police"].on_step(near9, 0.1)
+    local shop_search_ok9 = near9.searching == true and near9.search_target ~= nil
+      and vector.distance(near9.last_known, glass_target9) < 0.01
+    check("Level 9 Mall: Alarmierter Cop sucht um das Schaufenster", shop_search_ok9,
+      string.format("searching=%s target=%s anchor=%s",
+        tostring(near9.searching), tostring(near9.search_target ~= nil),
+        minetest.pos_to_string(near9.last_known or { x = 0, y = 0, z = 0 })))
+
+    local first_alarm_pos9 = near9.last_known and vector.new(
+      near9.last_known.x, near9.last_known.y, near9.last_known.z)
+    local second_alarm_pos9 = vector.new(glass_target9.x + 2, 1, glass_target9.z + 2)
+    local second_called9 = TagAgitator.police.shop_alarm_at(second_alarm_pos9)
+    local repeated_alarm_ok9 = second_called9 == 1
+      and near9.state == "CHASE" and near9.searching == true
+      and far9.state == "CHASE"
+      and near9.last_known ~= nil and first_alarm_pos9 ~= nil
+      and vector.distance(near9.last_known, first_alarm_pos9) < 0.01
+      and far9.target == nil and far9.last_known ~= nil
+      and vector.distance(far9.last_known, second_alarm_pos9) < 0.01
+    check("Level 9 Mall: Zweiter Schaufensteralarm nimmt den naechsten freien Cop",
+      repeated_alarm_ok9,
+      string.format("called=%d near=%s far=%s near_pos=%s far_pos=%s",
+        second_called9, near9.state, far9.state,
+        minetest.pos_to_string(near9.last_known or { x = 0, y = 0, z = 0 }),
+        minetest.pos_to_string(far9.last_known or { x = 0, y = 0, z = 0 })))
+
+    TagAgitator.graffiti.cancel_spray(shop_player9)
+    players_by_name["mall_shop_spray"] = nil
+
+    for i = #objects_list, saved_objects_alarm9 + 1, -1 do
+      objects_list[i]:remove()
+      objects_list[i] = nil
+    end
+    TagAgitator.police.active = saved_active_alarm9
+    players_list = saved_players_alarm9
+    pending = saved_pending_alarm9
+    TagAgitator.config.spray_shake_sound = saved_shake_alarm9
+    TagAgitator.config.spray_sound = saved_spray_alarm9
+    math.random = saved_random_alarm9
+  end
+
+  do
+    local saved_active_suspicion9 = TagAgitator.police.active
+    local saved_players_suspicion9 = players_list
+    local saved_objects_suspicion9 = #objects_list
+    local saved_hud_suspicion9 = TagAgitator.config.enable_hud
+    TagAgitator.police.active = {}
+    players_list = {}
+    TagAgitator.config.enable_hud = true
+    local suspicion_base9 = vector.new(origin9.x + 500, 1, origin9.z + 500)
+    local suspicion_player9 = make_player("mall_shop_suspicious",
+      vector.new(suspicion_base9.x, 1, suspicion_base9.z + 8))
+    players_list = { suspicion_player9 }
+    players_by_name["mall_shop_suspicious"] = suspicion_player9
+    local suspicion_obj9 = minetest.add_entity(
+      suspicion_base9, "tag_agitator:police")
+    local idle_obj9 = minetest.add_entity(
+      vector.new(suspicion_base9.x, 1, suspicion_base9.z + 20), "tag_agitator:police")
+    local suspicion9 = suspicion_obj9:get_luaentity()
+    local idle9 = idle_obj9:get_luaentity()
+    suspicion9.state, idle9.state = "PATROL", "PATROL"
+    suspicion9.waypoints, idle9.waypoints = nil, nil
+    suspicion9.female, idle9.female = false, false
+    suspicion9.object:set_yaw(0)
+    idle9.object:set_yaw(0)
+    suspicion9.call_cd = math.huge
+    police_def.on_step(suspicion9, 0.2)
+    local suspicion_ok9 = suspicion9.state == "SUSPICIOUS"
+      and suspicion9.target == suspicion_player9
+      and (review_alarm_text(suspicion_player9) or ""):find("Verdacht", 1, true) ~= nil
+    local suspicion_pos9 = suspicion9.last_known and vector.new(
+      suspicion9.last_known.x, suspicion9.last_known.y, suspicion9.last_known.z)
+    local suspicion_alarm_pos9 = vector.new(suspicion_base9.x, 1, suspicion_base9.z + 1)
+    local suspicion_called9 = TagAgitator.police.shop_alarm_at(suspicion_alarm_pos9)
+    local suspicion_hud_alarm9 = review_alarm_text(suspicion_player9) or ""
+    local suspicion_selection_ok9 = suspicion_ok9 and suspicion_called9 == 1
+      and suspicion9.state == "SUSPICIOUS" and suspicion9.target == suspicion_player9
+      and suspicion9.last_known and suspicion_pos9
+      and vector.distance(suspicion9.last_known, suspicion_pos9) < 0.01
+      and idle9.state == "CHASE" and idle9.target == nil
+      and idle9.last_known ~= nil
+      and vector.distance(idle9.last_known, suspicion_alarm_pos9) < 0.01
+      and suspicion_hud_alarm9:find("Verdacht", 1, true) ~= nil
+    suspicion_player9:set_pos(vector.new(suspicion_base9.x, 1, suspicion_base9.z + 120))
+    suspicion9.perceived_player = nil
+    suspicion9.perceive_checked = false
+    suspicion9.perceive_acc = 0
+    police_def.on_step(suspicion9, 16)
+    local suspicion_hud_final9 = review_alarm_text(suspicion_player9) or ""
+    local suspicion_hud_ok9 = suspicion9.state == "PATROL" and suspicion9.target == nil
+      and suspicion_hud_final9:find("Sicher", 1, true) ~= nil
+    check("Level 9 Mall: Schaufensteralarm laesst Verdacht und HUD unangetastet",
+      suspicion_selection_ok9 and suspicion_hud_ok9,
+      string.format("pre=%s called=%d near=%s far=%s target=%s hud=%s final=%s",
+        tostring(suspicion_ok9), suspicion_called9, tostring(suspicion9.state),
+        tostring(idle9.state), tostring(suspicion9.target ~= nil),
+        suspicion_hud_alarm9, suspicion_hud_final9))
+    TagAgitator.hud.clear(suspicion_player9)
+    players_by_name["mall_shop_suspicious"] = nil
+    for i = #objects_list, saved_objects_suspicion9 + 1, -1 do
+      objects_list[i]:remove()
+      objects_list[i] = nil
+    end
+    TagAgitator.police.active = saved_active_suspicion9
+    players_list = saved_players_suspicion9
+    TagAgitator.config.enable_hud = saved_hud_suspicion9
+  end
+
+  local saved_current9 = agitator.current_level
+  agitator.current_level = 9
+  local edge_player9 = make_player("mall_edge",
+    vector.new(origin9.x + 191, 1, origin9.z + 191))
+  local edge_texture9 = agitator.minimap_texture(edge_player9)
+  check("Level 9 Mall: Bereich und HUD nutzen 192er-Grenzen",
+    agitator.in_level_area(vector.new(origin9.x + 191, 1, origin9.z + 191))
+      and not agitator.in_level_area(vector.new(origin9.x + 192, 1, origin9.z))
+      and not agitator.in_level_area(vector.new(origin9.x, 1, origin9.z + 192))
+      and edge_texture9 ~= nil and edge_texture9:find(
+        "144x144:-432,-432=agitator_mapgen_minimap_level9.png", 1, true) ~= nil,
+    tostring(edge_texture9 and edge_texture9:sub(1, 180)))
+  agitator.current_level = saved_current9
+  vm_last = saved_vm9
+
+  local menu9 = make_player("mall_menu", { x = 0, y = 20, z = 0 })
+  players_by_name["mall_menu"] = menu9
+  local saved_shown9 = shown_formspecs
+  shown_formspecs = {}
+  for _, f in ipairs(registered_on_receive) do
+    f(menu9, "agitator:levels", { level_sel = "Level 9" })
+  end
+  local last9 = shown_formspecs[#shown_formspecs]
+  check("Level 9 Mall: Menue mit Meta und 576er-Minimap",
+    last9 ~= nil and last9.spec:find(
+      "image[4,1;6.5,6.5;agitator_mapgen_minimap_level9.png]", 1, true) ~= nil
+      and last9.spec:find("Zeit: 8:00", 1, true) ~= nil
+      and last9.spec:find("Symbole: 8", 1, true) ~= nil
+      and last9.spec:find("Cops: 10", 1, true) ~= nil
+      and last9.spec:find("Passanten: 60", 1, true) ~= nil
+      and last9.spec:find("Karte fuer 4 bis 10 Spieler ausgelegt.", 1, true) ~= nil
+      and last9.spec:find("Tageszeit: Tag", 1, true) ~= nil,
+    tostring(last9 and last9.spec:sub(1, 240)))
+  shown_formspecs = saved_shown9
+  players_by_name["mall_menu"] = nil
+
+  local saved_level9 = agitator.current_level
+  local saved_running9 = agitator.level.running
+  local saved_symbols9 = agitator.level.symbols
+  local saved_counted9 = agitator.counted_symbols
+  TagAgitator.graffiti.clear_all()
+  agitator.current_level = 9
+  agitator.level.running = true
+  local base_symbol9 = vector.new(origin9.x + 2, 1, origin9.z + 2)
+  local exact_symbol9 = vector.new(origin9.x + 27, 1, origin9.z + 2)
+  local beyond_symbol9 = vector.new(origin9.x + 28, 1, origin9.z + 2)
+  TagAgitator.graffiti.place_graffiti(base_symbol9, { x = 0, y = 0, z = 1 }, nil)
+  TagAgitator.graffiti.place_graffiti(exact_symbol9, { x = 0, y = 0, z = 1 }, nil)
+  local exact_count9 = agitator.level.symbols
+  TagAgitator.graffiti.place_graffiti(beyond_symbol9, { x = 0, y = 0, z = 1 }, nil)
+  check("Level 9 Mall: Symbolabstand 25, genau 25 nicht und 26 gezaehlt",
+    exact_count9 == 1 and agitator.level.symbols == 2
+      and agitator.counted_symbols[minetest.pos_to_string(exact_symbol9)] == nil
+      and agitator.counted_symbols[minetest.pos_to_string(beyond_symbol9)] ~= nil,
+    string.format("exact=%d beyond=%d", exact_count9, agitator.level.symbols))
+  TagAgitator.graffiti.clear_all()
+  agitator.current_level = saved_level9
+  agitator.level.running = saved_running9
+  agitator.level.symbols = saved_symbols9
+  agitator.counted_symbols = saved_counted9
+
+  local saved_players9, saved_pending9 = players_list, pending
+  local saved_random9_final = math.random
+  local saved_objects_final9 = #objects_list
+  players_list, pending = {}, {}
+  math.random = function(_) return 1 end
+  agitator.start_level(9)
+  for _, p in ipairs(pending) do p.f() end
+  pending = {}
+  local started_civilians9 = 0
+  for i = saved_objects_final9 + 1, #objects_list do
+    local obj = objects_list[i]
+    local ent = obj and obj:get_luaentity()
+    if ent and ent.name == "agitator_npcs:passant" then
+      started_civilians9 = started_civilians9 + 1
+    end
+  end
+  local far9 = minetest.add_entity(
+    vector.new(origin9.x + 191, 1, origin9.z + 191),
+    "agitator_npcs:passant", "2400,1,191")
+  agitator.level.running = true
+  agitator.level.symbols = cfg9.required_symbols
+  agitator.win_level()
+  local final9 = agitator.current_level == 9 and agitator.level.running == false
+    and #pending == 0 and started_civilians9 == 60
+  check("Level 9 Mall: Finaler Sieg ohne Auto-Advance mit 60 Passanten", final9,
+    string.format("current=%s running=%s pending=%d civilians=%d",
+      tostring(agitator.current_level), tostring(agitator.level.running),
+      #pending, started_civilians9))
+  local cleaned_civilians9 = 0
+  for i = saved_objects_final9 + 1, #objects_list do
+    local obj = objects_list[i]
+    local ent = obj and obj:get_luaentity()
+    if ent and ent.name == "agitator_npcs:passant" and obj.removed then
+      cleaned_civilians9 = cleaned_civilians9 + 1
+    end
+  end
+  check("Level 9 Mall: Cleanup erreicht Ecke und alle 60 Passanten",
+    far9 ~= nil and far9.removed == true
+      and cleaned_civilians9 == started_civilians9 + 1,
+    string.format("far=%s cleaned=%d started=%d",
+      tostring(far9 and far9.removed), cleaned_civilians9, started_civilians9))
+  agitator.start_level(2)
+  for _, p in ipairs(pending) do p.f() end
+  math.random = saved_random9_final
+  players_list, pending = saved_players9, saved_pending9
+  vm_last = saved_vm9
 end
 
 do
