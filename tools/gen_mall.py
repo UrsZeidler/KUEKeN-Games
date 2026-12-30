@@ -44,9 +44,12 @@ WALKABLE = frozenset("-PCNIJurv")
 ROAD = frozenset("-CNIJurv")
 COP_ROAD = ROAD
 LIGHT_CHARS = frozenset("IJrv")
-BRIDGE_CHARS = frozenset("urv")
+BRIDGE_CHARS = frozenset("urvG")
+BRIDGE_WALK_CHARS = frozenset("urv")
+WATER_CHARS = frozenset("AE")
+FENCE_CHARS = frozenset("EG")
 SHOP_CHARS = frozenset("MWVOS")
-ALLOWED_CHARS = frozenset("#-PCNIJurvABMWVOS")
+ALLOWED_CHARS = frozenset("#-PCNIJurvABMWVOSEG")
 BENCH_CELLS = tuple(
     [(x, z) for z in (20, 80, 140, 175) for x in range(65, 70)]
     + [(x, z) for z in (55, 115) for x in range(116, 121)]
@@ -200,11 +203,14 @@ def place_lights(grid):
             chosen = min(options, key=lambda p: (
                 distance_squared(p, (x, z)), p[1], p[0]))
         lights.add(chosen)
+    bridge_index = 0
     for index, (x, z) in enumerate(sorted(lights, key=lambda p: (p[1], p[0]))):
-        flicker = index % 8 == 1
         if grid[z][x] == "u":
+            flicker = bridge_index % 3 == 1
+            bridge_index += 1
             grid[z][x] = "v" if flicker else "r"
         else:
+            flicker = index % 8 == 1
             grid[z][x] = "J" if flicker else "I"
 
 
@@ -223,6 +229,20 @@ def max_light_distance(grid):
     return worst
 
 
+def place_fences(grid):
+    for z in range(1, SIZE - 1):
+        if in_cross(z):
+            continue
+        for x in (WATER_X[0], WATER_X[1]):
+            assert grid[z][x] == "A", ("Wasserzaun", x, z, grid[z][x])
+            grid[z][x] = "E"
+    for z0, z1 in CROSS_Z:
+        for z in (z0, z1):
+            for x in range(WATER_X[0], WATER_X[1] + 1):
+                assert grid[z][x] == "u", ("Brueckenzaun", x, z, grid[z][x])
+                grid[z][x] = "G"
+
+
 def make_grid():
     grid = base_grid()
     for start, end in VERTICAL:
@@ -238,6 +258,7 @@ def make_grid():
                 grid[z][x] = "-"
             for x in range(WATER_X[0], WATER_X[1] + 1):
                 grid[z][x] = "u"
+    place_fences(grid)
     for spec in front_specs():
         apply_front(grid, spec)
     for x, z in BENCH_CELLS:
@@ -332,9 +353,26 @@ def validate(grid):
     for char in BRIDGE_CHARS:
         bridges |= cells_with_char(grid, char)
     assert len(bridges) == 180, ("Bruecken", len(bridges), 180)
+    walkable_bridges = set()
+    for char in BRIDGE_WALK_CHARS:
+        walkable_bridges |= cells_with_char(grid, char)
+    assert len(walkable_bridges) == 108, ("Bruecken begehbar", len(walkable_bridges), 108)
+    water = set()
+    for char in WATER_CHARS:
+        water |= cells_with_char(grid, char)
+    assert len(water) == 2100, ("Wasser", len(water), 2100)
+    for z in range(1, SIZE - 1):
+        if not in_cross(z):
+            assert grid[z][WATER_X[0]] == grid[z][WATER_X[1]] == "E", ("Wasserzaun", z)
+    for z0, z1 in CROSS_Z:
+        for x in range(WATER_X[0], WATER_X[1] + 1):
+            assert grid[z0][x] == grid[z1][x] == "G", ("Brueckenzaun", x, z0, z1)
+            for z in range(z0 + 1, z1):
+                assert grid[z][x] in BRIDGE_WALK_CHARS, ("Bruecke offen", x, z)
     expected_counts = {
-        "P": 1, "C": 10, "N": 60, "B": 30, "S": 32, "A": 2100,
-        "I": 493, "J": 70, "u": 171, "r": 7, "v": 2,
+        "P": 1, "C": 10, "N": 60, "B": 30, "S": 32,
+        "A": 1750, "E": 350, "G": 72,
+        "I": 494, "J": 72, "u": 102, "r": 4, "v": 2,
     }
     for char, expected in expected_counts.items():
         actual = sum(row.count(char) for row in grid)
@@ -355,7 +393,7 @@ def validate(grid):
                        if grid[z][x] in WALKABLE}
     assert seen == character_cells, ("Wege nicht zusammenhaengend",
                                     len(character_cells - seen))
-    assert not any(grid[z][x] in SHOP_CHARS or grid[z][x] in "BA"
+    assert not any(grid[z][x] in SHOP_CHARS or grid[z][x] in "BAEG"
                    for x, z in seen)
     for char in WALKABLE:
         assert cells_with_char(grid, char) <= seen, ("Marker nicht erreichbar", char)

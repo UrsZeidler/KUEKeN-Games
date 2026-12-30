@@ -297,8 +297,9 @@ local SKINS = {
 		ground = {
 			["-"] = "mall_floor", ["C"] = "mall_floor", ["N"] = "mall_floor",
 			[","] = "mall_floor", ["X"] = "mall_floor", ["#"] = "mall_floor",
-			["A"] = "mall_water", ["u"] = "mall_bridge",
-			["r"] = "mall_bridge", ["v"] = "mall_bridge",
+			["A"] = "mall_water", ["E"] = "mall_water",
+			["u"] = "mall_bridge", ["r"] = "mall_bridge", ["v"] = "mall_bridge",
+			["G"] = "mall_bridge",
 		},
 		walls = { "mall_wall" },
 		sockel = "mall_wall",
@@ -309,6 +310,7 @@ local SKINS = {
 		perimeter = "perimeter",
 		chimney = "mall_wall",
 		chimney_cap = "mall_wall",
+		fence = "fence",
 	},
 	plattenbau = {
 		ground_default = "concrete",
@@ -670,7 +672,7 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 				-- (sidewalk/asphalt/cobble/cobble_trim/grass/courtyard/base).
 				local g = cid[pal.ground[c] or pal.ground_default]
 				set(lx(x), ground_y, lz(z), g)
-				if cfg.skin == "mall" and c == "A" then
+				if cfg.skin == "mall" and (c == "A" or c == "E") then
 					set(lx(x), ground_y - 1, lz(z), cid.mall_water)
 				end
 				if c == "P" and not spawn then
@@ -778,10 +780,11 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 					end
 				elseif cfg.skin == "mall" and (c == "M" or c == "W" or c == "V"
 					or c == "O" or c == "B" or c == "I" or c == "J" or c == "S"
-					or c == "A" or c == "u" or c == "r" or c == "v"
+					or c == "A" or c == "E" or c == "G"
+					or c == "u" or c == "r" or c == "v"
 					or c == "-" or c == "P" or c == "C" or c == "N") then
 					if c == "M" then
-						for hh = 1, 5 do
+						for hh = 1, 10 do
 							set(lx(x), ground_y + hh, lz(z), cid.mall_wall)
 						end
 					elseif c == "W" or c == "V" then
@@ -790,35 +793,45 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 							set(lx(x), ground_y + hh, lz(z),
 								(c == "V") and cid.mall_glass_lit or cid.mall_glass)
 						end
-						set(lx(x), ground_y + 5, lz(z), cid.mall_wall)
+						for hh = 5, 10 do
+							set(lx(x), ground_y + hh, lz(z), cid.mall_wall)
+						end
 					elseif c == "O" then
 						for hh = 1, 4 do
 							set(lx(x), ground_y + hh, lz(z), cid.mall_product)
 						end
-						set(lx(x), ground_y + 5, lz(z), cid.mall_wall)
+						for hh = 5, 10 do
+							set(lx(x), ground_y + hh, lz(z), cid.mall_wall)
+						end
 					elseif c == "B" then
 						set(lx(x), ground_y + 1, lz(z), cid.mall_bench)
-						for hh = 2, 5 do
+						for hh = 2, 10 do
 							set(lx(x), ground_y + hh, lz(z), cid.air)
 						end
 					elseif c == "I" or c == "J" or c == "r" or c == "v" then
-						for hh = 1, 4 do
+						for hh = 1, 9 do
 							set(lx(x), ground_y + hh, lz(z), cid.air)
 						end
-						set(lx(x), ground_y + 5, lz(z),
+						set(lx(x), ground_y + 10, lz(z),
 							(c == "J" or c == "v") and cid.mall_light_flicker or cid.mall_light)
 					elseif c == "S" then
 						set(lx(x), ground_y + 1, lz(z), cid[pal.spray_base])
 						for hh = 2, 4 do
 							set(lx(x), ground_y + hh, lz(z), cid[pal.spray_wall])
 						end
-						set(lx(x), ground_y + 5, lz(z), cid.mall_wall)
+						for hh = 5, 10 do
+							set(lx(x), ground_y + hh, lz(z), cid.mall_wall)
+						end
+					elseif c == "E" or c == "G" then
+						for hh = 1, 10 do
+							set(lx(x), ground_y + hh, lz(z), cid[pal.fence or "fence"])
+						end
 					else
-						for hh = 1, 5 do
+						for hh = 1, 10 do
 							set(lx(x), ground_y + hh, lz(z), cid.air)
 						end
 					end
-					set(lx(x), ground_y + 6, lz(z), cid.mall_ceiling)
+					set(lx(x), ground_y + 11, lz(z), cid.mall_ceiling)
 				elseif c == "S" then
 					set(lx(x), ground_y + 1, lz(z), cid[pal.spray_base])
 					for hh = 2, 4 do

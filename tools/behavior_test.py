@@ -11984,12 +11984,13 @@ do
       counts9[c] = (counts9[c] or 0) + 1
     end
   end
-  local counts_ok9 = counts9["#"] == 764 and counts9["-"] == 12506
-    and counts9.A == 2100 and counts9.B == 30 and counts9.C == 10
-    and counts9.I == 493 and counts9.J == 70 and counts9.M == 18152
+  local counts_ok9 = counts9["#"] == 764 and counts9["-"] == 12503
+    and counts9.A == 1750 and counts9.E == 350 and counts9.G == 72
+    and counts9.B == 30 and counts9.C == 10
+    and counts9.I == 494 and counts9.J == 72 and counts9.M == 18152
     and counts9.N == 60 and counts9.O == 1644 and counts9.P == 1
     and counts9.S == 32 and counts9.V == 548 and counts9.W == 274
-    and counts9.r == 7 and counts9.u == 171 and counts9.v == 2
+    and counts9.r == 4 and counts9.u == 102 and counts9.v == 2
   local shop_rows9 = { { 1, 59 }, { 132, 190 } }
   local shop_segments9 = {
     { 1, 14 }, { 15, 29 }, { 35, 53 }, { 54, 71 }, { 72, 89 },
@@ -12008,17 +12009,20 @@ do
       end
     end
   end
-  local bridges9 = (counts9.u or 0) + (counts9.r or 0) + (counts9.v or 0)
+  local bridge_walk9 = (counts9.u or 0) + (counts9.r or 0) + (counts9.v or 0)
+  local bridges9 = bridge_walk9 + (counts9.G or 0)
+  local fences9 = (counts9.E or 0) + (counts9.G or 0)
   local lights9 = (counts9.I or 0) + (counts9.J or 0)
     + (counts9.r or 0) + (counts9.v or 0)
-  check("Level 9 Mall: 20 Shops, 822 Glasfronten, 32 S und 180 Brueckenzellen",
+  check("Level 9 Mall: 20 Shops, 822 Glasfronten, 32 S, 422 Zaun- und 180 Brueckenzellen",
     counts_ok9 and shops_ok9 and #shop_rows9 * #shop_segments9 == 20
       and counts9.W + counts9.V == 822 and counts9.O == 1644
-      and counts9.S == 32 and counts9.A == 2100 and bridges9 == 180 and lights9 == 572,
-    string.format("counts=%s shops=%s glass=%d products=%d water=%d bridges=%d lights=%d",
+      and counts9.S == 32 and counts9.A + counts9.E == 2100
+      and bridge_walk9 == 108 and bridges9 == 180 and fences9 == 422 and lights9 == 572,
+    string.format("counts=%s shops=%s glass=%d products=%d water=%d walk=%d bridges=%d fences=%d lights=%d",
       tostring(counts_ok9), tostring(shops_ok9),
       (counts9.W or 0) + (counts9.V or 0), counts9.O or 0,
-      counts9.A or 0, bridges9, lights9))
+      (counts9.A or 0) + (counts9.E or 0), bridge_walk9, bridges9, fences9, lights9))
 
   local saved_vm9 = vm_last
   local spawn9 = nil
@@ -12037,11 +12041,11 @@ do
     for x = 0, 191 do
       local c = map_char9(x, z)
       if c == "M" then
-        for y = 1, 5 do
+        for y = 1, 10 do
           geometry_expect9(nm9(x, y, z) == "agitator_nodes:mall_wall",
             string.format("M %d,%d y=%d %s", x, z, y, nm9(x, y, z)))
         end
-        geometry_expect9(nm9(x, 6, z) == "agitator_nodes:mall_ceiling", "M-Decke")
+        geometry_expect9(nm9(x, 11, z) == "agitator_nodes:mall_ceiling", "M-Decke")
       elseif c == "W" or c == "V" then
         local expected = c == "V" and "agitator_nodes:mall_glass_lit"
           or "agitator_nodes:mall_glass"
@@ -12050,57 +12054,79 @@ do
           geometry_expect9(nm9(x, y, z) == expected,
             string.format("Glas %d,%d y=%d %s", x, z, y, nm9(x, y, z)))
         end
-        geometry_expect9(nm9(x, 5, z) == "agitator_nodes:mall_wall", "Glas-Sturz")
-        geometry_expect9(nm9(x, 6, z) == "agitator_nodes:mall_ceiling", "Glas-Decke")
+        for y = 5, 10 do
+          geometry_expect9(nm9(x, y, z) == "agitator_nodes:mall_wall", "Glas-Sturz")
+        end
+        geometry_expect9(nm9(x, 11, z) == "agitator_nodes:mall_ceiling", "Glas-Decke")
       elseif c == "O" then
         for y = 1, 4 do
           geometry_expect9(nm9(x, y, z) == "agitator_nodes:mall_product", "Produkt")
         end
-        geometry_expect9(nm9(x, 5, z) == "agitator_nodes:mall_wall", "Produkt-Sturz")
-        geometry_expect9(nm9(x, 6, z) == "agitator_nodes:mall_ceiling", "Produkt-Decke")
+        for y = 5, 10 do
+          geometry_expect9(nm9(x, y, z) == "agitator_nodes:mall_wall", "Produkt-Sturz")
+        end
+        geometry_expect9(nm9(x, 11, z) == "agitator_nodes:mall_ceiling", "Produkt-Decke")
+      elseif c == "S" then
+        for y = 1, 10 do
+          geometry_expect9(nm9(x, y, z) == "agitator_nodes:mall_wall", "Spruehwand")
+        end
+        geometry_expect9(nm9(x, 11, z) == "agitator_nodes:mall_ceiling", "Spruehwand-Decke")
       elseif c == "B" then
         geometry_expect9(nm9(x, 1, z) == "agitator_nodes:mall_bench", "Bank")
-        for y = 2, 5 do
+        for y = 2, 10 do
           geometry_expect9(nm9(x, y, z) == "air", "Bank-Luft")
         end
-        geometry_expect9(nm9(x, 6, z) == "agitator_nodes:mall_ceiling", "Bank-Decke")
+        geometry_expect9(nm9(x, 11, z) == "agitator_nodes:mall_ceiling", "Bank-Decke")
       elseif c == "I" or c == "J" then
         geometry_expect9(nm9(x, 0, z) == "agitator_nodes:mall_floor", "Light-Boden")
-        for y = 1, 4 do
+        for y = 1, 9 do
           geometry_expect9(nm9(x, y, z) == "air", "Light-Luft")
         end
         local expected = c == "J" and "agitator_nodes:mall_light_flicker"
           or "agitator_nodes:mall_light"
-        geometry_expect9(nm9(x, 5, z) == expected, "Light-Panel")
-        geometry_expect9(nm9(x, 6, z) == "agitator_nodes:mall_ceiling", "Light-Decke")
+        geometry_expect9(nm9(x, 10, z) == expected, "Light-Panel")
+        geometry_expect9(nm9(x, 11, z) == "agitator_nodes:mall_ceiling", "Light-Decke")
       elseif c == "A" then
         geometry_expect9(nm9(x, -1, z) == "agitator_nodes:mall_water", "Wasser-Tiefe")
         geometry_expect9(nm9(x, 0, z) == "agitator_nodes:mall_water", "Wasser-Oberflaeche")
-        for y = 1, 5 do
+        for y = 1, 10 do
           geometry_expect9(nm9(x, y, z) == "air", "Wasser-Luft")
         end
-        geometry_expect9(nm9(x, 6, z) == "agitator_nodes:mall_ceiling", "Wasser-Decke")
+        geometry_expect9(nm9(x, 11, z) == "agitator_nodes:mall_ceiling", "Wasser-Decke")
+      elseif c == "E" then
+        geometry_expect9(nm9(x, -1, z) == "agitator_nodes:mall_water", "Zaun-Wasser-Tiefe")
+        geometry_expect9(nm9(x, 0, z) == "agitator_nodes:mall_water", "Zaun-Wasser-Oberflaeche")
+        for y = 1, 10 do
+          geometry_expect9(nm9(x, y, z) == "agitator_nodes:fence", "Wasser-Zaun")
+        end
+        geometry_expect9(nm9(x, 11, z) == "agitator_nodes:mall_ceiling", "Wasser-Zaun-Decke")
+      elseif c == "G" then
+        geometry_expect9(nm9(x, 0, z) == "agitator_nodes:mall_bridge", "Geländer-Boden")
+        for y = 1, 10 do
+          geometry_expect9(nm9(x, y, z) == "agitator_nodes:fence", "Bruecken-Gelaender")
+        end
+        geometry_expect9(nm9(x, 11, z) == "agitator_nodes:mall_ceiling", "Gelaender-Decke")
       elseif c == "u" or c == "r" or c == "v" then
         geometry_expect9(nm9(x, 0, z) == "agitator_nodes:mall_bridge", "Bruecken-Boden")
         if c == "u" then
-          for y = 1, 5 do
+          for y = 1, 10 do
             geometry_expect9(nm9(x, y, z) == "air", "Bruecken-Luft")
           end
         else
-          for y = 1, 4 do
+          for y = 1, 9 do
             geometry_expect9(nm9(x, y, z) == "air", "Bruecken-Licht-Luft")
           end
           local expected = c == "v" and "agitator_nodes:mall_light_flicker"
             or "agitator_nodes:mall_light"
-          geometry_expect9(nm9(x, 5, z) == expected, "Bruecken-Licht")
+          geometry_expect9(nm9(x, 10, z) == expected, "Bruecken-Licht")
         end
-        geometry_expect9(nm9(x, 6, z) == "agitator_nodes:mall_ceiling", "Bruecken-Decke")
+        geometry_expect9(nm9(x, 11, z) == "agitator_nodes:mall_ceiling", "Bruecken-Decke")
       elseif c == "-" or c == "P" or c == "C" or c == "N" then
         geometry_expect9(nm9(x, 0, z) == "agitator_nodes:mall_floor", "Gang-Boden")
-        for y = 1, 5 do
+        for y = 1, 10 do
           geometry_expect9(nm9(x, y, z) == "air", "Gang-Luft")
         end
-        geometry_expect9(nm9(x, 6, z) == "agitator_nodes:mall_ceiling", "Gang-Decke")
+        geometry_expect9(nm9(x, 11, z) == "agitator_nodes:mall_ceiling", "Gang-Decke")
       end
       if c == "W" or c == "V" or c == "S" then
         local aisle9, product9 = false, false
@@ -12116,14 +12142,52 @@ do
       end
     end
   end
-  check("Level 9 Mall: Shops, Wasser, Bruecken und Lights zellgenau",
+  check("Level 9 Mall: Shops, Wasser, Bruecken, Zaune und Lights zellgenau",
     geometry9, geometry_bad9)
+
+  local fences_ok9 = true
+  local fence_bad9 = "none"
+  local function fence_expect9(ok, detail)
+    if not ok and fence_bad9 == "none" then fence_bad9 = detail end
+    fences_ok9 = fences_ok9 and ok
+  end
+  local function mall_cross9(z)
+    return (z >= 30 and z <= 34) or (z >= 90 and z <= 94)
+      or (z >= 150 and z <= 154)
+  end
+  for z = 1, 190 do
+    if not mall_cross9(z) then
+      for _, x in ipairs({ 90, 101 }) do
+        fence_expect9(map_char9(x, z) == "E",
+          string.format("Wasser-Zaun fehlt %d,%d", x, z))
+        for y = 1, 10 do
+          fence_expect9(nm9(x, y, z) == "agitator_nodes:fence",
+            string.format("Wasser-Zaun %d,%d y=%d", x, z, y))
+        end
+      end
+    end
+  end
+  for _, z in ipairs({ 30, 34, 90, 94, 150, 154 }) do
+    for x = 90, 101 do
+      fence_expect9(map_char9(x, z) == "G",
+        string.format("Gelaender fehlt %d,%d", x, z))
+      for y = 1, 10 do
+        fence_expect9(nm9(x, y, z) == "agitator_nodes:fence",
+          string.format("Gelaender %d,%d y=%d", x, z, y))
+      end
+    end
+  end
+  check("Level 9 Mall: Durchgehende Wasser-Zaune und Bruecken-Gelaender auf y=1..10",
+    fences_ok9, fence_bad9)
 
   local glass_def9 = registered_nodes["agitator_nodes:mall_glass"]
   local lit_glass_def9 = registered_nodes["agitator_nodes:mall_glass_lit"]
   local water_def9 = registered_nodes["agitator_nodes:mall_water"]
   local bridge_def9 = registered_nodes["agitator_nodes:mall_bridge"]
-  check("Level 9 Mall: Glas, Wasser und Bruecken mit korrekten Node-Eigenschaften",
+  local fence_def9 = registered_nodes["agitator_nodes:fence"]
+  local fence_box9 = fence_def9 and fence_def9.collision_box
+    and fence_def9.collision_box.fixed and fence_def9.collision_box.fixed[1]
+  check("Level 9 Mall: Glas, Wasser, Bruecken und Stadionzaun mit korrekten Node-Eigenschaften",
     glass_def9 ~= nil and lit_glass_def9 ~= nil
       and glass_def9.drawtype == "glasslike" and lit_glass_def9.drawtype == "glasslike"
       and glass_def9.walkable == true and lit_glass_def9.walkable == true
@@ -12134,10 +12198,17 @@ do
       and water_def9.drowning == 1 and water_def9.liquid_renewable == false
       and water_def9.pointable == false and water_def9.diggable == false
       and bridge_def9 ~= nil and bridge_def9.walkable == true
-      and bridge_def9.groups ~= nil and bridge_def9.groups.unbreakable == 1,
-    string.format("glass=%s water=%s bridge=%s",
+      and bridge_def9.groups ~= nil and bridge_def9.groups.unbreakable == 1
+      and fence_def9 ~= nil and fence_def9.drawtype == "glasslike"
+      and fence_def9.walkable == true and fence_def9.climbable == false
+      and fence_def9.groups ~= nil and fence_def9.groups.unbreakable == 1
+      and fence_box9 ~= nil and fence_box9[1] == -0.5 and fence_box9[2] == -0.5
+      and fence_box9[3] == -0.5 and fence_box9[4] == 0.5
+      and fence_box9[5] == 0.5 and fence_box9[6] == 0.5,
+    string.format("glass=%s water=%s bridge=%s fence=%s box=%s",
       tostring(glass_def9 ~= nil), tostring(water_def9 ~= nil),
-      tostring(bridge_def9 ~= nil)))
+      tostring(bridge_def9 ~= nil), tostring(fence_def9 ~= nil),
+      tostring(fence_box9 ~= nil)))
 
   local free_map9 = {}
   local free_count9 = 0
@@ -12181,13 +12252,14 @@ do
       local free = free_map9[z * 192 + x] == true
       if free and not mall_walk9(c) then sealed_ok9 = false end
       if not free and c ~= "#" and c ~= "M" and c ~= "W" and c ~= "V"
-          and c ~= "O" and c ~= "S" and c ~= "B" and c ~= "A" then
+          and c ~= "O" and c ~= "S" and c ~= "B" and c ~= "A"
+          and c ~= "E" and c ~= "G" then
         sealed_ok9 = false
       end
     end
   end
-  check("Level 9 Mall: 13320 Wege erreicht, Wasser versiegelt und Bruecken begehbar",
-    free_count9 == 13320 and reached_count9 == free_count9 and sealed_ok9,
+  check("Level 9 Mall: 13248 Wege erreicht, Wasser und Zaune versiegelt, Bruecken begehbar",
+    free_count9 == 13248 and reached_count9 == free_count9 and sealed_ok9,
     string.format("free=%d reached=%d sealed=%s",
       free_count9, reached_count9, tostring(sealed_ok9)))
 
@@ -12305,7 +12377,7 @@ do
     math.random = function() error("Unerwarteter Zufall im Flacker-ABM") end
     local function flicker_at9(us, name)
       minetest.get_us_time = function() return us end
-      flicker_abm9.action({ x = 0, y = 5, z = 0 }, { name = name })
+      flicker_abm9.action({ x = 0, y = 10, z = 0 }, { name = name })
     end
     flicker_at9(0, "agitator_nodes:mall_light_flicker")
     flicker_at9(180000, "agitator_nodes:mall_light_dim")
