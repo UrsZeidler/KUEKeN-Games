@@ -64,7 +64,7 @@ local signs = {
 		},
 	},
 	{
-		id = "L06", label = "BAECKEREI BRUEMMER",
+		id = "L06", label = "BÄCKEREI BRÜMMER",
 		side = "xp", x = 59,
 		front0 = 95, front1 = 113, z0 = 98,
 		width = 12, tiles = 24,
@@ -102,7 +102,7 @@ local signs = {
 		},
 	},
 	{
-		id = "L09", label = "STOEPSEL & SOEHNE",
+		id = "L09", label = "STÖPSEL & SÖHNE",
 		side = "xp", x = 59,
 		front0 = 155, front1 = 172, z0 = 158,
 		width = 12, tiles = 24,
@@ -138,7 +138,7 @@ local signs = {
 		},
 	},
 	{
-		id = "R02", label = "PFEFFERMUEHLE",
+		id = "R02", label = "PFEFFERMÜHLE",
 		side = "xn", x = 132,
 		front0 = 15, front1 = 29, z0 = 17,
 		width = 11, tiles = 22,
@@ -164,7 +164,7 @@ local signs = {
 		},
 	},
 	{
-		id = "R04", label = "KRAMLADEN KROENECK",
+		id = "R04", label = "KRAMLADEN KRÖNECK",
 		side = "xn", x = 132,
 		front0 = 54, front1 = 71, z0 = 57,
 		width = 12, tiles = 24,
@@ -188,7 +188,7 @@ local signs = {
 		},
 	},
 	{
-		id = "R06", label = "SCHUHMANS SCHNUERSENKEL",
+		id = "R06", label = "SCHUHMANS SCHNÜRSENKEL",
 		side = "xn", x = 132,
 		front0 = 95, front1 = 113, z0 = 98,
 		width = 12, tiles = 24,
@@ -212,7 +212,7 @@ local signs = {
 		},
 	},
 	{
-		id = "R08", label = "SALON SIEBENSCHOEN",
+		id = "R08", label = "SALON SIEBENSCHÖN",
 		side = "xn", x = 132,
 		front0 = 133, front1 = 149, z0 = 135,
 		width = 12, tiles = 24,

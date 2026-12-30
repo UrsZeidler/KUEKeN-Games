@@ -171,6 +171,13 @@ function TagAgitator.graffiti.load()
 end
 
 function TagAgitator.graffiti.place_graffiti(pos, dir, player_name)
+	local node_def = minetest.registered_nodes[minetest.get_node(pos).name]
+	if node_def and node_def.groups and node_def.groups.not_sprayable then
+		if player_name then
+			minetest.chat_send_player(player_name, S("Diese Fläche kann nicht besprüht werden."))
+		end
+		return false
+	end
 	local key = pos_key(pos)
 	if TagAgitator.graffiti.storage[key] then
 		if player_name then
@@ -362,6 +369,11 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing,
 		return itemstack
 	end
 	local node_pos = pointed_thing.under
+	local node_def = minetest.registered_nodes[minetest.get_node(node_pos).name]
+	if node_def and node_def.groups and node_def.groups.not_sprayable then
+		minetest.chat_send_player(name, S("Diese Fläche kann nicht besprüht werden."))
+		return itemstack
+	end
 	if minetest.is_protected(node_pos, name) then
 		minetest.record_protection_violation(node_pos, name)
 		minetest.chat_send_player(name, S("Dieses Gebiet ist geschuetzt."))
@@ -372,6 +384,13 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing,
 		return itemstack
 	end
 	face_dir = vector.normalize(face_dir)
+	if node_def and node_def.groups and node_def.groups.shop_window
+		and TagAgitator.police and TagAgitator.police.shop_alarm_at then
+		local above = pointed_thing.above
+		local user_pos = user:get_pos()
+		TagAgitator.police.shop_alarm_at(
+			vector.new(above.x, user_pos.y, above.z))
+	end
 
 	local duration = TagAgitator.config.spray_duration
 	local cooldown = TagAgitator.config.spray_cooldown

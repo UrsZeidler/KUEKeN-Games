@@ -113,7 +113,7 @@ city_node("agitator_nodes:fence", S("Stadionzaun"), "agitator_fence.png", {
 	climbable = false,
 	collision_box = { type = "fixed",
 		fixed = { { -0.5, -0.5, -0.5, 0.5, 0.5, 0.5 } } },
-	groups = { cracky = 0, level = 3, unbreakable = 1 },
+	groups = { cracky = 0, level = 3, unbreakable = 1, not_sprayable = 1 },
 })
 city_node("agitator_nodes:mall_floor", S("Mall-Boden"),
 	"agitator_mall_floor.png")
@@ -154,7 +154,7 @@ local function mall_glass_node(name, desc, texture, light)
 		use_texture_alpha = true,
 		walkable = true,
 		light_source = light,
-		groups = { cracky = 0, level = 3, unbreakable = 1 },
+		groups = { cracky = 0, level = 3, unbreakable = 1, shop_window = 1 },
 	})
 end
 

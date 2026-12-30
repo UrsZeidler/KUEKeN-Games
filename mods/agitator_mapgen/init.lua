@@ -865,7 +865,7 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 					local column = tile % sign.width
 					local row = math.floor(tile / sign.width)
 					local z = sign.z0 + column
-					if sign.side == "xp" then
+					if sign.side == "xn" then
 						z = sign.z0 + sign.width - 1 - column
 					end
 					local y = ground_y + 6 - row

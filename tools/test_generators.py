@@ -1070,7 +1070,7 @@ class MallSignTests(unittest.TestCase):
             with open(gen_mall_schilder.LUA_PATH, "rb") as fh:
                 self.assertEqual(fh.read(), expected)
 
-    def test_atlanten_sind_reduziert_und_texte_ascii(self):
+    def test_atlanten_sind_reduziert_und_texte_unterstuetzt(self):
         for sign, state in gen_mall_schilder.atlas_specs(gen_mall_schilder.SIGNS):
             name = sign["texture"] + "_" + state["suffix"]
             width, height, rows = gen_textures.read_png(os.path.join(
@@ -1088,7 +1088,32 @@ class MallSignTests(unittest.TestCase):
             self.assertNotIn("<path", svg, name)
         for sign in gen_mall_schilder.SIGNS:
             texts = list(sign["lines"]) + list(sign["alternate"] or ())
-            self.assertTrue(all(text.isascii() for text in texts), sign["id"])
+            self.assertTrue(all(gen_mall_schilder.supported_text(text)
+                                for text in texts + [sign["label"]]), sign["id"])
+
+    def test_umlaute_werden_als_punkte_gezeichnet(self):
+        self.assertEqual(gen_mall_schilder.font_text("ÄÖÜäöü"), "AOUaou")
+        expected = {
+            "L06": "BÄCKEREI BRÜMMER",
+            "L09": "STÖPSEL & SÖHNE",
+            "R02": "PFEFFERMÜHLE",
+            "R04": "KRAMLADEN KRÖNECK",
+            "R06": "SCHUHMANS SCHNÜRSENKEL",
+            "R08": "SALON SIEBENSCHÖN",
+        }
+        signs = {sign["id"]: sign for sign in gen_mall_schilder.SIGNS}
+        for sign_id, label in expected.items():
+            self.assertEqual(signs[sign_id]["label"], label)
+        sign = signs["L06"]
+        plain = copy.deepcopy(sign)
+        plain["lines"] = tuple(gen_mall_schilder.font_text(line)
+                               for line in sign["lines"])
+        state = sign["states"][0]
+        with_accents = gen_mall_schilder.pixels_of(
+            gen_mall_schilder.render_atlas(sign, state))
+        without_accents = gen_mall_schilder.pixels_of(
+            gen_mall_schilder.render_atlas(plain, state))
+        self.assertTrue(with_accents != without_accents)
 
     def test_validator_erkennt_schilder_fehler(self):
         signs = copy.deepcopy(gen_mall_schilder.SIGNS)
@@ -1109,6 +1134,9 @@ class MallSignTests(unittest.TestCase):
         signs = copy.deepcopy(gen_mall_schilder.SIGNS)
         signs[2]["alternate"] = None
         self.assert_validation_error(signs, "Alternativtext")
+        signs = copy.deepcopy(gen_mall_schilder.SIGNS)
+        signs[0]["lines"] = ("CAFÉ",)
+        self.assert_validation_error(signs, "Nur ASCII und ÄÖÜäöü")
 
 
 class MinimapGeneratorTests(unittest.TestCase):

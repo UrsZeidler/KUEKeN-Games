@@ -19,6 +19,10 @@ BACKGROUND = (74, 81, 120, 255)
 TEXT = (244, 245, 255, 255)
 ACCENTS = ("#4fd8ff", "#ff4fa3", "#ff9a3d")
 ANIMATED_IDS = frozenset(("L01", "L03", "L06", "R02"))
+UMLAUT_BASE = {
+    "Ä": "A", "Ö": "O", "Ü": "U",
+    "ä": "a", "ö": "o", "ü": "u",
+}
 SPECS = (
     {"id": "L01", "lines": ("NEBELKAUF",), "effect": "pulse",
      "period": 4.0, "phase": 0.0, "switch": 3.0},
@@ -28,22 +32,22 @@ SPECS = (
      "period": 8.0, "phase": 1.0, "switch": 6.0},
     {"id": "L04", "lines": ("WACHS & WESEN",)},
     {"id": "L05", "lines": ("KANTER & KIEN",)},
-    {"id": "L06", "lines": ("BAECKEREI BRUEMMER",), "effect": "pulse",
+    {"id": "L06", "lines": ("BÄCKEREI BRÜMMER",), "effect": "pulse",
      "period": 5.0, "phase": 2.0, "switch": 3.0},
     {"id": "L07", "lines": ("ANTIQUARIAT", "ALPTRAUM")},
     {"id": "L08", "lines": ("UTENSILIEN UHL",)},
-    {"id": "L09", "lines": ("STOEPSEL & SOEHNE",)},
+    {"id": "L09", "lines": ("STÖPSEL & SÖHNE",)},
     {"id": "L10", "lines": ("PELTZNERS PELZE",)},
     {"id": "R01", "lines": ("FIORA & SOHN",)},
-    {"id": "R02", "lines": ("PFEFFERMUEHLE",),
+    {"id": "R02", "lines": ("PFEFFERMÜHLE",),
      "alternate": ("TRITT EIN",), "effect": "text",
      "period": 8.0, "phase": 0.5, "switch": 6.0},
     {"id": "R03", "lines": ("MALVINS", "MEISTERLAMPEN")},
-    {"id": "R04", "lines": ("KRAMLADEN KROENECK",)},
+    {"id": "R04", "lines": ("KRAMLADEN KRÖNECK",)},
     {"id": "R05", "lines": ("PAPETERIE PUHMANN",)},
-    {"id": "R06", "lines": ("SCHUHMANS", "SCHNUERSENKEL")},
+    {"id": "R06", "lines": ("SCHUHMANS", "SCHNÜRSENKEL")},
     {"id": "R07", "lines": ("MANUFAKTUR", "MOHRENWITZ")},
-    {"id": "R08", "lines": ("SALON SIEBENSCHOEN",)},
+    {"id": "R08", "lines": ("SALON SIEBENSCHÖN",)},
     {"id": "R09", "lines": ("LOTTERIE LORENZ",)},
     {"id": "R10", "lines": ("KAUFHAUS KADELKE",)},
 )
@@ -112,13 +116,44 @@ def hexcol(value):
     return tuple(int(value[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
 
 
+def font_text(text):
+    return "".join(UMLAUT_BASE.get(char, char) for char in text)
+
+
+def supported_text(text):
+    return all(char in UMLAUT_BASE or (ord(char) < 128 and char.isprintable())
+               for char in text)
+
+
 def fit_font(lines, pixel_width):
     start = 42 if len(lines) == 1 else 36
     for size in range(start, 19, -2):
         font = ImageFont.load_default(size=size)
-        if all(font.getlength(line) + 4 <= pixel_width - 32 for line in lines):
+        if all(font.getlength(font_text(line)) + 4 <= pixel_width - 32
+               for line in lines):
             return size, font
     return 20, ImageFont.load_default(size=20)
+
+
+def draw_sign_text(draw, x, y, text, size, font, fill, stroke_fill):
+    plain = font_text(text)
+    draw.text((x, y), plain, font=font, fill=fill, anchor="mm",
+              stroke_width=2, stroke_fill=stroke_fill)
+    left = x - font.getlength(plain) / 2
+    for index, char in enumerate(text):
+        base = UMLAUT_BASE.get(char)
+        if base is None:
+            continue
+        prefix = font.getlength(font_text(text[:index]))
+        center = left + prefix + font.getlength(base) / 2
+        bbox = draw.textbbox((center, y), base, font=font, anchor="mm",
+                             stroke_width=2)
+        radius = max(1, round(size / 18))
+        dot_y = bbox[1] - 2 * radius
+        for dot_x in (center - 2 * radius, center + 2 * radius):
+            draw.ellipse((dot_x - radius, dot_y - radius,
+                          dot_x + radius, dot_y + radius),
+                         fill=fill, outline=stroke_fill, width=1)
 
 
 def validate(signs):
@@ -138,7 +173,7 @@ def validate(signs):
         assert sign["z0"] + sign["width"] - 1 <= sign["front1"], "Schild ausserhalb Front"
         assert sign["tiles"] == sign["width"] * SIGN_HEIGHT, "Schild-Kachelzahl"
         texts = list(sign["lines"]) + list(sign["alternate"] or ())
-        assert all(text.isascii() for text in texts + [sign["label"]]), "Nur ASCII-Schildertexte"
+        assert all(supported_text(text) for text in texts + [sign["label"]]), "Nur ASCII und ÄÖÜäöü"
         size, _font = fit_font(sign["lines"], sign["width"] * NODE_SIZE)
         assert size >= 30, "Schrift zu klein"
         if sign["alternate"]:
@@ -176,13 +211,12 @@ def render_atlas(sign, state):
     for x, y in ((14, 14), (width - 15, 14), (14, height - 15),
                  (width - 15, height - 15)):
         draw.ellipse((x - 2, y - 2, x + 2, y + 2), fill=accent)
-    _size, font = fit_font(lines, width)
+    size, font = fit_font(lines, width)
     line_height = 46 if len(lines) == 1 else 42
     center_y = height / 2 - (len(lines) - 1) * line_height / 2
     for index, line in enumerate(lines):
-        draw.text((width / 2, center_y + index * line_height), line,
-                  font=font, fill=TEXT, anchor="mm", stroke_width=2,
-                  stroke_fill=accent)
+        draw_sign_text(draw, width / 2, center_y + index * line_height,
+                       line, size, font, TEXT, accent)
     if suffix == "dim":
         image = ImageEnhance.Brightness(image).enhance(0.70)
     alpha = image.getchannel("A")
@@ -241,7 +275,7 @@ def write_lua(path, signs):
                 f'\t\t\t{{ suffix = {lua_quote(state["suffix"])}, light = {state["light"]} }},')
         lines.extend(("\t\t},", "\t},"))
     lines.extend(("}", "", "return signs", ""))
-    with open(path, "w", encoding="ascii", newline="\n") as handle:
+    with open(path, "w", encoding="utf-8", newline="\n") as handle:
         handle.write("\n".join(lines))
 
 

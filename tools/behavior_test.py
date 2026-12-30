@@ -12034,7 +12034,7 @@ do
       local column = tile % sign.width
       local row = math.floor(tile / sign.width)
       local z = sign.z0 + column
-      if sign.side == "xp" then
+      if sign.side == "xn" then
         z = sign.z0 + sign.width - 1 - column
       end
       local y = 6 - row
@@ -12166,7 +12166,7 @@ do
         local column = tile % sign.width
         local row = math.floor(tile / sign.width)
         local z = sign.z0 + column
-        if sign.side == "xp" then
+        if sign.side == "xn" then
           z = sign.z0 + sign.width - 1 - column
         end
         local y = 6 - row
@@ -12181,6 +12181,25 @@ do
     end
     check("Level 9 Mall: 20 Leuchtreklamen mit 468 korrekt orientierten Basis-Nodes",
       signs_ok9, string.format("count=%d bad=%s", sign_base_count9, sign_bad9))
+  end
+
+  do
+    local left01, right01 = sign_defs9[1], sign_defs9[11]
+    local uv_ok9 = left01 ~= nil and right01 ~= nil
+      and nm9(left01.x, 6, left01.z0) == left01.name .. "_0_base"
+      and nm9(left01.x, 6, left01.z0 + left01.width - 1)
+        == left01.name .. "_" .. (left01.width - 1) .. "_base"
+      and nm9(left01.x, 5, left01.z0)
+        == left01.name .. "_" .. left01.width .. "_base"
+      and nm9(right01.x, 6, right01.z0)
+        == right01.name .. "_" .. (right01.width - 1) .. "_base"
+      and nm9(right01.x, 6, right01.z0 + right01.width - 1)
+        == right01.name .. "_0_base"
+      and nm9(right01.x, 5, right01.z0 + right01.width - 1)
+        == right01.name .. "_" .. right01.width .. "_base"
+    check("Level 9 Mall: Schilder-UV folgt +X mit z und -X entgegen z", uv_ok9,
+      string.format("L01=%s R01=%s",
+        nm9(left01.x, 6, left01.z0), nm9(right01.x, 6, right01.z0)))
   end
 
   do
@@ -12345,6 +12364,8 @@ do
       and glass_def9.drawtype == "glasslike" and lit_glass_def9.drawtype == "glasslike"
       and glass_def9.walkable == true and lit_glass_def9.walkable == true
       and glass_def9.use_texture_alpha == true and lit_glass_def9.use_texture_alpha == true
+      and glass_def9.groups ~= nil and glass_def9.groups.shop_window == 1
+      and lit_glass_def9.groups ~= nil and lit_glass_def9.groups.shop_window == 1
       and glass_def9.light_source == 0 and lit_glass_def9.light_source == 8
       and water_def9 ~= nil and water_def9.drawtype == "liquid"
       and water_def9.walkable == false and water_def9.liquidtype == "source"
@@ -12355,6 +12376,7 @@ do
       and fence_def9 ~= nil and fence_def9.drawtype == "glasslike"
       and fence_def9.walkable == true and fence_def9.climbable == false
       and fence_def9.groups ~= nil and fence_def9.groups.unbreakable == 1
+      and fence_def9.groups.not_sprayable == 1
       and fence_box9 ~= nil and fence_box9[1] == -0.5 and fence_box9[2] == -0.5
       and fence_box9[3] == -0.5 and fence_box9[4] == 0.5
       and fence_box9[5] == 0.5 and fence_box9[6] == 0.5,
@@ -12580,6 +12602,124 @@ do
   end
   check("Level 9 Mall: Flacker-ABM schaltet deterministisch hell und gedimmt",
     flicker9, string.format("abm=%s", tostring(flicker_abm9 ~= nil)))
+
+  do
+    local saved_active_alarm9 = TagAgitator.police.active
+    local saved_players_alarm9 = players_list
+    local saved_pending_alarm9 = pending
+    local saved_objects_alarm9 = #objects_list
+    local saved_shake_alarm9 = TagAgitator.config.spray_shake_sound
+    local saved_spray_alarm9 = TagAgitator.config.spray_sound
+    local saved_random_alarm9 = math.random
+    TagAgitator.police.active = {}
+    players_list, pending = {}, {}
+    TagAgitator.config.spray_shake_sound = ""
+    TagAgitator.config.spray_sound = ""
+
+    local fence_under9 = vector.new(origin9.x + 90, 2, origin9.z + 1)
+    local fence_above9 = vector.new(fence_under9.x, 3, fence_under9.z)
+    local fence_player9 = make_player("mall_fence_spray", fence_above9)
+    players_by_name["mall_fence_spray"] = fence_player9
+    local fence_key9 = minetest.pos_to_string(fence_under9)
+    local fence_sounds9 = #played_sounds
+    local fence_chat9 = #chat_lines
+    TagAgitator.graffiti.on_use_spray(nil, fence_player9, {
+      type = "node", under = fence_under9, above = fence_above9 }, "LMB")
+    local fence_warned9 = false
+    for i = fence_chat9 + 1, #chat_lines do
+      if chat_lines[i]:find("Diese Fläche kann nicht besprüht werden", 1, true) then
+        fence_warned9 = true
+      end
+    end
+    local fence_start_ok9 = nm9(90, 2, 1) == "agitator_nodes:fence"
+      and TagAgitator.graffiti.active["mall_fence_spray"] == nil
+      and TagAgitator.graffiti.cooldowns["mall_fence_spray"] == nil
+      and #played_sounds == fence_sounds9 and fence_warned9
+    check("Level 9 Mall: Zaun startet keinen Spruehvorgang", fence_start_ok9,
+      string.format("active=%s cooldown=%s sounds=+%d warned=%s",
+        tostring(TagAgitator.graffiti.active["mall_fence_spray"] ~= nil),
+        tostring(TagAgitator.graffiti.cooldowns["mall_fence_spray"]),
+        #played_sounds - fence_sounds9, tostring(fence_warned9)))
+    local fence_direct9 = TagAgitator.graffiti.place_graffiti(
+      fence_under9, { x = 0, y = 1, z = 0 }, "mall_fence_spray")
+    check("Level 9 Mall: Zaun nimmt auch kein direktes Graffiti an",
+      fence_direct9 == false and TagAgitator.graffiti.storage[fence_key9] == nil,
+      string.format("direct=%s stored=%s", tostring(fence_direct9),
+        tostring(TagAgitator.graffiti.storage[fence_key9] ~= nil)))
+    TagAgitator.graffiti.remove_entry(fence_key9)
+    TagAgitator.graffiti.cancel_spray(fence_player9)
+    players_by_name["mall_fence_spray"] = nil
+
+    local glass_under9, glass_above9
+    for z = 1, 190 do
+      for x = 1, 190 do
+        local c = map_char9(x, z)
+        if not glass_under9 and (c == "W" or c == "V") then
+          for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+            local nx, nz = x + d[1], z + d[2]
+            if mall_walk9(map_char9(nx, nz))
+                and nm9(nx, 1, nz) == "air" and nm9(nx, 2, nz) == "air" then
+              glass_under9 = vector.new(origin9.x + x, 2, origin9.z + z)
+              glass_above9 = vector.new(origin9.x + nx, 2, origin9.z + nz)
+              break
+            end
+          end
+        end
+      end
+    end
+    local glass_target9 = vector.new(glass_above9.x, 1, glass_above9.z)
+    local no_cop_called9 = TagAgitator.police.shop_alarm_at(glass_target9)
+    local near_obj9 = minetest.add_entity(
+      vector.new(glass_target9.x + 4, 1, glass_target9.z), "tag_agitator:police")
+    local far_obj9 = minetest.add_entity(
+      vector.new(glass_target9.x + 20, 1, glass_target9.z), "tag_agitator:police")
+    local near9 = near_obj9:get_luaentity()
+    local far9 = far_obj9:get_luaentity()
+    near9.state, far9.state = "PATROL", "PATROL"
+    near9.waypoints, far9.waypoints = nil, nil
+    near9.female, far9.female = false, false
+    local shop_player9 = make_player("mall_shop_spray", glass_target9)
+    players_by_name["mall_shop_spray"] = shop_player9
+    local shop_sounds9 = #played_sounds
+    TagAgitator.graffiti.on_use_spray(nil, shop_player9, {
+      type = "node", under = glass_under9, above = glass_above9 }, "LMB")
+    local shop_job9 = TagAgitator.graffiti.active["mall_shop_spray"]
+    local shop_alarm_ok9 = no_cop_called9 == 0 and shop_job9 ~= nil
+      and near9.state == "CHASE" and far9.state == "PATROL"
+      and near9.target == nil and near9.searching == false
+      and near9.last_known ~= nil
+      and vector.distance(near9.last_known, glass_target9) < 0.01
+      and #played_sounds == shop_sounds9
+    check("Level 9 Mall: Schaufenster alarmiert beim Start nur den naechsten Cop stumm",
+      shop_alarm_ok9,
+      string.format("none=%d job=%s near=%s far=%s target=%s sounds=+%d",
+        no_cop_called9, tostring(shop_job9 ~= nil), near9.state, far9.state,
+        minetest.pos_to_string(near9.last_known or { x = 0, y = 0, z = 0 }),
+        #played_sounds - shop_sounds9))
+
+    near_obj9:set_pos(vector.new(glass_target9.x, 1, glass_target9.z + 1))
+    math.random = function() return 0.5 end
+    registered_entities["tag_agitator:police"].on_step(near9, 0.1)
+    local shop_search_ok9 = near9.searching == true and near9.search_target ~= nil
+      and vector.distance(near9.last_known, glass_target9) < 0.01
+    check("Level 9 Mall: Alarmierter Cop sucht um das Schaufenster", shop_search_ok9,
+      string.format("searching=%s target=%s anchor=%s",
+        tostring(near9.searching), tostring(near9.search_target ~= nil),
+        minetest.pos_to_string(near9.last_known or { x = 0, y = 0, z = 0 })))
+    TagAgitator.graffiti.cancel_spray(shop_player9)
+    players_by_name["mall_shop_spray"] = nil
+
+    for i = #objects_list, saved_objects_alarm9 + 1, -1 do
+      objects_list[i]:remove()
+      objects_list[i] = nil
+    end
+    TagAgitator.police.active = saved_active_alarm9
+    players_list = saved_players_alarm9
+    pending = saved_pending_alarm9
+    TagAgitator.config.spray_shake_sound = saved_shake_alarm9
+    TagAgitator.config.spray_sound = saved_spray_alarm9
+    math.random = saved_random_alarm9
+  end
 
   local saved_current9 = agitator.current_level
   agitator.current_level = 9
