@@ -232,9 +232,11 @@ erkennbar. Die überarbeitete Minimap wurde ebenfalls bildgeprüft: Der
 dunkelblaue Mittelstreifen, beide Längsgänge und drei helle Brücken sind klar
 voneinander trennbar. Die Zaunrevision enthält weiterhin genau diese elf
 Mall-Texturen: 350 `E`-Wasserzaun- und 72 `G`-Brückengeländerzellen verwenden
-auf y=1..10 den bereits dokumentierten Stadionzaun `agitator_fence.png`.
-Die Minimap unterscheidet Wasser, `E`-Zäune, `G`-Geländer und begehbare
-Brückenmitten; die bildgeprüfte 576×576-Darstellung zeigt keine Lücken.
+auf y=1..2 den bereits dokumentierten Stadionzaun `agitator_fence.png`.
+Die Minimap unterscheidet Wasser, `E`-Zäune, `G`-Geländer, begehbare
+Brückenmitten und sämtliche Lampenanker/-satelliten. Die 576×576-Gesamtansicht
+wurde bildgeprüft; zusätzlich wurden alle 2.288 Lampenpixel programmatisch
+gegen Palette und 2×2-Blockzugehörigkeit verifiziert.
 
 Für die oben genannten Industrie-Fremdquellen gilt:
 CC-Lizenz: https://creativecommons.org/publicdomain/zero/1.0/

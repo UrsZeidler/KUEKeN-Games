@@ -75,7 +75,8 @@ Variante hat `light_source = 8`. `mall_water` verwendet `drawtype = "liquid"`,
 `liquidtype = "source"` und `walkable = false` auf y=-1 und y=0. `mall_bridge`
 ist voll kollisionsaktiv und unzerstörbar. Statische und flackernde Deckenlights
 nutzen die hellen und gedimmten Paneltexturen auf y=10 unter der Decke auf
-y=11. Für die 422 `E`/`G`-Zaunzellen wird keine zwölfte Mall-Textur erzeugt:
-Sie verwenden denselben kollisionsaktiven `agitator_fence.png`-Node wie das
-Stadion auf y=1..10; die Zahl der Mall-Texturen und ihrer 22 Hashes bleibt
-unverändert.
+y=11. Jede der 572 Ankerpositionen wird zu einem 2×2-Block aus vier Panels
+erweitert, insgesamt 2.288 Lampen-Nodes. Für die 422 `E`/`G`-Zaunzellen wird
+keine zwölfte Mall-Textur erzeugt: Sie verwenden denselben kollisionsaktiven
+`agitator_fence.png`-Node wie das Stadion, in der Mall nur auf y=1..2; die Zahl
+der Mall-Texturen und ihrer 22 Hashes bleibt unverändert.

@@ -686,32 +686,36 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   erstrecken sich über z=1..190. Der Mittelstreifen x=90..101 besteht aus 2.100
   `A`/`E`-Wasserzellen; drei fünf Nodes breite Querwege auf z=30..34, z=90..94
   und z=150..154 enthalten 180 Brückenstrukturzellen und verbinden beide
-  Wasserseiten. Davon sind 108 `u`/`r`/`v`-Zellen begehbar; 72 `G`-Zellen an
-  den Brückenrändern und 350 `E`-Zellen an den Wasserlängskanten verwenden
+  Wasserseiten. Davon sind 108 `u`/`r`/`v`/`w`/`x`-Zellen begehbar; 72 `G`-Zellen
+  an den Brückenrändern und 350 `E`-Zellen an den Wasserlängskanten verwenden
   denselben voll kollisionsaktiven, nicht kletterbaren `fence`-Node wie das
-  Stadion auf y=1..10. Shopblöcke auf x=1..59 und x=132..190 sind in 20 nicht
-  betretbare Geschäfte geteilt. Die Karte enthält 18.152 M-Wandzellen, 274 W-
-  und 548 V-Glaszellen, 1.644 O-Produktzellen, 32 S-Sprühziele, 30 B-Bänke,
-  494 I- und 72 J-Deckenlights sowie 102 u-, 4 r- und 2 v-Brückenzellen. Glas
-  liegt auf y=2..4, ist transparent und `glasslike`, aber voll kollisionsaktiv
-  und unzerstörbar; direkt dahinter stehen Produkte. Wasser ist ein nicht
-  begehbarer Flüssigkeits-Node auf y=-1 und y=0, Brücken sind begehbarer Boden
-  auf y=0. Shopwände und Zäune reichen bis y=10, y=11 ist durchgehend
-  Mall-Decke. Die 572 Lights bestehen aus 498 statischen und 74 flackernden
-  Panels auf y=10; jede begehbare Zelle hat höchstens fünf Nodes
-  Manhattan-Abstand zur nächsten Lampe. `J` und `v` schalten per
-  deterministischem ABM ohne `math.random` zwischen `mall_light_flicker` (14)
-  und `mall_light_dim` (3).
+  Stadion, jedoch nur auf y=1..2. y=3..10 ist über allen 422 Zaunzellen Luft.
+  Shopblöcke auf x=1..59 und x=132..190 sind in 20 nicht betretbare Geschäfte
+  geteilt. Die Karte enthält 18.152 M-Wandzellen, 274 W- und 548 V-Glaszellen,
+  1.644 O-Produktzellen, 32 S-Sprühziele, 30 B-Bänke und 10.805 `-`-Wegzellen.
+  Glas liegt auf y=2..4, ist transparent und `glasslike`, aber voll
+  kollisionsaktiv und unzerstörbar; direkt dahinter stehen Produkte. Wasser ist
+  ein nicht begehbarer Flüssigkeits-Node auf y=-1 und y=0, Brücken sind
+  begehbarer Boden auf y=0. Shopwände und Sprühwände reichen bis y=10, y=11 ist
+  durchgehend Mall-Decke.
+  Die 572 Lampenanker bestehen aus 494 `I`-, 72 `J`-, 4 `r`- und 2 `v`-Zellen.
+  Jeder Anker bildet mit genau drei Satelliten einen eindeutigen 2×2-Block:
+  `I`→`m` (1.482), `J`→`o` (216), `r`→`w` (12) und `v`→`x` (6). Damit liegen
+  2.288 Lampen-Nodes auf y=10, davon 1.992 statische und 296 flackernde.
+  `J`/`o`/`v`/`x` schalten per deterministischem ABM ohne `math.random`
+  zwischen `mall_light_flicker` (14) und `mall_light_dim` (3). Jede begehbare
+  Zelle hat höchstens fünf Nodes Manhattan-Abstand zur nächsten Lampe. Ein
+  kollidierender Passanten-Marker wird von `(88,67)` nach `(87,67)` versetzt;
+  Spawn, Cops und die Zahl von 60 Passanten bleiben unverändert.
   Der Validator und der Post-Build-BFS bestätigen 13.248 freie und vom Spawn
-  erreichte Zellen sowie durchgehende Wasser-Zäune und Brückengeländer;
-  versiegelt bleiben Perimeter, Shops, Bänke, Wasser und Zäune. Alle 60
-  NPC-Spawns und 1.200 Wanderziele bleiben auf Wegen und Brücken, 16
+  erreichte Zellen, alle 572 Blöcke sowie durchgehende zweistöckige Zäune.
+  Alle 60 NPC-Spawns und 1.200 Wanderziele bleiben auf Wegen und Brücken, 16
   S-Positionen bilden den Kapazitätszeugen. Level 9 beginnt bei Origin x=2400
   und endet bei x=2591. Nach Level 8 folgt automatisch Level 9, nach Level 9
   gibt es den finalen Sieg ohne Auto-Advance. Menü, HUD und Entity-Cleanup
   verwenden die 192er-Grenzen und die 576×576-Minimap mit eigener Mall-Palette
-  einschließlich `E` und `G`. Die TXT-Dateien, Minimaps, Seeds und Geometrie
-  der Level 1–8 bleiben unverändert.
+  einschließlich aller Anker und Satelliten. Die TXT-Dateien, Minimaps, Seeds
+  und Geometrie der Level 1–8 bleiben unverändert.
 - `F`-Regionen (Issue #103) werden zu Fabrikhallen: kleine Hallen sind
   8 Nodes hoch, zusammenhängende Grundrisse ab 30×20 Nodes 10 Nodes.
   Außenwände erhalten Sockel und Cornice; Fenster sitzen nur auf
