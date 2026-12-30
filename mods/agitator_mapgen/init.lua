@@ -53,6 +53,8 @@ agitator_mapgen = {}
 local N = "agitator_nodes:"
 local MALL_SIGNS = dofile(minetest.get_modpath("agitator_nodes")
 	.. "/mall_schilder.lua")
+local MALL_DISPLAYS = dofile(minetest.get_modpath("agitator_nodes")
+	.. "/mall_auslagen.lua")
 
 -- Legacy-Groesse der 128er-Bestandslevel; abweichende Karten nutzen
 -- level_size(). Level-Origin alle 300 Nodes.
@@ -574,6 +576,17 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 		}) do
 			cid[key] = minetest.get_content_id(name)
 		end
+		if cfg.skin == "mall" then
+			for _, product in ipairs(MALL_DISPLAYS.products) do
+				cid[product.key] = minetest.get_content_id(product.name)
+			end
+			for _, poster in ipairs(MALL_DISPLAYS.posters) do
+				for _, side in ipairs({ "xp", "xn", "zp", "zn" }) do
+					cid[poster.key .. "_" .. side] = minetest.get_content_id(
+						poster.name .. "_" .. side)
+				end
+			end
+		end
 
 		-- Skin-Palette des Levels (Issue #104): Material-Auswahl fuer
 		-- Boden, Waende, Spruehflaechen und Dach. cfg.skin ist bei
@@ -661,6 +674,27 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 
 		-- Charakter eindeutig indizieren (Rand-sicher, siehe unten).
 		local key = function(x, z) return (z + 1) * (w + 2) + (x + 1) end
+
+		local function mall_product_node(x, y, z)
+			local index = (x * 7 + z * 11 + y * 3) % 6
+			if index == 0 then
+				return cid.mall_product
+			end
+			return cid[MALL_DISPLAYS.products[index].key]
+		end
+
+		local function mall_poster_side(x, z)
+			for _, direction in ipairs({
+				{ 1, 0, "xp" }, { -1, 0, "xn" },
+				{ 0, 1, "zp" }, { 0, -1, "zn" },
+			}) do
+				local c = grid_char(map, x + direction[1], z + direction[2])
+				if c == "W" or c == "V" then
+					return direction[3]
+				end
+			end
+			return nil
+		end
 
 		-- Grundplatte: Boden je Kartenzeichen
 		local spawn = nil
@@ -797,8 +831,18 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 							set(lx(x), ground_y + hh, lz(z), cid.mall_wall)
 						end
 					elseif c == "O" then
+						local poster_side = mall_poster_side(x, z)
+						local poster = nil
+						if poster_side and (x * 17 + z * 31) % 12 == 0 then
+							poster = MALL_DISPLAYS.posters[(4 * x + 3 * z) % #MALL_DISPLAYS.posters + 1]
+						end
+						local poster_y = 2 + (x * 13 + z * 7) % 3
 						for hh = 1, 4 do
-							set(lx(x), ground_y + hh, lz(z), cid.mall_product)
+							local node = mall_product_node(x, hh, z)
+							if poster and hh == poster_y then
+								node = cid[poster.key .. "_" .. poster_side]
+							end
+							set(lx(x), ground_y + hh, lz(z), node)
 						end
 						for hh = 5, 10 do
 							set(lx(x), ground_y + hh, lz(z), cid.mall_wall)
@@ -868,7 +912,7 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 					if sign.side == "xn" then
 						z = sign.z0 + sign.width - 1 - column
 					end
-					local y = ground_y + 6 - row
+					local y = ground_y + (sign.y0 or 6) - row
 					set(lx(sign.x), y, lz(z),
 						minetest.get_content_id(sign.name .. "_" .. tile .. "_base"))
 				end

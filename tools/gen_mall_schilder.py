@@ -15,7 +15,7 @@ TEX_DIR = os.path.join(ROOT, "mods", "agitator_nodes", "textures")
 LUA_PATH = os.path.join(ROOT, "mods", "agitator_nodes", "mall_schilder.lua")
 NODE_SIZE = 64
 SIGN_HEIGHT = 2
-BACKGROUND = (74, 81, 120, 255)
+BACKGROUND = (82, 90, 130, 255)
 TEXT = (244, 245, 255, 255)
 ACCENTS = ("#4fd8ff", "#ff4fa3", "#ff9a3d")
 ANIMATED_IDS = frozenset(("L01", "L03", "L06", "R02"))
@@ -50,26 +50,31 @@ SPECS = (
     {"id": "R08", "lines": ("SALON SIEBENSCHÖN",)},
     {"id": "R09", "lines": ("LOTTERIE LORENZ",)},
     {"id": "R10", "lines": ("KAUFHAUS KADELKE",)},
+    {"id": "R11", "base": "R06", "segment": 15,
+     "lines": ("Schuster - Schustar",), "y0": 8,
+     "background": (250, 198, 55, 255), "text": (45, 35, 20, 255),
+     "accent": "#7a4d00"},
 )
 
 
 def states_for(effect):
     if effect == "pulse":
-        return ({"suffix": "base", "light": 8},
-                {"suffix": "dim", "light": 4})
+        return ({"suffix": "base", "light": 9},
+                {"suffix": "dim", "light": 6})
     if effect == "text":
-        return ({"suffix": "base", "light": 6},
-                {"suffix": "alternate", "light": 6})
-    return ({"suffix": "base", "light": 6},)
+        return ({"suffix": "base", "light": 7},
+                {"suffix": "alternate", "light": 7})
+    return ({"suffix": "base", "light": 7},)
 
 
 def build_signs():
     signs = []
-    for index, (spec, segment) in enumerate(zip(SPECS, SHOP_SEGMENTS)):
-        row_index, front0, front1 = segment
+    for index, spec in enumerate(SPECS):
+        segment_index = spec.get("segment", index)
+        row_index, front0, front1 = SHOP_SEGMENTS[segment_index]
         prefix = "L" if row_index == 0 else "R"
-        expected_id = f"{prefix}{index % 10 + 1:02d}"
-        assert spec["id"] == expected_id, (spec["id"], expected_id)
+        expected_id = f"{prefix}{segment_index % 10 + 1:02d}"
+        assert spec.get("base", spec["id"]) == expected_id, (spec["id"], expected_id)
         front_width = front1 - front0 + 1
         width = min(12, front_width - 4)
         z0 = front0 + (front_width - width) // 2
@@ -80,7 +85,10 @@ def build_signs():
             "lines": spec["lines"],
             "alternate": spec.get("alternate"),
             "effect": effect,
-            "accent": ACCENTS[index % len(ACCENTS)],
+            "y0": spec.get("y0", 6),
+            "background": spec.get("background", BACKGROUND),
+            "text": spec.get("text", TEXT),
+            "accent": spec.get("accent", ACCENTS[index % len(ACCENTS)]),
             "row": row_index,
             "side": "xp" if row_index == 0 else "xn",
             "x": 59 if row_index == 0 else 132,
@@ -157,15 +165,19 @@ def draw_sign_text(draw, x, y, text, size, font, fill, stroke_fill):
 
 
 def validate(signs):
-    assert len(signs) == 20, "20 Schilder erwartet"
+    assert len(signs) == 21, "21 Schilder erwartet"
     ids = [sign["id"] for sign in signs]
     assert len(set(ids)) == len(ids), "Schilder-IDs eindeutig"
     animated = {sign["id"] for sign in signs if sign["effect"] != "static"}
     assert animated == ANIMATED_IDS, "Vier animierte Schilder"
-    assert sum(sign["tiles"] for sign in signs) == 468, "468 Basis-Nodes"
+    assert sum(sign["tiles"] for sign in signs) == 492, "492 Basis-Nodes"
     variants = sum(sign["tiles"] * len(sign["states"]) for sign in signs)
-    assert variants == 558, "558 Node-Varianten"
-    assert len(atlas_specs(signs)) == 24, "24 Atlanten"
+    assert variants == 582, "582 Node-Varianten"
+    assert len(atlas_specs(signs)) == 25, "25 Atlanten"
+    extra = signs[-1]
+    assert extra["id"] == "R11" and extra["label"] == "Schuster - Schustar"
+    assert extra["y0"] == 8 and extra["background"] == (250, 198, 55, 255)
+    assert extra["text"] == (45, 35, 20, 255) and extra["effect"] == "static"
     for sign in signs:
         front_width = sign["front1"] - sign["front0"] + 1
         assert sign["width"] == min(12, front_width - 4), "Schildbreite"
@@ -183,12 +195,12 @@ def validate(signs):
         effect = sign["effect"]
         states = sign["states"]
         if effect == "static":
-            assert len(states) == 1 and states[0] == {"suffix": "base", "light": 6}, "Statischer Schild-Zustand"
+            assert len(states) == 1 and states[0] == {"suffix": "base", "light": 7}, "Statischer Schild-Zustand"
         elif effect == "pulse":
-            assert [(s["suffix"], s["light"]) for s in states] == [("base", 8), ("dim", 4)], "Puls-Zustaende"
+            assert [(s["suffix"], s["light"]) for s in states] == [("base", 9), ("dim", 6)], "Puls-Zustaende"
         elif effect == "text":
             assert sign["alternate"], "Alternativtext"
-            assert [(s["suffix"], s["light"]) for s in states] == [("base", 6), ("alternate", 6)], "Text-Zustaende"
+            assert [(s["suffix"], s["light"]) for s in states] == [("base", 7), ("alternate", 7)], "Text-Zustaende"
         else:
             raise AssertionError("Unbekannter Schild-Effekt")
         if effect != "static":
@@ -201,7 +213,7 @@ def render_atlas(sign, state):
     lines = sign["alternate"] if suffix == "alternate" else sign["lines"]
     width = sign["width"] * NODE_SIZE
     height = SIGN_HEIGHT * NODE_SIZE
-    image = Image.new("RGBA", (width, height), BACKGROUND)
+    image = Image.new("RGBA", (width, height), sign["background"])
     draw = ImageDraw.Draw(image)
     accent = hexcol(sign["accent"])
     draw.rounded_rectangle((4, 4, width - 5, height - 5), radius=12,
@@ -216,9 +228,9 @@ def render_atlas(sign, state):
     center_y = height / 2 - (len(lines) - 1) * line_height / 2
     for index, line in enumerate(lines):
         draw_sign_text(draw, width / 2, center_y + index * line_height,
-                       line, size, font, TEXT, accent)
+                       line, size, font, sign["text"], accent)
     if suffix == "dim":
-        image = ImageEnhance.Brightness(image).enhance(0.70)
+        image = ImageEnhance.Brightness(image).enhance(0.80)
     alpha = image.getchannel("A")
     reduced = image.convert("RGB").quantize(
         colors=16, method=Image.Quantize.MEDIANCUT,
@@ -259,7 +271,7 @@ def write_lua(path, signs):
         lines.extend((
             "\t{",
             f'\t\tid = {lua_quote(sign["id"])}, label = {lua_quote(sign["label"])},',
-            f'\t\tside = {lua_quote(sign["side"])}, x = {sign["x"]},',
+            f'\t\tside = {lua_quote(sign["side"])}, x = {sign["x"]}, y0 = {sign["y0"]},',
             f'\t\tfront0 = {sign["front0"]}, front1 = {sign["front1"]}, z0 = {sign["z0"]},',
             f'\t\twidth = {sign["width"]}, tiles = {sign["tiles"]},',
             f'\t\tname = {lua_quote(sign["name"])},',
@@ -290,7 +302,7 @@ def main():
         write_png(path, image.size[0], image.size[1], pixels_of(image))
         write_wrapper(path, image, sign["label"] + " " + state["suffix"])
     write_lua(LUA_PATH, SIGNS)
-    print("20 Schilder, 24 Atlanten, 468 Basis-Nodes, 558 Node-Varianten")
+    print("21 Schilder, 25 Atlanten, 492 Basis-Nodes, 582 Node-Varianten")
 
 
 if __name__ == "__main__":

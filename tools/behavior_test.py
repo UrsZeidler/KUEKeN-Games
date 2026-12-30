@@ -12027,6 +12027,7 @@ do
     return minetest.get_node(vector.new(origin9.x + x, y, origin9.z + z)).name
   end
   local sign_defs9 = dofile("mods/agitator_nodes/mall_schilder.lua")
+  local display_defs9 = dofile("mods/agitator_nodes/mall_auslagen.lua")
   local sign_at9 = {}
   local sign_base_count9 = 0
   for _, sign in ipairs(sign_defs9) do
@@ -12037,7 +12038,7 @@ do
       if sign.side == "xn" then
         z = sign.z0 + sign.width - 1 - column
       end
-      local y = 6 - row
+      local y = (sign.y0 or 6) - row
       sign_at9[sign.x .. "," .. y .. "," .. z] = sign.name .. "_" .. tile .. "_base"
       sign_base_count9 = sign_base_count9 + 1
     end
@@ -12059,6 +12060,30 @@ do
       return flicker and "agitator_nodes:mall_light_flicker" or "agitator_nodes:mall_light"
     end
     return "air"
+  end
+  local function mall_product_name9(x, y, z)
+    local index = (x * 7 + z * 11 + y * 3) % 6
+    if index == 0 then return "agitator_nodes:mall_product" end
+    return display_defs9.products[index].name
+  end
+  local function mall_poster_side9(x, z)
+    for _, direction in ipairs({
+      { 1, 0, "xp" }, { -1, 0, "xn" },
+      { 0, 1, "zp" }, { 0, -1, "zn" },
+    }) do
+      local c = map_char9(x + direction[1], z + direction[2])
+      if c == "W" or c == "V" then return direction[3] end
+    end
+    return nil
+  end
+  local function mall_display_name9(x, y, z)
+    local side = mall_poster_side9(x, z)
+    if side and (x * 17 + z * 31) % 12 == 0
+        and y == 2 + (x * 13 + z * 7) % 3 then
+      local poster = display_defs9.posters[(4 * x + 3 * z) % #display_defs9.posters + 1]
+      return poster.name .. "_" .. side
+    end
+    return mall_product_name9(x, y, z)
   end
   for z = 0, 191 do
     for x = 0, 191 do
@@ -12083,7 +12108,7 @@ do
         geometry_expect9(nm9(x, 11, z) == "agitator_nodes:mall_ceiling", "Glas-Decke")
       elseif c == "O" then
         for y = 1, 4 do
-          geometry_expect9(nm9(x, y, z) == "agitator_nodes:mall_product", "Produkt")
+          geometry_expect9(nm9(x, y, z) == mall_display_name9(x, y, z), "Auslage")
         end
         for y = 5, 10 do
           geometry_expect9(nm9(x, y, z) == mall_wall9(x, y, z), "Produkt-Sturz")
@@ -12159,7 +12184,91 @@ do
     geometry9, geometry_bad9)
 
   do
-    local signs_ok9 = #sign_defs9 == 20 and sign_base_count9 == 468
+    local product_expected9 = {
+      ["agitator_nodes:mall_product"] = 1041,
+      ["agitator_nodes:mall_product_kleidung"] = 1088,
+      ["agitator_nodes:mall_product_spielzeug"] = 1094,
+      ["agitator_nodes:mall_product_flaschen"] = 1106,
+      ["agitator_nodes:mall_product_schuhe"] = 1088,
+      ["agitator_nodes:mall_product_huete"] = 1094,
+    }
+    local poster_expected9 = {
+      baeckerei = 13, rabe = 14, drogerie = 12, lampen = 14, lotterie = 12,
+    }
+    local side_expected9 = { xp = 11, xn = 9, zp = 27, zn = 18 }
+    local product_counts9, poster_counts9, side_counts9 = {}, {}, {}
+    local display_total9, poster_total9 = 0, 0
+    local displays_ok9 = true
+    local display_bad9 = "none"
+    local function display_expect9(ok, detail)
+      if not ok then
+        displays_ok9 = false
+        if display_bad9 == "none" then display_bad9 = detail end
+      end
+    end
+    for z = 0, 191 do
+      for x = 0, 191 do
+        if map_char9(x, z) == "O" then
+          for y = 1, 4 do
+            local name = nm9(x, y, z)
+            display_total9 = display_total9 + 1
+            local key, side = name:match("^agitator_nodes:mall_poster_([a-z]+)_([a-z][a-z])$")
+            if key then
+              poster_total9 = poster_total9 + 1
+              poster_counts9[key] = (poster_counts9[key] or 0) + 1
+              side_counts9[side] = (side_counts9[side] or 0) + 1
+            else
+              product_counts9[name] = (product_counts9[name] or 0) + 1
+            end
+          end
+        end
+      end
+    end
+    display_expect9(display_total9 == 6576 and poster_total9 == 65,
+      string.format("total=%d posters=%d", display_total9, poster_total9))
+    for name, expected in pairs(product_expected9) do
+      display_expect9(product_counts9[name] == expected,
+        string.format("%s=%s expected=%d", name, tostring(product_counts9[name]), expected))
+    end
+    for key, expected in pairs(poster_expected9) do
+      display_expect9(poster_counts9[key] == expected,
+        string.format("poster %s=%s expected=%d", key, tostring(poster_counts9[key]), expected))
+    end
+    for side, expected in pairs(side_expected9) do
+      display_expect9(side_counts9[side] == expected,
+        string.format("side %s=%s expected=%d", side, tostring(side_counts9[side]), expected))
+    end
+    local poster_faces9 = { xp = 3, xn = 4, zp = 5, zn = 6 }
+    for _, product in ipairs(display_defs9.products) do
+      local def = registered_nodes[product.name]
+      display_expect9(def ~= nil and def.tiles[1] == product.texture
+        and def.walkable == true and def.groups ~= nil
+        and def.groups.unbreakable == 1 and not def.groups.shop_window,
+        "Produkt-Node " .. product.key)
+    end
+    for _, poster in ipairs(display_defs9.posters) do
+      for side, face in pairs(poster_faces9) do
+        local name = poster.name .. "_" .. side
+        local def = registered_nodes[name]
+        display_expect9(def ~= nil and def.light_source == 6
+          and def.paramtype == "light" and def.walkable == true
+          and def.groups ~= nil and def.groups.unbreakable == 1
+          and not def.groups.shop_window, "Plakat-Node " .. name)
+        if def then
+          for index = 1, 6 do
+            local expected = index == face and poster.texture or "agitator_mall_product.png"
+            display_expect9(def.tiles[index] == expected,
+              string.format("Plakat-Tile %s %d", name, index))
+          end
+        end
+      end
+    end
+    check("Level 9 Mall: 6576 Auslagen mit 65 ausgerichteten Plakaten und sechs Produktsorten",
+      displays_ok9, display_bad9)
+  end
+
+  do
+    local signs_ok9 = #sign_defs9 == 21 and sign_base_count9 == 492
     local sign_bad9 = "none"
     for _, sign in ipairs(sign_defs9) do
       for tile = 0, sign.tiles - 1 do
@@ -12169,7 +12278,7 @@ do
         if sign.side == "xn" then
           z = sign.z0 + sign.width - 1 - column
         end
-        local y = 6 - row
+        local y = (sign.y0 or 6) - row
         local expected = sign.name .. "_" .. tile .. "_base"
         local actual = nm9(sign.x, y, z)
         if actual ~= expected and sign_bad9 == "none" then
@@ -12179,7 +12288,7 @@ do
         signs_ok9 = signs_ok9 and actual == expected
       end
     end
-    check("Level 9 Mall: 20 Leuchtreklamen mit 468 korrekt orientierten Basis-Nodes",
+    check("Level 9 Mall: 21 Leuchtreklamen mit 492 korrekt orientierten Basis-Nodes",
       signs_ok9, string.format("count=%d bad=%s", sign_base_count9, sign_bad9))
   end
 
@@ -12245,8 +12354,8 @@ do
         end
       end
     end
-    check("Level 9 Mall: 558 Schilder-Varianten mit Atlas, Licht und Kollision",
-      variant_count9 == 558 and variants_ok9,
+    check("Level 9 Mall: 582 Schilder-Varianten mit Atlas, Licht und Kollision",
+      variant_count9 == 582 and variants_ok9,
       string.format("count=%d bad=%s", variant_count9, variant_bad9))
   end
 
@@ -12366,7 +12475,7 @@ do
       and glass_def9.use_texture_alpha == true and lit_glass_def9.use_texture_alpha == true
       and glass_def9.groups ~= nil and glass_def9.groups.shop_window == 1
       and lit_glass_def9.groups ~= nil and lit_glass_def9.groups.shop_window == 1
-      and glass_def9.light_source == 0 and lit_glass_def9.light_source == 8
+      and glass_def9.light_source == 3 and lit_glass_def9.light_source == 10
       and water_def9 ~= nil and water_def9.drawtype == "liquid"
       and water_def9.walkable == false and water_def9.liquidtype == "source"
       and water_def9.drowning == 1 and water_def9.liquid_renewable == false

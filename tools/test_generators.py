@@ -10,7 +10,7 @@ import tempfile
 import unittest
 import zlib
 
-from PIL import Image
+from PIL import Image, ImageStat
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -21,6 +21,7 @@ import gen_industriebrache
 import gen_level3
 import gen_level_maps
 import gen_mall as mall
+import gen_mall_auslagen
 import gen_mall_schilder
 import gen_mall_texturen
 import gen_minimap
@@ -991,6 +992,11 @@ class MallTextureTests(unittest.TestCase):
                     expected = fh.read()
                 with open(os.path.join(tmp, name + ".png"), "rb") as fh:
                     self.assertEqual(fh.read(), expected, name)
+            for name in gen_mall_texturen.GLASS_SOURCES:
+                with open(os.path.join(old_dir, name + ".svg"), "rb") as fh:
+                    expected = fh.read()
+                with open(os.path.join(tmp, name + ".svg"), "rb") as fh:
+                    self.assertEqual(fh.read(), expected, name)
 
     def test_texturen_sind_reduziert_und_glas_transparent(self):
         for name in gen_mall_texturen.TEXTUREN:
@@ -1010,6 +1016,76 @@ class MallTextureTests(unittest.TestCase):
                 self.assertIn(255, alphas, name)
                 self.assertTrue(any(alpha < 255 for alpha in alphas), name)
 
+    def test_glas_aufhellung_erhaelt_transparenz_und_motive(self):
+        for name, mapping in gen_mall_texturen.GLASS_COLORS.items():
+            _width, _height, rows = gen_textures.read_png(os.path.join(
+                gen_mall_texturen.TEX_DIR, name + ".png"))
+            pixels = [pixel for row in rows for pixel in row]
+            self.assertEqual(set(pixels), set(mapping.values()), name)
+            reverse = {new: old for old, new in mapping.items()}
+            old_pixels = [reverse[pixel] for pixel in pixels]
+            for channel in range(3):
+                old_mean = sum(pixel[channel] for pixel in old_pixels) / len(pixels)
+                new_mean = sum(pixel[channel] for pixel in pixels) / len(pixels)
+                if name == "agitator_mall_glass_lit" and channel == 0:
+                    self.assertEqual(new_mean, old_mean)
+                else:
+                    self.assertGreater(new_mean, old_mean, (name, channel))
+            old_alpha = sum(pixel[3] for pixel in old_pixels) / len(pixels)
+            new_alpha = sum(pixel[3] for pixel in pixels) / len(pixels)
+            self.assertLess(new_alpha, old_alpha, name)
+            self.assertIn(255, {pixel[3] for pixel in pixels})
+            self.assertTrue(any(pixel[3] < 255 for pixel in pixels))
+
+
+class MallDisplayTests(unittest.TestCase):
+    def test_committed_dateien_sind_reproduzierbar(self):
+        old_dir = gen_mall_auslagen.TEX_DIR
+        old_lua = gen_mall_auslagen.LUA_PATH
+        self.addCleanup(setattr, gen_mall_auslagen, "TEX_DIR", old_dir)
+        self.addCleanup(setattr, gen_mall_auslagen, "LUA_PATH", old_lua)
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in gen_mall_auslagen.TEXTUREN:
+                shutil.copy(os.path.join(old_dir, name + ".svg"), tmp)
+            gen_mall_auslagen.TEX_DIR = tmp
+            gen_mall_auslagen.LUA_PATH = os.path.join(tmp, "mall_auslagen.lua")
+            with contextlib.redirect_stdout(io.StringIO()):
+                gen_mall_auslagen.main()
+            for name in gen_mall_auslagen.TEXTUREN:
+                with open(os.path.join(old_dir, name + ".png"), "rb") as fh:
+                    expected = fh.read()
+                with open(os.path.join(tmp, name + ".png"), "rb") as fh:
+                    self.assertEqual(fh.read(), expected, name)
+            with open(old_lua, "rb") as fh:
+                expected = fh.read()
+            with open(gen_mall_auslagen.LUA_PATH, "rb") as fh:
+                self.assertEqual(fh.read(), expected)
+
+    def test_texturen_und_daten_sind_vollstaendig(self):
+        gen_mall_auslagen.validate()
+        self.assertEqual(len(gen_mall_auslagen.PRODUCTS), 5)
+        self.assertEqual(len(gen_mall_auslagen.POSTERS), 5)
+        self.assertEqual(len(gen_mall_auslagen.TEXTUREN), 10)
+        self.assertEqual([item["label"] for item in gen_mall_auslagen.POSTERS], [
+            "BÄCKEREI BRÜMMER", "ZUM ZERBROCHENEN RABEN",
+            "DR. DEXTERS DROGERIE", "MALVINS MEISTERLAMPEN",
+            "LOTTERIE LORENZ",
+        ])
+        for item in gen_mall_auslagen.PRODUCTS + gen_mall_auslagen.POSTERS:
+            name = item["texture"][:-4]
+            width, height, rows = gen_textures.read_png(os.path.join(
+                gen_mall_auslagen.TEX_DIR, name + ".png"))
+            self.assertEqual((width, height), gen_mall_auslagen.SIZES[name], name)
+            pixels = [pixel for row in rows for pixel in row]
+            limit = 64 if item in gen_mall_auslagen.PRODUCTS else 16
+            self.assertLessEqual(len(set(pixels)), limit, name)
+            self.assertEqual({pixel[3] for pixel in pixels}, {255}, name)
+            with open(os.path.join(gen_mall_auslagen.TEX_DIR, name + ".svg"),
+                      encoding="utf-8") as fh:
+                svg = fh.read()
+            self.assertIn("Eigene KUEKeN-Mall-Auslage nach User-Upload", svg, name)
+            self.assertNotIn("<path", svg, name)
+
 
 class MallSignTests(unittest.TestCase):
     def assert_validation_error(self, signs, message):
@@ -1020,18 +1096,18 @@ class MallSignTests(unittest.TestCase):
     def test_positionen_und_node_zahlen(self):
         signs = gen_mall_schilder.SIGNS
         gen_mall_schilder.validate(signs)
-        self.assertEqual(len(signs), 20)
-        self.assertEqual(sum(sign["tiles"] for sign in signs), 468)
+        self.assertEqual(len(signs), 21)
+        self.assertEqual(sum(sign["tiles"] for sign in signs), 492)
         self.assertEqual(sum(sign["tiles"] * len(sign["states"])
-                             for sign in signs), 558)
-        self.assertEqual(len(gen_mall_schilder.atlas_specs(signs)), 24)
+                             for sign in signs), 582)
+        self.assertEqual(len(gen_mall_schilder.atlas_specs(signs)), 25)
         self.assertEqual({sign["id"] for sign in signs
                           if sign["effect"] != "static"},
                          {"L01", "L03", "L06", "R02"})
         widths = {}
         for sign in signs:
             widths[sign["width"]] = widths.get(sign["width"], 0) + 1
-        self.assertEqual(widths, {10: 2, 11: 2, 12: 16})
+        self.assertEqual(widths, {10: 2, 11: 2, 12: 17})
         expected = (
             ("L01", 59, 3, 10), ("L02", 59, 17, 11),
             ("L03", 59, 38, 12), ("L04", 59, 57, 12),
@@ -1043,6 +1119,7 @@ class MallSignTests(unittest.TestCase):
             ("R05", 132, 75, 12), ("R06", 132, 98, 12),
             ("R07", 132, 117, 12), ("R08", 132, 135, 12),
             ("R09", 132, 158, 12), ("R10", 132, 176, 12),
+            ("R11", 132, 98, 12),
         )
         self.assertEqual(tuple((sign["id"], sign["x"], sign["z0"],
                                 sign["width"]) for sign in signs), expected)
@@ -1114,6 +1191,42 @@ class MallSignTests(unittest.TestCase):
         without_accents = gen_mall_schilder.pixels_of(
             gen_mall_schilder.render_atlas(plain, state))
         self.assertTrue(with_accents != without_accents)
+
+    def test_helligkeit_und_gelbes_zusatzschild(self):
+        self.assertEqual(gen_mall_schilder.BACKGROUND, (82, 90, 130, 255))
+        self.assertEqual(gen_mall_schilder.states_for("static"),
+                         ({"suffix": "base", "light": 7},))
+        self.assertEqual(gen_mall_schilder.states_for("pulse"),
+                         ({"suffix": "base", "light": 9},
+                          {"suffix": "dim", "light": 6}))
+        self.assertEqual(gen_mall_schilder.states_for("text"),
+                         ({"suffix": "base", "light": 7},
+                          {"suffix": "alternate", "light": 7}))
+        signs = {sign["id"]: sign for sign in gen_mall_schilder.SIGNS}
+        self.assertEqual(signs["R06"]["label"], "SCHUHMANS SCHNÜRSENKEL")
+        self.assertEqual(signs["R06"]["y0"], 6)
+        extra = signs["R11"]
+        self.assertEqual(extra["label"], "Schuster - Schustar")
+        self.assertEqual(extra["y0"], 8)
+        self.assertEqual(extra["background"], (250, 198, 55, 255))
+        self.assertEqual(extra["text"], (45, 35, 20, 255))
+        self.assertEqual((extra["x"], extra["z0"], extra["width"]),
+                         (signs["R06"]["x"], signs["R06"]["z0"],
+                          signs["R06"]["width"]))
+        image = gen_mall_schilder.render_atlas(extra, extra["states"][0])
+        self.assertEqual(image.getpixel((0, 0)), (250, 198, 55, 255))
+        mean = ImageStat.Stat(image.convert("RGB")).mean
+        self.assertGreater(mean[0], 200)
+        self.assertGreater(mean[1], 150)
+        self.assertLess(mean[2], 100)
+        pulse = signs["L01"]
+        base = ImageStat.Stat(gen_mall_schilder.render_atlas(
+            pulse, pulse["states"][0]).convert("RGB")).mean
+        dim = ImageStat.Stat(gen_mall_schilder.render_atlas(
+            pulse, pulse["states"][1]).convert("RGB")).mean
+        for bright, dark in zip(base, dim):
+            self.assertGreater(dark / bright, 0.77)
+            self.assertLess(dark / bright, 0.83)
 
     def test_validator_erkennt_schilder_fehler(self):
         signs = copy.deepcopy(gen_mall_schilder.SIGNS)

@@ -125,6 +125,29 @@ city_node("agitator_nodes:mall_bench", S("Mall-Bank"),
 	"agitator_mall_bench.png", { groups = { cracky = 0, level = 3, unbreakable = 1 } })
 city_node("agitator_nodes:mall_product", S("Mall-Produkte"),
 	"agitator_mall_product.png", { groups = { cracky = 0, level = 3, unbreakable = 1 } })
+local MALL_DISPLAYS = dofile(minetest.get_modpath("agitator_nodes")
+	.. "/mall_auslagen.lua")
+for _, product in ipairs(MALL_DISPLAYS.products) do
+	city_node(product.name, S("Mall-Auslage") .. " " .. product.label,
+		product.texture, { groups = { cracky = 0, level = 3, unbreakable = 1 } })
+end
+local MALL_POSTER_FACE = { xp = 3, xn = 4, zp = 5, zn = 6 }
+for _, poster in ipairs(MALL_DISPLAYS.posters) do
+	for side, face in pairs(MALL_POSTER_FACE) do
+		local tiles = {}
+		for index = 1, 6 do
+			tiles[index] = "agitator_mall_product.png"
+		end
+		tiles[face] = poster.texture
+		city_node(poster.name .. "_" .. side,
+			S("Mall-Werbeplakat") .. " " .. poster.label, poster.texture, {
+				tiles = tiles,
+				paramtype = "light",
+				light_source = 6,
+				groups = { cracky = 0, level = 3, unbreakable = 1 },
+			})
+	end
+end
 city_node("agitator_nodes:mall_bridge", S("Mall-Brücke"),
 	"agitator_mall_bridge.png", { groups = { cracky = 0, level = 3, unbreakable = 1 } })
 city_node("agitator_nodes:mall_water", S("Mall-Wasser"),
@@ -159,9 +182,9 @@ local function mall_glass_node(name, desc, texture, light)
 end
 
 mall_glass_node("agitator_nodes:mall_glass", S("Schaufenster"),
-	"agitator_mall_glass.png", 0)
+	"agitator_mall_glass.png", 3)
 mall_glass_node("agitator_nodes:mall_glass_lit", S("Schaufenster (beleuchtet)"),
-	"agitator_mall_glass_lit.png", 8)
+	"agitator_mall_glass_lit.png", 10)
 city_node("agitator_nodes:mall_light", S("Mall-Deckenlicht"),
 	"agitator_mall_light.png", { light_source = 14 })
 city_node("agitator_nodes:mall_light_flicker", S("Mall-Deckenlicht (flackernd)"),
