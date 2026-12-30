@@ -19,13 +19,13 @@ externen Bild-URLs. Alle Bilder sind auf höchstens 16 Farben reduziert.
 | `agitator_regierung_column` | Schalungsbeton mit vertikalen Brettern und Ankern | `82bd0f1c6984366fe2498d1d2ba606b447bfa675b22aa86cbad71fa7d0a1001e` | `7aca8f2486999bf4fe21b762e4a03d5a6e30d89539a9654256806b26e4d5c61e` |
 | `agitator_regierung_roof` | dunkles Regierungsflachdach | `ce59a50e8f80d8d59f18597ab46df99981f2a18a3589b8e4abfd797fc1705350` | `1375fc1fecced239d30c90625864d4c54f181d5550ce058e8a6a0709daa92558` |
 | `agitator_regierung_water` | blaues Brunnenwasser mit geometrischen Wellen | `336b49202da537cb1a8c16d438cf35b3b4b84a1f0b24c5a71933146795815d31` | `ae3d23f64c6822e8d08d21b8a2ddaa643e774a623671aaa5527920300a9401f1` |
-| `agitator_regierung_flag_blue` | blaue Wandfahne ohne Emblem, 2×2-Atlas | `383ebe2579a0f90de815a9019f15fae2a6cc70b4d1fdc1d05a7313833d7a0422` | `1c4a20bb59e907163caaf3ee5a30395148099c3f3d68c9b0741df1421ef2d467` |
-| `agitator_regierung_flag_black` | schwarze Wandfahne ohne Emblem, 2×2-Atlas | `e068297a35f8839f02553059851fba69ed4732c7e189a5aa6c09594d91ae2d99` | `6450ac217693db1ce0a760ca5523cbd26d81867525d2fd35d42b921c720323e1` |
+| `agitator_regierung_flag_blue` | blaue Wandfahne ohne Emblem, 2×4-Atlas | `88f6161080d3077e5d111b093adf5d003b5d2ec83f1f99acab00dba42d436f5f` | `c30dfd6738a261becb34f4205febd378ff81f7ecf08958853895717bebbd2f2b` |
+| `agitator_regierung_flag_black` | schwarze Wandfahne ohne Emblem, 2×4-Atlas | `a6c71370c254e834d76ff02b93221d7617d87741d7ed6ba3d9f223f1b64cf885` | `4152cb8de7ce1da13a013cb1899f34fa79539e5381f51f5c78e8e2662f6f7f20` |
 | `agitator_regierung_warning` | 128×128-Warnschild, vier Textzeilen | `148f43959a3fe347b756a0914c8269d512bc67b46684db51f89bbc17e59d3063` | `63ed89b95db1d3b1c27b06bfaae73d5565f37bea1b7de72fce9e33cc632041d4` |
 
-Die ersten acht Texturen sind 64×64 groß. Warnschild und beide Fahnen sind
-128×128-Atlanten und werden von je vier Nodes über `[sheet:2x2:x,y]` auf zwei
-Nodes Breite und Höhe aufgeteilt. Auf der +Z-Seite läuft die Textur-U-Achse
+Die ersten acht Texturen sind 64×64 groß. Das Warnschild ist ein 128×128-Atlas
+über `[sheet:2x2:x,y]` auf vier Nodes; beide Fahnen sind 128×256-Atlanten über
+`[sheet:2x4:x,y]` auf je acht Nodes. Auf der +Z-Seite läuft die Textur-U-Achse
 entgegen der Welt-X-Achse; Mapgen und Tests kehren die Spaltenzuordnung dafür
 um. Der Warntext lautet exakt `RASEN BETRETEN, STRENGSTENS VERBOTEN`.
 Die PIL-Standardfont wird nur für ASCII verwendet; es ist keine Umlaut- oder
@@ -33,8 +33,10 @@ Systemfontabhängigkeit nötig.
 
 Die Bildprüfung bestätigte alle vier Warnzeilen, die alte und neue
 Schildzusammensetzung, helle Glasreflexe über Beton sowie eine schematische
-Südansicht mit großer Doppeltür, schwarzer Fahne links und blauer Fahne rechts.
-Alle Fahnen und Schilder waren aufrecht, ungespiegelt und unzerschnitten.
+Südansicht mit halb hoher Doppeltür, vier Nodes langen Fahnen, schwarz links
+und blau rechts. Ein Tür-Querschnitt bestätigte die offene Nische hinter dem
+Glas und die durchgehende Level-Wand-Hülle. Alle Fahnen und Schilder waren
+aufrecht, ungespiegelt und unzerschnitten.
 
 Reproduktion aus dem Repo-Root:
 
@@ -73,6 +75,16 @@ diesem Rasen; die vier übrigen Längsrasen behalten je ein korrigiertes Schild.
 Acht große Bäume, die geschlossene Doppelglastür und die wandbündigen Fahnen
 wurden als eigene deterministische Geometrie beziehungsweise Texturen ergänzt.
 Von Süden aus gesehen ist die schwarze Fahne links und die blaue rechts.
+
+## Weitere Fassadenkorrektur
+
+Der User wählte anschließend ausdrücklich nur die Außenhülle aus Level-Wand,
+nicht eine massive Füllung der Gebäude. K- und H-Innenräume bleiben deshalb
+hohl und werden durch `perimeter`-Wände und durchgehende Dächer versiegelt.
+Die Glastür wurde auf y=1..7 mit Sturz auf y=8 halbiert; direkt dahinter ist
+Luft. Beide Fahnenatlanten wurden von 2×2 auf 2×4 mit acht Nodes pro Farbe
+verlängert und sitzen auf y=7..10. Zehn einzelne Wandlampen auf y=4 ergänzen
+die Fassaden, ohne Kartenzeichen oder Weg-Reachability zu verändern.
 
 ## Architektur- und Bildreferenzen
 

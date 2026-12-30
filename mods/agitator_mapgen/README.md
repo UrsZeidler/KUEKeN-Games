@@ -120,13 +120,16 @@ Luanti 5.18.1 läuft die Kachelfolge bei `xp` mit z und bei `xn` entgegen z;
 Bildoben liegt auf y=6, Bildunten auf y=5. Der gemeinsame `fence`-Node ist mit
 `not_sprayable = 1` gegen Besprühen gesperrt. Beide Glasvarianten tragen
 `shop_window = 1` für den stillen Ladenalarm in `tag_agitator`.
-Die Regierungszeichen sind bewusst vom Skin `regierung` abhängig: `K` baut
-den kollisionsaktiven Mittelkubus auf y=1..24 mit Steinsockel/-abschluss,
-Fensterbändern und Dach auf y=25; `I` baut 4×4-Säulen auf y=1..16 mit Kappe
-auf y=17. An der Südseite z=46 ersetzen Glas und Betonrahmen auf y=1..15 die
-Fassade zu einer geschlossenen doppelten Glasfront; der Kubus dahinter bleibt
-massiv. Zwei Fahnenatlanten sitzen auf y=11..12: von Süden aus gesehen schwarz
-links auf x=136..137 und blau rechts auf x=120..121. `W` legt Brunnenwasser
+Die Regierungszeichen sind bewusst vom Skin `regierung` abhängig: `K` und alle
+H-Regionen erhalten Außenwände aus `perimeter` (Level-Mauer). Die K-Hülle
+reicht auf y=1..24 mit Dach auf y=25, H-Wände auf y=1..12 mit durchgehendem
+Dach auf y=13 und zweitem Dachrand auf y=14. Die Innenräume bleiben hohl und
+versiegelt. `I` baut 4×4-Säulen auf y=1..16 mit Kappe auf y=17. An der
+Südseite z=46 sitzt die geschlossene Doppeltür aus Glas auf y=1..7 mit
+Level-Wand-Sturz auf y=8; direkt dahinter ist Luft. Zwei 2×4-Fahnenatlanten
+sitzen auf y=7..10: von Süden aus gesehen schwarz links auf x=136..137 und
+blau rechts auf x=120..121. Zehn einzelne Wandlampen auf y=4 werden nach dem
+Gebäudebau prozedural vor verteilten Fassaden gesetzt. `W` legt Brunnenwasser
 auf y=-1..0 über Stein, `B` einen Steinrand auf y=1 und `Z` den gemeinsamen
 unbesprühbaren Zaun dank `fence_height = 2` nur auf y=1..2. `A` setzt vier
 Warnschildvarianten aus einem 2×2-Atlas auf y=1..2; weil die U-Achse der
@@ -227,11 +230,12 @@ Schilder-Atlanten mit PNG-/SVG-Wrappern und die gemeinsame Lua-Datendatei; TXT
 und Minimap bleiben davon unverändert.
 `gen_regierung.py` schreibt ausschließlich `level10.txt` und validiert die
 oben genannten Regierungsgeometrien, 46.402 zusammenhängende Wegzellen,
-52.633 Spielerzellen inklusive freier Rasenzellen, acht Großbäume, 30 Cops mit
+52.633 Spielerzellen inklusive freier Rasenzellen, acht Großbäume und zehn
+validierte Lampenpositionen, 30 Cops mit
 mehr als 40 Nodes Spawn-Abstand und mehr als 20 Nodes Paarabstand sowie 24
 Kapazitätszeugen. `gen_regierung_texturen.py` schreibt elf PNG-/SVG-Paare;
-Warnschild und beide Fahnenatlanten sind 128×128 groß, die übrigen acht
-Texturen 64×64 und sämtliche Bilder auf höchstens 16 Farben reduziert. Der
+Das Warnschild ist 128×128 und beide Fahnenatlanten 128×256 (2×4) groß, die
+übrigen acht Texturen 64×64 und sämtliche Bilder auf höchstens 16 Farben reduziert. Der
 gemeinsame PNG-Writer setzt die Rohdaten zeilenweise zusammen; dadurch rendert die 768×768-Minimap in der Sandbox in etwa 0,1 s,
 ohne die PNG-Bytes der Bestandslevel zu verändern.
 Beim damaligen Shift auf vier Level blieben Karten-Nutzdaten und Minimaps

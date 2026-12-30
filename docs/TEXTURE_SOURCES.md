@@ -295,14 +295,16 @@ jeder Weiterverwendung mitzufuehren. Sie stehen zusaetzlich in den SVG-
 
 Die elf neuen Texturen sind originale deterministische PIL-Zeichnungen ohne
 externe Bildpixel oder Systemfont. Acht Materialtexturen einschließlich des
-Glases sind 64×64 groß; Warnschild, blaue Fahne und schwarze Fahne sind
-128×128-Atlanten und werden über `[sheet:2x2:x,y]` auf je vier Nodes verteilt.
-Alle PNGs haben höchstens 16 Farben und eigene base64-SVG-Wrapper.
+Glases sind 64×64 groß; das Warnschild ist ein 128×128-Atlas über
+`[sheet:2x2:x,y]` auf vier Nodes, beide Fahnen sind 128×256-Atlanten über
+`[sheet:2x4:x,y]` auf je acht Nodes verteilt. Alle PNGs haben höchstens 16
+Farben und eigene base64-SVG-Wrapper.
 `tools/gen_regierung_texturen.py` reproduziert sämtliche 22 PNG-/SVG-Dateien
 byteidentisch. Der Warntext lautet exakt `RASEN BETRETEN, STRENGSTENS
 VERBOTEN`; die Bildprüfung fand alle vier Zeilen lesbar und ohne Ersatzkästchen.
-Glas, Fahnen und die korrigierte Schildzusammensetzung wurden zusätzlich in
-einer schematischen Südansicht bildgeprüft.
+Glas, verlängerte Fahnen und die korrigierte Schildzusammensetzung wurden
+zusätzlich in einer schematischen Südansicht und einem Tür-Querschnitt mit
+offener Nische und Level-Wand-Hülle bildgeprüft.
 
 `government_lawn` verwendet weiterhin die oben dokumentierte SharpNet-
 Grastextur, erhält aber eigene Gruppen für den Rasenalarm und die NPC-Sperre;

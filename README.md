@@ -187,11 +187,14 @@ Cop; Ziel und HUD eines Verdachtsfalls bleiben unverändert.
 Level 10 ist das Regierungsviertel mit eigenem Skin `regierung`. Der Norden
 wird vom Kanzleramt mit 24 Nodes hohem Mittelkubus, zwei zwölf Nodes hohen
 Flügeln und vier 4×4 Nodes großen, 16 Nodes hohen Betonsäulen geprägt; vier
-weitere Gebäude bleiben geschlossen. Die Südseite bei z=46 enthält eine sehr
-große doppelte Glasfront auf y=1..14 mit Betonrahmen und Sturz auf y=15.
-Glas und dahinterliegender Kubus bleiben kollisionsaktiv und unzerstörbar.
-Von Süden aus gesehen hängt links eine schwarze und rechts eine blaue
-2×2-Nodes-Fahne an der Wand. Der Brunnen bei `(128,88)` besitzt 613
+weitere Gebäude bleiben geschlossen. Alle Gebäude erhalten durchgehende
+Außenwände und Dächer aus `perimeter` (Level-Mauer); ihre Innenräume bleiben
+hohl, aber unbetretbar. Die Südseite bei z=46 enthält eine doppelte Glasfront
+auf y=1..7 mit Sturz auf y=8. Das Glas bleibt kollisionsaktiv und
+unzerstörbar, direkt dahinter ist Luft statt Wand. Von Süden aus gesehen
+hängen links eine schwarze und rechts eine blaue vier Nodes lange 2×4-Fahne
+auf y=7..10 an der Wand. Zehn vereinzelte Wandlampen leuchten auf y=4.
+Der Brunnen bei `(128,88)` besitzt 613
 Wasserzellen, 184 Steinrandzellen und einen geschlossenen Zaunring aus 212
 Zellen auf y=1..2. Der mittlere Längsrasen ist entfernt; kreuzende Wege
 unterbrechen die sieben verbleibenden Rasenrechtecke in elf Bereiche mit

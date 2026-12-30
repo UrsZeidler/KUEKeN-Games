@@ -117,10 +117,13 @@ Werbetafel-Poster sind eigens generierte 256×256-PNGs. Herkunftstabelle und Reg
   das 128×128-Warnschild über `[sheet:2x2:x,y]` auf zwei Nodes Breite und Höhe;
   die +Z-Seite zeigt nach Süden und ihre U-Achse läuft entgegen der Welt-X-
   Achse. Alle vier leuchten mit 4 und sind unzerstörbar sowie unbesprühbar.
-  Je vier `government_flag_blue_*`- und `government_flag_black_*`-Nodes setzen
-  die beiden 128×128-Fahnenatlanten als 2×2-Wandbilder zusammen; von Süden aus
-  gesehen hängt schwarz links und blau rechts neben der Glastür.
-  `tools/gen_regierung_texturen.py` erzeugt alle elf PNGs und SVG-Wrapper
+  Je acht `government_flag_blue_*`- und `government_flag_black_*`-Nodes setzen
+  die beiden 128×256-Fahnenatlanten als 2×4-Wandbilder auf y=7..10 zusammen;
+  von Süden aus gesehen hängt schwarz links und blau rechts neben der
+  halb hohen Glastür. Alle Gebäudeaußenwände und -dächer verwenden zudem
+  `perimeter`; zehn verstreute `lantern_on`-Nodes mit Licht 14 sitzen auf y=4
+  vor den Fassaden. `tools/gen_regierung_texturen.py` erzeugt alle elf PNGs
+  und SVG-Wrapper
   deterministisch ohne externe Bildquelle oder Systemfont. Herkunft und
   Referenzlizenzen stehen in `../../docs/textur-beispiele/regierung/QUELLE.md`.
 

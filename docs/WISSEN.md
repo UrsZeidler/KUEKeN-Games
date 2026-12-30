@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 844/844 Behavior-Checks und 99/99 Unittests grün.
+  Stand: 845/845 Behavior-Checks und 99/99 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -58,7 +58,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Glasscheiben, vier ladengenauen Plakaten, L04 ohne Drogerie-Plakat
   und freier PATROL-Auswahl beim Schaufensteralarm sowie Regierungsviertel
   als Level 10 mit eigenem Skin und stillem Rasenalarm:
-  Funktionen 306/306 (100 %), Zeilen 5415/5455 (99 %). Der Zeilen-Nenner kommt
+  Funktionen 306/306 (100 %), Zeilen 5435/5475 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -2160,19 +2160,26 @@ Entfernen aus. Sein Warnschildpaar entfällt, die vier übrigen Längsrasen
 behalten je ein korrigiertes Schild. Kreuzende Straßen unterbrechen die sieben
 verbleibenden Rasenrechtecke in elf Bereiche. Acht große Bäume, eine geschlossene
 Doppelglastür sowie eine schwarze Fahne links und eine blaue Fahne rechts von
-der Südseite aus gesehen wurden ergänzt.
+der Südseite aus gesehen wurden ergänzt. Bei der nächsten Korrektur wählte der
+User ausdrücklich nur die Außenhülle aus Level-Wand statt einer massiven
+Gebäudefüllung. Die Fahnen wurden auf vier Nodes verlängert, die Tür auf y=1..7
+halbiert und der Raum dahinter geöffnet; zehn vereinzelte Wandlampen kamen
+dazu.
 
 `tools/gen_regierung.py` erzeugt `level10.txt` deterministisch. Der Kubus
-`(104..153,8..46)` bleibt auf y=1..24 kollisionsaktiv und trägt auf y=25 das
-Dach; zwei Flügel und vier weitere H-Regionen bleiben zwölf Nodes hoch und
-geschlossen. Vier 4×4-Säulen erreichen y=16 plus Kappe auf y=17. Nur Level 10
-emergiert bis y=32, Bestandslevel behalten y=21. An z=46 bauen Glas auf
-x=123..127 und 130..134, Rahmen auf x=122,128,129,135 und ein Sturz auf y=15
-eine sehr große Doppeltür auf y=1..14. `government_glass` ist kollisionsaktiv,
-unzerstörbar und unbesprühbar; der Kubus hinter der Front bleibt massiv. Die
-2×2-Fahnenatlanten sitzen auf y=11..12 mit Blau auf x=120..121 und Schwarz auf
-x=136..137. Der Brunnen um `(128,88)` hat 613 Wasser-, 184 Steinrand- und 212
-Zaunzellen; `fence_height = 2` gilt nur im Skin `regierung`.
+`(104..153,8..46)` und alle sechs H-Regionen erhalten Außenwände aus
+`perimeter`. Die K-Hülle reicht auf y=1..24 mit Dach auf y=25, H-Wände auf
+y=1..12 mit durchgehendem Dach auf y=13 und zweitem Dachrand auf y=14. Alle
+Innenräume bleiben hohl und versiegelt. Vier 4×4-Säulen erreichen y=16 plus
+Kappe auf y=17. Nur Level 10 emergiert bis y=32, Bestandslevel behalten y=21.
+An z=46 bauen Glas auf x=123..127 und 130..134 sowie Rahmen auf
+x=122,128,129,135 eine Doppeltür auf y=1..7 mit Sturz auf y=8. `government_glass`
+ist kollisionsaktiv, unzerstörbar und unbesprühbar; direkt dahinter ist Luft.
+Die 2×4-Fahnenatlanten sitzen auf y=7..10 mit Blau auf x=120..121 und Schwarz
+auf x=136..137. Zehn einzelne `lantern_on`-Lampen mit Licht 14 sitzen
+prozedural auf y=4 vor verteilten Fassaden. Der Brunnen um `(128,88)` hat 613
+Wasser-, 184 Steinrand- und 212 Zaunzellen; `fence_height = 2` gilt nur im
+Skin `regierung`.
 
 Der mittlere Längsrasen `(120..132,144..232)` ist entfernt und bildet einen
 freien Zentralweg. Die übrigen Rasenflächen umfassen 6.231 `G`-Zellen in elf
@@ -2199,8 +2206,9 @@ Spielerzellen inklusive freier Rasenzellen. Der Post-Build-BFS erreicht exakt
 diese 52.633 Zellen; Baumstämme sowie freie H- und Kanzleramtsinnenräume
 bleiben versiegelt. Alle 30 Cop-Routen sind positiv und auf Straßen/Plätzen,
 alle 40 NPC-Spawns und 800 Wanderziele bleiben auf Nicht-Rasen-Wegen.
-Behavior-Tests prüfen zusätzlich die Voxelgeometrie von Glas, Fahnen, Bäumen,
-Kubus, Häusern, Säulen, Brunnen und Schildern, Warnschildkacheln und
+Behavior-Tests prüfen zusätzlich die Voxelgeometrie der Level-Wand-Hüllen,
+der Nische hinter der Tür, von Glas, Fahnen, Lampen, Bäumen, Kubus, Häusern,
+Säulen, Brunnen und Schildern, Warnschildkacheln und
 Direktplatzierung, stummen Ersteintritt, Cooldown, zweiten freien Cop, Suche,
 gewöhnliches Gras, Gefangene, 256er-HUD-Grenzen, Menü, Symbolabstand,
 Auto-Advance aus Level 9 und finalen Sieg mit Cleanup bis `(255,255)`.
@@ -2210,11 +2218,12 @@ Nodes frei.
 
 `tools/gen_regierung_texturen.py` erzeugt elf originale PNG-/SVG-Paare ohne
 externe Bildpixel oder Systemfont. Acht Materialien einschließlich Glas sind
-64×64, Warnschild und beide Fahnenatlanten 128×128; alle Bilder sind auf
-höchstens 16 Farben reduziert. Die Bildprüfung bestätigte die alten und neuen
-Schildhälften, alle vier Warnzeilen, helle Glasreflexe über Beton sowie die
-schematische Südansicht mit Doppeltür, schwarzer Fahne links und blauer Fahne
-rechts. Hashes und Lizenzabgrenzung stehen in
+64×64, das Warnschild 128×128 und beide Fahnenatlanten 128×256 (2×4); alle
+Bilder sind auf höchstens 16 Farben reduziert. Die Bildprüfung bestätigte die
+alten und neuen Schildhälften, alle vier Warnzeilen, helle Glasreflexe über
+Beton sowie die schematische Südansicht mit halb hoher Doppeltür und vier Nodes
+langen Fahnen, schwarz links und blau rechts. Der Tür-Querschnitt bestätigte
+die offene Nische und die Level-Wand-Hülle. Hashes und Lizenzabgrenzung stehen in
 `docs/textur-beispiele/regierung/QUELLE.md`. Das CC0-Kanzleramtspanorama und
 das CC-BY-SA-Brunnenfoto wurden nur als Referenzen geprüft, nicht heruntergeladen
 oder abgeleitet.
@@ -2224,11 +2233,12 @@ Achtzehn Generatorläufe erzeugten über alle 406 erfassten Projektdateien einen
 Hash-Diff von 0; TXT und Minimaps der Level 1–9 haben null Diff gegen
 `origin/main`. Das ist eine Generator-Messung, keine native Performanceaussage.
 
-Verifiziert: 844/844 Behavior-Checks, 99/99 Unittests in 264,124 s, 12/12
+Verifiziert: 845/845 Behavior-Checks, 99/99 Unittests in 251,608 s, 12/12
 Detection-Tests, Luacheck mit 0 Warnungen/0 Fehlern in 26 Dateien, Pyflakes
-ohne Befund und saubere Whitespace-Checks. Der Coverage-Lauf endete nach 757 s mit Exit 0 bei 306/306 Funktionen
-(100 %) und 5415/5455 Zeilen (99 %); `players.lua` 206/206, Nodes
-344/344, Mapgen 1274/1278, Wander 210/210 und Police 567/580 Zeilen.
+ohne Befund und saubere Whitespace-Checks. Der Coverage-Lauf endete nach 745 s
+mit Exit 0 bei 306/306 Funktionen (100 %) und 5435/5475 Zeilen (99 %);
+`players.lua` 206/206, Nodes 344/344, Mapgen 1294/1298, Wander 210/210 und
+Police 567/580 Zeilen.
 
 Die ursprünglichen fünf Mutationsproben waren exakt attribuiert und
 byteidentisch restauriert: Rasenalarm deaktiviert 839/842 mit drei FAILs,
@@ -2239,6 +2249,13 @@ erreichten ebenfalls ihre exakte Attribution: alte Schild-UV 843/844 mit einem
 FAIL, Stamm um einen Node reduziert 843/844 mit einem FAIL, Glas-Kollision
 deaktiviert 842/844 mit zwei FAILs und Fahnenseiten vertauscht 843/844 mit
 einem FAIL. Der abschließende Restore-Lauf erreichte wieder 844/844.
+
+Die fünf Shell-Mutationsproben wurden ebenfalls exakt atribuiert und
+byteidentisch restauriert: Türhöhe auf y=1..14 zurückgedreht 844/845 mit einem
+FAIL, Wand hinter der Glastür 843/845 mit zwei FAILs, H-Hülle auf
+Regierungsmaterial zurückgestellt 844/845 mit einem FAIL, Fahnen auf zwei
+Nodes verkürzt 844/845 mit einem FAIL und Lampen entfernt 844/845 mit einem
+FAIL. Der finale Restore-Lauf erreichte wieder 845/845.
 Native Lesbarkeit der Schilder und Fahnen im Spiel, tatsächliche Polizei-
 Anfahrt und Rasensuche, Türkollision, Helligkeit und ABM-Performance mit 30
 Cops auf 65.536 Karten-Zellen bleiben für den User-Playtest offen. #89 ist der

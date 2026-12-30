@@ -546,7 +546,7 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   geschlossen und setzt erst nach den Werbetafeln die soliden Nodes
   `door_lower` und `door_upper` mit eigener zweiteiliger Textur. Level 6
   verwendet `closed`; Level 10 ebenfalls, ersetzt die Türzellen im Skin
-  `regierung` aber nicht durch Holz, sondern lässt die massive Regierungswand
+  `regierung` aber nicht durch Holz, sondern lässt die Level-Wand-Hülle
   stehen und unterdrückt Werbetafeln. Level 8 enthält keine H-Regionen und
   daher keine Türen. Level 7 setzt zusätzlich die
   Palette-Option `keep_doors_clear`: Werbetafeln dürfen die
@@ -786,18 +786,23 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   bis zwölf Spieler, `abstand: 25`, `tageszeit: 0.75`, `polizei_tempo: 3.4`,
   `house_floors: 3` und `house_doors: closed`. Der Spawn `(128,244)` liegt in
   der südlichen Start-Esplanade vor den Rasenstreifen. Der nördliche Kubus
-  `K=(104..153,8..46)` bleibt auf y=1..24 kollisionsaktiv und trägt auf y=25
-  das Dach; zwei Kanzleramtsflügel und vier weitere H-Regionen bleiben zwölf
-  Nodes hoch und geschlossen. Vier `I`-Regionen mit je 4×4 Zellen bauen
-  Betonsäulen auf y=1..16 mit Kappe auf y=17. Nur dieses Level emergiert bis
-  y=32; die Bestandslevel behalten ihr Bau-Maximum y=21.
+  `K=(104..153,8..46)` und alle sechs H-Regionen erhalten Außenwände aus
+  `perimeter` (Level-Mauer). Die K-Hülle reicht auf y=1..24 mit durchgehendem
+  Dach auf y=25; H-Wände reichen auf y=1..12 mit durchgehendem Dach auf y=13
+  und zweitem Dachrand auf y=14. Alle Innenräume bleiben hohl, sind aber durch
+  die kollisionsaktiven Hüllen und die geschlossene Glastür unbetretbar. Vier
+  `I`-Regionen mit je 4×4 Zellen bauen Betonsäulen auf y=1..16 mit Kappe auf
+  y=17. Nur dieses Level emergiert bis y=32; die Bestandslevel behalten ihr
+  Bau-Maximum y=21.
   Die Südseite bei z=46 enthält eine doppelte Glasfront: Rahmen und
   Mittelpfosten auf x=122,128,129,135, Glas auf x=123..127 und 130..134, jeweils
-  auf y=1..14, sowie ein durchgehender Betonsturz auf y=15. `government_glass`
-  ist `glasslike`, kollisionsaktiv, unzerstörbar und unbesprühbar; der Kubus
-  hinter der Front bleibt massiv. Zwei 2×2-Atlanten sitzen auf y=11..12 in der
-  Wand: blau auf x=120..121 und schwarz auf x=136..137. Von Süden aus gesehen
-  hängt damit links die schwarze und rechts die blaue Fahne.
+  auf y=1..7, sowie ein durchgehender Level-Wand-Sturz auf y=8. `government_glass`
+  ist `glasslike`, kollisionsaktiv, unzerstörbar und unbesprühbar; direkt hinter
+  der Front ist der hohle Innenraum ohne Wand. Zwei 2×4-Atlanten sitzen auf
+  y=7..10 in der Wand: blau auf x=120..121 und schwarz auf x=136..137. Von
+  Süden aus gesehen hängt damit links die schwarze und rechts die blaue Fahne.
+  Zehn einzelne `lantern_on`-Lampen mit Licht 14 sitzen prozedural auf y=4 vor
+  verteilten Fassaden, ohne Kartenzeichen oder Reachability zu verändern.
   Der Brunnen um `(128,88)` enthält 613 `W`-Wasserzellen auf y=-1..0 über
   Stein, 184 `B`-Steinrandzellen auf y=1 und 212 `Z`-Zaunzellen auf y=1..2.
   `fence_height = 2` gilt nur für den Regierungsskin; der gemeinsame Zaun
@@ -834,8 +839,9 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Post-Build-BFS erreicht exakt diese 52.633 Zellen; Baumstämme sowie freie H-
   und Kanzleramtsinnenräume bleiben versiegelt. Alle 40 NPC-Spawns und 800
   Wanderziele bleiben auf Nicht-Rasen-Wegen. Behavior-Tests prüfen außerdem
-  Kubus-, Glas-, Fahnen-, Baum-, Haus-, Säulen-, Brunnen- und Schildgeometrie
-  zellgenau, Warnschild-Direktplatzierung, stummen Ersteintritt, Cooldown,
+  Level-Wand-Hüllen, die Nische hinter der Tür, Glas-, Fahnen-, Lampen-, Baum-,
+  Haus-, Säulen-, Brunnen- und Schildgeometrie zellgenau,
+  Warnschild-Direktplatzierung, stummen Ersteintritt, Cooldown,
   zweiten freien Cop, Suche, gewöhnliches Gras, Gefangene, 256er-HUD-Grenzen,
   Menü, Symbolabstand und Cleanup bis `(255,255)`.
   Level 10 beginnt bei Origin x=2700 und endet bei x=2955. Beim Mod-Laden
