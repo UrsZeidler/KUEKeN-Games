@@ -29,8 +29,8 @@ Formspecs, i18n): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.m
   werden.“; es entstehen weder Sprühjob, Cooldown, Sound noch Symbol.
 - **Stiller Ladenalarm:** Ein gültiger Sprühstart auf einem Node mit
   `shop_window = 1` – in der Mall beide Schaufenstervarianten – reicht für den
-  Alarm; das fertige Symbol ist nicht nötig. `shop_alarm_at()` wählt aus den
-  aktiven Patrouillen ausschließlich die nächste im Zustand `PATROL`, ohne
+  Alarm; das fertige Symbol ist nicht nötig. `nearest_patrol_alarm_at()` wählt
+  aus den aktiven Patrouillen ausschließlich die nächste im Zustand `PATROL`, ohne
   Telefon- oder Alarmsound. Sie erhält die Gangzelle vor dem Fenster in
   Spielerfußhöhe als `last_known`, läuft dorthin und nutzt danach die vorhandene
   Suche im Umkreis. Cops in `SUSPICIOUS`, `CHASE` oder `RETURN` werden nicht
@@ -38,6 +38,8 @@ Formspecs, i18n): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.m
   behält dessen Ziel und Suche; ein weiterer Alarm nimmt den nächsten freien
   Cop. Ein nicht ausgewählter Verdachtsfall behält Spielerziel und HUD, sodass
   seine normale Rückkehr zu `PATROL` die Anzeige wieder auf „Sicher“ setzt.
+  `shop_alarm_at()` bleibt als Alias erhalten. Denselben Auswahlpunkt nutzt
+  `agitator.check_grass_alarms()` für den stillen Rasenalarm in Level 10.
 - **Sicht:** Patrouillen sehen im 140°-Sichtkegel bis 15 Nodes weit (Sichtlinie
   auf Augenhöhe). Erst Verdacht (Alarm „Verdacht", gelb), nach 1,5 s
   Verfolgung (Alarm „Verfolgung!", rot, pulsierend). Geduckte

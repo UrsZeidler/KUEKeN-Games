@@ -11,7 +11,7 @@ Die Level liegen als Textkarten in `levels/level<N>.txt`:
   `abstand`, `spieler_min`, `spieler_max`, `seed` (stabiler prozeduraler
   Seed, Default Level-Index), `tageszeit` (0–1, 0.5 = Mittag),
   `polizei_tempo`, `house_doors`, `house_floors` und `skin` (`default`,
-  `industrie`, `altstadt`, `plattenbau`, `stadion` oder `mall`) — siehe
+  `industrie`, `altstadt`, `plattenbau`, `stadion`, `mall` oder `regierung`) — siehe
   `parse_level_file` in `init.lua`.
 - **Karte:** ein Zeichen pro Node (`#` Mauer, `-`/`,` Strassen/Pflaster, `H` Haus,
   `F` Fabrikhalle, `R` runder Schornstein, `h`/`k` Schotterhügel,
@@ -19,9 +19,10 @@ Die Level liegen als Textkarten in `levels/level<N>.txt`:
   Stadionstufen mit 1–12 Nodes Höhe, `Q`/`q` zusätzlich ein zwei Nodes hohes
   Gitter auf der äußeren Höhen-12-Kante, `U`/`n` Tunnelweg/Tunnel-Passant,
   `d`/`e`/`f`/`g`/`i`/`j`/`q` überdeckte Tunnelzugänge unter den Stufen
-  7–12, `Z` Stadionzaun, `C` Polizist-Spawn, `N`/`n` Passant-Spawn, …).
-  Level 1–6 sind 128×128,
-  Level 7 bis 9 sind 192×192.
+  7–12, `Z` Zaun mit skin-abhängiger Höhe, `C` Polizist-Spawn, `N`/`n`
+  Passant-Spawn, `K` Regierungs-Kubus, `I` Betonsäule, `W` Brunnenwasser,
+  `B` Brunnenrand, `A` Regierungs-Warnschild, …). Level 1–6 sind 128×128,
+  Level 7 bis 9 sind 192×192 und Level 10 ist 256×256.
 
 `F`-Regionen werden als Fabrikhallen gebaut: kleine Hallen sind 8 Nodes
 hoch, zusammenhängende Grundrisse ab 30×20 Nodes sind 10 Nodes hoch. Regionen
@@ -64,6 +65,7 @@ Höhe. Ihr Körper besteht aus `plattenbau`, die oberste Trittfläche aus
 kletterbaren Stadionzaun. Level 8 verwendet `skin: stadion`: Wege, Trittflächen
 und Spraywände bestehen aus Beton, Rangkörper und SprühSockel aus der
 reduzierten Plattenbau-Textur; `gravel` kommt im Stadion-Skin nicht mehr vor.
+Ohne paletteigene `fence_height` bleibt `Z` zwölf Nodes hoch.
 Da die Karte keine H-/F-Regionen enthält, laufen weder Fenster- und Tür- noch
 Werbetafel-Logik. `U` und `n` bauen den begehbaren Tunnel zwischen den Rängen
 mit fünf Nodes Luft und einer Betondecke auf y=6; `n` ist zusätzlich ein
@@ -77,7 +79,8 @@ Für `skin: stadion` akzeptiert `patrol_route()` neben `-`, `C` und `N` auch
 `,`-Platzzellen, passend zum Generator und dessen zusammenhängendem
 Patrouillennetz. Eine isolierte Startzelle ohne erreichbare Nachbarzelle
 liefert `nil`; `spawn_cops()` verwendet dann sein Quadrat-Fallback, statt zwei
-identische Wegpunkte zu akzeptieren. Andere Skins erhalten keine zusätzlichen Platzzellen.
+identische Wegpunkte zu akzeptieren. Auch `skin: regierung` akzeptiert Platzzellen;
+andere Skins erhalten keine zusätzlichen Platzzellen.
 Die Mall-Zeichen `M`, `W`, `V`, `O`, `S` und `B` bauen massive Shop- und
 Sprühwände bis y=10, normales beziehungsweise beleuchtetes Glas auf y=2..4,
 Produkte auf y=1..4 und Bänke auf y=1. Aus den 6.576 Produkt-Node-Positionen
@@ -117,13 +120,35 @@ Luanti 5.18.1 läuft die Kachelfolge bei `xp` mit z und bei `xn` entgegen z;
 Bildoben liegt auf y=6, Bildunten auf y=5. Der gemeinsame `fence`-Node ist mit
 `not_sprayable = 1` gegen Besprühen gesperrt. Beide Glasvarianten tragen
 `shop_window = 1` für den stillen Ladenalarm in `tag_agitator`.
+Die Regierungszeichen sind bewusst vom Skin `regierung` abhängig: `K` baut
+den massiven Mittelkubus auf y=1..24 mit Steinsockel/-abschluss, Fensterbändern
+und Dach auf y=25; `I` baut 4×4-Säulen auf y=1..16 mit Kappe auf y=17. `W`
+legt Brunnenwasser auf y=-1..0 über Stein, `B` einen Steinrand auf y=1 und
+`Z` den gemeinsamen unbesprühbaren Zaun dank `fence_height = 2` nur auf
+y=1..2. `A` setzt vier Warnschildvarianten aus einem 2×2-Atlas auf y=1..2;
+die +Z-Seite zeigt nach Süden, Lichtstärke und Unbesprühbarkeit sind gepinnt.
+`G` wird im Regierungsskin zu `government_lawn` mit `protected_lawn = 1` und
+`npc_blocked = 1`: Spieler dürfen eintreten, Passanten-Navigation nicht.
+Level 10 enthält den Kubus `(104..153,8..46)`, zwei Kanzleramtsflügel und vier
+weitere H-Regionen mit `house_floors: 3` und `house_doors: closed`. Anders als
+Level 6 ersetzt der Regierungsskin die geschlossenen Türzellen nicht durch
+Holztüren und setzt keine Werbetafeln; die Außenwände bleiben durchgehend
+massiv. Automatische Bordsteine sind in diesem Skin aus, damit sie keine
+Rasenkanten übermalen. Der Build-Bereich wächst nur für Level 10 bis y=32;
+Bestandslevel behalten y=21. Der Spawn `(128,244)` liegt südlich der fünf
+Warnschilder bei z=233. 30 C-, 40 N- und 24 S-Marker sind validiert; alle 24
+S-Positionen haben paarweise strikt mehr als 25 Nodes Abstand. Der Post-Build-
+BFS erreicht 52.639 Spielerzellen einschließlich 7.676 Rasenzellen, während
+geschlossene H-Innenräume unerreichbar bleiben.
 - **Anordnung:** Level i liegt bei Origin `x = (i-1) * 300`;
   `agitator_mapgen.level_origin(i)` liefert den Origin und
   `agitator_mapgen.level_size(level)` Kartenbreite/-höhe. Level 7 beginnt
   daher bei x=1800 und endet bei x=1991; Level 8 liegt bei x=2100 bis 2291,
-  Level 9 bei x=2400 bis 2591. Level 6 endet bei x=1627, sodass trotz
-  `LEVEL_SPACING = 300` nichts
-  überlappt.
+  Level 9 bei x=2400 bis 2591 und Level 10 bei x=2700 bis 2955. Level 6 endet
+  bei x=1627, sodass trotz `LEVEL_SPACING = 300` nichts überlappt. Beim Laden
+  assertet `init.lua` für jedes Paar `origin(i-1) + Breite(i-1) <= origin(i)`;
+  der Behavior-Test wiederholt die Prüfung für alle zehn Level und die freie
+  Reststrecke bis zum nächsten 300er-Raster nach Level 10.
 
 ## Regeneration
 
@@ -142,7 +167,9 @@ python3 tools/gen_mall.py             # Level 9 "Shopping Mall" (192x192)
 python3 tools/gen_mall_texturen.py    # elf eigene Mall-Materialtexturen
 python3 tools/gen_mall_auslagen.py   # fuenf Produktauslagen und fuenf Plakate
 python3 tools/gen_mall_schilder.py   # 21 Leuchtreklamen, Atlanten und Lua-Daten
-python3 tools/gen_minimap.py          # Minimaps fuer Level 1 bis 9
+python3 tools/gen_regierung.py        # Level 10 "Regierungsviertel" (256x256)
+python3 tools/gen_regierung_texturen.py # acht Regierungstexturen und Warnschild
+python3 tools/gen_minimap.py          # Minimaps fuer Level 1 bis 10
 ```
 
 Die Generatoren schreiben Meta + Karte deterministisch; Änderungen immer im
@@ -169,10 +196,11 @@ Tunnel. Der Tunnel umfasst 1.640 Zellen, davon 1.612 `U`, 16 `l` und 12 `n`, sow
 200 überdeckte Zugänge. Weitere 628 `Q`/`q`-Zellen sichern die Außenkante.
 16 S-Positionen bilden einen Kapazitätszeugen mit paarweise strikt mehr als 25
 Nodes Abstand. `gen_stadion_texturen.py` reproduziert die transparente
-Zauntextur. `gen_minimap.py` erzeugt die Minimaps aller neun Level; Level 7
-bis 9 haben 576×576 Pixel und jeweils eine eigene Palette; die Stadion-Palette
-enthält zusätzlich `Q`/`q`, `l` und `n`. Die Mall-Palette enthält die Boden-,
-Wasser-, Brücken- und Zaunzeichen. Deckenlampen werden in der Übersichtskarte
+Zauntextur. `gen_minimap.py` erzeugt die Minimaps aller zehn Level; Level 7
+bis 9 haben 576×576 Pixel und Level 10 768×768 Pixel mit jeweils eigener
+Palette. Die Stadion-Palette enthält zusätzlich `Q`/`q`, `l` und `n`. Die
+Mall-Palette enthält die Boden-, Wasser-, Brücken- und Zaunzeichen; die
+Regierungspalette zusätzlich `K`, `I`, `W`, `B` und `A`. Deckenlampen werden in der Übersichtskarte
 bewusst nicht dargestellt; der Renderer verwendet ausschließlich diese
 Zeichenpalette.
 `gen_mall.py` schreibt ausschließlich `level9.txt` ohne Lampenzeichen: zwei 30
@@ -189,10 +217,20 @@ Glassorten leitet es aus ihren dokumentierten Original-Wrappern ab.
 256×256 und `mall_auslagen.lua`. `gen_mall_schilder.py` erzeugt zusätzlich 25
 Schilder-Atlanten mit PNG-/SVG-Wrappern und die gemeinsame Lua-Datendatei; TXT
 und Minimap bleiben davon unverändert.
+`gen_regierung.py` schreibt ausschließlich `level10.txt` und validiert die
+oben genannten Regierungsgeometrien, 44.963 zusammenhängende Wegzellen,
+52.639 Spielerzellen inklusive Rasen, 30 Cops mit mehr als 40 Nodes
+Spawn-Abstand und mehr als 20 Nodes Paarabstand sowie 24 Kapazitätszeugen.
+`gen_regierung_texturen.py` schreibt acht PNG-/SVG-Paare; das Warnschild ist
+128×128 groß, alle anderen Texturen 64×64 und sämtliche Bilder auf höchstens
+16 Farben reduziert. Der gemeinsame PNG-Writer setzt die Rohdaten zeilenweise
+zusammen; dadurch rendert die 768×768-Minimap in der Sandbox in etwa 0,1 s,
+ohne die PNG-Bytes der Bestandslevel zu verändern.
 Beim damaligen Shift auf vier Level blieben Karten-Nutzdaten und Minimaps
 byteidentisch. Industriebrache und Stadtviertel verwenden Seed 1,
 Marktviertel Seed 2, Nachtlevel Seed 3, Stadtpark Seed 5, Altstadt Seed 6
-Plattenbau-Siedlung Seed 7, Stadion Seed 8 und Shopping Mall Seed 9;
+Plattenbau-Siedlung Seed 7, Stadion Seed 8, Shopping Mall Seed 9 und
+Regierungsviertel Seed 10;
 dadurch sind auch
 die normalisierten Node-Namen-Streams und Patrouillenrouten der Bestandslevel
 unverändert.

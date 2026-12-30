@@ -104,6 +104,20 @@ Werbetafel-Poster sind eigens generierte 256×256-PNGs. Herkunftstabelle und Reg
   `mall_schilder.lua` wird als UTF-8 geschrieben. Die Mapgen-Kachelfolge
   läuft auf `xp` mit z und auf `xn` entgegen z.
 
+- **Regierungsviertel (Level 10):** `government_wall`, `government_window`,
+  `government_window_lit`, `government_stone`, `government_column` und
+  `government_roof` sind unzerstörbare, aber besprühbare Sichtbeton- und
+  Dachnodes. `government_lawn` verwendet die vorhandene Grastextur und trägt
+  `protected_lawn = 1` für den Core-Alarm sowie `npc_blocked = 1` für die
+  Passanten-Navigation. `government_water` ist ein eigener nicht begehbarer,
+  unbesprühbarer Flüssigkeits-Node mit Licht 4. Vier `government_warning_*`-Nodes
+  schneiden das 128×128-Warnschild über `[sheet:2x2:x,y]` auf zwei Nodes Breite
+  und Höhe; die +Z-Seite zeigt nach Süden, alle vier leuchten mit 4 und sind
+  unzerstörbar sowie unbesprühbar. `tools/gen_regierung_texturen.py` erzeugt
+  alle acht PNGs und SVG-Wrapper deterministisch ohne externe Bildquelle oder
+  Systemfont. Herkunft und Referenzlizenzen stehen in
+  `../../docs/textur-beispiele/regierung/QUELLE.md`.
+
 Die Altstadt-Fachwerk-, Fenster- und Türtexturen sind eigene
 Vektorzeichnungen ohne SharpNet- oder sonstige Fremdquelle. Sie greifen den
 Stil der vom User gelieferten Fotovorlage auf, ohne Bildpixel zu übernehmen;

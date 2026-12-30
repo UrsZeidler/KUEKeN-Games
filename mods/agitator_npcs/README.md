@@ -16,6 +16,9 @@ Die Stadtbewohner als NPCs (`person.b3d`, Minecraft-Skin-Layout, 256×256-Skins)
   liegen. So werden geschlossene Innenraeume und Kartenränder abgelehnt.
 - Auch das sechs Nodes weit gesetzte Ausweichziel nach einer 90-Grad-Drehung
   durchläuft dieselbe Reachability-Prüfung.
+- Nodes mit `npc_blocked = 1` gelten für diese Navigation nicht als begehbar.
+  Der geschützte Rasen in Level 10 bleibt dadurch für Spieler betretbar, wird
+  aber bei NPC-Spawns, Wanderzielen und Ausweichzielen abgelehnt.
 - Die Reachability wird pro Level gecacht und bei `spawn_civilians` invalidiert.
   Ist kein Ziel erreichbar, wird die validierte Heimat oder die aktuelle
   Position als Fallback verwendet.

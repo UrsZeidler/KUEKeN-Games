@@ -1,0 +1,85 @@
+# Quellen und Reproduktion: Regierungsviertel (Level 10)
+
+## Eigene Grafiken
+
+Alle acht produktiven Texturen sind originale, deterministische PIL-Zeichnungen
+des KUEKeN-Projekts. Es wurden keine externen Bildpixel, Systemfonts oder
+zusätzlichen Laufzeitabhängigkeiten verwendet. `tools/gen_regierung_texturen.py`
+erzeugt jedes PNG und bettet es anschließend als base64 in einen eigenen
+SVG-Wrapper ein. Die Wrapper enthalten keine `<path>`-Elemente und keine
+externen Bild-URLs. Alle Bilder sind auf höchstens 16 Farben reduziert.
+
+| Datei | Inhalt | PNG-SHA-256 | SVG-SHA-256 |
+|---|---|---|---|
+| `agitator_regierung_wall` | heller Sichtbeton mit Plattenfugen | `c4c42ac1117db592ad1bd4c68ccd7c56b0163b144705ff149b8217d40e58fcb2` | `5381c0202d96df0c33f0a1b2a25f88cc6bd3a5a2e8329ada36e631342a4518d1` |
+| `agitator_regierung_window` | dunkles Glas mit horizontalen Bändern | `bb6306fc842439cddea21886a8fd45785a2757ca893f70676510457de95c2617` | `7499ee1c6801bc9d221ad4878d051460ac5726d239f63fe80e071c5302e3ad03` |
+| `agitator_regierung_window_lit` | warm beleuchtete Glasvariante | `d4753f6b7ec45be329f43141dc109f6d0f7daa32038366b55094c97ce27be12d` | `3a29a9f13b291238dd17f3dc896f5627524dc8285b2a7c5927cc8aed494e9ddb` |
+| `agitator_regierung_stone` | dunkler Sockel, Gesims und Brunnenrand | `19eeac75dadcd1fc31b03b713a73b7c3e51b9f1a7ccfdc0002118e82d321c36a` | `2cb3098bd08e6b9a6574d380e1d98eecec383b62c671b9054268b0fcb92133f9` |
+| `agitator_regierung_column` | Schalungsbeton mit vertikalen Brettern und Ankern | `82bd0f1c6984366fe2498d1d2ba606b447bfa675b22aa86cbad71fa7d0a1001e` | `7aca8f2486999bf4fe21b762e4a03d5a6e30d89539a9654256806b26e4d5c61e` |
+| `agitator_regierung_roof` | dunkles Flachdach | `ce59a50e8f80d8d59f18597ab46df99981f2a18a3589b8e4abfd797fc1705350` | `1375fc1fecced239d30c90625864d4c54f181d5550ce058e8a6a0709daa92558` |
+| `agitator_regierung_water` | blaues Brunnenwasser mit geometrischen Wellen | `336b49202da537cb1a8c16d438cf35b3b4b84a1f0b24c5a71933146795815d31` | `ae3d23f64c6822e8d08d21b8a2ddaa643e774a623671aaa5527920300a9401f1` |
+| `agitator_regierung_warning` | 128×128-Warnschild, vier Textzeilen | `148f43959a3fe347b756a0914c8269d512bc67b46684db51f89bbc17e59d3063` | `63ed89b95db1d3b1c27b06bfaae73d5565f37bea1b7de72fce9e33cc632041d4` |
+
+Die ersten sieben Texturen sind 64×64 groß. Das Warnschild ist 128×128 groß und
+wird von vier Nodes über `[sheet:2x2:x,y]` auf zwei Nodes Breite und Höhe
+aufgeteilt. Sein Text lautet exakt `RASEN BETRETEN, STRENGSTENS VERBOTEN`.
+Die PIL-Standardfont wird nur für ASCII verwendet; es ist keine Umlaut- oder
+Systemfontabhängigkeit nötig. Eine Bildprüfung des Kontaktbogens bestätigte
+alle vier Zeilen als vollständig und lesbar, ohne Ersatzkästchen oder
+Abschneidungen.
+
+Reproduktion aus dem Repo-Root:
+
+```bash
+python3 tools/gen_regierung_texturen.py
+python3 tools/gen_regierung.py
+python3 tools/gen_minimap.py
+```
+
+Die Unittests reproduzieren alle 16 PNG-/SVG-Dateien byteidentisch und prüfen
+Größen, Farbzahl, Wrapper und Warntext. `level10.txt` hat SHA-256
+`31671c96227cc4b1d85ce9d8898c5ea881261aa6f926df274d3b1cdf797b066f`;
+`agitator_mapgen_minimap_level10.png` hat SHA-256
+`a9ecb8e2695eb148e9c529257f8209ce81e0f3eee39b3217260fbedafaa6899d`.
+
+## User-Entwurf
+
+Der vom User hochgeladene einfache Levelentwurf ist die Maßgabe für die fünf
+Gebäudemassen, acht Rasenflächen, den zentralen Brunnen und den südlichen
+Spawn. Upload-SHA-256:
+`0024f82e30781ffaf0c7e2e0e41c2eee41b6504b1f8b50a61f28f50a74795160`.
+Die Datei wird nicht als Spieltextur übernommen. Brunnenzaun, Säulen,
+Straßenbreite, Warnschilder und die südliche Start-Esplanade wurden für die
+256×256-Umsetzung ergänzt.
+
+## Architektur- und Bildreferenzen
+
+Diese Seiten dienten nur der gestalterischen Recherche. Ihre Bilder wurden
+nicht heruntergeladen oder in produktive Texturen übernommen:
+
+- [Bundesregierung: Geschichte und Architektur des Kanzleramts](https://www.bundesregierung.de/breg-de/bundesregierung/bundeskanzleramt/geschichte-bundeskanzleramt-975040):
+  mittlerer Kubus 36 m, Seitenzeilen 18 m.
+- [Schultes Frank Architekten: Bundeskanzleramt Berlin](https://www.schultesfrank.de/portfolio_page/bundeskanzleramt-berlin/):
+  Proportionen und Konstruktion Stahlbeton/Sichtbeton; Fotos auf der Seite
+  sind mit Urheberrechtshinweisen versehen und werden nicht übernommen.
+- [Wikimedia Commons: Bundeskanzleramt 2015.jpg](https://commons.wikimedia.org/wiki/File:Bundeskanzleramt_2015.jpg):
+  Autor Perituss, **CC0 1.0**. Die Dateiseite und Lizenz wurden geprüft. Das
+  Panorama bleibt eine optionale freie Sichtreferenz; keine Bildpixel sind in
+  den Generatoren enthalten.
+- [Wikimedia Commons: Brunnen vor dem Kanzleramt 01.jpg](https://commons.wikimedia.org/wiki/File:Brunnen_vor_dem_Kanzleramt_01.jpg):
+  Autorin Kritzolina, **CC BY-SA 4.0**. Die Dateiseite und Lizenz wurden
+  geprüft. Das Foto wird nur als Referenz genannt und nicht abgeleitet;
+  dadurch entstehen keine Share-Alike-Verpflichtungen für die eigenen
+  Brunnen- und Wassertexturen.
+
+Der User-Wunsch nach vier wuchtigen eckigen Betonsäulen und einem deutlich
+überhöhten Kanzleramt hat Vorrang vor einer detailgenauen realen Kopie.
+
+## Vorhandene Materialien
+
+Gras verwendet weiterhin `agitator_grass.png` aus dem Public-Domain-/Unlicense-
+Pack SharpNet Photo Realism. Straßen, Pflaster, Betonboden und der gemeinsame
+Zaun verwenden die bereits in `docs/TEXTURE_SOURCES.md` dokumentierten
+Bestandsmaterialien. `government_lawn` ist ein eigener funktionaler Node mit
+der vorhandenen Grastextur; `government_water` verwendet dagegen die neue
+eigene Wassertextur und nicht den mall-spezifischen Wasser-Node.

@@ -290,3 +290,29 @@ CC-Lizenz: https://creativecommons.org/publicdomain/zero/1.0/
 Die Quellenverweise und die Hinweise auf Scouser/opengameart.org sind bei
 jeder Weiterverwendung mitzufuehren. Sie stehen zusaetzlich in den SVG-
 `title`/`desc`-Angaben und in den QUELLE.md-Dateien der genannten Ordner.
+
+## Regierungsviertel-Texturen (Level 10, Issue #89)
+
+Die acht neuen Texturen sind originale deterministische PIL-Zeichnungen ohne
+externe Bildpixel oder Systemfont. Sieben Materialtexturen sind 64×64 groß;
+das Warnschild ist 128×128 groß und wird über `[sheet:2x2:x,y]` auf vier Nodes
+verteilt. Alle PNGs haben höchstens 16 Farben und eigene base64-SVG-Wrapper.
+`tools/gen_regierung_texturen.py` reproduziert sämtliche 16 PNG-/SVG-Dateien
+byteidentisch. Der Warntext lautet exakt `RASEN BETRETEN, STRENGSTENS
+VERBOTEN`; die Bildprüfung fand alle vier Zeilen lesbar und ohne Ersatzkästchen.
+
+`government_lawn` verwendet weiterhin die oben dokumentierte SharpNet-
+Grastextur, erhält aber eigene Gruppen für den Rasenalarm und die NPC-Sperre.
+`government_water` verwendet die neue eigene Wassertextur. Wände, Fenster,
+Stein, Säulen und Dach sind eigene Regierungsmaterialien. Details, sämtliche
+SHA-256-Hashes und die Reproduktionskommandos stehen in
+`docs/textur-beispiele/regierung/QUELLE.md`.
+
+Die Architekturrecherche nutzt die offizielle Seite der Bundesregierung und
+die Website des Architekturbüros Schultes Frank nur als Referenz. Das Wikimedia-Panorama
+`Bundeskanzleramt 2015.jpg` von Perituss steht unter geprüfter **CC0-1.0**-
+Lizenz; es wird nicht in die Texturen übernommen. Das Brunnenfoto von
+Kritzolina steht unter geprüfter **CC-BY-SA-4.0**-Lizenz und wird ebenfalls
+nur referenziert, nicht abgeleitet. Es wurden keine externen Bilder heruntergeladen oder ins
+Repo übernommen. Der hochgeladene User-Entwurf bleibt die geometrische
+Maßgabe; Upload-Hash und Abgrenzungen sind in der QUELLE.md dokumentiert.

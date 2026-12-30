@@ -115,7 +115,8 @@ der bisherige offene Tür-Modus aktiv. `! house_floors: 2` legt zwei Geschosse
 zu je vier Nodes fest; ohne den Eintrag bleiben zwei bis vier zufällige
 Geschosse. Neue Level werden in den Generatoren gepflegt und als Textkarte
 plus Minimap erzeugt.
-Die Level 1–6 sind je 128×128 Nodes groß, Level 7 bis 9 sind 192×192 Nodes groß;
+Die Level 1–6 sind je 128×128 Nodes groß, Level 7 bis 9 sind 192×192 Nodes
+groß und Level 10 ist 256×256 Nodes groß;
 alle sind von einer unüberwindbaren Perimeter-Mauer umgeben: Level 1 ist die
 Industriebrache mit Fabrikhallen, rundem Schornstein und wenigen Gegnern zum
 Üben; Level 2 das Stadtviertel, Level 3 das Marktviertel, Level 4 das
@@ -183,12 +184,34 @@ Cops in Verdacht, Verfolgung, Positionssuche oder Rückkehr werden nicht
 umgeleitet. Ein weiterer Alarm wählt daher gegebenenfalls einen anderen freien
 Cop; Ziel und HUD eines Verdachtsfalls bleiben unverändert.
 
+Level 10 ist das Regierungsviertel mit eigenem Skin `regierung`. Der Norden
+wird vom Kanzleramt mit 24 Nodes hohem Mittelkubus, zwei zwölf Nodes hohen
+Flügeln und vier 4×4 Nodes großen, 16 Nodes hohen Betonsäulen geprägt; vier
+weitere Gebäude bleiben geschlossen. Der Brunnen bei `(128,88)` besitzt 613
+Wasserzellen, 184 Steinrandzellen und einen geschlossenen Zaunring aus 212
+Zellen auf y=1..2. Acht Rasenrechtecke mit zusammen 7.676 Zellen sind für
+Spieler betretbar, aber für Passanten-Navigation gesperrt. Beim Betreten
+eines geschützten Rasens alarmiert `agitator.check_grass_alarms()` stumm nur
+die nächste freie Patrouille; ein erneuter Alarm desselben Spielers ist erst
+nach acht Sekunden und erneutem Betreten möglich. Gewöhnliches Gras und
+gefangene Spieler lösen keinen Alarm aus. Fünf je zwei Nodes breite und hoch
+e Warnschilder stehen bei z=233 vor dem Rasen und tragen „RASEN BETRETEN,
+STRENGSTENS VERBOTEN“; sie leuchten mit 4 und sind unbesprühbar. Der Spawn
+`(128,244)` liegt südlich davor. 30 Cops patrouillieren mit Tempo 3,4 über
+das verbundene Straßen- und Platznetz, 40 Passanten bleiben auf Nicht-Rasen-
+wegen. 24 S-Ziele haben paarweise mehr als 25 Nodes Abstand; der Post-Build-
+BFS erreicht 52.639 Spielerzellen und lässt die geschlossenen H-Innenräume
+unerreichbar. Level 10 verwendet 720 Sekunden, zwölf Symbole, fünf bis zwölf
+Spieler und die 768×768-Minimap. Nach Level 9 folgt Level 10 automatisch;
+ur Level 10 endet mit dem finalen Sieg. #92 „Showdown“ bleibt separat.
+
 Sie lassen sich mit `python3 tools/gen_industriebrache.py` (Level 1),
 `python3 tools/gen_level_maps.py` (Level 2 und 4),
 `python3 tools/gen_level3.py` (Level 3), `python3 tools/gen_stadtpark.py`
 (Level 5), `python3 tools/gen_altstadt.py` (Level 6),
 `python3 tools/gen_plattenbau.py` (Level 7), `python3 tools/gen_stadion.py`
-(Level 8) sowie `python3 tools/gen_mall.py` (Level 9) neu erzeugen;
+(Level 8), `python3 tools/gen_mall.py` (Level 9) sowie
+`python3 tools/gen_regierung.py` (Level 10) neu erzeugen;
 `python3 tools/gen_altstadt_texturen.py` erzeugt Fachwerk-, Fenster- und
 Türtexturen der Altstadt, `python3 tools/gen_plattenbau_texturen.py` die
 reduzierte Plattenbaufassade, `python3 tools/gen_stadion_texturen.py` die
@@ -196,8 +219,9 @@ transparente Stadion-Zauntextur, `python3 tools/gen_mall_texturen.py` die
 elf Mall-Materialtexturen, `python3 tools/gen_mall_auslagen.py` fünf
 Produktauslagen und fünf Werbeplakate samt Lua-Daten und
 `python3 tools/gen_mall_schilder.py` die 25 Schilder-Atlanten samt
-Lua-Platzierungsdaten; anschließend schreibt
-`python3 tools/gen_minimap.py` alle neun Minimaps.
+Lua-Platzierungsdaten und `python3 tools/gen_regierung_texturen.py` die acht
+Regierungstexturen einschließlich Warnschild; anschließend schreibt
+`python3 tools/gen_minimap.py` alle zehn Minimaps.
 Änderungen gehören in die Generatoren.
 
 | Level | Zeitlimit | Symbole | Cops | Passanten | Spieler (Min–Max) |
@@ -211,6 +235,7 @@ Lua-Platzierungsdaten; anschließend schreibt
 | 7 (Plattenbau-Siedlung) | 9:00 | 9       | 12   | 35        | 4–10              |
 | 8 (Stadion) | 10:00 | 10 | 15 | 50 | 5–12 |
 | 9 (Shopping Mall) | 8:00 | 8 | 10 | 60 | 4–10 |
+| 10 (Regierungsviertel) | 12:00 | 12 | 30 | 40 | 5–12 |
 
 Beim Levelstart wird angezeigt, für wie viele Spieler die Karte ausgelegt ist;
 weicht die anwesende Spielerzahl ab (zu wenige oder zu viele), gibt es zusätzlich
@@ -220,17 +245,17 @@ Ziel: gemeinsam die geforderte Anzahl Symbole sprühen, bevor die Zeit abläuft 
 der Zähler ist ein Team-Fortschritt, jeder gesprühte Symbolpunkt zählt für
 alle. In **Level 1–4 und 6** zählt ein Symbol nur, wenn kein anderes gezähltes
 Symbol in 20 Nodes Umkreis liegt; **Level 5** verwendet 24 Nodes, **Level 7**
-15 Nodes, **Level 8 und 9** je 25 Nodes (`! abstand` in der jeweiligen
+15 Nodes, **Level 8 bis 10** je 25 Nodes (`! abstand` in der jeweiligen
 Karten-Datei). Der Abstand muss echt größer als der Eintrag sein – genau 24
 Nodes zählen im Stadtpark, genau 20 in Level 1–4 und 6, genau 15 in der
-Plattenbau-Siedlung und genau 25 im Stadion und in der Mall nicht; 26 Nodes
-zählen dort.
+Plattenbau-Siedlung und genau 25 im Stadion, in der Mall und im Regierungsviertel
+nicht; 26 Nodes zählen dort.
 Symbole müssen über die Karte verteilt werden. Zu nah gesprühte Symbole
 bleiben sichtbar (Passanten, Maler, Befreiung), zählen aber nicht.
 Bei einem normalen Levelsieg und bei einer Niederlage werden Polizei, Passanten
 und Maler entfernt, Gefangene freigelassen, Alarme zurückgesetzt und alle Spieler
 auf die Lobby teleportiert. Nach einem normalen Sieg startet das nächste Level
-automatisch nach 4 s. Alle neun Level geschafft → gemeinsamer Sieg; dann
+automatisch nach 4 s. Alle zehn Level geschafft → gemeinsamer Sieg; dann
 bleiben die Spieler in der Stadt und können risikofrei weiter sprühen.
 Erwischt → Rückteleport zum Spawnpunkt, Absitzenzeit als
 Passant – die gesprühten Symbole bleiben erhalten, die anderen können
