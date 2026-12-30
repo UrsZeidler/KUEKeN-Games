@@ -55,7 +55,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   als Level 7, Stadion als Level 8, Stadion-Patrouillen-Review und Shopping
   Mall als Level 9 inklusive Leuchtreklamen, Zaun-Schutz, stillem Ladenalarm,
   Mall-Helligkeit, gelbem R11 und neuen Schaufensterauslagen:
-  Funktionen 304/304 (100 %), Zeilen 5135/5175 (99 %). Der Zeilen-Nenner kommt
+  Funktionen 304/304 (100 %), Zeilen 5134/5174 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -2000,3 +2000,21 @@ Performance.
 - Finale Kontaktbögen aller 25 Schilder-Atlanten und zehn Auslagentexturen:
   keine konkreten Probleme, keine abgeschnittenen Motive oder starken
   Artefakte; R11 exakt und die sehr kleinen Plakat-Fußzeilen noch entzifferbar.
+
+## Plakate in der untersten Schaufensterreihe
+
+Die native Rückmeldung bestätigte die Lesbarkeit der Plakate, wünschte sie aber
+unten statt oben. Die variable Position `2 + (x*13 + z*7) % 3` ist deshalb
+entfallen. Der Mapgen ersetzt ein ausgewähltes Plakat jetzt ausschliesslich bei
+`hh == 2`; alle 65 Plakate liegen in der untersten Schaufensterreihe und keines
+auf y=3 oder y=4. Motiv-, Seiten- und Produktzaehlungen bleiben unveraendert.
+
+Der Behavior-Test prueft jetzt zusaetzlich jede einzelne Plakatposition auf
+y=2. Verifikation: 820/820 Behavior-Checks, 90/90 Unittests in 266 s, 12/12
+Detection-Tests, Luacheck mit 26 Dateien und Pyflakes ohne Befund. Eine Mutation
+nach y=3 erzeugte exakt zwei FAILs (Geometrie und Plakat-Hoehe), 818/820; der
+Restore war byteidentisch und danach wieder 820/820 gruen. Vierzehn
+Generatorlaeufe ueber 379 Dateien ohne Hash-Diff liessen Karten und Minimaps
+unveraendert. Coverage: 304/304 Funktionen und 5134/5174 Zeilen (99 %), Nodes
+244/244, Mapgen 1135/1139. Die native Bestaetigung der neuen unteren Position
+steht noch aus.

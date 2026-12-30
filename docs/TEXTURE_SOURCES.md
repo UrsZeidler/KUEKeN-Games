@@ -279,8 +279,8 @@ verändern. Von 6.576 Produkt-Node-Positionen bleiben 1.041 Bücher-Nodes;
 5.470 Nodes verteilen sich auf die fünf neuen Produktsorten und 65 Nodes auf
 die fünf Plakatmotive. Die Plakate erscheinen 13/14/12/14/12-mal in der
 Reihenfolge Bäckerei/Rabe/Drogerie/Lampen/Lotterie und auf den Seiten
-xp/xn/zp/zn insgesamt 11/9/27/18-mal. Jedes Plakat liegt einzeln auf y=2..4,
-leuchtet mit 6 und besitzt nur auf der zur Glasfront gerichteten Seite das
+xp/xn/zp/zn insgesamt 11/9/27/18-mal. Jedes Plakat liegt einzeln auf y=2 in
+der untersten Schaufensterreihe, leuchtet mit 6 und besitzt nur auf der zur Glasfront gerichteten Seite das
 Plakatbild. Produkte und Plakate sind voll kollisionsaktiv, unzerstörbar und
 tragen im Gegensatz zu den Glasscheiben kein `shop_window`.
 

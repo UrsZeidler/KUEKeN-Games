@@ -697,7 +697,8 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   aber voll kollisionsaktiv und unzerstörbar; direkt dahinter stehen Produkte.
   Normales Glas emittiert mit 3, beleuchtetes Glas mit 10. Aus den 6.576
   Produkt-Node-Positionen wählt der Mapgen deterministisch 1.041 Nodes mit
-  Büchern, 5.470 Nodes mit fünf neuen Produktsorten sowie 65 Plakate. Die fünf Plakatmotive erscheinen
+  Büchern, 5.470 Nodes mit fünf neuen Produktsorten sowie 65 Plakate, alle auf
+  y=2 in der untersten Schaufensterreihe. Die fünf Plakatmotive erscheinen
   13/14/12/14/12-mal auf xp/xn/zp/zn=11/9/27/18; jedes Plakat leuchtet mit 6
   und zeigt nur zur angrenzenden Glasfront. Produkte und Plakate sind solide,
   unzerstörbar und tragen kein `shop_window`.
@@ -739,8 +740,8 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   erreichte Zellen sowie durchgehende zweistöckige Zäune. Der Behavior-Test
   prüft außerdem Wasser- und Restlicht mit 6, helle Panels mit maximal 14,
   jede prozedurale Lampe und jede lampenfreie Zelle auf y=10 sowie sämtliche
-  6.576 Auslagen mit 65 Plakaten, 492 Schilder-Platzierungen, UV-Eckkacheln,
-  582 Node-Varianten und vier Schilder-ABMs sowie Zaun-Sprühschutz, stummer Schaufensteralarm nur für den
+  6.576 Auslagen mit 65 Plakaten unten auf y=2, 492 Schilder-Platzierungen,
+  UV-Eckkacheln, 582 Node-Varianten und vier Schilder-ABMs sowie Zaun-Sprühschutz, stummer Schaufensteralarm nur für den
   nächsten Cop und dessen Suche am Fenster.
   Alle 60 NPC-Spawns und 1.200 Wanderziele bleiben auf Wegen und Brücken, 16
   S-Positionen bilden den Kapazitätszeugen. Level 9 beginnt bei Origin x=2400

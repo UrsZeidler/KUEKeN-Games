@@ -12079,7 +12079,7 @@ do
   local function mall_display_name9(x, y, z)
     local side = mall_poster_side9(x, z)
     if side and (x * 17 + z * 31) % 12 == 0
-        and y == 2 + (x * 13 + z * 7) % 3 then
+        and y == 2 then
       local poster = display_defs9.posters[(4 * x + 3 * z) % #display_defs9.posters + 1]
       return poster.name .. "_" .. side
     end
@@ -12217,6 +12217,8 @@ do
               poster_total9 = poster_total9 + 1
               poster_counts9[key] = (poster_counts9[key] or 0) + 1
               side_counts9[side] = (side_counts9[side] or 0) + 1
+              display_expect9(y == 2,
+                string.format("Plakat-Hoehe x=%d z=%d y=%d %s", x, z, y, name))
             else
               product_counts9[name] = (product_counts9[name] or 0) + 1
             end
@@ -12263,7 +12265,7 @@ do
         end
       end
     end
-    check("Level 9 Mall: 6576 Auslagen mit 65 ausgerichteten Plakaten und sechs Produktsorten",
+    check("Level 9 Mall: 6576 Auslagen, 65 Plakate unten auf y=2 und sechs Produktsorten",
       displays_ok9, display_bad9)
   end
 

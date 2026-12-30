@@ -193,32 +193,36 @@ Die Kartenzeichen und die Minimap bleiben unverändert. Für jede der 1.644
 - 1.041 Nodes mit den bisherigen Büchern,
 - 1.088 Kleidung, 1.094 Spielzeug, 1.106 Flaschen, 1.088 Schuhe und
   1.094 Hüte,
-- 65 einzelne Plakate auf y=2..4: 13 Bäckerei, 14 Rabe, 12 Drogerie,
+- 65 einzelne Plakate auf y=2 in der untersten Schaufensterreihe:
+  13 Bäckerei, 14 Rabe, 12 Drogerie,
   14 Lampen und 12 Lotterie.
 
-Die Plakatseiten xp/xn/zp/zn zählen 11/9/27/18. Ein Plakat ersetzt nur einen
-Node in einer direkten Glasnachbarspalte; die übrige Spalte bleibt mit
-Produkten gefüllt. Jede der fünf Plakatgrafiken besitzt vier Node-Varianten.
-Nur die zur Glasfront gerichtete Tile zeigt das Plakat, die anderen fünf
+Die Plakatseiten xp/xn/zp/zn zählen 11/9/27/18. Nach der nativen Rückmeldung
+wurde die frühere Verteilung über y=2..4 durch die feste Position y=2 ersetzt.
+Ein Plakat ersetzt nur einen Node in einer direkten Glasnachbarspalte; die
+übrige Spalte bleibt mit Produkten gefüllt. Jede der fünf Plakatgrafiken
+besitzt vier Node-Varianten. Nur die zur Glasfront gerichtete Tile zeigt das
+Plakat, die anderen fünf
 zeigen die bisherige Produkttextur. Plakate haben `paramtype = "light"` und
 `light_source = 6`; Produkte und Plakate sind voll kollisionsaktiv,
 unzerstörbar und besitzen kein `shop_window`.
 
 Die Behavior-Suite prüft alle 6.576 Positionen, die Motiv- und Seitenzahlen,
-alle 25 neuen Node-Varianten, Sichtflächen, Licht und Kollision sowie weiterhin
-den stillen Alarm ausschließlich an beiden Glasvarianten. Die 90/90 Unittests,
-  12/12 Detection-Tests und 820/820 Behavior-Checks sind grün; Luacheck und
-  Pyflakes sind sauber. Die Coverage liegt bei 304/304 Funktionen und
-  5135/5175 Zeilen (99 %) mit 40 bekannten Restzeilen. Neun
-Mutationsproben für Dimfaktor, R11-Text/-Höhe, Glaslicht/-farben,
-Plakatauswahl/-ausrichtung/-größe und Produktformel hatten exakte FAIL-
-Attribution und byteidentische Restores. Vierzehn Generatorläufe reproduzieren
-379 Dateien ohne Hash-Diff; Level 1–9, TXT-Dateien und Minimaps blieben
-unverändert. Finale Kontaktbögen aller 25 Schilder und zehn Auslagen zeigten
-keine konkreten Probleme; nur die sehr kleinen Plakat-Fußzeilen sind klein,
-aber noch entzifferbar.
+jede Plakatposition auf y=2, alle 25 neuen Node-Varianten, Sichtflächen, Licht
+und Kollision sowie weiterhin den stillen Alarm ausschließlich an beiden
+Glasvarianten. Die 90/90 Unittests, 12/12 Detection-Tests und 820/820
+Behavior-Checks sind grün; Luacheck und Pyflakes sind sauber. Die Coverage liegt
+bei 304/304 Funktionen und 5134/5174 Zeilen (99 %) mit 40 bekannten Restzeilen.
+Neun frühere Mutationsproben und die zusätzliche Höhenmutation nach y=3 hatten
+exakte FAIL-Attribution und byteidentische Restores; letztere erzeugte genau
+zwei FAILs (818/820). Vierzehn Generatorläufe reproduzieren 379 Dateien ohne
+Hash-Diff; Level 1–9, TXT-Dateien und Minimaps blieben unverändert. Finale
+Kontaktbögen aller 25 Schilder und zehn Auslagen zeigten keine konkreten
+Probleme; nur die sehr kleinen Plakat-Fußzeilen sind klein, aber noch
+entzifferbar.
 
 Offen ist ein erneuter nativer Playtest der neuen Helligkeit, des zusätzlichen
-R11, der Plakatleserichtung auf allen vier Frontausrichtungen, der Sicht
+R11, der unteren Plakatposition und Leserichtung auf allen vier
+Frontausrichtungen, der Sicht
 hinter beiden Glassorten und der Performance. Die automatisierten Tests und
 Bildprüfungen ersetzen diese native Gegenprobe nicht.

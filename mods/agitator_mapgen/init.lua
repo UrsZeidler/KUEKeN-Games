@@ -836,10 +836,9 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 						if poster_side and (x * 17 + z * 31) % 12 == 0 then
 							poster = MALL_DISPLAYS.posters[(4 * x + 3 * z) % #MALL_DISPLAYS.posters + 1]
 						end
-						local poster_y = 2 + (x * 13 + z * 7) % 3
 						for hh = 1, 4 do
 							local node = mall_product_node(x, hh, z)
-							if poster and hh == poster_y then
+							if poster and hh == 2 then
 								node = cid[poster.key .. "_" .. poster_side]
 							end
 							set(lx(x), ground_y + hh, lz(z), node)

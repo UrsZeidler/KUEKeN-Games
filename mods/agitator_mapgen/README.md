@@ -82,8 +82,8 @@ Die Mall-Zeichen `M`, `W`, `V`, `O`, `S` und `B` bauen massive Shop- und
 Sprühwände bis y=10, normales beziehungsweise beleuchtetes Glas auf y=2..4,
 Produkte auf y=1..4 und Bänke auf y=1. Aus den 6.576 Produkt-Node-Positionen
 wählt der Mapgen ohne `math.random` sechs Produktsorten und 65 einzelne Plakate
-auf y=2..4; jedes Plakat zeigt zur angrenzenden Glasfront. `A` ist ein nicht begehbarer
-Flüssigkeits-Node auf y=-1 und y=0; `E` ergänzt 350 Zellen an den
+auf y=2, der untersten Schaufensterreihe; jedes Plakat zeigt zur angrenzenden
+Glasfront. `A` ist ein nicht begehbarer Flüssigkeits-Node auf y=-1 und y=0; `E` ergänzt 350 Zellen an den
 Wasserlängskanten. `u` ist begehbarer Brückenboden auf y=0. Die 350 `E`- und
 72 `G`-Zellen verwenden denselben kollisionsaktiven `fence`-Node wie das
 Stadion, aber nur auf y=1..2; y=3..10 bleibt darüber frei. Gänge und Brücken
