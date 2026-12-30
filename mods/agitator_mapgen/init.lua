@@ -298,8 +298,7 @@ local SKINS = {
 			["-"] = "mall_floor", ["C"] = "mall_floor", ["N"] = "mall_floor",
 			[","] = "mall_floor", ["X"] = "mall_floor", ["#"] = "mall_floor",
 			["A"] = "mall_water", ["E"] = "mall_water",
-			["u"] = "mall_bridge", ["r"] = "mall_bridge", ["v"] = "mall_bridge",
-			["w"] = "mall_bridge", ["x"] = "mall_bridge", ["G"] = "mall_bridge",
+			["u"] = "mall_bridge", ["G"] = "mall_bridge",
 		},
 		walls = { "mall_wall" },
 		sockel = "mall_wall",
@@ -779,10 +778,9 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 						set(lx(x), ground_y + hh, lz(z), cid[pal.fence or "fence"])
 					end
 				elseif cfg.skin == "mall" and (c == "M" or c == "W" or c == "V"
-					or c == "O" or c == "B" or c == "I" or c == "J" or c == "S"
-					or c == "m" or c == "o" or c == "A" or c == "E" or c == "G"
-					or c == "u" or c == "r" or c == "v" or c == "w" or c == "x"
-					or c == "-" or c == "P" or c == "C" or c == "N") then
+					or c == "O" or c == "B" or c == "S" or c == "A" or c == "E"
+					or c == "G" or c == "u" or c == "-" or c == "P"
+					or c == "C" or c == "N") then
 					if c == "M" then
 						for hh = 1, 10 do
 							set(lx(x), ground_y + hh, lz(z), cid.mall_wall)
@@ -808,14 +806,6 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 						for hh = 2, 10 do
 							set(lx(x), ground_y + hh, lz(z), cid.air)
 						end
-					elseif c == "I" or c == "J" or c == "m" or c == "o"
-						or c == "r" or c == "v" or c == "w" or c == "x" then
-						for hh = 1, 9 do
-							set(lx(x), ground_y + hh, lz(z), cid.air)
-						end
-						set(lx(x), ground_y + 10, lz(z),
-							(c == "J" or c == "o" or c == "v" or c == "x")
-							and cid.mall_light_flicker or cid.mall_light)
 					elseif c == "S" then
 						set(lx(x), ground_y + 1, lz(z), cid[pal.spray_base])
 						for hh = 2, 4 do
@@ -837,6 +827,12 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 						end
 					end
 					set(lx(x), ground_y + 11, lz(z), cid.mall_ceiling)
+					if (c == "-" or c == "P" or c == "C" or c == "N" or c == "u")
+						and x % 2 == 0 and z % 2 == 0 then
+						local flicker = (math.floor(x / 2) * 3 + math.floor(z / 2) * 5) % 8 == 1
+						set(lx(x), ground_y + 10, lz(z),
+							flicker and cid.mall_light_flicker or cid.mall_light)
+					end
 				elseif c == "S" then
 					set(lx(x), ground_y + 1, lz(z), cid[pal.spray_base])
 					for hh = 2, 4 do
@@ -1406,9 +1402,7 @@ function agitator_mapgen.patrol_route(level_index, start, seed)
 		local c = grid_char(map, x, z)
 		return c == "-" or c == "C" or c == "N"
 			or (c == "," and cfg.skin == "stadion")
-			or (cfg.skin == "mall" and (c == "I" or c == "J"
-				or c == "m" or c == "o" or c == "u" or c == "r" or c == "v"
-				or c == "w" or c == "x"))
+			or (cfg.skin == "mall" and c == "u")
 	end
 	local sx = math.floor(start.x - origin.x)
 	local sz = math.floor(start.z - origin.z)
@@ -1522,8 +1516,7 @@ function agitator_mapgen.street_points(level_index)
 	local function road(x, z)
 		local c = grid_char(map, x, z)
 		return c == "-" or c == "C" or c == "N"
-			or (cfg.skin == "mall" and (c == "I" or c == "J" or c == "m" or c == "o"
-			or c == "u" or c == "r" or c == "v" or c == "w" or c == "x"))
+			or (cfg.skin == "mall" and c == "u")
 	end
 	local function collect(offset)
 		local found = {}

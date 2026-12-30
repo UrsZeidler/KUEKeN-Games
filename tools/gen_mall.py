@@ -40,29 +40,18 @@ META_ORDER = (
     "spieler_max", "seed", "skin",
 )
 DIRECTIONS = ((1, 0), (-1, 0), (0, 1), (0, -1))
-WALKABLE = frozenset("-PCNIJurvmowx")
-ROAD = frozenset("-CNIJurvmowx")
+WALKABLE = frozenset("-PCNu")
+ROAD = frozenset("-CNu")
 COP_ROAD = ROAD
-LIGHT_ANCHOR_CHARS = frozenset("IJrv")
-LIGHT_SATELLITE_FOR = {"I": "m", "J": "o", "r": "w", "v": "x"}
-LIGHT_CHARS = frozenset("IJrvmowx")
-LIGHT_BLOCK_OFFSETS = tuple((dx, dz) for dz in (-1, 0) for dx in (-1, 0))
-BRIDGE_CHARS = frozenset("urvGwx")
-BRIDGE_WALK_CHARS = frozenset("urvwx")
+BRIDGE_CHARS = frozenset("uG")
+BRIDGE_WALK_CHARS = frozenset("u")
 WATER_CHARS = frozenset("AE")
 FENCE_CHARS = frozenset("EG")
 SHOP_CHARS = frozenset("MWVOS")
-ALLOWED_CHARS = frozenset("#-PCNIJurvmowxABMWVOSEG")
+ALLOWED_CHARS = frozenset("#-PCNuABMWVOSEG")
 BENCH_CELLS = tuple(
     [(x, z) for z in (20, 80, 140, 175) for x in range(65, 70)]
     + [(x, z) for z in (55, 115) for x in range(116, 121)]
-)
-LIGHT_RADIUS = 5
-LIGHT_OFFSETS = tuple(
-    (dx, dz)
-    for dz in range(-LIGHT_RADIUS, LIGHT_RADIUS + 1)
-    for dx in range(-LIGHT_RADIUS, LIGHT_RADIUS + 1)
-    if abs(dx) + abs(dz) <= LIGHT_RADIUS
 )
 COP_SPAWN_MIN_DISTANCE = 25
 COP_PAIR_MIN_DISTANCE = 15
@@ -186,127 +175,6 @@ def apply_front(grid, spec):
                     grid[pz][px] = "O"
 
 
-def place_lights(grid):
-    targets = {(x, z) for z in range(SIZE) for x in range(SIZE)
-               if grid[z][x] in "-Pu"}
-    candidates = {(x, z) for z in range(SIZE) for x in range(SIZE)
-                  if grid[z][x] in "-u"}
-    lights = {cell for cell in candidates
-              if cell[0] % 6 == 0 and cell[1] % 5 == 0}
-    for x, z in sorted(targets, key=lambda p: (p[1], p[0])):
-        if any((x + dx, z + dz) in lights for dx, dz in LIGHT_OFFSETS):
-            continue
-        if (x, z) in candidates and (x, z) not in lights:
-            chosen = (x, z)
-        else:
-            options = [(x + dx, z + dz) for dx, dz in LIGHT_OFFSETS
-                       if (x + dx, z + dz) in candidates
-                       and (x + dx, z + dz) not in lights]
-            assert options, ("Keine Lichtposition", x, z)
-            chosen = min(options, key=lambda p: (
-                distance_squared(p, (x, z)), p[1], p[0]))
-        lights.add(chosen)
-    bridge_index = 0
-    for index, (x, z) in enumerate(sorted(lights, key=lambda p: (p[1], p[0]))):
-        if grid[z][x] == "u":
-            flicker = bridge_index % 3 == 1
-            bridge_index += 1
-            grid[z][x] = "v" if flicker else "r"
-        else:
-            flicker = index % 8 == 1
-            grid[z][x] = "J" if flicker else "I"
-
-
-def block_cells(x, z, dx, dz):
-    return tuple((x + dx + ox, z + dz + oz)
-                 for oz in (0, 1) for ox in (0, 1))
-
-
-def expand_light_blocks(grid):
-    anchors = sorted((x, z) for z in range(SIZE) for x in range(SIZE)
-                     if grid[z][x] in LIGHT_ANCHOR_CHARS)
-    assert len(anchors) == 572, ("Lichtanker", len(anchors), 572)
-    used = set()
-    displaced = []
-    for x, z in anchors:
-        anchor = grid[z][x]
-        base = "u" if anchor in "rv" else "-"
-        options = []
-        for dx, dz in LIGHT_BLOCK_OFFSETS:
-            cells = block_cells(x, z, dx, dz)
-            if all(0 <= cx < SIZE and 0 <= cz < SIZE
-                   and ((cx, cz) == (x, z) or grid[cz][cx] in (base, "N"))
-                   for cx, cz in cells):
-                markers = sum(grid[cz][cx] == "N" for cx, cz in cells)
-                options.append((markers, cells))
-        assert options, ("Keine 2x2-Lichtposition", x, z)
-        cells = min(options, key=lambda option: option[0])[1]
-        assert not used.intersection(cells), ("Lichtblock ueberlappt", x, z)
-        satellite = LIGHT_SATELLITE_FOR[anchor]
-        for cx, cz in cells:
-            if (cx, cz) != (x, z):
-                if grid[cz][cx] == "N":
-                    displaced.append((cx, cz))
-                grid[cz][cx] = satellite
-        used.update(cells)
-    assert len(used) == 2288, ("Lampen-Nodes", len(used), 2288)
-    for x, z in displaced:
-        options = [(distance_squared((x, z), (nx, nz)), nz, nx)
-                   for nz in range(SIZE) for nx in range(SIZE)
-                   if grid[nz][nx] == "-" and (nx, nz) not in used]
-        assert options, ("Kein Ersatz-Passantenspawn", x, z)
-        _, nz, nx = min(options)
-        grid[nz][nx] = "N"
-    assert len(cells_with_char(grid, "N")) == META["passanten"]
-
-
-def light_block_options(grid, x, z):
-    anchor = grid[z][x]
-    satellite = LIGHT_SATELLITE_FOR[anchor]
-    options = []
-    for dx, dz in LIGHT_BLOCK_OFFSETS:
-        cells = block_cells(x, z, dx, dz)
-        if all(0 <= cx < SIZE and 0 <= cz < SIZE
-               and grid[cz][cx] == (anchor if (cx, cz) == (x, z) else satellite)
-               for cx, cz in cells):
-            options.append(cells)
-    return options
-
-
-def light_blocks(grid):
-    blocks = []
-    used = set()
-    for x, z in sorted((x, z) for z in range(SIZE) for x in range(SIZE)
-                       if grid[z][x] in LIGHT_ANCHOR_CHARS):
-        options = light_block_options(grid, x, z)
-        assert len(options) == 1, ("Lichtblock fehlt/mehrdeutig", x, z, len(options))
-        cells = options[0]
-        assert not used.intersection(cells), ("Lichtblock ueberlappt", x, z)
-        used.update(cells)
-        blocks.append(cells)
-    lights = set()
-    for char in LIGHT_CHARS:
-        lights |= cells_with_char(grid, char)
-    assert used == lights, ("Lichtblock unvollstaendig",
-                            len(lights - used), len(used - lights))
-    return blocks
-
-
-def max_light_distance(grid):
-    lights = set()
-    for char in LIGHT_CHARS:
-        lights |= cells_with_char(grid, char)
-    worst = 0
-    for z in range(SIZE):
-        for x in range(SIZE):
-            if grid[z][x] not in WALKABLE:
-                continue
-            distance = min((abs(x - lx) + abs(z - lz) for lx, lz in lights),
-                           default=SIZE * 2)
-            worst = max(worst, distance)
-    return worst
-
-
 def place_fences(grid):
     for z in range(1, SIZE - 1):
         if in_cross(z):
@@ -344,7 +212,6 @@ def make_grid():
         grid[z][x] = "B"
     assert grid[SPAWN[1]][SPAWN[0]] == "-"
     grid[SPAWN[1]][SPAWN[0]] = "P"
-    place_lights(grid)
     cop_candidates = {cell for cell in spawn_candidates(grid)
                       if distance_squared(cell, SPAWN) > COP_SPAWN_MIN_DISTANCE ** 2}
     cops = select_farthest(cop_candidates, META["cops"], {SPAWN})
@@ -354,7 +221,6 @@ def make_grid():
     civilians = select_farthest(cells_with_char(grid, "-"), META["passanten"], selected)
     for x, z in civilians:
         grid[z][x] = "N"
-    expand_light_blocks(grid)
     return grid
 
 
@@ -450,15 +316,11 @@ def validate(grid):
                 assert grid[z][x] in BRIDGE_WALK_CHARS, ("Bruecke offen", x, z)
     expected_counts = {
         "P": 1, "C": 10, "N": 60, "B": 30, "S": 32,
-        "A": 1750, "E": 350, "G": 72,
-        "I": 494, "J": 72, "r": 4, "v": 2,
-        "m": 1482, "o": 216, "w": 12, "x": 6, "u": 84,
+        "A": 1750, "E": 350, "G": 72, "u": 108,
     }
     for char, expected in expected_counts.items():
         actual = sum(row.count(char) for row in grid)
         assert actual == expected, (char, actual, expected)
-    blocks = light_blocks(grid)
-    assert len(blocks) == 572, ("Lichtbloecke", len(blocks), 572)
     for row_index, z0, z1 in SHOP_SEGMENTS:
         start, end = SHOP_ROWS[row_index]
         for z in range(z0, z1 + 1):
@@ -469,7 +331,6 @@ def validate(grid):
     assert len(glass) * 3 > len(front_cells(specs)) * 2, "Zu wenig Schaufenster"
     assert len(cells_with_char(grid, "V")) * 2 > len(glass), "Zu wenig Licht im Glas"
     assert set(BENCH_CELLS) == cells_with_char(grid, "B")
-    assert max_light_distance(grid) <= LIGHT_RADIUS, ("Lichtabdeckung", max_light_distance(grid))
     seen = reachable(grid, SPAWN, WALKABLE)
     character_cells = {(x, z) for z in range(SIZE) for x in range(SIZE)
                        if grid[z][x] in WALKABLE}
@@ -525,8 +386,6 @@ def main():
     print("Validiert: 192x192, 2 breite Laengsgaenge, 3 Quergaenge, 20 Shops")
     print("Zeichen:", counts)
     print(f"Begehbar zusammenhaengend: {len(seen)}; Kapazitaetszeuge: {len(witness)}")
-    print("Lichtbloecke:", len(light_blocks(grid)), "; Lampen-Nodes: 2288")
-    print("Maximaler Lichtabstand:", max_light_distance(grid))
     print("Geschrieben:", level_path)
 
 

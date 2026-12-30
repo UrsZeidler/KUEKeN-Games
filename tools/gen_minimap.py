@@ -125,10 +125,6 @@ MALL_PALETTE = {
     "E": (100, 130, 140),
     "G": (230, 230, 220),
     "u": (210, 145, 70),
-    "r": (255, 220, 140),
-    "v": (255, 180, 60),
-    "w": (255, 220, 140),
-    "x": (255, 180, 60),
     "M": (215, 218, 220),
     "W": (140, 210, 225),
     "V": (255, 235, 165),
@@ -137,9 +133,14 @@ MALL_PALETTE = {
     "B": (145, 95, 55),
     "I": (255, 255, 235),
     "J": (255, 190, 80),
-    "m": (255, 255, 235),
-    "o": (255, 190, 80),
 }
+
+
+def mall_light_at(x, z, char):
+    if char not in "-PCNu" or x % 2 != 0 or z % 2 != 0:
+        return None
+    return "J" if ((x // 2) * 3 + (z // 2) * 5) % 8 == 1 else "I"
+
 
 SKIN_PALETTES = {
     "default": PALETTE,
@@ -226,7 +227,8 @@ def render_map(src, dst):
     if not rows:
         print("ueberspringe", src, "(keine Zeilen)")
         return
-    pal = palette_for(read_skin(src))
+    skin = read_skin(src)
+    pal = palette_for(skin)
     fallback = pal["."]
     w = max(len(r) for r in rows)
     h = len(rows)
@@ -236,7 +238,12 @@ def render_map(src, dst):
         row = rows[z]
         prow = []
         for x in range(w):
-            color = pal.get(row[x] if x < len(row) else ".", fallback)
+            char = row[x] if x < len(row) else "."
+            color = pal.get(char, fallback)
+            if skin == "mall":
+                light = mall_light_at(x, z, char)
+                if light is not None:
+                    color = pal[light]
             rgba = (color[0], color[1], color[2], 255)
             prow.extend([rgba] * PPN)
         for _ in range(PPN):

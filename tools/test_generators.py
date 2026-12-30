@@ -834,41 +834,17 @@ class MallGeneratorTests(unittest.TestCase):
             self.assertEqual(mall.make_map(grid), fh.read())
         self.assertEqual((len(grid), len(grid[0])), (192, 192))
         expected = {
-            "#": 764, "-": 10805, "A": 1750, "E": 350, "G": 72,
-            "B": 30, "C": 10, "I": 494, "J": 72, "M": 18152,
-            "N": 60, "O": 1644, "P": 1, "S": 32, "V": 548, "W": 274,
-            "m": 1482, "o": 216, "r": 4, "u": 84, "v": 2, "w": 12, "x": 6,
+            "#": 764, "-": 13069, "A": 1750, "E": 350, "G": 72,
+            "B": 30, "C": 10, "M": 18152, "N": 60, "O": 1644,
+            "P": 1, "S": 32, "V": 548, "W": 274, "u": 108,
         }
         for char, count in expected.items():
             self.assertEqual(sum(row.count(char) for row in grid), count, char)
+        self.assertTrue(set("IJrvmowx").isdisjoint(set("".join("".join(row)
+                                                               for row in grid))))
         seen = mall.reachable(grid, mall.SPAWN, mall.WALKABLE)
         self.assertEqual(len(seen), 13248)
         self.assertEqual(len(mall.spray_capacity_witness(grid, seen)), 16)
-        self.assertEqual(mall.max_light_distance(grid), 5)
-        blocks = mall.light_blocks(grid)
-        self.assertEqual(len(blocks), 572)
-        self.assertTrue(all(len(block) == 4 for block in blocks))
-        self.assertEqual(len(set().union(*map(set, blocks))), 2288)
-        for block in blocks:
-            anchors = [cell for cell in block
-                       if grid[cell[1]][cell[0]] in mall.LIGHT_ANCHOR_CHARS]
-            self.assertEqual(len(anchors), 1)
-            anchor = anchors[0]
-            anchor_char = grid[anchor[1]][anchor[0]]
-            satellite = mall.LIGHT_SATELLITE_FOR[anchor_char]
-            for x, z in block:
-                expected = anchor_char if (x, z) == anchor else satellite
-                self.assertEqual(grid[z][x], expected)
-        lights = sum(sum(row.count(char) for row in grid)
-                     for char in mall.LIGHT_CHARS)
-        self.assertEqual(lights, 2288)
-        self.assertEqual(sum(row.count(char) for row in grid for char in "Irmw"), 1992)
-        self.assertEqual(sum(row.count(char) for row in grid for char in "Jvox"), 296)
-        self.assertEqual(sum(row.count(char) for row in grid for char in "IJrv"), 572)
-        self.assertEqual(sum(row.count(char) for row in grid for char in "mowx"), 1716)
-        civilians = mall.cells_with_char(grid, "N")
-        self.assertIn((87, 67), civilians)
-        self.assertNotIn((88, 67), civilians)
         bridges = set().union(*(mall.cells_with_char(grid, char)
                                 for char in mall.BRIDGE_CHARS))
         walkable_bridges = set().union(*(mall.cells_with_char(grid, char)
@@ -881,6 +857,24 @@ class MallGeneratorTests(unittest.TestCase):
         self.assertEqual(len(walkable_bridges), 108)
         self.assertEqual(len(water), 2100)
         self.assertEqual(len(fences), 422)
+        lights = set()
+        light_counts = {"I": 0, "J": 0}
+        for z, row in enumerate(grid):
+            for x, char in enumerate(row):
+                light = gen_minimap.mall_light_at(x, z, char)
+                if light is not None:
+                    lights.add((x, z))
+                    light_counts[light] += 1
+        self.assertEqual(len(lights), 3393)
+        self.assertEqual(light_counts, {"I": 2971, "J": 422})
+        offsets = [(dx, dz) for dz in range(-2, 3) for dx in range(-2, 3)
+                   if abs(dx) + abs(dz) <= 2]
+        worst = 0
+        for x, z in seen:
+            distance = min(abs(dx) + abs(dz) for dx, dz in offsets
+                           if (x + dx, z + dz) in lights)
+            worst = max(worst, distance)
+        self.assertEqual(worst, 2)
 
     def test_shops_glas_produkte_und_gaenge(self):
         grid = mall.make_grid()
@@ -932,7 +926,6 @@ class MallGeneratorTests(unittest.TestCase):
                     expected = "E" if x in mall.WATER_X else "A"
                     self.assertEqual(grid[z][x], expected)
         self.assertEqual(set(mall.BENCH_CELLS), mall.cells_with_char(grid, "B"))
-        self.assertEqual(mall.max_light_distance(grid), mall.LIGHT_RADIUS)
 
     def test_validator_erkennt_geometrie_und_marker(self):
         grid = mall.make_grid()
@@ -946,23 +939,6 @@ class MallGeneratorTests(unittest.TestCase):
         x, z = min(mall.cells_with_char(grid, "B"))
         grid[z][x] = "-"
         self.assert_validation_error(grid, "'B', 29, 30")
-        grid = mall.make_grid()
-        x, z = min(mall.cells_with_char(grid, "I"))
-        grid[z][x] = "-"
-        self.assert_validation_error(grid, "'I', 493, 494")
-        grid = mall.make_grid()
-        x, z = min(mall.cells_with_char(grid, "m"))
-        grid[z][x] = "-"
-        self.assert_validation_error(grid, "'m', 1481, 1482")
-        grid = mall.make_grid()
-        x, z = min(mall.cells_with_char(grid, "m"))
-        grid[z][x] = "-"
-        nx, nz = next((nx, nz) for nz in range(mall.SIZE)
-                      for nx in range(mall.SIZE)
-                      if grid[nz][nx] == "-"
-                      and abs(nx - x) + abs(nz - z) > 20)
-        grid[nz][nx] = "m"
-        self.assert_validation_error(grid, "Lichtblock")
         grid = mall.make_grid()
         x, z = min(mall.cells_with_char(grid, "u"))
         grid[z][x] = "A"
@@ -984,12 +960,19 @@ class MallGeneratorTests(unittest.TestCase):
         grid[z][x] = "M"
         self.assert_validation_error(grid, "'S', 31, 32")
         grid = mall.make_grid()
+        x, z = min(mall.cells_with_char(grid, "-"))
+        grid[z][x] = "I"
+        self.assert_validation_error(grid, "Unbekanntes Zeichen")
+        grid = mall.make_grid()
         grid[32][4] = "M"
         self.assert_validation_error(grid, "Cop-Zone nicht frei")
         grid = mall.make_grid()
+        block_z = next(z for z in range(1, 191)
+                       if all(grid[z][x] == "-" for start, end in mall.VERTICAL
+                              for x in range(start, end + 1)))
         for start, end in mall.VERTICAL:
             for x in range(start, end + 1):
-                grid[6][x] = "M"
+                grid[block_z][x] = "M"
         self.assert_validation_error(grid, "Wege nicht zusammenhaengend")
 
     def test_produktiv_minimap_renderer_akzeptiert_level_9(self):
@@ -1001,11 +984,21 @@ class MallGeneratorTests(unittest.TestCase):
             width, height, pixels = gen_textures.read_png(output)
         self.assertEqual((width, height), (576, 576))
         grid = mall.make_grid()
-        for char in ("-", "M", "W", "V", "O", "S", "B", "I", "J",
-                     "m", "o", "A", "E", "G", "u", "r", "v", "w", "x", "P"):
+        for char in ("-", "M", "W", "V", "O", "S", "B", "A", "E", "G",
+                     "u", "P", "C", "N"):
             x, z = min(mall.cells_with_char(grid, char))
+            expected = gen_minimap.mall_light_at(x, z, char) or char
             self.assertEqual(pixels[z * 3][x * 3][:3],
-                             gen_minimap.MALL_PALETTE[char], char)
+                             gen_minimap.MALL_PALETTE[expected], char)
+        light_counts = {"I": 0, "J": 0}
+        for z, row in enumerate(grid):
+            for x, char in enumerate(row):
+                light = gen_minimap.mall_light_at(x, z, char)
+                if light is not None:
+                    light_counts[light] += 1
+                    self.assertEqual(pixels[z * 3][x * 3][:3],
+                                     gen_minimap.MALL_PALETTE[light], (x, z))
+        self.assertEqual(light_counts, {"I": 2971, "J": 422})
 
 
 class MallTextureTests(unittest.TestCase):
