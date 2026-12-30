@@ -267,6 +267,78 @@ for _, sign in ipairs(MALL_SIGNS) do
 	end
 end
 
+local GOVERNMENT_SOLID = { cracky = 0, level = 3, unbreakable = 1 }
+city_node("agitator_nodes:government_wall", S("Regierungsfassade"),
+	"agitator_regierung_wall.png", { groups = GOVERNMENT_SOLID })
+city_node("agitator_nodes:government_window", S("Regierungsfenster"),
+	"agitator_regierung_window.png", { groups = GOVERNMENT_SOLID })
+city_node("agitator_nodes:government_window_lit",
+	S("Regierungsfenster (erleuchtet)"), "agitator_regierung_window_lit.png", {
+		light_source = 6,
+		groups = GOVERNMENT_SOLID,
+	})
+city_node("agitator_nodes:government_stone", S("Regierungsbeton"),
+	"agitator_regierung_stone.png", { groups = GOVERNMENT_SOLID })
+city_node("agitator_nodes:government_column", S("Betonsäule"),
+	"agitator_regierung_column.png", { groups = GOVERNMENT_SOLID })
+city_node("agitator_nodes:government_roof", S("Regierungsdach"),
+	"agitator_regierung_roof.png", { groups = GOVERNMENT_SOLID })
+city_node("agitator_nodes:government_lawn", S("Geschützter Rasen"),
+	"agitator_grass.png", {
+		groups = {
+			cracky = 1,
+			level = 2,
+			oddly_breakable_by_hand = 0,
+			protected_lawn = 1,
+			npc_blocked = 1,
+		},
+	})
+city_node("agitator_nodes:government_water", S("Brunnenwasser"),
+	"agitator_regierung_water.png", {
+		drawtype = "liquid",
+		paramtype = "light",
+		light_source = 4,
+		sunlight_propagates = true,
+		walkable = false,
+		pointable = false,
+		diggable = false,
+		buildable_to = false,
+		drop = "",
+		drowning = 1,
+		liquidtype = "source",
+		liquid_alternative_source = "agitator_nodes:government_water",
+		liquid_viscosity = 7,
+		liquid_renewable = false,
+		groups = {
+			water = 3,
+			liquid = 3,
+			unbreakable = 1,
+			not_sprayable = 1,
+		},
+	})
+for tile = 0, 3 do
+	local column = tile % 2
+	local row = math.floor(tile / 2)
+	local tiles = {}
+	for index = 1, 6 do
+		tiles[index] = "agitator_regierung_stone.png"
+	end
+	tiles[5] = "agitator_regierung_warning.png^[sheet:2x2:"
+		.. column .. "," .. row .. "]"
+	city_node("agitator_nodes:government_warning_" .. tile,
+		S("Rasenwarnschild"), "agitator_regierung_stone.png", {
+			tiles = tiles,
+			paramtype = "light",
+			light_source = 4,
+			groups = {
+				cracky = 0,
+				level = 3,
+				unbreakable = 1,
+				not_sprayable = 1,
+			},
+		})
+end
+
 city_node("agitator_nodes:factory_wall", S("Fabrikfassade (Klinker)"),
 	"agitator_factory_wall.png")
 city_node("agitator_nodes:gate_metal", S("Hallentor (Metall)"),

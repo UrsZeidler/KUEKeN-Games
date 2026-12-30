@@ -210,6 +210,9 @@ function agitator.start_level(level_index)
 	if not agitator_mapgen.LEVELS[level_index] then
 		return false, "Unbekanntes Level: " .. tostring(level_index)
 	end
+	if agitator.reset_grass_alarms then
+		agitator.reset_grass_alarms()
+	end
 	cancel_all_sprays()
 	agitator.level.start_seq = agitator.level.start_seq + 1
 
@@ -322,6 +325,9 @@ local function play_win_sound()
 end
 
 local function cleanup_level(return_to_lobby)
+	if agitator.reset_grass_alarms then
+		agitator.reset_grass_alarms()
+	end
 	cancel_all_sprays()
 	remove_old_level_entities(agitator.current_level)
 	if TagAgitator.police and TagAgitator.police.reset_chases then

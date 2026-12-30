@@ -131,11 +131,10 @@ def face_detail(px, k, skin, hair, mood, rng, female=False):
 
 
 def write_png(path, width, height, pixels):
-    raw = b""
-    for y in range(height):
-        raw += b"\x00"
-        for x in range(width):
-            raw += bytes(pixels[y][x])
+    raw = b"".join(
+        b"\x00" + b"".join(bytes(pixel) for pixel in pixels[y][:width])
+        for y in range(height)
+    )
     def chunk(typ, data):
         c = typ + data
         return struct.pack(">I", len(data)) + c + struct.pack(">I", zlib.crc32(c))

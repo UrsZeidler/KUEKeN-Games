@@ -747,7 +747,7 @@ function TagAgitator.police.call_reinforcements(pos, radius, spread, exclude)
 	return called, any_female
 end
 
-function TagAgitator.police.shop_alarm_at(pos)
+function TagAgitator.police.nearest_patrol_alarm_at(pos)
 	local best, best_dist
 	for obj in pairs(TagAgitator.police.active) do
 		local ent = obj and obj:get_luaentity()
@@ -778,6 +778,8 @@ function TagAgitator.police.shop_alarm_at(pos)
 	best.stuck_timer = 0
 	return 1
 end
+
+TagAgitator.police.shop_alarm_at = TagAgitator.police.nearest_patrol_alarm_at
 
 -- Alarm (z. B. Angriff auf den Maler): grosser Radius, alle Patrouillen
 -- laufen gebuendelt zur Quelle (kein Verteilen).

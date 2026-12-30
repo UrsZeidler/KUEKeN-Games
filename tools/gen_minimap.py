@@ -134,6 +134,22 @@ MALL_PALETTE = {
 }
 
 
+REGIERUNG_PALETTE = {
+    **PALETTE,
+    ".": (168, 168, 162),
+    ",": (176, 174, 166),
+    "G": (70, 140, 70),
+    "H": (174, 178, 180),
+    "K": (190, 194, 192),
+    "I": (150, 155, 153),
+    "W": (41, 100, 148),
+    "B": (132, 138, 136),
+    "Z": (60, 68, 78),
+    "A": (238, 196, 55),
+    "S": (210, 150, 90),
+}
+
+
 SKIN_PALETTES = {
     "default": PALETTE,
     "industrie": INDUSTRIE_PALETTE,
@@ -141,6 +157,7 @@ SKIN_PALETTES = {
     "plattenbau": PLATTENBAU_PALETTE,
     "stadion": STADION_PALETTE,
     "mall": MALL_PALETTE,
+    "regierung": REGIERUNG_PALETTE,
 }
 
 

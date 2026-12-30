@@ -26,6 +26,7 @@ local navigation_cache = {}
 local function node_walkable(pos)
 	local def = minetest.registered_nodes[minetest.get_node(pos).name]
 	return def and def.walkable
+		and not (def.groups and def.groups.npc_blocked)
 end
 
 -- Koerper-Basiszelle: Entities ruhen im Spiel bei y=0.5 (halb in der

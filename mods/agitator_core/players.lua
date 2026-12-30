@@ -126,10 +126,56 @@ minetest.register_globalstep(function(dtime)
 	end
 end)
 
+local GRASS_ALARM_COOLDOWN = 8
+local grass_alarm_state = {}
+
+function agitator.reset_grass_alarms(name)
+	if name then
+		grass_alarm_state[name] = nil
+	else
+		grass_alarm_state = {}
+	end
+end
+
+function agitator.check_grass_alarms(dtime)
+	if not agitator.level.running then
+		agitator.reset_grass_alarms()
+		return
+	end
+	for _, player in ipairs(minetest.get_connected_players()) do
+		local name = player:get_player_name()
+		local state = grass_alarm_state[name] or { cooldown = 0, inside = false }
+		state.cooldown = math.max(0, state.cooldown - dtime)
+		local pos = player:get_pos()
+		local inside = false
+		if pos then
+			local ground_pos = vector.new(
+				math.floor(pos.x + 0.5), math.floor(pos.y + 0.5) - 1,
+				math.floor(pos.z + 0.5))
+			local def = minetest.registered_nodes[minetest.get_node(ground_pos).name]
+			inside = not not (def and def.groups and def.groups.protected_lawn == 1)
+			if inside and not state.inside and state.cooldown <= 0
+				and not (TagAgitator.captured
+					and TagAgitator.captured.is_captured(name))
+				and TagAgitator.police and TagAgitator.police.nearest_patrol_alarm_at then
+				local target = vector.new(ground_pos.x, ground_pos.y + 1, ground_pos.z)
+				if TagAgitator.police.nearest_patrol_alarm_at(target) > 0 then
+					state.cooldown = GRASS_ALARM_COOLDOWN
+				end
+			end
+		end
+		state.inside = inside
+		grass_alarm_state[name] = state
+	end
+end
+
+minetest.register_globalstep(agitator.check_grass_alarms)
+
 minetest.register_on_leaveplayer(function(player)
 	local name = player:get_player_name()
 	player_anim_state[name] = nil
 	player_anim_pos[name] = nil
+	agitator.reset_grass_alarms(name)
 end)
 
 local function show_gender_formspec(name)

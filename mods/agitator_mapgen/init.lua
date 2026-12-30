@@ -14,6 +14,9 @@
 --   k  Kleiner Schotterhuegel: gestufter Sichtschutz, maximal 4 Nodes hoch
 --   H  Haus: zusammenhaengende Region wird zu einem Gebaeude (Mauern
 --      mit Sockel, Fensterraster, Gesims, Mansard-Dachrand, Hof innen)
+--   K/I Regierungs-Kubus (24 hoch) und Betonsaeule (16 hoch, Kappe 17)
+--   W/B Brunnenwasser und Steinrand; Z mit Skin-Hoehe umzaeunt
+--   A Zweigeteiltes Regierungs-Warnschild, zwei Nodes breit und hoch
 --   F  Fabrikhalle: mit gueltigem S-Tor hohl und 3x4x2-Oeffnung,
 --      beidseitigem Rahmen ab Boden (4 hoch), sonst massiv
 --   1..9,a..c,Q,q  Stadionstufen 1..12; Q/q mit Gitter auf y=13..14
@@ -45,7 +48,7 @@
 --                      Auswahl aendert sich, die Zeichen behalten ihre
 --                      Funktion. Ohne Angabe gilt "default" (bisheriges
 --                      Mapping). Bekannte Skins: default, industrie, altstadt,
---                      plattenbau, stadion, mall.
+--                      plattenbau, stadion, mall, regierung.
 --   ! house_floors: 2  Feste Stockwerkszahl a 4 Nodes (Default: 2-4 zufaellig)
 
 agitator_mapgen = {}
@@ -319,6 +322,30 @@ local SKINS = {
 		chimney_cap = "mall_wall",
 		fence = "fence",
 	},
+	regierung = {
+		ground_default = "sidewalk",
+		ground = {
+			["-"] = "asphalt", ["C"] = "asphalt", ["N"] = "asphalt",
+			["P"] = "asphalt", [","] = "cobble", ["X"] = "cobble_trim",
+			["G"] = "government_lawn", ["H"] = "concrete",
+			["K"] = "concrete", ["I"] = "concrete", ["S"] = "concrete",
+			["W"] = "government_water", ["B"] = "government_stone",
+			["Z"] = "government_stone", ["A"] = "sidewalk", ["#"] = "base",
+		},
+		walls = { "government_wall" },
+		windows = { "government_window" },
+		window_lit = "government_window_lit",
+		sockel = "government_stone",
+		cornice = "government_stone",
+		spray_base = "government_stone",
+		spray_wall = "government_wall",
+		roof = "government_roof",
+		perimeter = "perimeter",
+		chimney = "government_stone",
+		chimney_cap = "government_stone",
+		fence = "fence",
+		fence_height = 2,
+	},
 	plattenbau = {
 		ground_default = "concrete",
 		ground = {
@@ -409,6 +436,14 @@ end
 
 agitator_mapgen.LEVELS = load_levels()
 
+for index = 2, #agitator_mapgen.LEVELS do
+	local previous = agitator_mapgen.LEVELS[index - 1]
+	local previous_end = (index - 2) * agitator_mapgen.LEVEL_SPACING + previous.map.w
+	local current_origin = (index - 1) * agitator_mapgen.LEVEL_SPACING
+	assert(previous_end <= current_origin, ("[agitator_mapgen] Level %d und %d ueberlappen"):format(
+		index - 1, index))
+end
+
 -- Mapgen-Aliase: singlenode setzt sie nicht selbst, die Engine prueft
 -- sie aber beim Weltstart und loggt sonst "Mapgen alias ... is invalid".
 -- singlenode generiert ohnehin nur Luft - alle Aliase auf air.
@@ -485,9 +520,9 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 	local ground_y = agitator_mapgen.GROUND_Y
 	local wall_h = agitator_mapgen.WALL_HEIGHT
 
+	local build_max_y = cfg.skin == "regierung" and 32 or agitator_mapgen.BUILD_MAX_Y
 	local min = vector.offset(origin, -1, -1, -1)
-	local max = vector.offset(origin, w + 1,
-		agitator_mapgen.BUILD_MAX_Y, h + 1)
+	local max = vector.offset(origin, w + 1, build_max_y, h + 1)
 
 	-- Achtung: emerge_area ruft den Callback EINMAL PRO 16x16x16-Map-Block
 	-- auf (Parameter: blockpos, action, calls_remaining). Nur beim letzten
@@ -561,6 +596,18 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 			roof_shed = N .. "roof_shed",
 			perimeter_brick = N .. "perimeter_brick",
 			grass = N .. "grass",
+			government_wall = N .. "government_wall",
+			government_window = N .. "government_window",
+			government_window_lit = N .. "government_window_lit",
+			government_stone = N .. "government_stone",
+			government_column = N .. "government_column",
+			government_roof = N .. "government_roof",
+			government_lawn = N .. "government_lawn",
+			government_water = N .. "government_water",
+			government_warning_0 = N .. "government_warning_0",
+			government_warning_1 = N .. "government_warning_1",
+			government_warning_2 = N .. "government_warning_2",
+			government_warning_3 = N .. "government_warning_3",
 			trunk = N .. "tree_trunk",
 			leaves = N .. "tree_leaves",
 			lantern_post = N .. "lantern_post",
@@ -733,6 +780,9 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 				if cfg.skin == "mall" and (c == "A" or c == "E") then
 					set(lx(x), ground_y - 1, lz(z), cid.mall_water)
 				end
+				if cfg.skin == "regierung" and c == "W" then
+					set(lx(x), ground_y - 1, lz(z), cid.government_stone)
+				end
 				if c == "P" and not spawn then
 					spawn = vector.new(lx(x), ground_y + 1, lz(z))
 				end
@@ -744,7 +794,8 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 		for z = 0, h - 1 do
 			for x = 0, w - 1 do
 				local sc = grid_char(map, x, z)
-				if cfg.skin ~= "mall" and (sc == "-" or sc == "C" or sc == "N") then
+				if cfg.skin ~= "mall" and cfg.skin ~= "regierung"
+					and (sc == "-" or sc == "C" or sc == "N") then
 					for _, n in ipairs({ { x - 1, z }, { x + 1, z },
 							{ x, z - 1 }, { x, z + 1 } }) do
 						local nx, nz = n[1], n[2]
@@ -832,8 +883,37 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 							set(lx(x), ground_y + hh, lz(z), cid[pal.fence or "fence"])
 						end
 					end
+				elseif cfg.skin == "regierung" and c == "K" then
+					local exposed = grid_char(map, x - 1, z) ~= "K"
+						or grid_char(map, x + 1, z) ~= "K"
+						or grid_char(map, x, z - 1) ~= "K"
+						or grid_char(map, x, z + 1) ~= "K"
+					for hh = 1, 24 do
+						local node = cid.government_wall
+						if hh == 1 or hh == 24 then
+							node = cid.government_stone
+						elseif exposed and hh % 4 == 0 and (x + z + hh) % 5 ~= 0 then
+							node = ((x + z + hh) % 7 == 0)
+								and cid.government_window_lit or cid.government_window
+						end
+						set(lx(x), ground_y + hh, lz(z), node)
+					end
+					set(lx(x), ground_y + 25, lz(z), cid.government_roof)
+				elseif cfg.skin == "regierung" and c == "I" then
+					for hh = 1, 16 do
+						set(lx(x), ground_y + hh, lz(z), cid.government_column)
+					end
+					set(lx(x), ground_y + 17, lz(z), cid.government_stone)
+				elseif cfg.skin == "regierung" and c == "B" then
+					set(lx(x), ground_y + 1, lz(z), cid.government_stone)
+				elseif cfg.skin == "regierung" and c == "A" then
+					local column = grid_char(map, x - 1, z) == "A" and 1 or 0
+					set(lx(x), ground_y + 1, lz(z),
+						cid["government_warning_" .. (2 + column)])
+					set(lx(x), ground_y + 2, lz(z),
+						cid["government_warning_" .. column])
 				elseif c == "Z" then
-					for hh = 1, 12 do
+					for hh = 1, (pal.fence_height or 12) do
 						set(lx(x), ground_y + hh, lz(z), cid[pal.fence or "fence"])
 					end
 				elseif cfg.skin == "mall" and (c == "M" or c == "W" or c == "V"
@@ -1141,7 +1221,7 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 					end
 				end
 			end
-			if #bb_cand > 0 then
+			if #bb_cand > 0 and cfg.skin ~= "regierung" then
 				local pick = function(cand)
 					set(lx(cand.x), ground_y + 2, lz(cand.z),
 						cid["billboard_" .. cand.side .. (r(3) + 1)])
@@ -1155,7 +1235,7 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 					end
 				end
 			end
-			if door and cfg.house_doors == "closed" then
+			if door and cfg.house_doors == "closed" and cfg.skin ~= "regierung" then
 				set(lx(door[1]), ground_y + 1, lz(door[2]), cid.door_lower)
 				set(lx(door[1]), ground_y + 2, lz(door[2]), cid.door_upper)
 			end
@@ -1481,7 +1561,7 @@ function agitator_mapgen.patrol_route(level_index, start, seed)
 		end
 		local c = grid_char(map, x, z)
 		return c == "-" or c == "C" or c == "N"
-			or (c == "," and cfg.skin == "stadion")
+			or (c == "," and (cfg.skin == "stadion" or cfg.skin == "regierung"))
 			or (cfg.skin == "mall" and c == "u")
 	end
 	local sx = math.floor(start.x - origin.x)
@@ -1596,6 +1676,7 @@ function agitator_mapgen.street_points(level_index)
 	local function road(x, z)
 		local c = grid_char(map, x, z)
 		return c == "-" or c == "C" or c == "N"
+			or (c == "," and cfg.skin == "regierung")
 			or (cfg.skin == "mall" and c == "u")
 	end
 	local function collect(offset)
