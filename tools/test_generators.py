@@ -1291,6 +1291,9 @@ class RegierungGeneratorTests(unittest.TestCase):
         self.assertFalse((regierung.cells_with_char(grid, "G")
                           | regierung.cells_with_char(grid, "T"))
                          & regierung.ROAD_CELLS)
+        self.assertEqual(len(regierung.LAMPS), 10)
+        for x, z in regierung.LAMPS:
+            self.assertIn(grid[z][x], regierung.OPEN, (x, z, grid[z][x]))
         cops = regierung.cells_with_char(grid, "C")
         self.assertEqual(len(cops), 30)
         ordered = sorted(cops)
@@ -1400,8 +1403,7 @@ class RegierungTextureTests(unittest.TestCase):
             with self.subTest(name=name):
                 png_path = os.path.join(gen_regierung_texturen.TEX_DIR, name + ".png")
                 width, height, rows = gen_textures.read_png(png_path)
-                expected = ((128, 128) if name in gen_regierung_texturen.LARGE_TEXTURES
-                            else (64, 64))
+                expected = gen_regierung_texturen.texture_size(name)
                 self.assertEqual((width, height), expected)
                 colors = {pixel for row in rows for pixel in row}
                 self.assertGreater(len(colors), 1)
@@ -1431,7 +1433,7 @@ class RegierungTextureTests(unittest.TestCase):
         for color in ("blue", "black"):
             width, height, rows = gen_textures.read_png(os.path.join(
                 base, "agitator_regierung_flag_" + color + ".png"))
-            self.assertEqual((width, height), (128, 128))
+            self.assertEqual((width, height), (128, 256))
             images[color] = rows
         self.assertTrue(any(b > 140 and b > r + 60 and b > g + 30
                             for row in images["blue"] for r, g, b, _a in row))

@@ -27,10 +27,9 @@ TEXTUREN = (
     "agitator_regierung_flag_black",
     "agitator_regierung_warning",
 )
-LARGE_TEXTURES = frozenset((
+FLAG_TEXTURES = frozenset((
     "agitator_regierung_flag_blue",
     "agitator_regierung_flag_black",
-    "agitator_regierung_warning",
 ))
 WARNING_TEXT = "RASEN BETRETEN, STRENGSTENS VERBOTEN"
 TITLES = {
@@ -105,16 +104,16 @@ def glass():
 
 def flag(blue):
     image = concrete("agitator_regierung_wall").resize(
-        (128, 128), Image.Resampling.NEAREST)
+        (128, 256), Image.Resampling.NEAREST)
     draw = ImageDraw.Draw(image)
     fabric = (35, 92, 180, 255) if blue else (28, 31, 34, 255)
     edge = (115, 164, 224, 255) if blue else (105, 110, 114, 255)
     draw.line((9, 12, 119, 12), fill=(69, 64, 56, 255), width=5)
-    draw.line((14, 7, 14, 121), fill=(102, 96, 84, 255), width=3)
-    draw.polygon(((19, 19), (116, 19), (110, 96), (92, 110),
-                  (72, 101), (52, 114), (19, 103)), fill=fabric)
+    draw.line((14, 7, 14, 249), fill=(102, 96, 84, 255), width=3)
+    draw.polygon(((19, 19), (116, 19), (110, 218), (92, 238),
+                  (72, 221), (52, 242), (19, 226)), fill=fabric)
     draw.line((19, 19, 116, 19), fill=edge, width=3)
-    draw.line((19, 19, 19, 103), fill=edge, width=3)
+    draw.line((19, 19, 19, 226), fill=edge, width=3)
     draw.line((24, 29, 108, 29), fill=edge, width=2)
     return image
 
@@ -166,6 +165,14 @@ def warning():
                     ("STRENGSTENS", 82), ("VERBOTEN", 108)):
         draw.text((64, y), text, font=font, fill=(39, 37, 32, 255), anchor="mm")
     return image
+
+
+def texture_size(name):
+    if name in FLAG_TEXTURES:
+        return (128, 256)
+    if name == "agitator_regierung_warning":
+        return (128, 128)
+    return (64, 64)
 
 
 def render(name):
@@ -220,7 +227,7 @@ def main():
     os.makedirs(TEX_DIR, exist_ok=True)
     for name in TEXTUREN:
         image = render(name)
-        expected_size = (128, 128) if name in LARGE_TEXTURES else (64, 64)
+        expected_size = texture_size(name)
         assert image.size == expected_size, (name, image.size)
         path = os.path.join(TEX_DIR, name + ".png")
         write_png(path, image.size[0], image.size[1], pixels_of(image))

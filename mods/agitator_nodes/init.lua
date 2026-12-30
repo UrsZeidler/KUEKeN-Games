@@ -358,7 +358,7 @@ for _, flag in ipairs({
 	{ key = "blue", desc = S("Blaue Wandfahne") },
 	{ key = "black", desc = S("Schwarze Wandfahne") },
 }) do
-	for tile = 0, 3 do
+	for tile = 0, 7 do
 		local column = tile % 2
 		local row = math.floor(tile / 2)
 		local tiles = {}
@@ -366,7 +366,7 @@ for _, flag in ipairs({
 			tiles[index] = "agitator_regierung_wall.png"
 		end
 		tiles[5] = "agitator_regierung_flag_" .. flag.key
-			.. ".png^[sheet:2x2:" .. column .. "," .. row .. "]"
+			.. ".png^[sheet:2x4:" .. column .. "," .. row .. "]"
 		city_node("agitator_nodes:government_flag_" .. flag.key .. "_" .. tile,
 			flag.desc, "agitator_regierung_wall.png", {
 				tiles = tiles,

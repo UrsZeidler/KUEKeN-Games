@@ -608,10 +608,18 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 			government_flag_blue_1 = N .. "government_flag_blue_1",
 			government_flag_blue_2 = N .. "government_flag_blue_2",
 			government_flag_blue_3 = N .. "government_flag_blue_3",
+			government_flag_blue_4 = N .. "government_flag_blue_4",
+			government_flag_blue_5 = N .. "government_flag_blue_5",
+			government_flag_blue_6 = N .. "government_flag_blue_6",
+			government_flag_blue_7 = N .. "government_flag_blue_7",
 			government_flag_black_0 = N .. "government_flag_black_0",
 			government_flag_black_1 = N .. "government_flag_black_1",
 			government_flag_black_2 = N .. "government_flag_black_2",
 			government_flag_black_3 = N .. "government_flag_black_3",
+			government_flag_black_4 = N .. "government_flag_black_4",
+			government_flag_black_5 = N .. "government_flag_black_5",
+			government_flag_black_6 = N .. "government_flag_black_6",
+			government_flag_black_7 = N .. "government_flag_black_7",
 			government_water = N .. "government_water",
 			government_warning_0 = N .. "government_warning_0",
 			government_warning_1 = N .. "government_warning_1",
@@ -755,6 +763,7 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 		local government_door_glass_at = {}
 		local government_door_frame_at = {}
 		local government_flag_at = {}
+		local government_lamps = {}
 		if cfg.skin == "regierung" then
 			for x = 123, 127 do
 				government_door_glass_at[key(x, 46)] = true
@@ -772,11 +781,18 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 				for column = 0, 1 do
 					local x = flag.x + 1 - column
 					government_flag_at[key(x, 46)] = {
-						[11] = flag.name .. "_" .. (column + 2),
-						[12] = flag.name .. "_" .. column,
+						[7] = flag.name .. "_" .. (column + 6),
+						[8] = flag.name .. "_" .. (column + 4),
+						[9] = flag.name .. "_" .. (column + 2),
+						[10] = flag.name .. "_" .. column,
 					}
 				end
 			end
+			government_lamps = {
+				{ 108, 47 }, { 149, 47 }, { 108, 7 }, { 149, 7 },
+				{ 75, 47 }, { 180, 47 }, { 38, 60 }, { 217, 70 },
+				{ 23, 160 }, { 232, 200 },
+			}
 		end
 
 		local function mall_product_node(x, y, z)
@@ -937,33 +953,27 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 						end
 					end
 				elseif cfg.skin == "regierung" and c == "K" then
-					local exposed = grid_char(map, x - 1, z) ~= "K"
+					local shell = grid_char(map, x - 1, z) ~= "K"
 						or grid_char(map, x + 1, z) ~= "K"
 						or grid_char(map, x, z - 1) ~= "K"
 						or grid_char(map, x, z + 1) ~= "K"
 					local flag = government_flag_at[key(x, z)]
 					for hh = 1, 24 do
-						local node = cid.government_wall
-						if hh == 1 or hh == 24 then
-							node = cid.government_stone
-						elseif exposed and hh % 4 == 0 and (x + z + hh) % 5 ~= 0 then
-							node = ((x + z + hh) % 7 == 0)
-								and cid.government_window_lit or cid.government_window
-						end
-						if hh <= 14 and government_door_frame_at[key(x, z)] then
-							node = cid.government_stone
-						elseif hh <= 14 and government_door_glass_at[key(x, z)] then
+						local node = shell and cid[pal.perimeter] or cid.air
+						if hh <= 7 and government_door_frame_at[key(x, z)] then
+							node = cid[pal.perimeter]
+						elseif hh <= 7 and government_door_glass_at[key(x, z)] then
 							node = cid.government_glass
 						end
-						if z == 46 and hh == 15 and x >= 122 and x <= 135 then
-							node = cid.government_stone
+						if z == 46 and hh == 8 and x >= 122 and x <= 135 then
+							node = cid[pal.perimeter]
 						end
 						if flag and flag[hh] then
 							node = cid["government_flag_" .. flag[hh]]
 						end
 						set(lx(x), ground_y + hh, lz(z), node)
 					end
-					set(lx(x), ground_y + 25, lz(z), cid.government_roof)
+					set(lx(x), ground_y + 25, lz(z), cid[pal.perimeter])
 				elseif cfg.skin == "regierung" and c == "I" then
 					for hh = 1, 16 do
 						set(lx(x), ground_y + hh, lz(z), cid.government_column)
@@ -1155,7 +1165,9 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 					for hh = 1, height do
 						local y = ground_y + hh
 						local node = wall
-						if hh == 1 then
+						if cfg.skin == "regierung" then
+							node = cid[pal.perimeter]
+						elseif hh == 1 then
 							node = cid[pal.sockel]
 						elseif hh == height then
 							node = cid[pal.cornice]
@@ -1172,13 +1184,18 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 						end
 						set(wx, y, wz, node)
 					end
-					set(wx, ground_y + height + 1, wz, cid[pal.roof])
+					set(wx, ground_y + height + 1, wz,
+						cfg.skin == "regierung" and cid[pal.perimeter] or cid[pal.roof])
 				elseif is_wall[key(x - 1, z)]
 					or is_wall[key(x + 1, z)]
 					or is_wall[key(x, z - 1)]
 					or is_wall[key(x, z + 1)] then
 					-- zweite Stufe des Mansard-Dachrands
-					set(wx, ground_y + height + 2, wz, cid[pal.roof])
+					set(wx, ground_y + height + 2, wz,
+						cfg.skin == "regierung" and cid[pal.perimeter] or cid[pal.roof])
+				end
+				if cfg.skin == "regierung" and not is_wall[key(x, z)] then
+					set(wx, ground_y + height + 1, wz, cid[pal.perimeter])
 				end
 			end
 
@@ -1308,6 +1325,10 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 				set(lx(door[1]), ground_y + 1, lz(door[2]), cid.door_lower)
 				set(lx(door[1]), ground_y + 2, lz(door[2]), cid.door_upper)
 			end
+		end
+
+		for _, pos in ipairs(government_lamps) do
+			set(lx(pos[1]), ground_y + 4, lz(pos[2]), cid.lantern_on)
 		end
 
 		local factory_gate_cells, factory_gate_seeds = {}, {}
