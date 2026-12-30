@@ -81,12 +81,13 @@ identische Wegpunkte zu akzeptieren. Andere Skins erhalten keine zusätzlichen P
 Die Mall-Zeichen `M`, `W`, `V`, `O`, `S` und `B` bauen massive Shop- und
 Sprühwände bis y=10, normales beziehungsweise beleuchtetes Glas auf y=2..4,
 Produkte auf y=1..4 und Bänke auf y=1. Aus den 6.576 Produkt-Node-Positionen
-wählt der Mapgen ohne `math.random` sechs Produktsorten und fünf ladengenaue
-Plakate auf y=2: Rabe zu L03, Drogerie zu L04, Bäckerei zu L06, Lampen zu R03
-und Lotterie zu R09. Jedes Plakat liegt mittig unter seinem Schild und zeigt
-zur angrenzenden Glasfront. `A` ist ein nicht begehbarer Flüssigkeits-Node auf y=-1 und y=0; `E` ergänzt 350 Zellen an den
-Wasserlängskanten. `u` ist begehbarer Brückenboden auf y=0. Die 350 `E`- und
-72 `G`-Zellen verwenden denselben kollisionsaktiven `fence`-Node wie das
+wählt der Mapgen ohne `math.random` sechs Produktsorten und vier ladengenaue
+Plakate auf y=2: Rabe zu L03, Bäckerei zu L06, Lampen zu R03 und Lotterie zu
+R09. L04 bleibt ohne Plakat; die Drogerie-Grafik wird nicht platziert. Jedes
+Plakat liegt mittig unter seinem Schild und zeigt zur angrenzenden Glasfront.
+`A` ist ein nicht begehbarer Flüssigkeits-Node auf y=-1 und y=0; `E` ergänzt
+350 Zellen an den Wasserlängskanten. `u` ist begehbarer Brückenboden auf y=0.
+Die 350 `E`- und 72 `G`-Zellen verwenden denselben kollisionsaktiven `fence`-Node wie das
 Stadion, aber nur auf y=1..2; y=3..10 bleibt darüber frei. Gänge und Brücken
 bleiben auf y=1..10 frei; y=11 ist durchgehend Mall-Decke. Glas ist transparent,
 aber wie Shopwände, Produkte, Plakate und Zäune voll kollisionsaktiv; normales

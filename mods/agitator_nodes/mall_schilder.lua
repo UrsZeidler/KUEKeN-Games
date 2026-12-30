@@ -48,7 +48,6 @@ local signs = {
 		name = "agitator_nodes:mall_sign_l04",
 		texture = "agitator_mall_sign_l04",
 		effect = "static",
-		poster = "drogerie",
 		states = {
 			{ suffix = "base", light = 7 },
 		},

@@ -71,10 +71,12 @@ Werbetafel-Poster sind eigens generierte 256×256-PNGs. Herkunftstabelle und Reg
   Frontausrichtungen als eigene Nodes zur Verfügung. `mall_glass` und
   `mall_glass_lit` sind klare, rahmen- und kreuzfreie `glasslike`-Nodes ohne
   Reflexionsstreifen, mit voller Kollision, Unzerstörbarkeit und
-  `shop_window = 1` für den stillen Ladenalarm; ihre Lichtstufen sind 3 und 10. Alle Produkte und Plakate bleiben solide
-  und unzerstörbar, lösen aber keinen Ladenalarm aus. Fünf Plakate leuchten mit 6,
-  liegen ladengenau auf y=2 und zeigen nur zur angrenzenden Glasfront. `mall_water` ist
-  ein nicht begehbarer Flüssigkeits-Node (`liquidtype = "source"`, `walkable = false`,
+  `shop_window = 1` für den stillen Ladenalarm; ihre Lichtstufen sind 3 und 10.
+  Alle Produkte und Plakate bleiben solide und unzerstörbar, lösen aber keinen
+  Ladenalarm aus. Vier Plakate sind ladengenau auf y=2 platziert, leuchten mit
+  6 und zeigen nur zur angrenzenden Glasfront. L04 bleibt ohne Plakat; die
+  Drogerie-Grafik ist nur als unplatzierte Node-Vorlage registriert.
+  `mall_water` ist ein nicht begehbarer Flüssigkeits-Node (`liquidtype = "source"`, `walkable = false`,
   `paramtype = "light"`, `light_source = 6`) und liegt im Mittelstreifen zwei
   Nodes tief. Die Mall verwendet für 350 `E`-Wasserzaun- und 72
   `G`-Brückengeländerzellen denselben transparenten, voll kollisionsaktiven,
@@ -85,8 +87,9 @@ Werbetafel-Poster sind eigens generierte 256×256-PNGs. Herkunftstabelle und Reg
   ausgewählten `mall_light_flicker`-Panels schalten per deterministischem ABM
   zwischen 14 und `mall_light_dim` (6), ohne `math.random` zu verbrauchen.
   Die Übersichtskarte zeigt diese Lampen nicht. `tools/gen_mall_texturen.py`
-  reproduziert alle elf Material-PNGs; beide aufgehellten Glassorten leitet es
-  aus den Original-Wrappern unter `docs/textur-beispiele/mall/original/` ab.
+  reproduziert alle elf Material-PNGs; beide klaren Glassorten erzeugt es nach
+  der Größenprüfung der Original-Wrapper unter
+  `docs/textur-beispiele/mall/original/` als einfarbige Transparentscheiben.
   `tools/gen_mall_auslagen.py` reproduziert die zehn neuen Auslagentexturen
   und `mall_auslagen.lua`. Die 21 Leuchtreklamen bestehen aus 582
   Node-Varianten mit voller Kollision und sind unzerstörbar. Siebzehn

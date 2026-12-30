@@ -187,49 +187,52 @@ Die Kartenzeichen und die Minimap bleiben unverändert. Für jede der 1.644
 6.576 Positionen. Die aktuelle Verteilung ohne `math.random` ist:
 
 - 1.104 Nodes mit den bisherigen Büchern,
-- 1.088 Kleidung, 1.093 Spielzeug, 1.104 Flaschen, 1.088 Schuhe und
-  1.094 Hüte, zusammen 5.467 neue Produkt-Nodes,
-- fünf ladengenaue Plakate auf y=2, eines pro Motiv.
+- 1.088 Kleidung, 1.094 Spielzeug, 1.104 Flaschen, 1.088 Schuhe und
+  1.094 Hüte, zusammen 5.468 neue Produkt-Nodes,
+- vier ladengenaue Plakate auf y=2. L04 und die Drogerie bleiben ohne Plakat.
 
 | Schild beziehungsweise Laden | Plakat | Ziel `(x,y,z)` | Seite |
 |---|---|---|---|
 | L03 `ZUM ZERBROCHENEN RABEN` | Rabe | `(58,2,43)` | xp |
-| L04 `WACHS & WESEN` | Dr. Dexters Drogerie | `(58,2,62)` | xp |
 | L06 `BÄCKEREI BRÜMMER` | Bäckerei Brümmer | `(58,2,103)` | xp |
 | R03 `MALVINS MEISTERLAMPEN` | Malvins Meisterlampen | `(133,2,43)` | xn |
 | R09 `LOTTERIE LORENZ` | Lotterie Lorenz | `(133,2,163)` | xn |
 
-Für die Drogerie existiert kein gleichnamiges Schild; L04 ist die dokumentierte
-thematische Zuordnung über Wachs und Essenzen. Für jedes zugeordnete Schild
+Der User hat die vier verbleibenden Zuordnungen bestätigt und L04 ausdrücklich
+ausgenommen. An der ehemaligen L04-Zielzelle `(58,2,62)` steht deshalb wieder
+Spielzeug. Die Drogerie-Grafik und ihre vier Node-Varianten bleiben als
+unplatzierte Vorlage registriert. Für jedes der vier zugeordneten Schilder
 sucht der Mapgen in seiner Front die `W`/`V`-Zelle mit dem geringsten Abstand
 zum Schildzentrum. Bei Gleichstand gewinnt das niedrigere z. Das Plakat ersetzt
-den direkt dahinter liegenden Produkt-Node auf y=2. Alle fünf Ziel-Frontzellen
+den direkt dahinter liegenden Produkt-Node auf y=2. Alle vier Ziel-Frontzellen
 sind beleuchtetes `V`-Glas und haben eine `O`-Zelle direkt dahinter.
 
-Die Plakatseiten xp/xn/zp/zn zählen 3/2/0/0. Jede der fünf Plakatgrafiken
-besitzt weiterhin vier Node-Varianten; produktiv verwendet werden nur xp und xn.
-Nur die zur Glasfront gerichtete Tile zeigt das Plakat, die anderen fünf zeigen
-die bisherige Produkttextur. Plakate haben `paramtype = "light"` und
-`light_source = 6`; Produkte und Plakate sind voll kollisionsaktiv,
-unzerstörbar und besitzen kein `shop_window`.
+Die Plakatseiten xp/xn/zp/zn zählen 2/2/0/0. Alle fünf hochgeladenen
+Plakatgrafiken besitzen weiterhin vier registrierte Node-Varianten; platziert
+werden vier Motive, produktiv nur auf xp und xn. Nur die zur Glasfront
+gerichtete Tile zeigt das Plakat, die anderen fünf zeigen die bisherige
+Produkttextur. Plakate haben `paramtype = "light"` und `light_source = 6`;
+Produkte und Plakate sind voll kollisionsaktiv, unzerstörbar und besitzen kein
+`shop_window`.
 
-Die Behavior-Suite prüft alle 6.576 Positionen, die fünf unabhängig gepinnten
-Zielzellen, Motiv- und Seitenzahlen, jede Plakatposition auf y=2, alle 25 neuen
-Node-Varianten, Sichtflächen, Licht und Kollision sowie weiterhin den stillen
-Alarm ausschließlich an beiden Glasvarianten. Die 90/90 Unittests, 12/12
-Detection-Tests und 820/820 Behavior-Checks sind grün; Luacheck und Pyflakes
-sind sauber. Die Coverage liegt bei 303/303 Funktionen und 5149/5189 Zeilen
-(99 %) mit 40 bekannten Restzeilen; Nodes 244/244, Mapgen 1150/1154.
+Die Behavior-Suite prüft alle 6.576 Positionen, die vier unabhängig gepinnten
+Zielzellen, ausdrücklich null Drogerie-Plakate, Motiv- und Seitenzahlen, jede
+Plakatposition auf y=2, alle 25 registrierten Node-Varianten, Sichtflächen,
+Licht und Kollision sowie weiterhin den stillen Alarm ausschließlich an beiden
+Glasvarianten. Die 90/90 Unittests, 12/12 Detection-Tests und 820/820
+Behavior-Checks sind grün; Luacheck und Pyflakes sind sauber. Die Coverage liegt
+bei 303/303 Funktionen und 5149/5189 Zeilen (99 %) mit 40 bekannten Restzeilen;
+Nodes 244/244, Mapgen 1150/1154.
 
-Drei neue Mutationsproben hatten exakte Attribution und byteidentische
-Restores: ein deckender Glaspixel erzeugte einen fokussierten Test-FAIL; ein
-falsches Plakatmotiv und eine verschobene Zielzelle erzeugten jeweils zwei
-FAILs (818/820). Vierzehn Generatorläufe reproduzieren 379 Dateien ohne
-Hash-Diff; Level 1–9, TXT-Dateien und Minimaps blieben unverändert. Die finale
-Bildprüfung der klaren Glasscheiben über dem Raben-Plakat fand keine Rahmen,
-Kreuze, Reflexionen oder Lesbarkeitsprobleme.
+Die Mutationsprobe mit künstlich wiedereingeführtem L04-Plakat erzeugte exakt
+zwei FAILs (Geometrie und Auslagen, 818/820); der Restore war byteidentisch.
+Die drei früheren Mutationsproben zu Glaspixel, falschem Motiv und verschobener
+Zielzelle hatten ebenfalls exakte Attribution und byteidentische Restores.
+Vierzehn Generatorläufe reproduzieren 379 Dateien ohne Hash-Diff; Level 1–9,
+TXT-Dateien und Minimaps bleiben unverändert. Die Bildprüfung der klaren
+Glasscheiben über dem Raben-Plakat fand keine Rahmen, Kreuze, Reflexionen oder
+Lesbarkeitsprobleme.
 
-Offen ist die native Bestätigung der rahmenfreien Glasscheiben und der fünf
-Laden-Zuordnungen, insbesondere der thematischen Drogerie-Zuordnung zu L04.
-Die automatisierten Tests und Bildprüfungen ersetzen diese native Gegenprobe
-nicht.
+Offen ist noch die native Sichtprüfung des finalen Standes mit klaren
+Glasscheiben, vier Plakaten und ohne L04-Plakat. Die automatisierten Tests und
+Bildprüfungen ersetzen diese native Gegenprobe nicht.

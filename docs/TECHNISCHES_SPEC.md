@@ -698,10 +698,11 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Beide Glasscheiben sind einfarbig transparent und ohne Rahmen, Kreuz oder
   Reflexionen. Normales Glas emittiert mit 3, beleuchtetes Glas mit 10. Aus den
   6.576 Produkt-Node-Positionen wählt der Mapgen deterministisch 1.104 Nodes
-  mit Büchern, 5.467 Nodes mit fünf neuen Produktsorten sowie fünf Plakate.
-  Die Zuordnung ist Rabe→L03 `(58,2,43)`, Drogerie→L04 `(58,2,62)`,
-  Bäckerei→L06 `(58,2,103)`, Lampen→R03 `(133,2,43)` und
-  Lotterie→R09 `(133,2,163)`. Damit liegen xp/xn/zp/zn bei 3/2/0/0.
+  mit Büchern, 5.468 Nodes mit fünf neuen Produktsorten sowie vier Plakate.
+  Die Zuordnung ist Rabe→L03 `(58,2,43)`, Bäckerei→L06 `(58,2,103)`,
+  Lampen→R03 `(133,2,43)` und Lotterie→R09 `(133,2,163)`. Damit liegen
+  xp/xn/zp/zn bei 2/2/0/0. L04 hat bewusst kein Plakat; an `(58,2,62)`
+  steht wieder Spielzeug. Die Drogerie-Grafik bleibt unplatziert.
   Jedes Plakat leuchtet mit 6 und zeigt nur zur angrenzenden Glasfront.
   Produkte und Plakate sind solide, unzerstörbar und tragen kein `shop_window`.
   Wasser ist ein nicht begehbarer Flüssigkeits-Node auf y=-1 und y=0 und
@@ -742,8 +743,9 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   erreichte Zellen sowie durchgehende zweistöckige Zäune. Der Behavior-Test
   prüft außerdem Wasser- und Restlicht mit 6, helle Panels mit maximal 14,
   jede prozedurale Lampe und jede lampenfreie Zelle auf y=10 sowie sämtliche
-  6.576 Auslagen mit fünf ladengenauen Plakaten unten auf y=2, 492 Schilder-Platzierungen,
-  UV-Eckkacheln, 582 Node-Varianten und vier Schilder-ABMs sowie Zaun-Sprühschutz, stummer Schaufensteralarm nur für den
+  6.576 Auslagen mit vier ladengenauen Plakaten unten auf y=2 und L04 ohne Plakat,
+  492 Schilder-Platzierungen, UV-Eckkacheln, 582 Node-Varianten und vier
+  Schilder-ABMs sowie Zaun-Sprühschutz, stummer Schaufensteralarm nur für den
   nächsten Cop und dessen Suche am Fenster.
   Alle 60 NPC-Spawns und 1.200 Wanderziele bleiben auf Wegen und Brücken, 16
   S-Positionen bilden den Kapazitätszeugen. Level 9 beginnt bei Origin x=2400

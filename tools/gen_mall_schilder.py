@@ -30,7 +30,7 @@ SPECS = (
     {"id": "L03", "lines": ("ZUM ZERBROCHENEN", "RABEN"),
      "poster": "rabe", "alternate": ("TRETET EIN",), "effect": "text",
      "period": 8.0, "phase": 1.0, "switch": 6.0},
-    {"id": "L04", "lines": ("WACHS & WESEN",), "poster": "drogerie"},
+    {"id": "L04", "lines": ("WACHS & WESEN",)},
     {"id": "L05", "lines": ("KANTER & KIEN",)},
     {"id": "L06", "lines": ("BÄCKEREI BRÜMMER",), "poster": "baeckerei",
      "effect": "pulse",
@@ -182,7 +182,7 @@ def validate(signs):
     assert extra["text"] == (45, 35, 20, 255) and extra["effect"] == "static"
     posters = {sign["id"]: sign["poster"] for sign in signs if sign["poster"]}
     assert posters == {
-        "L03": "rabe", "L04": "drogerie", "L06": "baeckerei",
+        "L03": "rabe", "L06": "baeckerei",
         "R03": "lampen", "R09": "lotterie",
     }, "Plakat-Zuordnung"
     for sign in signs:

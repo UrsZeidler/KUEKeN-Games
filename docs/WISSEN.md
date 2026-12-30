@@ -55,7 +55,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   als Level 7, Stadion als Level 8, Stadion-Patrouillen-Review und Shopping
   Mall als Level 9 inklusive Leuchtreklamen, Zaun-Schutz, stillem Ladenalarm,
   Mall-Helligkeit, gelbem R11, neuen Schaufensterauslagen, klaren
-  Glasscheiben und ladengenauen Plakaten:
+  Glasscheiben, vier ladengenauen Plakaten und L04 ohne Drogerie-Plakat:
   Funktionen 303/303 (100 %), Zeilen 5149/5189 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
@@ -2057,3 +2057,47 @@ zwei FAILs (818/820). Vierzehn Generatorläufe reproduzieren 379 Dateien ohne
 Hash-Diff. Coverage: 303/303 Funktionen und 5149/5189 Zeilen (99 %), Nodes
 244/244, Mapgen 1150/1154. Offen bleiben die native Wirkung der klaren
 Glasscheiben und die fünf Laden-Zuordnungen, besonders Drogerie→L04.
+
+## L04 ohne Drogerie-Plakat
+
+Der User hat die vier anderen Laden-Zuordnungen bestätigt und die zuvor
+thematisch begründete Drogerie-Zuordnung zu L04 ausdrücklich verworfen. Die
+vorherige Fünfer-Zuordnung in der letzten Revision ist damit überholt. In
+`tools/gen_mall_schilder.py` besitzt L04 kein `poster`-Feld mehr; der Validator
+erlaubt exakt noch L03/Rabe, L06/Bäckerei, R03/Lampen und R09/Lotterie. Die
+generierte `mall_schilder.lua` enthält entsprechend nur noch vier
+Zuordnungsfelder. Der generische Mapgen-Code musste nicht geändert werden:
+Er überspringt Schilder ohne `poster` bereits und besitzt keine zweite
+Plakat-Platzierungsstelle.
+
+Die vier Ziele bleiben `(58,2,43)`, `(58,2,103)`, `(133,2,43)` und
+`(133,2,163)`, alle auf y=2. An der ehemaligen L04-Zelle `(58,2,62)` steht nach
+der deterministischen Produktformel wieder Spielzeug. Damit lauten die Zahlen
+1.104 Bücher-Nodes, 1.088 Kleidung, 1.094 Spielzeug, 1.104 Flaschen, 1.088
+Schuhe und 1.094 Hüte: 6.572 Produkt-Nodes plus vier Plakate ergeben weiterhin
+6.576 Positionen. Die neuen Produktsorten umfassen 5.468 Nodes, die Plakatseiten
+xp/xn/zp/zn zählen 2/2/0/0. Alle fünf hochgeladenen Plakatgrafiken und ihre
+Node-Varianten bleiben als Vorlagen registriert; die Drogerie wird nirgends
+platziert.
+
+Die Doku-Prüfung hat außer den Fünfer-Werten auch zwei veraltete
+Glasbeschreibungen in `mods/agitator_nodes/README.md` und `tools/README.md`
+korrigiert: Der Generator leitet die klaren Scheiben nicht mehr farblich aus
+den Originalen ab, sondern prüft nur deren Größe und erzeugt einfarbige
+Transparentscheiben. Die aktuellen Mall-Dokumente nennen übereinstimmend vier
+Platzierungen, L04 ohne Plakat und die unplatzierte Drogerie-Vorlage; ältere
+WISSEN-Abschnitte bleiben als Historie erkennbar.
+
+Verifikation dieser Revision: 820/820 Behavior-Checks mit vier gepinnten
+Zielzellen und ausdrücklich null Drogerie-Plakaten, 90/90 Unittests in 265,537 s,
+12/12 Detection-Tests, Luacheck mit 26 Dateien und Pyflakes ohne Befund. Die
+Mutation mit künstlich wiedereingeführtem L04-Plakat erzeugte exakt zwei FAILs
+(Geometrie und Auslagen, 818/820); der Restore war byteidentisch auf SHA-256
+`b93e7e01b06bd6aef2b03395224e20bab829c8a7cca1bc7ef59c36119e856065`.
+Vierzehn Generatorläufe reproduzieren 379 Dateien ohne Hash-Diff, Karten und
+Minimaps bleiben unverändert. 46 dokumentierte Material-, Originalglas-, R11-
+und Auslagen-Hashes wurden gegen die Dateien verifiziert. Coverage: 303/303
+Funktionen und 5149/5189 Zeilen (99 %), Nodes 244/244, Mapgen 1150/1154.
+Offen bleibt die native Sichtprüfung des finalen Standes mit klaren
+Glasscheiben, vier Plakaten und ohne L04-Plakat; die früher genannten nativen
+Checks zu Helligkeit, Kollision und Performance bleiben ebenfalls offen.

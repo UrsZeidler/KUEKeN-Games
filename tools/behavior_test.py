@@ -12068,7 +12068,6 @@ do
   end
   local poster_at9 = {
     ["58,43"] = "agitator_nodes:mall_poster_rabe_xp",
-    ["58,62"] = "agitator_nodes:mall_poster_drogerie_xp",
     ["58,103"] = "agitator_nodes:mall_poster_baeckerei_xp",
     ["133,43"] = "agitator_nodes:mall_poster_lampen_xn",
     ["133,163"] = "agitator_nodes:mall_poster_lotterie_xn",
@@ -12180,15 +12179,15 @@ do
     local product_expected9 = {
       ["agitator_nodes:mall_product"] = 1104,
       ["agitator_nodes:mall_product_kleidung"] = 1088,
-      ["agitator_nodes:mall_product_spielzeug"] = 1093,
+      ["agitator_nodes:mall_product_spielzeug"] = 1094,
       ["agitator_nodes:mall_product_flaschen"] = 1104,
       ["agitator_nodes:mall_product_schuhe"] = 1088,
       ["agitator_nodes:mall_product_huete"] = 1094,
     }
     local poster_expected9 = {
-      baeckerei = 1, rabe = 1, drogerie = 1, lampen = 1, lotterie = 1,
+      baeckerei = 1, rabe = 1, drogerie = 0, lampen = 1, lotterie = 1,
     }
-    local side_expected9 = { xp = 3, xn = 2, zp = 0, zn = 0 }
+    local side_expected9 = { xp = 2, xn = 2, zp = 0, zn = 0 }
     local product_counts9, poster_counts9, side_counts9 = {}, {}, {}
     local display_total9, poster_total9 = 0, 0
     local displays_ok9 = true
@@ -12219,14 +12218,14 @@ do
         end
       end
     end
-    display_expect9(display_total9 == 6576 and poster_total9 == 5,
+    display_expect9(display_total9 == 6576 and poster_total9 == 4,
       string.format("total=%d posters=%d", display_total9, poster_total9))
     for name, expected in pairs(product_expected9) do
       display_expect9(product_counts9[name] == expected,
         string.format("%s=%s expected=%d", name, tostring(product_counts9[name]), expected))
     end
     for key, expected in pairs(poster_expected9) do
-      display_expect9(poster_counts9[key] == expected,
+      display_expect9((poster_counts9[key] or 0) == expected,
         string.format("poster %s=%s expected=%d", key, tostring(poster_counts9[key]), expected))
     end
     for side, expected in pairs(side_expected9) do
@@ -12258,7 +12257,7 @@ do
         end
       end
     end
-    check("Level 9 Mall: 6576 Auslagen, 5 zugeordnete Plakate unten auf y=2 und sechs Produktsorten",
+    check("Level 9 Mall: 6576 Auslagen, 4 zugeordnete Plakate unten auf y=2, L04 ohne Plakat und sechs Produktsorten",
       displays_ok9, display_bad9)
   end
 

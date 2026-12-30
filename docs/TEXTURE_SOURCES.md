@@ -263,8 +263,8 @@ Upload-Hashes, C2PA-Hinweise und finalen Dateihashes stehen in
 `docs/textur-beispiele/mall/QUELLE.md`; es wird keine externe Bildquelle oder
 Fremdlizenz angenommen.
 
-Die fünf Plakate wurden einmalig mit CairoSVG gerendert, exakt an ihren
-Gruppengrenzen zugeschnitten, mit LANCZOS auf 256×256 skaliert und mit
+Die fünf hochgeladenen Plakatmotive wurden einmalig mit CairoSVG gerendert,
+exakt an ihren Gruppengrenzen zugeschnitten, mit LANCZOS auf 256×256 skaliert und mit
 MEDIANCUT auf 16 Farben ohne Dithering reduziert. 128×128 wurde nach der
 Bildprüfung wegen der kleinen Banner- und Unterzeilen verworfen. Die
 Produktgrafiken behalten ihre ursprünglichen 16–63 Farben, damit keine feinen
@@ -276,12 +276,13 @@ zehn PNGs sowie `mall_auslagen.lua` byteidentisch neu.
 Im Mapgen ersetzen die neuen Nodes deterministisch einen Teil der bisherigen
 Buchendauslagen, ohne `level9.txt`, die Minimap oder `math.random` zu
 verändern. Von 6.576 Produkt-Node-Positionen bleiben 1.104 Bücher-Nodes;
-5.467 Nodes verteilen sich auf die fünf neuen Produktsorten und fünf Nodes auf
+5.468 Nodes verteilen sich auf die fünf neuen Produktsorten und vier Nodes auf
 die ladengenauen Plakate. Die Zuordnung ist Rabe→L03 `(58,2,43)`,
-Drogerie→L04 `(58,2,62)`, Bäckerei→L06 `(58,2,103)`, Lampen→R03
-`(133,2,43)` und Lotterie→R09 `(133,2,163)`; xp/xn/zp/zn zählen 3/2/0/0.
-Jedes Plakat liegt auf y=2, leuchtet mit 6 und besitzt nur auf der zur
-Glasfront gerichteten Seite das Plakatbild. Produkte und Plakate sind voll
+Bäckerei→L06 `(58,2,103)`, Lampen→R03 `(133,2,43)` und Lotterie→R09
+`(133,2,163)`; xp/xn/zp/zn zählen 2/2/0/0. L04 bleibt ausdrücklich ohne
+Plakat, an `(58,2,62)` steht wieder Spielzeug. Die Drogerie-Grafik bleibt als
+unplatzierte Vorlage registriert. Jedes Plakat liegt auf y=2, leuchtet mit 6
+und besitzt nur auf der zur Glasfront gerichteten Seite das Plakatbild. Produkte und Plakate sind voll
 kollisionsaktiv, unzerstörbar und tragen kein `shop_window`.
 
 Für die oben genannten Industrie-Fremdquellen gilt:

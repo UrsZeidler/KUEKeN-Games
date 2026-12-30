@@ -151,10 +151,10 @@ verbinden beide Seiten über 180 Brückenstrukturzellen, davon 108 begehbar.
 kollisionsaktiven Stadionzaun auf y=1..2; y=3..10 bleibt darüber frei. In den
 Shopblöcken links und rechts liegen 20 nicht betretbare Geschäfte mit 822 großen
 Schaufenstern, davon 548 beleuchtet, und 1.644 O-Produktzellen dahinter. Deren
-6.576 Node-Positionen zeigen deterministisch sechs Produktsorten und fünf
-ladengenaue Werbeplakate unten auf y=2; `level9.txt` und die Minimap bleiben
-dafür unverändert. Beide Glasscheiben sind klar und ohne Rahmen, Kreuz oder
-Reflexionen, aber voll kollisionsaktiv; normales Glas leuchtet mit 3,
+6.576 Node-Positionen zeigen deterministisch sechs Produktsorten und vier
+ladengenaue Werbeplakate unten auf y=2; L04 bleibt ohne Plakat. `level9.txt`
+und die Minimap bleiben dafür unverändert. Beide Glasscheiben sind klar und
+ohne Rahmen, Kreuz oder Reflexionen, aber voll kollisionsaktiv; normales Glas leuchtet mit 3,
 beleuchtetes Glas mit 10. 30 Bench-Zellen lockern die breiten
 Längsgänge auf. Shopwände reichen bis y=10, die durchgehende Decke liegt auf
 y=11. Die Lampen stehen nicht in der Kartendatei: `build_level()` setzt auf
