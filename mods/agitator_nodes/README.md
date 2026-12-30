@@ -57,8 +57,10 @@ Werbetafel-Poster sind eigens generierte 256×256-PNGs. Herkunftstabelle und Reg
   Tunnel-`l`-Laternen bestehen nur aus `lantern_on` auf y=4 direkt an einer
   massiven Rangwand, ohne `lantern_post`. `fence` ist ein transparenter
   Metallgitter-Zaun mit voller Kollision, ohne Klettermöglichkeit und ohne
-  externe Bildquelle. Er schirmt den Rasen zwölf Nodes hoch ab und sichert auf
-  628 `Q`/`q`-Zellen die äußere Rangkante mit zwei Nodes auf y=13–14.
+  externe Bildquelle. Seine Gruppe `not_sprayable = 1` verhindert den Sprühstart
+  und die direkte Graffiti-Platzierung. Er schirmt den Rasen zwölf Nodes hoch ab
+  und sichert auf 628 `Q`/`q`-Zellen die äußere Rangkante mit zwei Nodes auf
+  y=13–14.
   `tools/gen_stadion_texturen.py` reproduziert seine 64×64-Textur aus dem
   danebenstehenden SVG-Wrapper.
 
@@ -66,7 +68,8 @@ Werbetafel-Poster sind eigens generierte 256×256-PNGs. Herkunftstabelle und Reg
   `mall_bench`, `mall_product` und `mall_bridge` verwenden eigene reduzierte
   64×64-Texturen. `mall_glass` und `mall_glass_lit` sind transparente
   `glasslike`-Nodes mit voller Kollision und Unzerstörbarkeit; die beleuchtete
-  Variante hat `light_source = 8`. `mall_water` ist ein nicht begehbarer
+  Variante hat `light_source = 8`; beide tragen `shop_window = 1` für den
+  stillen Ladenalarm. `mall_water` ist ein nicht begehbarer
   Flüssigkeits-Node (`liquidtype = "source"`, `walkable = false`,
   `paramtype = "light"`, `light_source = 6`) und liegt im Mittelstreifen zwei
   Nodes tief; das Wasser selbst hellt seine Umgebung auf. Die Mall verwendet
@@ -87,9 +90,11 @@ Werbetafel-Poster sind eigens generierte 256×256-PNGs. Herkunftstabelle und Reg
   trägt den Atlas-Ausschnitt, alle anderen Flächen bleiben Mall-Wand.
   `tools/gen_mall_schilder.py` erzeugt 24 opake Atlanten mit höchstens 16
   Farben, ihre SVG-Wrapper und `mall_schilder.lua`. Die Node-Tiles verwenden
-  `[sheet]`; vier ABMs schalten ohne `math.random`. Da die PIL-Standardfont
-  keine Umlaute darstellt, stehen die Schildertexte in ASCII-Umschrift
-  (`ae/oe/ue`).
+  `[sheet]`; vier ABMs schalten ohne `math.random`. Sechs Namen verwenden echte
+  Umlaute: `font_text()` liefert die Grundbuchstaben und `draw_sign_text()`
+  ergänzt deren zwei Punkte, ohne eine systemabhängige Zusatzschrift zu
+  benötigen. `mall_schilder.lua` wird als UTF-8 geschrieben. Die Mapgen-
+  Kachelfolge läuft auf `xp` mit z und auf `xn` entgegen z.
 
 Die Altstadt-Fachwerk-, Fenster- und Türtexturen sind eigene
 Vektorzeichnungen ohne SharpNet- oder sonstige Fremdquelle. Sie greifen den

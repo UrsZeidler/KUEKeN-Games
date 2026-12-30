@@ -105,8 +105,11 @@ nicht `E` oder `G`, als Wegzellen. An den 20 Hauptfronten ersetzt `build_level()
 außerdem Wandzellen auf y=5..6 durch 468 Schilder-Nodes. Die generierte Datei
 `mods/agitator_nodes/mall_schilder.lua` enthält Namen, Positionen, Atlasnamen,
 Lichtwerte und Phasen. Sechzehn Schilder bleiben statisch; vier ABMs schalten
-zwei Pulse und zwei Textwechsel deterministisch. Bei `xp` läuft die Kachelfolge
-entgegen z, bei `xn` mit z, damit beide Gangseiten lesbar bleiben.
+zwei Pulse und zwei Textwechsel deterministisch. Entsprechend den UV-Achsen aus
+Luanti 5.18.1 läuft die Kachelfolge bei `xp` mit z und bei `xn` entgegen z;
+Bildoben liegt auf y=6, Bildunten auf y=5. Der gemeinsame `fence`-Node ist mit
+`not_sprayable = 1` gegen Besprühen gesperrt. Beide Glasvarianten tragen
+`shop_window = 1` für den stillen Ladenalarm in `tag_agitator`.
 - **Anordnung:** Level i liegt bei Origin `x = (i-1) * 300`;
   `agitator_mapgen.level_origin(i)` liefert den Origin und
   `agitator_mapgen.level_size(level)` Kartenbreite/-höhe. Level 7 beginnt

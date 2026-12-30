@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 814/814 Behavior-Checks und 85/85 Unittests grün.
+  Stand: 819/819 Behavior-Checks und 86/86 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -53,8 +53,8 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   sowie Maler-Routen-Review, geschlossene Altstadt-Türen und zweigeschossige
   Fachwerkaltstadt, NPC-Reachability (PR #110), Plattenbau-Siedlung
   als Level 7, Stadion als Level 8, Stadion-Patrouillen-Review und Shopping
-  Mall als Level 9 inklusive Leuchtreklamen: Funktionen 301/301 (100 %),
-  Zeilen 5037/5077 (99 %). Der Zeilen-Nenner kommt
+  Mall als Level 9 inklusive Leuchtreklamen, Zaun-Schutz und stillem Ladenalarm:
+  Funktionen 302/302 (100 %), Zeilen 5079/5119 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -1762,12 +1762,13 @@ den Projekt-Stubs. Ein User-Playtest des erweiterten Stadions steht noch aus.
 
 ## Level 9 Shopping Mall (Issue #88)
 
-Aktueller Stand: 814/814 Behavior-Checks und 85/85 Unittests (79 Generator-
-und Decoder-Tests plus 6 Coverage-Tests, 267 s); Coverage Funktionen 301/301
-(100 %), Zeilen 5037/5077 (99 %). Es bleiben 40 bekannte Restzeilen;
+Aktueller Stand: 819/819 Behavior-Checks und 86/86 Unittests (80 Generator-
+und Decoder-Tests plus 6 Coverage-Tests, 270 s); Coverage Funktionen 302/302
+(100 %), Zeilen 5079/5119 (99 %). Es bleiben 40 bekannte Restzeilen;
 `agitator_mapgen/init.lua` ist mit 1101/1105, `agitator_nodes/init.lua` mit
-223/223 und `agitator_npcs/init.lua` mit 149/160 Zeilen erfasst. Luacheck
-meldet 0 Warnungen/0 Fehler in 25 Dateien, Pyflakes ist sauber und der native
+223/223, `agitator_npcs/init.lua` mit 149/160, `tag_agitator/src/police.lua`
+mit 566/579 und `tag_agitator/src/graffiti.lua` mit 327/331 Zeilen erfasst.
+Luacheck meldet 0 Warnungen/0 Fehler in 25 Dateien, Pyflakes ist sauber und der native
 Lua-Detection-Test besteht 12/12. Der Standard-Coverage-Lauf wurde mit einem
 Timeout von 570 s erfolgreich ausgeführt.
 
@@ -1816,11 +1817,22 @@ Helligkeit mehrerer Lichtquellen.
 opake Atlanten mit höchstens 16 Farben, ihre SVG-Wrapper und die gemeinsame
 `mods/agitator_nodes/mall_schilder.lua`. Damit registriert `agitator_nodes`
 558 Node-Varianten mit voller Kollision; sie sind unzerstörbar. Sechzehn
-Schilder leuchten statisch mit 6; L01 und L06 pulsieren zwischen 8 und 4, L03 und R02 wechseln
-zwischen Ladenname und Aufruf bei jeweils 6. Vier ABMs arbeiten deterministisch
-ohne `math.random`. Die `[sheet]`-Kacheln laufen bei `xp` entgegen z und bei
-`xn` mit z. Die PIL-Standardfont stellt keine Umlaute dar, daher verwenden die
-Schildertexte die dokumentierte ASCII-Umschrift `ae/oe/ue`.
+Schilder leuchten statisch mit 6; L01 und L06 pulsieren zwischen 8 und 4, L03
+und R02 wechseln zwischen Ladenname und Aufruf bei jeweils 6. Vier ABMs
+arbeiten deterministisch ohne `math.random`. Die `[sheet]`-Syntax bleibt
+unverändert; gemäß den UV-Achsen aus Luanti 5.18.1 läuft die Kachelfolge auf
+`xp` mit z und auf `xn` entgegen z, Bildoben auf y=6 und Bildunten auf y=5.
+Sechs Namen verwenden echte Umlaute. `font_text()` liefert die Grundbuchstaben,
+`draw_sign_text()` ergänzt deren zwei Punkte und die Lua-Datei wird als UTF-8
+geschrieben; eine systemabhängige Zusatzschrift ist nicht nötig.
+
+Der gemeinsame `fence`-Node trägt `not_sprayable = 1`. Sowohl `on_use_spray()`
+als auch `place_graffiti()` lehnen ihn ohne Job, Cooldown, Sound oder Symbol ab.
+Beide Glasvarianten tragen `shop_window = 1`. Schon der gültige Sprühstart ruft
+`shop_alarm_at()` ohne Telefon- oder Alarmsound auf. Aus der aktiven Registry
+wird die nächste Patrouille ohne sichtbare Verfolgung gewählt; ihr `last_known`
+liegt auf der Gangzelle vor dem Fenster in Spielerfußhöhe. Nach der Anfahrt
+nutzt sie die vorhandene Suche um diesen Punkt.
 
 Elf originale 64×64-Texturen für Boden, Wand, Decke, normales und beleuchtetes
 Glas, Bank, Produkte, Brücke, Wasser sowie helle und gedimmte Panels entstehen
@@ -1833,14 +1845,16 @@ verwendet ausschließlich die Zeichenpalette. Die Gesamtansicht wurde
 bildgeprüft; ein zellgenauer Test vergleicht alle 36.864 Kartenpositionen mit
 dieser Palette.
 
-Der Level-9-Behavior-Block prüft 20 Bereiche: produktives Meta und Origins,
+Der Level-9-Behavior-Block prüft 25 Bereiche: produktives Meta und Origins,
 10 positive Cop-Routen auf beiden Wasserseiten, 20 Shops und Zeichenzahlen,
 zellgenaue Voxelgeometrie bis y=11, zweistöckige Zaun- und Geländerverläufe mit
 Luft auf y=3..10, Glas-/Wasser-/Brücken-/Zaun-Nodeeigenschaften einschließlich
-voller Zaun-Kollisionsbox, 468 korrekt orientierte Schilder-Platzierungen,
-558 Schilder-Varianten mit Atlas, Licht und Kollision sowie vier deterministische
-Schilder-ABMs ohne Zufall, Wasser- und Restlicht mit 6 sowie helle Panels mit
-maximal 14, 13.248 freie und erreichte Zellen, 3.393 prozedurale
+voller Zaun-Kollisionsbox, 468 korrekt orientierte Schilder-Platzierungen und
+UV-Eckkacheln auf beiden Gangseiten, 558 Schilder-Varianten mit Atlas, Licht
+und Kollision sowie vier deterministische Schilder-ABMs ohne Zufall, Zaun-Schutz
+bei Start und Direktplatzierung, stummer Schaufensteralarm nur für den nächsten
+Cop sowie dessen Suche am Fenster, Wasser- und Restlicht mit 6 sowie helle
+Panels mit maximal 14, 13.248 freie und erreichte Zellen, 3.393 prozedurale
 Lampen mit korrektem statisch/flackernd-Raster und maximal zwei Nodes Abstand,
 60 NPC-Spawns, 1.200 Wanderziele, deterministisches Flackern, 192er-Grenzen,
 Menü und 576er-Minimap, Symbolgrenze 25/26 sowie finalen Sieg und Cleanup.
@@ -1899,15 +1913,29 @@ Restores; nach den Proben ist die Suite wieder 814/814 grün:
 - Animationsphase ignoriert -> genau 1 FAIL, 813/814; zuerst Schedule L03.
 - Generator-Atlas verändert -> genau 1 fokussierter Reproduktionstest-FAIL.
 
+Sieben Follow-up-Mutationen mit exakter FAIL-Attribution und byteidentischen
+Restores; nach den Proben ist die Suite wieder 819/819 grün:
+- UV-Richtung zurückgedreht -> genau 3 FAILs (Geometrie, Platzierung und UV),
+  816/819.
+- Zaun-Startschutz entfernt -> genau 1 FAIL, 818/819.
+- Schaufenster-Auslöser entfernt -> genau 2 FAILs (Alarm und Suche), 817/819.
+- Weiterer statt nächster Cop -> genau 2 FAILs (Alarm und Suche), 817/819.
+- Telefonsound ergänzt -> genau 1 FAIL (stummer Alarm), 818/819.
+- `searching` vor der Anfahrt auf true gesetzt -> genau 1 FAIL, 818/819.
+- Umlautpunkte deaktiviert -> genau 1 fokussierter Unittest-FAIL.
+
 Die 13 Generatorläufe für Level 1-9, Minimaps, Plattenbau-, Stadion-, Mall-
 Material- und Schilder-Texturen reproduzieren nach dieser Revision alle 353
 versionierten Dateien ohne Hash-Diff (REGENERIERUNGS-DIFF: 0). `level9.txt` und
 die Level-9-Minimap bleiben unverändert. Level 1-8 einschliesslich TXT und
 Minimaps sind byteidentisch zu `origin/main`; alle 22 bisherigen Mall-
 Texturhashes sowie die 48 neuen Schilder-PNG-/SVG-Dateien und `mall_schilder.lua`
-sind reproduzierbar. Native Luanti-, Liquid-Fluss-/Schwimm-, Collision-,
-Lighting- und automatisierte Gameplay-Tests wurden nicht durchgeführt; Geometrie,
-ABM-Logik und Ablauf stammen aus Python, Lupa und den Projekt-Stubs. Offen ist
-ein nativer User-Playtest der Mall für Wasser, Zäune, Licht und Flackern. Bei
-den Schildern bleiben die tatsächliche Leserichtung auf beiden Gangseiten,
-Helligkeit, Kollision und ABM-Performance im nativen Spiel zu prüfen.
+sind reproduzierbar. Die Umlautrevision ändert davon sieben PNG- und acht
+SVG-Dateien sowie `mall_schilder.lua`; alle 22 bisherigen Material-Hashes bleiben
+unverändert. Der native User-Screenshot `grafik.png` mit SHA-256
+`dd48c955e4d9eb08f2c918f72e676570f24b733a7f7656a3674c4a2dfd5aff50` zeigte die
+vertauschte Schilderordnung und fehlenden Umlaute. Die Korrektur stützt sich auf
+die Luanti-5.18.1-UV-Quellen, Python, Lupa und die Projekt-Stubs. Ein erneuter
+nativer Playtest steht aus: tatsächlich lesbare Schilder auf beiden Gangseiten,
+Umlautdarstellung, Zaunmeldung, Anfahrt und Fenstersuche des alarmierten Cops,
+Wasser, Licht, Flackern, Kollision und ABM-Performance.

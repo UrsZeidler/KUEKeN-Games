@@ -103,9 +103,11 @@ Verwendung ausdrücklich freigegeben. Eine externe Bildquelle wurde nicht
    zwei Nodes hoch und höchstens zwölf Nodes breit; die fünf langen Namen
    erhalten zwei Zeilen.
 2. Die Schildertexte werden mit der PIL-Standardfont gezeichnet. Da diese Font
-   Umlaute durch Ersatzkästchen ersetzt, verwendet der Generator durchgehend
-   ASCII-Umschrift: `ae/oe/ue`, zum Beispiel `PFEFFERMUEHLE` und
-   `BAECKEREI BRUEMMER`.
+   ÄÖÜäöü durch Ersatzkästchen ersetzt, liefert `font_text()` die
+   Grundbuchstaben und `draw_sign_text()` ergänzt zwei Punkte pro Umlaut. Sechs
+   Namen verwenden echte Umlaute, zum Beispiel `PFEFFERMÜHLE` und
+   `BÄCKEREI BRÜMMER`. Der Validator akzeptiert ASCII und ÄÖÜäöü; andere
+   Zeichen weist er zurück, statt Ersatzkästchen zu erzeugen.
 3. Es entstehen 20 Basis-Atlanten, zwei gedimmte Pulse und zwei Alternativtexte,
    zusammen 24 opake RGBA-Atlanten. Jeder wird mit `Image.Quantize.MEDIANCUT`
    auf höchstens 16 Farben ohne Dithering reduziert. Die Größen betragen
@@ -113,14 +115,29 @@ Verwendung ausdrücklich freigegeben. Eine externe Bildquelle wurde nicht
 4. `gen_textures.write_png` schreibt die PNGs deterministisch. Jedes PNG wird
    base64-codiert und mit Titel und Herkunftshinweis in einen SVG-Wrapper
    eingebettet. Derselbe Lauf schreibt `mods/agitator_nodes/mall_schilder.lua`
-   mit Namen, Positionen, Lichtwerten und Animationsphasen.
+   mit Namen, Positionen, Lichtwerten und Animationsphasen als UTF-8.
 5. Die Nodes verwenden `[sheet:<breite>x2:<x>,<y>]` für ihre 64×64-Kacheln.
+   Gemäß den UV-Achsen aus Luanti 5.18.1 läuft die Mapgen-Folge auf `xp` mit z
+   und auf `xn` entgegen z; Bildoben liegt auf y=6, Bildunten auf y=5.
    Sechzehn Schilder bleiben statisch; L01 und L06 pulsieren zwischen
    `light_source = 8` und 4, L03 und R02 wechseln den Text bei Lichtstufe 6.
    Vier ABMs arbeiten ohne `math.random`.
 
 Die Tests pinnen alle 20 Positionen, 468 Basis-Nodes, 558 Node-Varianten,
-24 Atlanten, höchstens 16 Farben, opake Pixel, ASCII-Texte und die byteidentische
-Reproduktion aller 48 PNG-/SVG-Dateien sowie der Lua-Datei. Eine gemeinsame
-Bildprüfung aller 24 Atlanten fand keine abgeschnittenen oder unleserlichen
-Texte; Dim- und Alternativtext-Zustände bleiben lesbar.
+24 Atlanten, höchstens 16 Farben, opake Pixel, unterstützte Zeichen, echte
+Umlautpixel und die byteidentische Reproduktion aller 48 PNG-/SVG-Dateien sowie
+der Lua-Datei. Feste Eck-Kacheln pinnen zusätzlich `xp` mit z und `xn` entgegen
+z. Eine gemeinsame Bildprüfung aller 24 Atlanten fand keine abgeschnittenen oder
+unleserlichen Texte; die acht von der Umlautrevision betroffenen Zustände wurden
+erneut geprüft. Alle Umlautpunkte sind lesbar, es gibt keine Ersatzkästchen.
+
+## Native Rückmeldung und Korrektur
+
+Der User-Screenshot `grafik.png` mit SHA-256
+`dd48c955e4d9eb08f2c918f72e676570f24b733a7f7656a3674c4a2dfd5aff50`
+zeigte zerschnittene und gespiegelte Schildertexte sowie das Fehlen der Umlaute.
+Die Prüfung der Luanti-5.18.1-Quellen `content_mapblock.cpp` und
+`imagesource.cpp` bestätigte die `[sheet]`-Syntax und legte die vertauschte
+z-Zuordnung als Ursache der Richtungsfehler offen. Korrigiert wurden deshalb die
+Mapgen-Zuordnung und die Umlauterzeugung, nicht der dokumentierte Modifier.
+Ein erneuter nativer Playtest für beide Gangseiten steht noch aus.

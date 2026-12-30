@@ -244,11 +244,18 @@ opake Atlanten mit höchstens 16 Farben sowie 24 SVG-Wrapper und die gemeinsame
 `mall_schilder.lua`. Grundlage ist die vom User selbst erstellte SVG-Vorlage
 `blinkende-laden-schilder-40-animierte-schilder.svg` mit SHA-256
 `dae4faf628b2395a86ce4c2e14f89e056bd024c4d5c13e77e4e91fd25c1c5cd6`.
-Aus 40 Motiven wurden 20 ausgewählt; die PIL-Standardfont erfordert die
-dokumentierte ASCII-Umschrift `ae/oe/ue`. Zwanzig Basis-Atlanten, zwei Dim-
-und zwei Alternativtext-Atlanten werden über `[sheet]` in 64×64-Kacheln
-zerlegt. Alle 48 neuen PNG-/SVG-Dateien und die Lua-Datei sind byteidentisch
-reproduzierbar; sämtliche 24 Atlanten wurden gemeinsam bildgeprüft.
+Aus 40 Motiven wurden 20 ausgewählt. Sechs Namen verwenden jetzt echte Umlaute.
+Da die PIL-Standardfont ÄÖÜäöü durch Ersatzkästchen ersetzt, liefert
+`font_text()` die Grundbuchstaben und `draw_sign_text()` ergänzt zwei Punkte
+pro Umlaut; eine systemabhängige Zusatzschrift ist nicht nötig. Der Validator
+akzeptiert ASCII und ÄÖÜäöü, `mall_schilder.lua` wird als UTF-8 geschrieben.
+Zwanzig Basis-Atlanten, zwei Dim- und zwei Alternativtext-Atlanten werden über
+`[sheet]` in 64×64-Kacheln zerlegt. Die Mapgen-Folge läuft gemäß den
+Luanti-UV-Achsen auf `xp` mit z und auf `xn` entgegen z. Alle 48 PNG-/SVG-
+Dateien und die Lua-Datei sind byteidentisch reproduzierbar; sämtliche 24
+Atlanten wurden gemeinsam bildgeprüft und die acht von der Umlautrevision
+betroffenen Zustände erneut. Dabei gab es keine Ersatzkästchen, abgeschnittenen
+Texte oder unleserlichen Umlautpunkte.
 
 Für die oben genannten Industrie-Fremdquellen gilt:
 CC-Lizenz: https://creativecommons.org/publicdomain/zero/1.0/

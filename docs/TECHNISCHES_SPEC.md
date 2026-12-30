@@ -713,14 +713,28 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   durch 468 Leuchtreklamen-Basis-Nodes. `tools/gen_mall_schilder.py` erzeugt
   24 Atlanten und `mods/agitator_nodes/mall_schilder.lua` als gemeinsame
   Datenquelle für Positionen, Node-Varianten und Animationsparameter. Die
-  Tile-Namen nutzen `[sheet:<breite>x2:<x>,<y>]`; `xp` kehrt die z-Kachelfolge,
-  `xn` nicht. Sechzehn Schilder leuchten statisch mit 6, zwei Pulse wechseln
-  zwischen 8 und 4, zwei Textwechsel zwischen Name und Aufruf bei jeweils 6.
+  Tile-Namen nutzen `[sheet:<breite>x2:<x>,<y>]`. Entsprechend den UV-Achsen
+  aus Luanti 5.18.1 läuft die Kachelfolge auf `xp` mit z und auf `xn` entgegen
+  z; Bildoben liegt auf y=6, Bildunten auf y=5. Sechzehn Schilder leuchten
+  statisch mit 6, zwei Pulse wechseln zwischen 8 und 4, zwei Textwechsel
+  zwischen Name und Aufruf bei jeweils 6. Sechs Namen verwenden echte Umlaute:
+  `font_text()` liefert die Grundbuchstaben, `draw_sign_text()` ergänzt deren
+  zwei Punkte und `mall_schilder.lua` wird als UTF-8 geschrieben. Der Validator
+  akzeptiert ASCII und ÄÖÜäöü und weist andere Unicode-Zeichen zurück.
+  Der gemeinsame `fence`-Node trägt `not_sprayable = 1`; `on_use_spray()` und
+  `place_graffiti()` lehnen ihn dadurch ohne Job, Cooldown, Sound oder Symbol ab.
+  Beide Glasvarianten tragen `shop_window = 1`. Schon ein gültiger Sprühstart
+  ruft `shop_alarm_at()` ohne Telefon- oder Alarmsound auf. Die Funktion wählt
+  die nächste aktive Patrouille ohne sichtbare Verfolgung, setzt deren
+  `last_known` auf die Gangzelle vor dem Fenster in Spielerfußhöhe und lässt
+  sie nach der Anfahrt mit der vorhandenen Suche um diesen Punkt arbeiten.
   Der Validator und der Post-Build-BFS bestätigen 13.248 freie und vom Spawn
   erreichte Zellen sowie durchgehende zweistöckige Zäune. Der Behavior-Test
   prüft außerdem Wasser- und Restlicht mit 6, helle Panels mit maximal 14,
   jede prozedurale Lampe und jede lampenfreie Zelle auf y=10 sowie sämtliche
-  468 Schilder-Platzierungen, 558 Node-Varianten und vier Schilder-ABMs.
+  468 Schilder-Platzierungen, UV-Eckkacheln, 558 Node-Varianten und vier
+  Schilder-ABMs sowie Zaun-Sprühschutz, stummer Schaufensteralarm nur für den
+  nächsten Cop und dessen Suche am Fenster.
   Alle 60 NPC-Spawns und 1.200 Wanderziele bleiben auf Wegen und Brücken, 16
   S-Positionen bilden den Kapazitätszeugen. Level 9 beginnt bei Origin x=2400
   und endet bei x=2591. Nach Level 8 folgt automatisch Level 9, nach Level 9

@@ -162,10 +162,19 @@ emittieren mit 6. Die Übersichtskarte zeigt bewusst keine Deckenlampen oder
 Leuchtreklamen. Über den 20 Shops sitzen prozedural platzierte Schilder auf
 y=5..6: 16 leuchten statisch mit 6, vier wechseln deterministisch zwischen
 8/4 oder ihren Textvarianten. 24 Atlanten versorgen über `[sheet]` 558
-registrierte Node-Varianten; 468 Basis-Nodes werden platziert. `level9.txt`
-bleibt dafür unverändert. 32 S-Ziele liegen an den Shopfronten. Der Spawn
-`(75,1)` steht am oberen Ende des linken Längsgangs; 13.248 Wegezellen sind
-zusammenhängend erreichbar.
+registrierte Node-Varianten; 468 Basis-Nodes werden platziert. Die UV-Zuordnung
+folgt auf `xp` mit z und auf `xn` entgegen z; sechs Namen verwenden echte
+Umlaute, deren Punkte der Generator selbst zeichnet. `level9.txt` bleibt dafür
+unverändert. 32 S-Ziele liegen an den Shopfronten. Der Spawn `(75,1)` steht am
+oberen Ende des linken Längsgangs; 13.248 Wegezellen sind zusammenhängend
+erreichbar.
+
+Der gemeinsame Stadion- und Mall-Zaun ist über `not_sprayable` sowohl beim
+Sprühstart als auch bei der Direktplatzierung gesperrt. Ein Sprühstart auf
+`mall_glass` oder `mall_glass_lit` löst dagegen einen stillen Ladenalarm aus:
+Nur die nächste verfügbare Patrouille läuft zur Gangzelle vor dem Fenster und
+sucht dort; ein Telefon- oder Alarmsound wird nicht abgespielt.
+
 Sie lassen sich mit `python3 tools/gen_industriebrache.py` (Level 1),
 `python3 tools/gen_level_maps.py` (Level 2 und 4),
 `python3 tools/gen_level3.py` (Level 3), `python3 tools/gen_stadtpark.py`
