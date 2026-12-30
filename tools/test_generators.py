@@ -1264,25 +1264,33 @@ class RegierungGeneratorTests(unittest.TestCase):
         with open(os.path.join(LEVELS, "level10.txt"), encoding="ascii") as fh:
             self.assertEqual(regierung.make_map(grid), fh.read())
         expected = {
-            "#": 1020, ",": 25729, "-": 19163, "A": 10, "B": 184,
-            "C": 30, "G": 7676, "H": 8820, "I": 64, "K": 1950,
-            "N": 40, "P": 1, "S": 24, "W": 613, "Z": 212,
+            "#": 1020, ",": 26085, "-": 20246, "A": 8, "B": 184,
+            "C": 30, "G": 6231, "H": 8820, "I": 64, "K": 1950,
+            "N": 40, "P": 1, "S": 24, "T": 8, "W": 613, "Z": 212,
         }
         for char, count in expected.items():
             self.assertEqual(sum(row.count(char) for row in grid), count, char)
         self.assertEqual(len(regierung.regions(grid, "K")), 1)
         self.assertEqual(len(regierung.regions(grid, "H")), 6)
         self.assertEqual(len(regierung.regions(grid, "I")), 4)
-        self.assertEqual(len(regierung.regions(grid, "G")), 8)
-        self.assertEqual(len(regierung.regions(grid, "A")), 5)
+        self.assertEqual(len(regierung.regions(grid, "G")), 11)
+        self.assertEqual(len(regierung.regions(grid, "A")), 4)
+        self.assertEqual(len(regierung.regions(grid, "T")), 8)
         self.assertEqual(len(regierung.regions(grid, "Z")), 1)
 
     def test_wege_cops_warnschilder_und_spruehziele(self):
         grid = regierung.make_grid()
         seen = regierung.reachable(grid, regierung.SPAWN, regierung.OPEN)
-        self.assertEqual(len(seen), 44963)
+        self.assertEqual(len(seen), 46402)
         player_seen = regierung.reachable(grid, regierung.SPAWN, regierung.PLAYER)
-        self.assertEqual(len(player_seen), 52639)
+        self.assertEqual(len(player_seen), 52633)
+        for x in range(120, 133):
+            for z in range(144, 233):
+                self.assertIn(grid[z][x], regierung.OPEN, (x, z, grid[z][x]))
+        self.assertEqual(regierung.cells_with_char(grid, "T"), set(regierung.TREES))
+        self.assertFalse((regierung.cells_with_char(grid, "G")
+                          | regierung.cells_with_char(grid, "T"))
+                         & regierung.ROAD_CELLS)
         cops = regierung.cells_with_char(grid, "C")
         self.assertEqual(len(cops), 30)
         ordered = sorted(cops)
@@ -1329,6 +1337,15 @@ class RegierungGeneratorTests(unittest.TestCase):
         bad[144][56] = ","
         mutations.append(("Rasen", bad))
         bad = copy.deepcopy(original)
+        bad[166][62] = ","
+        mutations.append(("Baum", bad))
+        bad = copy.deepcopy(original)
+        bad[160][128] = "G"
+        mutations.append(("Mittlerer Weg", bad))
+        bad = copy.deepcopy(original)
+        bad[105][40] = "G"
+        mutations.append(("Wegedurchgang", bad))
+        bad = copy.deepcopy(original)
         x, z = min(regierung.cells_with_char(bad, "S"))
         bad[z][x] = ","
         mutations.append(("Spruehziel", bad))
@@ -1354,6 +1371,8 @@ class RegierungGeneratorTests(unittest.TestCase):
         self.assertEqual(pixels[88 * 3 + 1][128 * 3 + 1][:3], pal["W"])
         self.assertEqual(pixels[233 * 3 + 1][60 * 3 + 1][:3], pal["A"])
         self.assertEqual(pixels[244 * 3 + 1][128 * 3 + 1][:3], pal["P"])
+        self.assertEqual(pixels[166 * 3 + 1][62 * 3 + 1][:3], pal["T"])
+        self.assertEqual(pixels[160 * 3 + 1][128 * 3 + 1][:3], pal["-"])
         self.assertIs(gen_minimap.palette_for("regierung"), pal)
 
 
@@ -1381,7 +1400,8 @@ class RegierungTextureTests(unittest.TestCase):
             with self.subTest(name=name):
                 png_path = os.path.join(gen_regierung_texturen.TEX_DIR, name + ".png")
                 width, height, rows = gen_textures.read_png(png_path)
-                expected = (128, 128) if name.endswith("warning") else (64, 64)
+                expected = ((128, 128) if name in gen_regierung_texturen.LARGE_TEXTURES
+                            else (64, 64))
                 self.assertEqual((width, height), expected)
                 colors = {pixel for row in rows for pixel in row}
                 self.assertGreater(len(colors), 1)
@@ -1400,6 +1420,24 @@ class RegierungTextureTests(unittest.TestCase):
         font = gen_regierung_texturen.warning_font(draw)
         for line in ("RASEN", "BETRETEN,", "STRENGSTENS", "VERBOTEN"):
             self.assertLessEqual(draw.textlength(line, font=font), 110)
+
+    def test_glas_und_fahnen_haben_eigene_materialien(self):
+        base = os.path.join(gen_regierung_texturen.TEX_DIR)
+        width, height, rows = gen_textures.read_png(
+            os.path.join(base, "agitator_regierung_glass.png"))
+        self.assertEqual((width, height), (64, 64))
+        self.assertTrue(all(pixel[3] < 255 for row in rows for pixel in row))
+        images = {}
+        for color in ("blue", "black"):
+            width, height, rows = gen_textures.read_png(os.path.join(
+                base, "agitator_regierung_flag_" + color + ".png"))
+            self.assertEqual((width, height), (128, 128))
+            images[color] = rows
+        self.assertTrue(any(b > 140 and b > r + 60 and b > g + 30
+                            for row in images["blue"] for r, g, b, _a in row))
+        self.assertTrue(any(r < 60 and g < 60 and b < 60
+                            for row in images["black"] for r, g, b, _a in row))
+        self.assertNotEqual(images["blue"], images["black"])
 
 
 class MinimapGeneratorTests(unittest.TestCase):

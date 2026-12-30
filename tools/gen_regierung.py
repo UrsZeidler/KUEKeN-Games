@@ -29,11 +29,10 @@ LAWNS = (
     (37, 126, 211, 132),
     (56, 144, 67, 232),
     (90, 144, 100, 232),
-    (120, 144, 132, 232),
     (148, 144, 159, 232),
     (176, 144, 188, 232),
 )
-WARNING_PAIRS = ((60, 61), (94, 95), (125, 126), (153, 154), (181, 182))
+WARNING_PAIRS = ((60, 61), (94, 95), (153, 154), (181, 182))
 WARNING_Z = 233
 ROAD_RECTS = (
     (1, 1, 254, 6),
@@ -51,6 +50,13 @@ ROAD_RECTS = (
     (105, 133, 111, 238),
     (137, 133, 143, 238),
     (165, 133, 171, 238),
+)
+ROAD_CELLS = frozenset(
+    (x, z) for x0, z0, x1, z1 in ROAD_RECTS
+    for z in range(z0, z1 + 1) for x in range(x0, x1 + 1))
+TREES = (
+    (25, 105), (60, 105), (190, 105), (232, 105),
+    (62, 166), (95, 206), (153, 176), (182, 216),
 )
 META = {
     "zeit": 720,
@@ -77,7 +83,7 @@ OPEN = frozenset("-,.PCN")
 ROAD = frozenset("-,.CN")
 PLAYER = frozenset("-,.PCNG")
 COP_ROAD = frozenset("-,.CN")
-ALLOWED_CHARS = frozenset("#-,.GHKWIBZASPCN")
+ALLOWED_CHARS = frozenset("#-,.GHKWIBZASPCNT")
 SPRAY_TARGET_COUNT = 24
 COP_SPAWN_MIN_DISTANCE = 40
 COP_PAIR_MIN_DISTANCE = 20
@@ -143,6 +149,9 @@ def base_grid():
         fill(grid, rect, "I")
     for rect in LAWNS:
         fill(grid, rect, "G")
+    for x, z in ROAD_CELLS:
+        if grid[z][x] == "G":
+            grid[z][x] = "-"
     fountain = fountain_cells()
     for char in ("W", "B", "Z"):
         for x, z in fountain[char]:
@@ -157,6 +166,9 @@ def base_grid():
             assert grid[WARNING_Z - 1][x] == "G", ("Warnschild nicht am Rasen", x)
             assert grid[WARNING_Z + 1][x] in "-,", ("Warnschild ohne Südzugang", x)
             grid[WARNING_Z][x] = "A"
+    for x, z in TREES:
+        assert grid[z][x] == "G", ("Baum nicht auf Rasen", x, z, grid[z][x])
+        grid[z][x] = "T"
     assert grid[SPAWN[1]][SPAWN[0]] == "-"
     grid[SPAWN[1]][SPAWN[0]] = "P"
     return grid
@@ -314,28 +326,42 @@ def validate(grid):
     column_regions = regions(grid, "I")
     assert len(column_regions) == 4
     assert all(len(region) == 16 for region in column_regions)
-    expected_lawns = set()
-    for rect in LAWNS:
-        expected_lawns |= rect_cells(rect)
+    expected_lawns = {cell for rect in LAWNS for cell in rect_cells(rect)
+                      if cell not in ROAD_CELLS and cell not in TREES}
     assert cells_with_char(grid, "G") == expected_lawns
+    assert cells_with_char(grid, "T") == set(TREES)
+    assert not ((expected_lawns | set(TREES)) & ROAD_CELLS)
     lawn_regions = regions(grid, "G")
-    assert len(lawn_regions) == 8
-    assert {frozenset(region) for region in lawn_regions} == {
-        frozenset(rect_cells(rect)) for rect in LAWNS}
+    assert len(lawn_regions) == 11
+    assert all(region <= expected_lawns for region in lawn_regions)
+    tree_regions = regions(grid, "T")
+    assert len(tree_regions) == len(TREES)
+    assert all(len(region) == 1 for region in tree_regions)
+    for x, z in TREES:
+        for dx in range(-3, 4):
+            for dz in range(-3, 4):
+                cell = (x + dx, z + dz)
+                if dx * dx + dz * dz <= 11:
+                    assert cell == (x, z) or cell in expected_lawns, (
+                        "Baumkrone ausserhalb Rasen", cell)
+    for x in range(120, 133):
+        for z in range(144, 233):
+            assert grid[z][x] in OPEN, ("Mittlerer Weg blockiert", x, z, grid[z][x])
     fountain = fountain_cells()
     for char in ("W", "B", "Z"):
         assert cells_with_char(grid, char) == fountain[char], char
     expected_warning = {(x, WARNING_Z) for pair in WARNING_PAIRS for x in pair}
     assert cells_with_char(grid, "A") == expected_warning
     warning_regions = regions(grid, "A")
-    assert len(warning_regions) == 5
+    assert len(warning_regions) == len(WARNING_PAIRS)
     assert all(len(region) == 2 for region in warning_regions)
     for x0, x1 in WARNING_PAIRS:
         assert x1 == x0 + 1
         for x in (x0, x1):
             assert grid[WARNING_Z - 1][x] == "G"
             assert grid[WARNING_Z + 1][x] in OPEN
-    expected_counts = {"P": 1, "C": 30, "N": 40, "S": SPRAY_TARGET_COUNT, "A": 10}
+    expected_counts = {"P": 1, "C": 30, "N": 40, "S": SPRAY_TARGET_COUNT,
+                       "A": 2 * len(WARNING_PAIRS), "T": len(TREES)}
     for char, expected in expected_counts.items():
         actual = sum(row.count(char) for row in grid)
         assert actual == expected, (char, actual, expected)
@@ -385,7 +411,8 @@ def main():
     seen = reachable(grid, SPAWN, OPEN)
     counts = {char: sum(row.count(char) for row in grid)
               for char in sorted(ALLOWED_CHARS)}
-    print("Validiert: 256x256, Kanzleramt, 4 Saeulen, 8 Rasenflaechen, Brunnenzaun")
+    print("Validiert: 256x256, Kanzleramt, 4 Saeulen, 11 Rasenbereiche, "
+          f"{len(TREES)} Baeume, Brunnenzaun")
     print("Zeichen:", counts)
     print(f"Wege zusammenhaengend: {len(seen)}; Cops: {META['cops']}; "
           f"Passanten: {META['passanten']}; Spruehziele: {SPRAY_TARGET_COUNT}")

@@ -18,21 +18,32 @@ TEXTUREN = (
     "agitator_regierung_wall",
     "agitator_regierung_window",
     "agitator_regierung_window_lit",
+    "agitator_regierung_glass",
     "agitator_regierung_stone",
     "agitator_regierung_column",
     "agitator_regierung_roof",
     "agitator_regierung_water",
+    "agitator_regierung_flag_blue",
+    "agitator_regierung_flag_black",
     "agitator_regierung_warning",
 )
+LARGE_TEXTURES = frozenset((
+    "agitator_regierung_flag_blue",
+    "agitator_regierung_flag_black",
+    "agitator_regierung_warning",
+))
 WARNING_TEXT = "RASEN BETRETEN, STRENGSTENS VERBOTEN"
 TITLES = {
     "agitator_regierung_wall": "Regierungsfassade aus hellem Sichtbeton",
     "agitator_regierung_window": "Dunkles Regierungsfenster",
     "agitator_regierung_window_lit": "Beleuchtetes Regierungsfenster",
+    "agitator_regierung_glass": "Helles Glas der geschlossenen Kanzleramtstuer",
     "agitator_regierung_stone": "Dunkler Betonsockel und Brunnenrand",
     "agitator_regierung_column": "Schalungsbeton der Kanzleramt-Saeulen",
     "agitator_regierung_roof": "Dunkles Regierungsflachdach",
     "agitator_regierung_water": "Brunnenwasser mit geometrischen Wellen",
+    "agitator_regierung_flag_blue": "Blaue Wandfahne ohne Emblem",
+    "agitator_regierung_flag_black": "Schwarze Wandfahne ohne Emblem",
     "agitator_regierung_warning": WARNING_TEXT,
 }
 
@@ -80,6 +91,31 @@ def window(lit):
     for x in range(-64, 128, 32):
         color = (244, 226, 165, 255) if lit else (104, 137, 149, 255)
         draw.line((x, 63, x + 64, 0), fill=color, width=3)
+    return image
+
+
+def glass():
+    image = Image.new("RGBA", (64, 64), (116, 171, 198, 80))
+    draw = ImageDraw.Draw(image)
+    draw.line((0, 52, 52, 0), fill=(205, 232, 240, 110), width=5)
+    draw.line((12, 63, 63, 12), fill=(185, 220, 232, 96), width=2)
+    draw.line((0, 58, 58, 0), fill=(78, 130, 160, 100), width=2)
+    return image
+
+
+def flag(blue):
+    image = concrete("agitator_regierung_wall").resize(
+        (128, 128), Image.Resampling.NEAREST)
+    draw = ImageDraw.Draw(image)
+    fabric = (35, 92, 180, 255) if blue else (28, 31, 34, 255)
+    edge = (115, 164, 224, 255) if blue else (105, 110, 114, 255)
+    draw.line((9, 12, 119, 12), fill=(69, 64, 56, 255), width=5)
+    draw.line((14, 7, 14, 121), fill=(102, 96, 84, 255), width=3)
+    draw.polygon(((19, 19), (116, 19), (110, 96), (92, 110),
+                  (72, 101), (52, 114), (19, 103)), fill=fabric)
+    draw.line((19, 19, 116, 19), fill=edge, width=3)
+    draw.line((19, 19, 19, 103), fill=edge, width=3)
+    draw.line((24, 29, 108, 29), fill=edge, width=2)
     return image
 
 
@@ -140,10 +176,16 @@ def render(name):
         image = window(False)
     elif name == "agitator_regierung_window_lit":
         image = window(True)
+    elif name == "agitator_regierung_glass":
+        image = glass()
     elif name == "agitator_regierung_roof":
         image = roof()
     elif name == "agitator_regierung_water":
         image = water()
+    elif name == "agitator_regierung_flag_blue":
+        image = flag(True)
+    elif name == "agitator_regierung_flag_black":
+        image = flag(False)
     elif name == "agitator_regierung_warning":
         image = warning()
     else:
@@ -178,7 +220,7 @@ def main():
     os.makedirs(TEX_DIR, exist_ok=True)
     for name in TEXTUREN:
         image = render(name)
-        expected_size = (128, 128) if name.endswith("warning") else (64, 64)
+        expected_size = (128, 128) if name in LARGE_TEXTURES else (64, 64)
         assert image.size == expected_size, (name, image.size)
         path = os.path.join(TEX_DIR, name + ".png")
         write_png(path, image.size[0], image.size[1], pixels_of(image))

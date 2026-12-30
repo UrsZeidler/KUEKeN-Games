@@ -13071,9 +13071,9 @@ do
     end
   end
   local expected_counts10 = {
-    ["#"] = 1020, [","] = 25729, ["-"] = 19163, A = 10, B = 184,
-    C = 30, G = 7676, H = 8820, I = 64, K = 1950, N = 40,
-    P = 1, S = 24, W = 613, Z = 212,
+    ["#"] = 1020, [","] = 26085, ["-"] = 20246, A = 8, B = 184,
+    C = 30, G = 6231, H = 8820, I = 64, K = 1950, N = 40,
+    P = 1, S = 24, T = 8, W = 613, Z = 212,
   }
   local counts_ok10 = true
   local counts_bad10 = "none"
@@ -13085,10 +13085,22 @@ do
       break
     end
   end
-  check("Level 10 Regierung: 256er-Raster mit acht Rasenflaechen und Brunnenring",
-    counts_ok10 and counts10.G == 7676 and counts10.K == 1950
-      and counts10.H == 8820 and counts10.I == 64 and counts10.A == 10,
+  check("Level 10 Regierung: 256er-Raster mit elf Rasenbereichen, acht Baeumen und Brunnenring",
+    counts_ok10 and counts10.G == 6231 and counts10.T == 8 and counts10.K == 1950
+      and counts10.H == 8820 and counts10.I == 64 and counts10.A == 8,
     counts_bad10)
+
+  local central_path10 = true
+  for x = 120, 132 do
+    for z = 144, 232 do
+      if not open10(map_char10(x, z)) then central_path10 = false end
+    end
+  end
+  check("Level 10 Regierung: Mittlerer Laengsweg und restliche Wegedurchgaenge frei",
+    central_path10 and map_char10(40, 105) == "-"
+      and map_char10(208, 105) == "-" and map_char10(124, 129) == "-"
+      and map_char10(125, 233) ~= "A" and map_char10(126, 233) ~= "A",
+    "zentraler Korridor oder Wegeschneide blockiert")
 
   local cops10, civilians10 = mg.cop_spawns(10), mg.civilian_spawns(10)
   local routes10 = #cops10 == 30 and #civilians10 == 40
@@ -13153,7 +13165,11 @@ do
             string.format("Perimeter %d,%d y=%d", x, z, y))
         end
       elseif c == "K" then
-        geometry_expect10(nm10(x, 1, z) == "agitator_nodes:government_stone", "K-Sockel")
+        local door_glass = z == 46 and ((x >= 123 and x <= 127)
+          or (x >= 130 and x <= 134))
+        if not door_glass then
+          geometry_expect10(nm10(x, 1, z) == "agitator_nodes:government_stone", "K-Sockel")
+        end
         geometry_expect10(nm10(x, 24, z) == "agitator_nodes:government_stone", "K-Abschluss")
         geometry_expect10(nm10(x, 25, z) == "agitator_nodes:government_roof", "K-Dach")
         geometry_expect10(nm10(x, 26, z) == "air", "K-Luft")
@@ -13191,12 +13207,32 @@ do
         end
         geometry_expect10(nm10(x, 3, z) == "air", "Zaunluft")
       elseif c == "A" then
-        local column = map_char10(x - 1, z) == "A" and 1 or 0
+        local column = map_char10(x + 1, z) == "A" and 1 or 0
         geometry_expect10(nm10(x, 1, z) == "agitator_nodes:government_warning_"
           .. (2 + column), "Warnschild unten")
         geometry_expect10(nm10(x, 2, z) == "agitator_nodes:government_warning_"
           .. column, "Warnschild oben")
         geometry_expect10(nm10(x, 3, z) == "air", "Warnschildluft")
+      elseif c == "T" then
+        geometry_expect10(nm10(x, 0, z) == "agitator_nodes:government_lawn", "Baumrasen")
+        for y = 1, 10 do
+          geometry_expect10(nm10(x, y, z) == "agitator_nodes:tree_trunk",
+            string.format("Grossbaumstamm %d,%d y=%d", x, z, y))
+        end
+        for y = 7, 13 do
+          local rad = (y == 7 or y == 13) and 2 or 3
+          for dx = -rad, rad do
+            for dz = -rad, rad do
+              if dx * dx + dz * dz <= rad * rad + 2 then
+                local expected = (dx == 0 and dz == 0 and y <= 10)
+                  and "agitator_nodes:tree_trunk" or "agitator_nodes:tree_leaves"
+                geometry_expect10(nm10(x + dx, y, z + dz) == expected,
+                  string.format("Grossbaumkrone %d,%d y=%d dx=%d dz=%d", x, z, y, dx, dz))
+              end
+            end
+          end
+        end
+        geometry_expect10(nm10(x, 14, z) == "air", "Grossbaumluft")
       elseif c == "G" then
         geometry_expect10(nm10(x, 0, z) == "agitator_nodes:government_lawn", "Geschuetzter Rasen")
         geometry_expect10(nm10(x, 1, z) == "air", "Rasenluft")
@@ -13215,9 +13251,37 @@ do
       end
     end
   end
+  for y = 1, 14 do
+    for x = 122, 135 do
+      local frame = x == 122 or x == 128 or x == 129 or x == 135
+      local expected = frame and "agitator_nodes:government_stone"
+        or "agitator_nodes:government_glass"
+      geometry_expect10(nm10(x, y, 46) == expected,
+        string.format("Kanzleramtstuer %d y=%d", x, y))
+    end
+  end
+  for x = 122, 135 do
+    geometry_expect10(nm10(x, 15, 46) == "agitator_nodes:government_stone",
+      "Kanzleramtstuersturz")
+  end
+  for _, flag in ipairs({
+    { key = "blue", x = 120 },
+    { key = "black", x = 136 },
+  }) do
+    for column = 0, 1 do
+      local x = flag.x + 1 - column
+      geometry_expect10(nm10(x, 11, 46) == "agitator_nodes:government_flag_"
+        .. flag.key .. "_" .. (column + 2), "Wandfahne unten")
+      geometry_expect10(nm10(x, 12, 46) == "agitator_nodes:government_flag_"
+        .. flag.key .. "_" .. column, "Wandfahne oben")
+    end
+  end
+  local behind_glass10 = registered_nodes[nm10(123, 2, 45)]
+  geometry_expect10(behind_glass10 ~= nil and behind_glass10.walkable,
+    "Kanzleramt hinter Glas nicht massiv")
   geometry_expect10(nm10(128, 12, 20) == "agitator_nodes:government_wall",
     "Kubus innen massiv")
-  check("Level 10 Regierung: Kubus, geschlossene Haeuser, Saeulen, Brunnen und Schilder zellgenau",
+  check("Level 10 Regierung: Kubus, Glastuer, Fahnen, Grossbaeume, Brunnen und Schilder zellgenau",
     geometry10, geometry_bad10)
 
   local lawn_def10 = registered_nodes["agitator_nodes:government_lawn"]
@@ -13240,6 +13304,24 @@ do
   end
   check("Level 10 Regierung: Rasen-, Wasser- und vier Warnschild-Nodes mit korrekten Eigenschaften",
     warning_ok10, "Node-Definitionen")
+  local glass_def10 = registered_nodes["agitator_nodes:government_glass"]
+  local facade_nodes_ok10 = glass_def10 ~= nil and glass_def10.walkable == true
+    and glass_def10.drawtype == "glasslike" and glass_def10.light_source == 3
+    and glass_def10.groups ~= nil and glass_def10.groups.unbreakable == 1
+    and glass_def10.groups.not_sprayable == 1
+  for _, color in ipairs({ "blue", "black" }) do
+    for tile = 0, 3 do
+      local def = registered_nodes["agitator_nodes:government_flag_" .. color .. "_" .. tile]
+      local column, row = tile % 2, math.floor(tile / 2)
+      local expected = "agitator_regierung_flag_" .. color
+        .. ".png^[sheet:2x2:" .. column .. "," .. row .. "]"
+      facade_nodes_ok10 = facade_nodes_ok10 and def ~= nil and def.walkable == true
+        and def.tiles[5] == expected and def.groups ~= nil
+        and def.groups.unbreakable == 1 and def.groups.not_sprayable == 1
+    end
+  end
+  check("Level 10 Regierung: Glas blockiert und acht Fahnenkacheln sind unbespruehbar",
+    facade_nodes_ok10, "Glas- und Fahnen-Node-Definitionen")
   local warning_key10 = minetest.pos_to_string(vector.new(origin10.x + 60, 1, origin10.z + 233))
   local warning_direct10 = TagAgitator.graffiti.place_graffiti(
     vector.new(origin10.x + 60, 1, origin10.z + 233), { x = 0, y = 0, z = 1 }, nil)
@@ -13294,8 +13376,8 @@ do
       end
     end
   end
-  check("Level 10 Regierung: 52639 Spielerzellen erreicht, Rasen betretbar und H-Innenraeume versiegelt",
-    reach_ok10 and reached_count10 == 52639 and free_count10 > reached_count10
+  check("Level 10 Regierung: 52633 Spielerzellen erreicht, Rasen betretbar und Gebaeude versiegelt",
+    reach_ok10 and reached_count10 == 52633 and free_count10 > reached_count10
       and sealed_count10 > 0,
     string.format("free=%d reached=%d sealed=%d ok=%s",
       free_count10, reached_count10, sealed_count10, tostring(reach_ok10)))
@@ -13312,7 +13394,8 @@ do
     local x = math.floor(pos.x - origin10.x)
     local z = math.floor(pos.z - origin10.z)
     if x < 0 or x >= 256 or z < 0 or z >= 256 then return true end
-    return reached_map10[z * 256 + x] ~= true or map_char10(x, z) == "G"
+    local c = map_char10(x, z)
+    return reached_map10[z * 256 + x] ~= true or c == "G" or c == "T"
   end
   local saved_random10_npc = math.random
   local random_state10_npc = 1
