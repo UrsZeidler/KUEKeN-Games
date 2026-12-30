@@ -35,8 +35,8 @@ Die Bildprüfung bestätigte alle vier Warnzeilen, die alte und neue
 Schildzusammensetzung, helle Glasreflexe über Beton sowie eine schematische
 Südansicht mit halb hoher Doppeltür, vier Nodes langen Fahnen, schwarz links
 und blau rechts. Ein Tür-Querschnitt bestätigte die offene Nische hinter dem
-Glas und die durchgehende Level-Wand-Hülle. Alle Fahnen und Schilder waren
-aufrecht, ungespiegelt und unzerschnitten.
+Glas und die damalige durchgehende Level-Wand-Hülle. Alle Fahnen und Schilder
+waren aufrecht, ungespiegelt und unzerschnitten.
 
 Reproduktion aus dem Repo-Root:
 
@@ -76,15 +76,20 @@ Acht große Bäume, die geschlossene Doppelglastür und die wandbündigen Fahnen
 wurden als eigene deterministische Geometrie beziehungsweise Texturen ergänzt.
 Von Süden aus gesehen ist die schwarze Fahne links und die blaue rechts.
 
-## Weitere Fassadenkorrektur
+## Fassadenkorrekturen
 
-Der User wählte anschließend ausdrücklich nur die Außenhülle aus Level-Wand,
-nicht eine massive Füllung der Gebäude. K- und H-Innenräume bleiben deshalb
-hohl und werden durch `perimeter`-Wände und durchgehende Dächer versiegelt.
-Die Glastür wurde auf y=1..7 mit Sturz auf y=8 halbiert; direkt dahinter ist
-Luft. Beide Fahnenatlanten wurden von 2×2 auf 2×4 mit acht Nodes pro Farbe
-verlängert und sitzen auf y=7..10. Zehn einzelne Wandlampen auf y=4 ergänzen
-die Fassaden, ohne Kartenzeichen oder Weg-Reachability zu verändern.
+Der User wählte zunächst ausdrücklich nur die Außenhülle aus Level-Wand,
+nicht eine massive Füllung der Gebäude. Die Glastür wurde auf y=1..7 mit
+Sturz auf y=8 halbiert; direkt dahinter ist Luft. Beide Fahnenatlanten wurden
+von 2×2 auf 2×4 mit acht Nodes pro Farbe verlängert und sitzen auf y=7..10.
+Die dabei ebenfalls ergänzten zehn Wandlampen und die dunkle `perimeter`-Optik
+des Kanzleramts wurden anschließend wieder zurückgenommen: Nur der Kubus
+verwendet jetzt wieder `government_wall`, `government_stone`, `government_window`,
+`government_window_lit` und `government_roof` an seiner Außenhülle. Die
+H-Gebäude und die eigentliche Levelbegrenzung bleiben aus `perimeter`. Alle
+Innenräume bleiben hohl und versiegelt; Türkollision, offene Nische und lange
+Fahnen bleiben unverändert. Die PNG-Dateien wurden bei keiner dieser
+Materialumstellungen verändert.
 
 ## Architektur- und Bildreferenzen
 

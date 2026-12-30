@@ -2164,20 +2164,25 @@ der Südseite aus gesehen wurden ergänzt. Bei der nächsten Korrektur wählte d
 User ausdrücklich nur die Außenhülle aus Level-Wand statt einer massiven
 Gebäudefüllung. Die Fahnen wurden auf vier Nodes verlängert, die Tür auf y=1..7
 halbiert und der Raum dahinter geöffnet; zehn vereinzelte Wandlampen kamen
-dazu.
+dazu. Nach der User-Rückmeldung zur dunkleren Kanzleramtsoptik wurden diese
+Lampen wieder entfernt und nur der Kubus auf seine früheren hellen
+Regierungsmaterialien zurückgestellt. Die H-Gebäude bleiben bewusst bei
+`perimeter`.
 
-`tools/gen_regierung.py` erzeugt `level10.txt` deterministisch. Der Kubus
-`(104..153,8..46)` und alle sechs H-Regionen erhalten Außenwände aus
-`perimeter`. Die K-Hülle reicht auf y=1..24 mit Dach auf y=25, H-Wände auf
-y=1..12 mit durchgehendem Dach auf y=13 und zweitem Dachrand auf y=14. Alle
-Innenräume bleiben hohl und versiegelt. Vier 4×4-Säulen erreichen y=16 plus
+`tools/gen_regierung.py` erzeugt `level10.txt` deterministisch. Nur die
+Außenhülle des Kubus `(104..153,8..46)` verwendet wieder `government_wall`,
+`government_stone`, `government_window`, `government_window_lit` und
+`government_roof`; alle sechs H-Regionen und die eigentliche Levelbegrenzung
+bleiben aus `perimeter`. Die K-Hülle reicht auf y=1..24 mit Dach auf y=25,
+H-Wände auf y=1..12 mit durchgehendem Dach auf y=13 und zweitem Dachrand auf
+y=14. Alle Innenräume bleiben hohl und versiegelt. Vier 4×4-Säulen erreichen y=16 plus
 Kappe auf y=17. Nur Level 10 emergiert bis y=32, Bestandslevel behalten y=21.
 An z=46 bauen Glas auf x=123..127 und 130..134 sowie Rahmen auf
 x=122,128,129,135 eine Doppeltür auf y=1..7 mit Sturz auf y=8. `government_glass`
 ist kollisionsaktiv, unzerstörbar und unbesprühbar; direkt dahinter ist Luft.
 Die 2×4-Fahnenatlanten sitzen auf y=7..10 mit Blau auf x=120..121 und Schwarz
-auf x=136..137. Zehn einzelne `lantern_on`-Lampen mit Licht 14 sitzen
-prozedural auf y=4 vor verteilten Fassaden. Der Brunnen um `(128,88)` hat 613
+auf x=136..137. Die zehn zwischenzeitlichen `lantern_on`-Lampen auf y=4 sind
+entfernt. Der Brunnen um `(128,88)` hat 613
 Wasser-, 184 Steinrand- und 212 Zaunzellen; `fence_height = 2` gilt nur im
 Skin `regierung`.
 
@@ -2206,9 +2211,9 @@ Spielerzellen inklusive freier Rasenzellen. Der Post-Build-BFS erreicht exakt
 diese 52.633 Zellen; Baumstämme sowie freie H- und Kanzleramtsinnenräume
 bleiben versiegelt. Alle 30 Cop-Routen sind positiv und auf Straßen/Plätzen,
 alle 40 NPC-Spawns und 800 Wanderziele bleiben auf Nicht-Rasen-Wegen.
-Behavior-Tests prüfen zusätzlich die Voxelgeometrie der Level-Wand-Hüllen,
-der Nische hinter der Tür, von Glas, Fahnen, Lampen, Bäumen, Kubus, Häusern,
-Säulen, Brunnen und Schildern, Warnschildkacheln und
+Behavior-Tests prüfen zusätzlich die Voxelgeometrie des Kubusmaterials, der
+H-Level-Wand-Hüllen und Lampenfreiheit, der Nische hinter der Tür, von Glas,
+Fahnen, Bäumen, Häusern, Säulen, Brunnen und Schildern, Warnschildkacheln und
 Direktplatzierung, stummen Ersteintritt, Cooldown, zweiten freien Cop, Suche,
 gewöhnliches Gras, Gefangene, 256er-HUD-Grenzen, Menü, Symbolabstand,
 Auto-Advance aus Level 9 und finalen Sieg mit Cleanup bis `(255,255)`.
@@ -2223,7 +2228,11 @@ Bilder sind auf höchstens 16 Farben reduziert. Die Bildprüfung bestätigte die
 alten und neuen Schildhälften, alle vier Warnzeilen, helle Glasreflexe über
 Beton sowie die schematische Südansicht mit halb hoher Doppeltür und vier Nodes
 langen Fahnen, schwarz links und blau rechts. Der Tür-Querschnitt bestätigte
-die offene Nische und die Level-Wand-Hülle. Hashes und Lizenzabgrenzung stehen in
+die offene Nische. Ein späterer schematischer Südvergleich zeigte die helle
+Regierungsfassade statt der dunklen Level-Mauer, unveränderte Tür und Sturz
+sowie schwarz links und blau rechts; er ist kein nativer Luanti-Nachweis.
+Die Materialkorrektur änderte keine PNG-Dateien, sondern nur die Zuweisung am
+Kubus. Hashes und Lizenzabgrenzung stehen in
 `docs/textur-beispiele/regierung/QUELLE.md`. Das CC0-Kanzleramtspanorama und
 das CC-BY-SA-Brunnenfoto wurden nur als Referenzen geprüft, nicht heruntergeladen
 oder abgeleitet.
@@ -2233,11 +2242,11 @@ Achtzehn Generatorläufe erzeugten über alle 406 erfassten Projektdateien einen
 Hash-Diff von 0; TXT und Minimaps der Level 1–9 haben null Diff gegen
 `origin/main`. Das ist eine Generator-Messung, keine native Performanceaussage.
 
-Verifiziert: 845/845 Behavior-Checks, 99/99 Unittests in 251,608 s, 12/12
+Verifiziert: 845/845 Behavior-Checks, 99/99 Unittests in 252,642 s, 12/12
 Detection-Tests, Luacheck mit 0 Warnungen/0 Fehlern in 26 Dateien, Pyflakes
-ohne Befund und saubere Whitespace-Checks. Der Coverage-Lauf endete nach 745 s
-mit Exit 0 bei 306/306 Funktionen (100 %) und 5435/5475 Zeilen (99 %);
-`players.lua` 206/206, Nodes 344/344, Mapgen 1294/1298, Wander 210/210 und
+ohne Befund und saubere Whitespace-Checks. Der Coverage-Lauf endete nach 754 s
+mit Exit 0 bei 306/306 Funktionen (100 %) und 5433/5473 Zeilen (99 %);
+`players.lua` 206/206, Nodes 344/344, Mapgen 1292/1296, Wander 210/210 und
 Police 567/580 Zeilen.
 
 Die ursprünglichen fünf Mutationsproben waren exakt attribuiert und
@@ -2250,14 +2259,22 @@ FAIL, Stamm um einen Node reduziert 843/844 mit einem FAIL, Glas-Kollision
 deaktiviert 842/844 mit zwei FAILs und Fahnenseiten vertauscht 843/844 mit
 einem FAIL. Der abschließende Restore-Lauf erreichte wieder 844/844.
 
-Die fünf Shell-Mutationsproben wurden ebenfalls exakt atribuiert und
+Die damaligen fünf Shell-Mutationsproben wurden ebenfalls exakt atribuiert und
 byteidentisch restauriert: Türhöhe auf y=1..14 zurückgedreht 844/845 mit einem
 FAIL, Wand hinter der Glastür 843/845 mit zwei FAILs, H-Hülle auf
 Regierungsmaterial zurückgestellt 844/845 mit einem FAIL, Fahnen auf zwei
 Nodes verkürzt 844/845 mit einem FAIL und Lampen entfernt 844/845 mit einem
 FAIL. Der finale Restore-Lauf erreichte wieder 845/845.
-Native Lesbarkeit der Schilder und Fahnen im Spiel, tatsächliche Polizei-
-Anfahrt und Rasensuche, Türkollision, Helligkeit und ABM-Performance mit 30
+
+Die drei abschließenden Material-Mutationsproben sind ebenfalls exakt
+attribuiert und byteidentisch restauriert: Kubus wieder auf `perimeter`,
+H-Wand auf Regierungsmaterial und eine einzelne wieder eingefügte Lampe
+erzeugten je 844/845 mit genau einem passenden FAIL. Der Restore-Hash des
+Mapgen ist `97b85bc88b7d7cf951b3c0c5ad65f10a84ab1274a0efe9c30103d3090f859bc7`;
+danach lagen wieder 845/845 Checks vor.
+Native Kanzleramtsoptik, Lesbarkeit der Schilder und Fahnen im Spiel,
+tatsächliche Polizei-Anfahrt und Rasensuche, Türkollision, Helligkeit und
+ABM-Performance mit 30
 Cops auf 65.536 Karten-Zellen bleiben für den User-Playtest offen. #89 ist der
 fachliche Issue-Bezug. #87 wird nicht vor dem Merge und ohne ausdrückliche
 Freigabe geschlossen; #92 und #112 bleiben ebenfalls offen.
