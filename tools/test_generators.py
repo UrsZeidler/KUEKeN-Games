@@ -1013,29 +1013,27 @@ class MallTextureTests(unittest.TestCase):
             self.assertLess(os.path.getsize(svg_path), 2000, name)
             if "glass" in name:
                 alphas = {pixel[3] for row in rows for pixel in row}
-                self.assertIn(255, alphas, name)
-                self.assertTrue(any(alpha < 255 for alpha in alphas), name)
+                self.assertGreater(min(alphas), 0, name)
+                self.assertLess(max(alphas), 255, name)
 
-    def test_glas_aufhellung_erhaelt_transparenz_und_motive(self):
-        for name, mapping in gen_mall_texturen.GLASS_COLORS.items():
+    def test_glas_ist_rahmen_und_kreuzfrei(self):
+        for name, base in gen_mall_texturen.GLASS_COLORS.items():
             _width, _height, rows = gen_textures.read_png(os.path.join(
                 gen_mall_texturen.TEX_DIR, name + ".png"))
             pixels = [pixel for row in rows for pixel in row]
-            self.assertEqual(set(pixels), set(mapping.values()), name)
-            reverse = {new: old for old, new in mapping.items()}
-            old_pixels = [reverse[pixel] for pixel in pixels]
-            for channel in range(3):
-                old_mean = sum(pixel[channel] for pixel in old_pixels) / len(pixels)
-                new_mean = sum(pixel[channel] for pixel in pixels) / len(pixels)
-                if name == "agitator_mall_glass_lit" and channel == 0:
-                    self.assertEqual(new_mean, old_mean)
-                else:
-                    self.assertGreater(new_mean, old_mean, (name, channel))
-            old_alpha = sum(pixel[3] for pixel in old_pixels) / len(pixels)
-            new_alpha = sum(pixel[3] for pixel in pixels) / len(pixels)
-            self.assertLess(new_alpha, old_alpha, name)
-            self.assertIn(255, {pixel[3] for pixel in pixels})
-            self.assertTrue(any(pixel[3] < 255 for pixel in pixels))
+            self.assertEqual(set(pixels), {base}, name)
+            self.assertLess(base[3], 255, name)
+            for index in range(64):
+                self.assertEqual(rows[0][index], base, (name, "oben", index))
+                self.assertEqual(rows[63][index], base, (name, "unten", index))
+                self.assertEqual(rows[index][0], base, (name, "links", index))
+                self.assertEqual(rows[index][63], base, (name, "rechts", index))
+                self.assertEqual(
+                    sum(rows[index][x] != base for x in range(64)), 0,
+                    (name, "Zeile", index))
+                self.assertEqual(
+                    sum(rows[y][index] != base for y in range(64)), 0,
+                    (name, "Spalte", index))
 
 
 class MallDisplayTests(unittest.TestCase):

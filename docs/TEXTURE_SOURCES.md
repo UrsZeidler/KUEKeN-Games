@@ -202,18 +202,18 @@ verwendet keine Schottertextur mehr.
 
 Die elf ursprünglichen Mall-Materialtexturen sind originale, für das
 KUEKeN-Projekt erstellte 64×64-RGBA-Grafiken ohne externe Bildquelle. Neun
-blieben bei der Helligkeitsrevision unverändert; beide Glassorten leitete
-`gen_mall_texturen.py` aus ihren unter `docs/textur-beispiele/mall/original/`
-committeten Original-Wrappern heller und etwas transparenter ab. Normale
-Glasscheiben emittieren jetzt mit 3, beleuchtete mit 10.
+blieben bei den Glasrevisionen unverändert; beide Glassorten erzeugt
+`gen_mall_texturen.py` jetzt als klare, einfarbige Transparentscheiben ohne
+Rahmen, Kreuz oder Reflexionen. Normale Glasscheiben emittieren mit 3,
+beleuchtete mit 10.
 
 | Agitator-Datei | Inhalt |
 |---|---|
 | agitator_mall_floor.png | helle Großformatfliesen mit Fugen |
 | agitator_mall_wall.png | helle Paneelwand mit türkisem Sockelband |
 | agitator_mall_ceiling.png | helle Deckenkacheln |
-| agitator_mall_glass.png | aufgehelltes kühles Schaufensterglas mit Metallrahmen |
-| agitator_mall_glass_lit.png | aufgehelltes warmes Schaufensterglas |
+| agitator_mall_glass.png | klare kühle Scheibe ohne Rahmen, Kreuz oder Reflexionen |
+| agitator_mall_glass_lit.png | klare warme Scheibe ohne Rahmen, Kreuz oder Reflexionen |
 | agitator_mall_bench.png | Holzplanken und Metallfüße |
 | agitator_mall_product.png | bunte Bücherpakete auf Regalböden |
 | agitator_mall_bridge.png | Holzplanken mit dunklen Metallkanten |
@@ -222,10 +222,10 @@ Glasscheiben emittieren jetzt mit 3, beleuchtete mit 10.
 | agitator_mall_light_dim.png | gedimmtes LED-Deckenpanel |
 
 Neun Material-PNGs dekodiert der Generator aus ihren PNG-Wrapper-SVGs; für
-beide Glasvarianten wendet er die dokumentierte Farb-/Alpha-Tabelle auf die
-Original-Wrapper an und schreibt PNG und finalen Wrapper neu. Tests pinnen
-Reproduktion, 64×64-Größe, Farbzahl, Alpha-Transparenz, die Alt/Neu-
-Helligkeitswerte und das Fehlen von `<path>`-Elementen. Dateihashes und die
+beide Glasvarianten erzeugt er nach der Größenprüfung des Original-Wrappers
+ein einheitliches 64×64-Bild mit genau einer RGBA-Farbe. Tests pinnen
+Reproduktion, Größe, Alpha < 255, das Fehlen von `<path>`-Elementen sowie
+rahmen-, kreuz- und reflexionsfreie Zeilen, Spalten und Ränder. Dateihashes und die
 Transformationskette stehen in `docs/textur-beispiele/mall/QUELLE.md`.
 Wasser, Brücken, Zäune und Minimap blieben unverändert; die Wasseremission
 liegt weiterhin bei 6.
@@ -275,14 +275,14 @@ zehn PNGs sowie `mall_auslagen.lua` byteidentisch neu.
 
 Im Mapgen ersetzen die neuen Nodes deterministisch einen Teil der bisherigen
 Buchendauslagen, ohne `level9.txt`, die Minimap oder `math.random` zu
-verändern. Von 6.576 Produkt-Node-Positionen bleiben 1.041 Bücher-Nodes;
-5.470 Nodes verteilen sich auf die fünf neuen Produktsorten und 65 Nodes auf
-die fünf Plakatmotive. Die Plakate erscheinen 13/14/12/14/12-mal in der
-Reihenfolge Bäckerei/Rabe/Drogerie/Lampen/Lotterie und auf den Seiten
-xp/xn/zp/zn insgesamt 11/9/27/18-mal. Jedes Plakat liegt einzeln auf y=2 in
-der untersten Schaufensterreihe, leuchtet mit 6 und besitzt nur auf der zur Glasfront gerichteten Seite das
-Plakatbild. Produkte und Plakate sind voll kollisionsaktiv, unzerstörbar und
-tragen im Gegensatz zu den Glasscheiben kein `shop_window`.
+verändern. Von 6.576 Produkt-Node-Positionen bleiben 1.104 Bücher-Nodes;
+5.467 Nodes verteilen sich auf die fünf neuen Produktsorten und fünf Nodes auf
+die ladengenauen Plakate. Die Zuordnung ist Rabe→L03 `(58,2,43)`,
+Drogerie→L04 `(58,2,62)`, Bäckerei→L06 `(58,2,103)`, Lampen→R03
+`(133,2,43)` und Lotterie→R09 `(133,2,163)`; xp/xn/zp/zn zählen 3/2/0/0.
+Jedes Plakat liegt auf y=2, leuchtet mit 6 und besitzt nur auf der zur
+Glasfront gerichteten Seite das Plakatbild. Produkte und Plakate sind voll
+kollisionsaktiv, unzerstörbar und tragen kein `shop_window`.
 
 Für die oben genannten Industrie-Fremdquellen gilt:
 CC-Lizenz: https://creativecommons.org/publicdomain/zero/1.0/

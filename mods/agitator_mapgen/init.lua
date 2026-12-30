@@ -55,6 +55,10 @@ local MALL_SIGNS = dofile(minetest.get_modpath("agitator_nodes")
 	.. "/mall_schilder.lua")
 local MALL_DISPLAYS = dofile(minetest.get_modpath("agitator_nodes")
 	.. "/mall_auslagen.lua")
+local MALL_POSTER_BY_KEY = {}
+for _, poster in ipairs(MALL_DISPLAYS.posters) do
+	MALL_POSTER_BY_KEY[poster.key] = poster
+end
 
 -- Legacy-Groesse der 128er-Bestandslevel; abweichende Karten nutzen
 -- level_size(). Level-Origin alle 300 Nodes.
@@ -683,17 +687,36 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 			return cid[MALL_DISPLAYS.products[index].key]
 		end
 
-		local function mall_poster_side(x, z)
-			for _, direction in ipairs({
-				{ 1, 0, "xp" }, { -1, 0, "xn" },
-				{ 0, 1, "zp" }, { 0, -1, "zn" },
-			}) do
-				local c = grid_char(map, x + direction[1], z + direction[2])
-				if c == "W" or c == "V" then
-					return direction[3]
+		local mall_poster_at = {}
+		if cfg.skin == "mall" then
+			for _, sign in ipairs(MALL_SIGNS) do
+				if sign.poster then
+					local center2 = 2 * sign.z0 + sign.width - 1
+					local best_z, best_distance = nil, nil
+					for z = sign.front0, sign.front1 do
+						local c = grid_char(map, sign.x, z)
+						if c == "W" or c == "V" then
+							local distance = math.abs(2 * z - center2)
+							if not best_distance or distance < best_distance then
+								best_z = z
+								best_distance = distance
+							end
+						end
+					end
+					if best_z then
+						local poster = MALL_POSTER_BY_KEY[sign.poster]
+						if sign.side == "xp" then
+							mall_poster_at[key(sign.x - 1, best_z)] = {
+								poster = poster, side = "xp",
+							}
+						elseif sign.side == "xn" then
+							mall_poster_at[key(sign.x + 1, best_z)] = {
+								poster = poster, side = "xn",
+							}
+						end
+					end
 				end
 			end
-			return nil
 		end
 
 		-- Grundplatte: Boden je Kartenzeichen
@@ -831,15 +854,11 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 							set(lx(x), ground_y + hh, lz(z), cid.mall_wall)
 						end
 					elseif c == "O" then
-						local poster_side = mall_poster_side(x, z)
-						local poster = nil
-						if poster_side and (x * 17 + z * 31) % 12 == 0 then
-							poster = MALL_DISPLAYS.posters[(4 * x + 3 * z) % #MALL_DISPLAYS.posters + 1]
-						end
+						local display = mall_poster_at[key(x, z)]
 						for hh = 1, 4 do
 							local node = mall_product_node(x, hh, z)
-							if poster and hh == 2 then
-								node = cid[poster.key .. "_" .. poster_side]
+							if display and hh == 2 then
+								node = cid[display.poster.key .. "_" .. display.side]
 							end
 							set(lx(x), ground_y + hh, lz(z), node)
 						end

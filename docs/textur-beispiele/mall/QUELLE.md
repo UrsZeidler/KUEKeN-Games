@@ -6,8 +6,9 @@ Die elf ursprünglichen `agitator_mall_*`-Materialtexturen sind originale, für
 das KUEKeN-Projekt erstellte geometrische Grafiken. Es gibt keine externe
 Bildquelle und keine übernommenen Fremdpixel. Boden, Wand, Decke, Bank,
 Bücherprodukte, Brücke, Wasser und Lichtpanels bestehen aus wenigen
-geometrischen Flächen, Linien und Farben. Die Glassorten enthalten eigene
-Rahmen, Transparenzen und Reflexionen.
+geometrischen Flächen, Linien und Farben. Die ursprünglichen Glassorten
+enthielten Rahmen und Reflexionen; die aktuellen Fassungen sind klare
+Transparentscheiben ohne Rahmen, Kreuz oder Reflexionsstreifen.
 
 ## Aktuelle Material-Dateihashes
 
@@ -21,10 +22,10 @@ Alle Pfade liegen unter `mods/agitator_nodes/textures/`.
 | `agitator_mall_wall.svg` | 575 | `e5fbeee67124cf79aec0b3becada58a5cc2858de7b719862d4536ca9ca42a874` |
 | `agitator_mall_ceiling.png` | 212 | `6434ede8320634f3cf14775fabdf3dc497b11518ab3dfa4c8ab28e108e7f5389` |
 | `agitator_mall_ceiling.svg` | 584 | `1f7e6d0ad7c4a4e18640a9afc008540d67dfc2cef7025f3d18c7878aed2c3831` |
-| `agitator_mall_glass.png` | 381 | `94390cf3f4ac7901e26ec8cdc83ae7e2c69a11e5b3d169b864a0e4d0eb8206b5` |
-| `agitator_mall_glass.svg` | 861 | `4fff15d77db61870678732632b8ed75f9cc81c2f222fed5688f417db3c8efde0` |
-| `agitator_mall_glass_lit.png` | 443 | `2de9540c6a4258d519469672732459f62b12d737c60d21d93b20ee533b59ccd6` |
-| `agitator_mall_glass_lit.svg` | 951 | `8ab8d5e06ee967ea78ecc99780fed42e556f8646af566daad923535f776568b6` |
+| `agitator_mall_glass.png` | 159 | `51f714fbbcf4276254ded56995b25b4521ef067b0947f1a862cd37ce90b7b8e1` |
+| `agitator_mall_glass.svg` | 595 | `33948f1eab8e39e44384d1a1d8462247888f7ac0b1dee967ace3524c9d28397f` |
+| `agitator_mall_glass_lit.png` | 159 | `589a852d057555fefe743c3ae83920767d829c646924c5283d040a4f1d6fd0aa` |
+| `agitator_mall_glass_lit.svg` | 601 | `c2e82c5152dabf726a79ce320d3e9afec8587103d1bf83bc2623f4200655d298` |
 | `agitator_mall_bench.png` | 232 | `4b31e092519cf4c2006089c8f043f4a79abbd85c8b9f12f33326d80be1df8831` |
 | `agitator_mall_bench.svg` | 618 | `b84eeb57697cc1d89ee8da93254b9639f775ea9dd554517caef97f984efb26fb` |
 | `agitator_mall_product.png` | 280 | `b314dc749f4163cab51f61e39ee25c3ba1b16e0b97443748b9b533e5a3bbc405` |
@@ -38,10 +39,10 @@ Alle Pfade liegen unter `mods/agitator_nodes/textures/`.
 | `agitator_mall_light_dim.png` | 205 | `475887033c1cb4b9d42661be2d27a0b7f5aaa36371b7216c193405add73702d6` |
 | `agitator_mall_light_dim.svg` | 602 | `4803a5f11d25ef6b949e23af02cf260c2d48ee8b2be9d2d05a66b9d5e81d6cfd` |
 
-## Glas-Helligkeitsrevision
+## Glas: klare Scheiben ohne Rahmen und Kreuz
 
-Die unveränderten Ausgangs-Wrapper liegen unter
-`docs/textur-beispiele/mall/original/`:
+Die ursprünglichen Wrapper mit Rahmen und Kreuz bleiben als Herkunftsnachweis
+unter `docs/textur-beispiele/mall/original/` erhalten:
 
 | Datei | Bytes | SHA-256 |
 |---|---:|---|
@@ -49,25 +50,20 @@ Die unveränderten Ausgangs-Wrapper liegen unter
 | `agitator_mall_glass_lit_original.svg` | 970 | `1fbefc30a75aca474ea4d0e5092917439c6963cb5c308ce3d8de6ca2fc83daa1` |
 
 `tools/gen_mall_texturen.py` dekodiert neun unveränderte Materialtexturen aus
-ihren finalen PNG-Wrappern. Für beide Glassorten dekodiert es stattdessen den
-Original-Wrapper und ersetzt jede der vier Farben exakt nach der Tabelle in
-`GLASS_COLORS`:
+ihren finalen PNG-Wrappern. Für beide Glassorten prüft es die Größe des
+Original-Wrappers und erzeugt danach ein neues, einheitliches 64×64-RGBA-Bild
+aus `GLASS_COLORS`:
 
-- Normales Glas: Rahmen `(45,55,65,255)` → `(70,80,90,255)`, Glas
-  `(140,210,225,55)` → `(165,225,235,45)`, Reflexion
-  `(220,245,255,90)` → `(235,250,255,75)` und Glanzkante
-  `(240,250,255,180)` → `(245,252,255,160)`.
-- Beleuchtetes Glas: Glas `(255,235,170,35)` → `(255,244,196,28)`, Rahmen
-  `(255,235,165,255)` → `(255,244,205,255)`, Reflexion
-  `(255,250,215,75)` → `(255,252,235,60)` und Glanzkante
-  `(255,255,230,220)` → `(255,255,245,190)`.
+- Normales Glas: `(165,225,235,45)` für alle 4.096 Pixel.
+- Beleuchtetes Glas: `(255,244,196,28)` für alle 4.096 Pixel.
 
-Dadurch steigen die RGB-Mittelwerte, während die Alpha-Mittelwerte sinken;
-die Motive dahinter bleiben sichtbar. Die Node-Lichtstufen steigen zusätzlich
-von 0 auf 3 beziehungsweise von 8 auf 10. `gen_textures.write_png` schreibt das
-deterministische PNG, dessen Inhalt base64-codiert in einen neuen SVG-Wrapper
-eingebettet wird. Tests vergleichen alte und neue Kanal-Mittelwerte, pinnen
-alle vier Farben und reproduzieren PNG und Wrapper byteidentisch.
+Es gibt keine deckenden Pixel, keinen Rahmen, kein Kreuz und keine
+Reflexionsstreifen. Die Node-Lichtstufen bleiben 3 und 10. `gen_textures.write_png`
+schreibt das deterministische PNG, dessen Inhalt base64-codiert in einen neuen
+SVG-Wrapper eingebettet wird. Tests pinnen genau eine Farbe pro Scheibe, Alpha
+kleiner 255 sowie uniforme Zeilen, Spalten und Ränder und reproduzieren
+PNG und Wrapper byteidentisch. Die finale Bildprüfung über dem
+Raben-Plakat fand keine Rahmen, Kreuze, Reflexionen oder Lesbarkeitsprobleme.
 
 Im Spiel verwenden beide Glasvarianten weiterhin `glasslike`,
 `use_texture_alpha`, volle Kollision, Unzerstörbarkeit und `shop_window = 1`.
@@ -188,41 +184,52 @@ Repos; ihre Hashes dokumentieren die Ableitung.
 
 Die Kartenzeichen und die Minimap bleiben unverändert. Für jede der 1.644
 `O`-Zellen baut der Mapgen weiterhin vier solide Nodes auf y=1..4, zusammen
-6.576 Positionen. Eine koordinatenbasierte Formel ohne `math.random` wählt:
+6.576 Positionen. Die aktuelle Verteilung ohne `math.random` ist:
 
-- 1.041 Nodes mit den bisherigen Büchern,
-- 1.088 Kleidung, 1.094 Spielzeug, 1.106 Flaschen, 1.088 Schuhe und
-  1.094 Hüte,
-- 65 einzelne Plakate auf y=2 in der untersten Schaufensterreihe:
-  13 Bäckerei, 14 Rabe, 12 Drogerie,
-  14 Lampen und 12 Lotterie.
+- 1.104 Nodes mit den bisherigen Büchern,
+- 1.088 Kleidung, 1.093 Spielzeug, 1.104 Flaschen, 1.088 Schuhe und
+  1.094 Hüte, zusammen 5.467 neue Produkt-Nodes,
+- fünf ladengenaue Plakate auf y=2, eines pro Motiv.
 
-Die Plakatseiten xp/xn/zp/zn zählen 11/9/27/18. Nach der nativen Rückmeldung
-wurde die frühere Verteilung über y=2..4 durch die feste Position y=2 ersetzt.
-Ein Plakat ersetzt nur einen Node in einer direkten Glasnachbarspalte; die
-übrige Spalte bleibt mit Produkten gefüllt. Jede der fünf Plakatgrafiken
-besitzt vier Node-Varianten. Nur die zur Glasfront gerichtete Tile zeigt das
-Plakat, die anderen fünf
-zeigen die bisherige Produkttextur. Plakate haben `paramtype = "light"` und
+| Schild beziehungsweise Laden | Plakat | Ziel `(x,y,z)` | Seite |
+|---|---|---|---|
+| L03 `ZUM ZERBROCHENEN RABEN` | Rabe | `(58,2,43)` | xp |
+| L04 `WACHS & WESEN` | Dr. Dexters Drogerie | `(58,2,62)` | xp |
+| L06 `BÄCKEREI BRÜMMER` | Bäckerei Brümmer | `(58,2,103)` | xp |
+| R03 `MALVINS MEISTERLAMPEN` | Malvins Meisterlampen | `(133,2,43)` | xn |
+| R09 `LOTTERIE LORENZ` | Lotterie Lorenz | `(133,2,163)` | xn |
+
+Für die Drogerie existiert kein gleichnamiges Schild; L04 ist die dokumentierte
+thematische Zuordnung über Wachs und Essenzen. Für jedes zugeordnete Schild
+sucht der Mapgen in seiner Front die `W`/`V`-Zelle mit dem geringsten Abstand
+zum Schildzentrum. Bei Gleichstand gewinnt das niedrigere z. Das Plakat ersetzt
+den direkt dahinter liegenden Produkt-Node auf y=2. Alle fünf Ziel-Frontzellen
+sind beleuchtetes `V`-Glas und haben eine `O`-Zelle direkt dahinter.
+
+Die Plakatseiten xp/xn/zp/zn zählen 3/2/0/0. Jede der fünf Plakatgrafiken
+besitzt weiterhin vier Node-Varianten; produktiv verwendet werden nur xp und xn.
+Nur die zur Glasfront gerichtete Tile zeigt das Plakat, die anderen fünf zeigen
+die bisherige Produkttextur. Plakate haben `paramtype = "light"` und
 `light_source = 6`; Produkte und Plakate sind voll kollisionsaktiv,
 unzerstörbar und besitzen kein `shop_window`.
 
-Die Behavior-Suite prüft alle 6.576 Positionen, die Motiv- und Seitenzahlen,
-jede Plakatposition auf y=2, alle 25 neuen Node-Varianten, Sichtflächen, Licht
-und Kollision sowie weiterhin den stillen Alarm ausschließlich an beiden
-Glasvarianten. Die 90/90 Unittests, 12/12 Detection-Tests und 820/820
-Behavior-Checks sind grün; Luacheck und Pyflakes sind sauber. Die Coverage liegt
-bei 304/304 Funktionen und 5134/5174 Zeilen (99 %) mit 40 bekannten Restzeilen.
-Neun frühere Mutationsproben und die zusätzliche Höhenmutation nach y=3 hatten
-exakte FAIL-Attribution und byteidentische Restores; letztere erzeugte genau
-zwei FAILs (818/820). Vierzehn Generatorläufe reproduzieren 379 Dateien ohne
-Hash-Diff; Level 1–9, TXT-Dateien und Minimaps blieben unverändert. Finale
-Kontaktbögen aller 25 Schilder und zehn Auslagen zeigten keine konkreten
-Probleme; nur die sehr kleinen Plakat-Fußzeilen sind klein, aber noch
-entzifferbar.
+Die Behavior-Suite prüft alle 6.576 Positionen, die fünf unabhängig gepinnten
+Zielzellen, Motiv- und Seitenzahlen, jede Plakatposition auf y=2, alle 25 neuen
+Node-Varianten, Sichtflächen, Licht und Kollision sowie weiterhin den stillen
+Alarm ausschließlich an beiden Glasvarianten. Die 90/90 Unittests, 12/12
+Detection-Tests und 820/820 Behavior-Checks sind grün; Luacheck und Pyflakes
+sind sauber. Die Coverage liegt bei 303/303 Funktionen und 5149/5189 Zeilen
+(99 %) mit 40 bekannten Restzeilen; Nodes 244/244, Mapgen 1150/1154.
 
-Offen ist ein erneuter nativer Playtest der neuen Helligkeit, des zusätzlichen
-R11, der unteren Plakatposition und Leserichtung auf allen vier
-Frontausrichtungen, der Sicht
-hinter beiden Glassorten und der Performance. Die automatisierten Tests und
-Bildprüfungen ersetzen diese native Gegenprobe nicht.
+Drei neue Mutationsproben hatten exakte Attribution und byteidentische
+Restores: ein deckender Glaspixel erzeugte einen fokussierten Test-FAIL; ein
+falsches Plakatmotiv und eine verschobene Zielzelle erzeugten jeweils zwei
+FAILs (818/820). Vierzehn Generatorläufe reproduzieren 379 Dateien ohne
+Hash-Diff; Level 1–9, TXT-Dateien und Minimaps blieben unverändert. Die finale
+Bildprüfung der klaren Glasscheiben über dem Raben-Plakat fand keine Rahmen,
+Kreuze, Reflexionen oder Lesbarkeitsprobleme.
+
+Offen ist die native Bestätigung der rahmenfreien Glasscheiben und der fünf
+Laden-Zuordnungen, insbesondere der thematischen Drogerie-Zuordnung zu L04.
+Die automatisierten Tests und Bildprüfungen ersetzen diese native Gegenprobe
+nicht.

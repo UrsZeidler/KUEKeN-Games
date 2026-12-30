@@ -33,6 +33,7 @@ local signs = {
 		name = "agitator_nodes:mall_sign_l03",
 		texture = "agitator_mall_sign_l03",
 		effect = "text",
+		poster = "rabe",
 		period = 8.0, phase = 1.0, switch = 6.0,
 		states = {
 			{ suffix = "base", light = 7 },
@@ -47,6 +48,7 @@ local signs = {
 		name = "agitator_nodes:mall_sign_l04",
 		texture = "agitator_mall_sign_l04",
 		effect = "static",
+		poster = "drogerie",
 		states = {
 			{ suffix = "base", light = 7 },
 		},
@@ -71,6 +73,7 @@ local signs = {
 		name = "agitator_nodes:mall_sign_l06",
 		texture = "agitator_mall_sign_l06",
 		effect = "pulse",
+		poster = "baeckerei",
 		period = 5.0, phase = 2.0, switch = 3.0,
 		states = {
 			{ suffix = "base", light = 9 },
@@ -159,6 +162,7 @@ local signs = {
 		name = "agitator_nodes:mall_sign_r03",
 		texture = "agitator_mall_sign_r03",
 		effect = "static",
+		poster = "lampen",
 		states = {
 			{ suffix = "base", light = 7 },
 		},
@@ -231,6 +235,7 @@ local signs = {
 		name = "agitator_nodes:mall_sign_r09",
 		texture = "agitator_mall_sign_r09",
 		effect = "static",
+		poster = "lotterie",
 		states = {
 			{ suffix = "base", light = 7 },
 		},

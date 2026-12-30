@@ -69,11 +69,11 @@ Werbetafel-Poster sind eigens generierte 256×256-PNGs. Herkunftstabelle und Reg
   64×64-Texturen. Fünf weitere 64×64-Auslagen zeigen Kleidung, Spielzeug,
   Flaschen, Schuhe und Hüte; fünf 256×256-Werbeplakate stehen in vier
   Frontausrichtungen als eigene Nodes zur Verfügung. `mall_glass` und
-  `mall_glass_lit` sind transparente `glasslike`-Nodes mit voller Kollision,
-  Unzerstörbarkeit und `shop_window = 1` für den stillen Ladenalarm; ihre
-  Lichtstufen sind jetzt 3 und 10. Alle Produkte und Plakate bleiben solide
-  und unzerstörbar, lösen aber keinen Ladenalarm aus. Plakate leuchten mit 6,
-  liegen auf y=2 und zeigen nur zur angrenzenden Glasfront. `mall_water` ist
+  `mall_glass_lit` sind klare, rahmen- und kreuzfreie `glasslike`-Nodes ohne
+  Reflexionsstreifen, mit voller Kollision, Unzerstörbarkeit und
+  `shop_window = 1` für den stillen Ladenalarm; ihre Lichtstufen sind 3 und 10. Alle Produkte und Plakate bleiben solide
+  und unzerstörbar, lösen aber keinen Ladenalarm aus. Fünf Plakate leuchten mit 6,
+  liegen ladengenau auf y=2 und zeigen nur zur angrenzenden Glasfront. `mall_water` ist
   ein nicht begehbarer Flüssigkeits-Node (`liquidtype = "source"`, `walkable = false`,
   `paramtype = "light"`, `light_source = 6`) und liegt im Mittelstreifen zwei
   Nodes tief. Die Mall verwendet für 350 `E`-Wasserzaun- und 72

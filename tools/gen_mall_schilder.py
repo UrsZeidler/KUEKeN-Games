@@ -28,11 +28,12 @@ SPECS = (
      "period": 4.0, "phase": 0.0, "switch": 3.0},
     {"id": "L02", "lines": ("LADEN LORE",)},
     {"id": "L03", "lines": ("ZUM ZERBROCHENEN", "RABEN"),
-     "alternate": ("TRETET EIN",), "effect": "text",
+     "poster": "rabe", "alternate": ("TRETET EIN",), "effect": "text",
      "period": 8.0, "phase": 1.0, "switch": 6.0},
-    {"id": "L04", "lines": ("WACHS & WESEN",)},
+    {"id": "L04", "lines": ("WACHS & WESEN",), "poster": "drogerie"},
     {"id": "L05", "lines": ("KANTER & KIEN",)},
-    {"id": "L06", "lines": ("BÄCKEREI BRÜMMER",), "effect": "pulse",
+    {"id": "L06", "lines": ("BÄCKEREI BRÜMMER",), "poster": "baeckerei",
+     "effect": "pulse",
      "period": 5.0, "phase": 2.0, "switch": 3.0},
     {"id": "L07", "lines": ("ANTIQUARIAT", "ALPTRAUM")},
     {"id": "L08", "lines": ("UTENSILIEN UHL",)},
@@ -42,13 +43,13 @@ SPECS = (
     {"id": "R02", "lines": ("PFEFFERMÜHLE",),
      "alternate": ("TRITT EIN",), "effect": "text",
      "period": 8.0, "phase": 0.5, "switch": 6.0},
-    {"id": "R03", "lines": ("MALVINS", "MEISTERLAMPEN")},
+    {"id": "R03", "lines": ("MALVINS", "MEISTERLAMPEN"), "poster": "lampen"},
     {"id": "R04", "lines": ("KRAMLADEN KRÖNECK",)},
     {"id": "R05", "lines": ("PAPETERIE PUHMANN",)},
     {"id": "R06", "lines": ("SCHUHMANS", "SCHNÜRSENKEL")},
     {"id": "R07", "lines": ("MANUFAKTUR", "MOHRENWITZ")},
     {"id": "R08", "lines": ("SALON SIEBENSCHÖN",)},
-    {"id": "R09", "lines": ("LOTTERIE LORENZ",)},
+    {"id": "R09", "lines": ("LOTTERIE LORENZ",), "poster": "lotterie"},
     {"id": "R10", "lines": ("KAUFHAUS KADELKE",)},
     {"id": "R11", "base": "R06", "segment": 15,
      "lines": ("Schuster - Schustar",), "y0": 8,
@@ -85,6 +86,7 @@ def build_signs():
             "lines": spec["lines"],
             "alternate": spec.get("alternate"),
             "effect": effect,
+            "poster": spec.get("poster"),
             "y0": spec.get("y0", 6),
             "background": spec.get("background", BACKGROUND),
             "text": spec.get("text", TEXT),
@@ -178,6 +180,11 @@ def validate(signs):
     assert extra["id"] == "R11" and extra["label"] == "Schuster - Schustar"
     assert extra["y0"] == 8 and extra["background"] == (250, 198, 55, 255)
     assert extra["text"] == (45, 35, 20, 255) and extra["effect"] == "static"
+    posters = {sign["id"]: sign["poster"] for sign in signs if sign["poster"]}
+    assert posters == {
+        "L03": "rabe", "L04": "drogerie", "L06": "baeckerei",
+        "R03": "lampen", "R09": "lotterie",
+    }, "Plakat-Zuordnung"
     for sign in signs:
         front_width = sign["front1"] - sign["front0"] + 1
         assert sign["width"] == min(12, front_width - 4), "Schildbreite"
@@ -278,6 +285,8 @@ def write_lua(path, signs):
             f'\t\ttexture = {lua_quote(sign["texture"])},',
             f'\t\teffect = {lua_quote(sign["effect"])},',
         ))
+        if sign["poster"]:
+            lines.append(f'\t\tposter = {lua_quote(sign["poster"])},')
         if sign["effect"] != "static":
             lines.append(
                 f'\t\tperiod = {sign["period"]}, phase = {sign["phase"]}, switch = {sign["switch"]},')

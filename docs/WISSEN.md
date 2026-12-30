@@ -54,8 +54,9 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Fachwerkaltstadt, NPC-Reachability (PR #110), Plattenbau-Siedlung
   als Level 7, Stadion als Level 8, Stadion-Patrouillen-Review und Shopping
   Mall als Level 9 inklusive Leuchtreklamen, Zaun-Schutz, stillem Ladenalarm,
-  Mall-Helligkeit, gelbem R11 und neuen Schaufensterauslagen:
-  Funktionen 304/304 (100 %), Zeilen 5134/5174 (99 %). Der Zeilen-Nenner kommt
+  Mall-Helligkeit, gelbem R11, neuen Schaufensterauslagen, klaren
+  Glasscheiben und ladengenauen Plakaten:
+  Funktionen 303/303 (100 %), Zeilen 5149/5189 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -2018,3 +2019,41 @@ Generatorlaeufe ueber 379 Dateien ohne Hash-Diff liessen Karten und Minimaps
 unveraendert. Coverage: 304/304 Funktionen und 5134/5174 Zeilen (99 %), Nodes
 244/244, Mapgen 1135/1139. Die native Bestaetigung der neuen unteren Position
 steht noch aus.
+
+## Klare Schaufenster und ladengenaue Plakate
+
+Follow-up zu PR #114 nach der nativen Rückmeldung, dass Rahmen und Kreuz der
+Fenstertexturen wie kein Schaufenster wirkten und die Plakate zu den passenden
+Läden gehören sollen. Beide 64×64-Glassorten sind jetzt vollständig einfarbige
+Transparentscheiben: normales Glas `(165,225,235,45)`, beleuchtetes Glas
+`(255,244,196,28)`. Es gibt keine deckenden Pixel, Rahmen, Kreuze oder
+Reflexionsstreifen mehr. `derive_glass()` verwendet den Original-Wrapper nur
+noch zur Größenprüfung; Lichtstufen 3/10, Kollision, Unzerstörbarkeit und
+`shop_window = 1` bleiben unverändert. Die finale Bildprüfung über dem
+Raben-Plakat fand keine konkreten Probleme.
+
+Die Schilder-Spezifikation besitzt jetzt validierte `poster`-Zuordnungen. Der
+Mapgen sucht je Schild die glasseitige Zelle mit dem geringsten Abstand zum
+Schildzentrum und ersetzt den Produkt-Node direkt dahinter ausschliesslich auf
+y=2. Die fünf festen Ziele sind Rabe→L03 `(58,2,43)`, Drogerie→L04
+`(58,2,62)`, Bäckerei→L06 `(58,2,103)`, Lampen→R03 `(133,2,43)` und
+Lotterie→R09 `(133,2,163)`. Für die Drogerie gibt es kein gleichnamiges Schild;
+L04 `WACHS & WESEN` ist die dokumentierte thematische Annäherung und braucht
+native Bestätigung. Die alten koordinatenbasierten Zufallsformeln für 65
+Plakate sind entfernt.
+
+Von den weiterhin 6.576 Auslagenpositionen bleiben 1.104 Bücher-Nodes, 5.467
+Nodes der fünf neuen Produktsorten und genau fünf Plakate. Die Plakatseiten
+xp/xn/zp/zn zählen 3/2/0/0. Karten, TXT-Dateien und Minimaps bleiben
+unverändert; Schilder-PNGs wurden nicht neu erzeugt, nur `mall_schilder.lua`
+erhält die fünf Zuordnungsfelder.
+
+Verifikation dieser Revision: 820/820 Behavior-Checks mit fünf unabhängig
+gepinnten Zielzellen, 90/90 Unittests in 270,723 s, 12/12 Detection-Tests,
+Luacheck mit 26 Dateien und Pyflakes ohne Befund. Drei neue Mutationsproben
+hatten exakte Attribution und byteidentische Restores: deckender Glaspixel ein
+fokussierter Unittest-FAIL; falsches Plakatmotiv und verschobene Zielzelle je
+zwei FAILs (818/820). Vierzehn Generatorläufe reproduzieren 379 Dateien ohne
+Hash-Diff. Coverage: 303/303 Funktionen und 5149/5189 Zeilen (99 %), Nodes
+244/244, Mapgen 1150/1154. Offen bleiben die native Wirkung der klaren
+Glasscheiben und die fünf Laden-Zuordnungen, besonders Drogerie→L04.

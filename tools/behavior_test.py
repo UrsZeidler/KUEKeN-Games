@@ -12066,23 +12066,16 @@ do
     if index == 0 then return "agitator_nodes:mall_product" end
     return display_defs9.products[index].name
   end
-  local function mall_poster_side9(x, z)
-    for _, direction in ipairs({
-      { 1, 0, "xp" }, { -1, 0, "xn" },
-      { 0, 1, "zp" }, { 0, -1, "zn" },
-    }) do
-      local c = map_char9(x + direction[1], z + direction[2])
-      if c == "W" or c == "V" then return direction[3] end
-    end
-    return nil
-  end
+  local poster_at9 = {
+    ["58,43"] = "agitator_nodes:mall_poster_rabe_xp",
+    ["58,62"] = "agitator_nodes:mall_poster_drogerie_xp",
+    ["58,103"] = "agitator_nodes:mall_poster_baeckerei_xp",
+    ["133,43"] = "agitator_nodes:mall_poster_lampen_xn",
+    ["133,163"] = "agitator_nodes:mall_poster_lotterie_xn",
+  }
   local function mall_display_name9(x, y, z)
-    local side = mall_poster_side9(x, z)
-    if side and (x * 17 + z * 31) % 12 == 0
-        and y == 2 then
-      local poster = display_defs9.posters[(4 * x + 3 * z) % #display_defs9.posters + 1]
-      return poster.name .. "_" .. side
-    end
+    local poster = poster_at9[x .. "," .. z]
+    if poster and y == 2 then return poster end
     return mall_product_name9(x, y, z)
   end
   for z = 0, 191 do
@@ -12185,17 +12178,17 @@ do
 
   do
     local product_expected9 = {
-      ["agitator_nodes:mall_product"] = 1041,
+      ["agitator_nodes:mall_product"] = 1104,
       ["agitator_nodes:mall_product_kleidung"] = 1088,
-      ["agitator_nodes:mall_product_spielzeug"] = 1094,
-      ["agitator_nodes:mall_product_flaschen"] = 1106,
+      ["agitator_nodes:mall_product_spielzeug"] = 1093,
+      ["agitator_nodes:mall_product_flaschen"] = 1104,
       ["agitator_nodes:mall_product_schuhe"] = 1088,
       ["agitator_nodes:mall_product_huete"] = 1094,
     }
     local poster_expected9 = {
-      baeckerei = 13, rabe = 14, drogerie = 12, lampen = 14, lotterie = 12,
+      baeckerei = 1, rabe = 1, drogerie = 1, lampen = 1, lotterie = 1,
     }
-    local side_expected9 = { xp = 11, xn = 9, zp = 27, zn = 18 }
+    local side_expected9 = { xp = 3, xn = 2, zp = 0, zn = 0 }
     local product_counts9, poster_counts9, side_counts9 = {}, {}, {}
     local display_total9, poster_total9 = 0, 0
     local displays_ok9 = true
@@ -12226,7 +12219,7 @@ do
         end
       end
     end
-    display_expect9(display_total9 == 6576 and poster_total9 == 65,
+    display_expect9(display_total9 == 6576 and poster_total9 == 5,
       string.format("total=%d posters=%d", display_total9, poster_total9))
     for name, expected in pairs(product_expected9) do
       display_expect9(product_counts9[name] == expected,
@@ -12237,7 +12230,7 @@ do
         string.format("poster %s=%s expected=%d", key, tostring(poster_counts9[key]), expected))
     end
     for side, expected in pairs(side_expected9) do
-      display_expect9(side_counts9[side] == expected,
+      display_expect9((side_counts9[side] or 0) == expected,
         string.format("side %s=%s expected=%d", side, tostring(side_counts9[side]), expected))
     end
     local poster_faces9 = { xp = 3, xn = 4, zp = 5, zn = 6 }
@@ -12265,7 +12258,7 @@ do
         end
       end
     end
-    check("Level 9 Mall: 6576 Auslagen, 65 Plakate unten auf y=2 und sechs Produktsorten",
+    check("Level 9 Mall: 6576 Auslagen, 5 zugeordnete Plakate unten auf y=2 und sechs Produktsorten",
       displays_ok9, display_bad9)
   end
 
