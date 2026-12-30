@@ -1291,9 +1291,6 @@ class RegierungGeneratorTests(unittest.TestCase):
         self.assertFalse((regierung.cells_with_char(grid, "G")
                           | regierung.cells_with_char(grid, "T"))
                          & regierung.ROAD_CELLS)
-        self.assertEqual(len(regierung.LAMPS), 10)
-        for x, z in regierung.LAMPS:
-            self.assertIn(grid[z][x], regierung.OPEN, (x, z, grid[z][x]))
         cops = regierung.cells_with_char(grid, "C")
         self.assertEqual(len(cops), 30)
         ordered = sorted(cops)

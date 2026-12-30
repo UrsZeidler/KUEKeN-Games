@@ -763,7 +763,6 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 		local government_door_glass_at = {}
 		local government_door_frame_at = {}
 		local government_flag_at = {}
-		local government_lamps = {}
 		if cfg.skin == "regierung" then
 			for x = 123, 127 do
 				government_door_glass_at[key(x, 46)] = true
@@ -788,11 +787,6 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 					}
 				end
 			end
-			government_lamps = {
-				{ 108, 47 }, { 149, 47 }, { 108, 7 }, { 149, 7 },
-				{ 75, 47 }, { 180, 47 }, { 38, 60 }, { 217, 70 },
-				{ 23, 160 }, { 232, 200 },
-			}
 		end
 
 		local function mall_product_node(x, y, z)
@@ -959,21 +953,30 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 						or grid_char(map, x, z + 1) ~= "K"
 					local flag = government_flag_at[key(x, z)]
 					for hh = 1, 24 do
-						local node = shell and cid[pal.perimeter] or cid.air
+						local node = cid.air
+						if shell then
+							node = cid.government_wall
+							if hh == 1 or hh == 24 then
+								node = cid.government_stone
+							elseif hh % 4 == 0 and (x + z + hh) % 5 ~= 0 then
+								node = ((x + z + hh) % 7 == 0)
+									and cid.government_window_lit or cid.government_window
+							end
+						end
 						if hh <= 7 and government_door_frame_at[key(x, z)] then
-							node = cid[pal.perimeter]
+							node = cid.government_stone
 						elseif hh <= 7 and government_door_glass_at[key(x, z)] then
 							node = cid.government_glass
 						end
 						if z == 46 and hh == 8 and x >= 122 and x <= 135 then
-							node = cid[pal.perimeter]
+							node = cid.government_stone
 						end
 						if flag and flag[hh] then
 							node = cid["government_flag_" .. flag[hh]]
 						end
 						set(lx(x), ground_y + hh, lz(z), node)
 					end
-					set(lx(x), ground_y + 25, lz(z), cid[pal.perimeter])
+					set(lx(x), ground_y + 25, lz(z), cid.government_roof)
 				elseif cfg.skin == "regierung" and c == "I" then
 					for hh = 1, 16 do
 						set(lx(x), ground_y + hh, lz(z), cid.government_column)
@@ -1325,10 +1328,6 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 				set(lx(door[1]), ground_y + 1, lz(door[2]), cid.door_lower)
 				set(lx(door[1]), ground_y + 2, lz(door[2]), cid.door_upper)
 			end
-		end
-
-		for _, pos in ipairs(government_lamps) do
-			set(lx(pos[1]), ground_y + 4, lz(pos[2]), cid.lantern_on)
 		end
 
 		local factory_gate_cells, factory_gate_seeds = {}, {}

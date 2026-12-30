@@ -13161,6 +13161,18 @@ do
     return map_char10(x - 1, z) ~= "H" or map_char10(x + 1, z) ~= "H"
       or map_char10(x, z - 1) ~= "H" or map_char10(x, z + 1) ~= "H"
   end
+  local function k_material10(x, z, y)
+    local shell = map_char10(x - 1, z) ~= "K" or map_char10(x + 1, z) ~= "K"
+      or map_char10(x, z - 1) ~= "K" or map_char10(x, z + 1) ~= "K"
+    if not shell then return "air" end
+    if y == 1 or y == 24 then return "agitator_nodes:government_stone" end
+    if y % 4 == 0 and (x + z + y) % 5 ~= 0 then
+      return ((x + z + y) % 7 == 0)
+        and "agitator_nodes:government_window_lit"
+        or "agitator_nodes:government_window"
+    end
+    return "agitator_nodes:government_wall"
+  end
   local lamp_count10 = 0
   for z = 0, 255 do
     for x = 0, 255 do
@@ -13174,17 +13186,15 @@ do
             string.format("Perimeter %d,%d y=%d", x, z, y))
         end
       elseif c == "K" then
-        local shell = map_char10(x - 1, z) ~= "K" or map_char10(x + 1, z) ~= "K"
-          or map_char10(x, z - 1) ~= "K" or map_char10(x, z + 1) ~= "K"
         local facade = z == 46 and x >= 120 and x <= 137
         if not facade then
-          local expected = shell and "agitator_nodes:perimeter" or "air"
           for y = 1, 24 do
+            local expected = k_material10(x, z, y)
             geometry_expect10(nm10(x, y, z) == expected,
               string.format("K-Huelle %d,%d y=%d %s", x, z, y, expected))
           end
         end
-        geometry_expect10(nm10(x, 25, z) == "agitator_nodes:perimeter", "K-Dach")
+        geometry_expect10(nm10(x, 25, z) == "agitator_nodes:government_roof", "K-Dach")
         geometry_expect10(nm10(x, 26, z) == "air", "K-Luft")
       elseif c == "H" then
         local boundary = h_shell10(x, z)
@@ -13268,9 +13278,14 @@ do
   end
   for y = 1, 24 do
     for x = 120, 137 do
-      local expected = "agitator_nodes:perimeter"
-      if y <= 7 and ((x >= 123 and x <= 127) or (x >= 130 and x <= 134)) then
+      local expected = k_material10(x, 46, y)
+      if y <= 7 and (x == 122 or x == 128 or x == 129 or x == 135) then
+        expected = "agitator_nodes:government_stone"
+      elseif y <= 7 and ((x >= 123 and x <= 127) or (x >= 130 and x <= 134)) then
         expected = "agitator_nodes:government_glass"
+      end
+      if y == 8 and x >= 122 and x <= 135 then
+        expected = "agitator_nodes:government_stone"
       end
       for _, flag in ipairs({
         { key = "blue", x = 120 },
@@ -13295,7 +13310,7 @@ do
     end
   end
   geometry_expect10(nm10(128, 12, 20) == "air", "Kubus innen nicht hohl")
-  check("Level 10 Regierung: Level-Wand-Huellen, Nische hinter der Tuer, Fahnen, Grossbaeume, Brunnen und Schilder zellgenau",
+  check("Level 10 Regierung: Kubusmaterial, H-Huellen, Nische, Fahnen, Grossbaeume, Brunnen und Schilder zellgenau",
     geometry10, geometry_bad10)
 
   local lawn_def10 = registered_nodes["agitator_nodes:government_lawn"]
@@ -13336,17 +13351,8 @@ do
   end
   check("Level 10 Regierung: Glas blockiert und sechzehn Fahnenkacheln sind unbespruehbar",
     facade_nodes_ok10, "Glas- und Fahnen-Node-Definitionen")
-  local lamps_ok10 = lamp_count10 == 10
-    and registered_nodes["agitator_nodes:lantern_on"].light_source == 14
-  for _, pos in ipairs({
-    { 108, 47 }, { 149, 47 }, { 108, 7 }, { 149, 7 }, { 75, 47 },
-    { 180, 47 }, { 38, 60 }, { 217, 70 }, { 23, 160 }, { 232, 200 },
-  }) do
-    lamps_ok10 = lamps_ok10 and nm10(pos[1], 4, pos[2])
-      == "agitator_nodes:lantern_on"
-  end
-  check("Level 10 Regierung: Genau zehn verstreute Wandlampen mit Licht 14",
-    lamps_ok10, string.format("lamp_count=%d", lamp_count10))
+  check("Level 10 Regierung: Keine zusaetzlichen Wandlampen",
+    lamp_count10 == 0, string.format("lamp_count=%d", lamp_count10))
   local warning_key10 = minetest.pos_to_string(vector.new(origin10.x + 60, 1, origin10.z + 233))
   local warning_direct10 = TagAgitator.graffiti.place_graffiti(
     vector.new(origin10.x + 60, 1, origin10.z + 233), { x = 0, y = 0, z = 1 }, nil)

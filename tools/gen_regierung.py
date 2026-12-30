@@ -58,10 +58,6 @@ TREES = (
     (25, 105), (60, 105), (190, 105), (232, 105),
     (62, 166), (95, 206), (153, 176), (182, 216),
 )
-LAMPS = (
-    (108, 47), (149, 47), (108, 7), (149, 7), (75, 47),
-    (180, 47), (38, 60), (217, 70), (23, 160), (232, 200),
-)
 META = {
     "zeit": 720,
     "symbole": 12,
@@ -351,8 +347,6 @@ def validate(grid):
     for x in range(120, 133):
         for z in range(144, 233):
             assert grid[z][x] in OPEN, ("Mittlerer Weg blockiert", x, z, grid[z][x])
-    for x, z in LAMPS:
-        assert grid[z][x] in OPEN, ("Lampe nicht ueber offenem Boden", x, z)
     fountain = fountain_cells()
     for char in ("W", "B", "Z"):
         assert cells_with_char(grid, char) == fountain[char], char
@@ -418,7 +412,7 @@ def main():
     counts = {char: sum(row.count(char) for row in grid)
               for char in sorted(ALLOWED_CHARS)}
     print("Validiert: 256x256, Kanzleramt, 4 Saeulen, 11 Rasenbereiche, "
-          f"{len(TREES)} Baeume, {len(LAMPS)} Lampen, Brunnenzaun")
+          f"{len(TREES)} Baeume, Brunnenzaun")
     print("Zeichen:", counts)
     print(f"Wege zusammenhaengend: {len(seen)}; Cops: {META['cops']}; "
           f"Passanten: {META['passanten']}; Spruehziele: {SPRAY_TARGET_COUNT}")
