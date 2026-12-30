@@ -219,13 +219,19 @@ Die Behavior-Suite prüft alle 6.576 Positionen, die vier unabhängig gepinnten
 Zielzellen, ausdrücklich null Drogerie-Plakate, Motiv- und Seitenzahlen, jede
 Plakatposition auf y=2, alle 25 registrierten Node-Varianten, Sichtflächen,
 Licht und Kollision sowie weiterhin den stillen Alarm ausschließlich an beiden
-Glasvarianten. Die 90/90 Unittests, 12/12 Detection-Tests und 820/820
-Behavior-Checks sind grün; Luacheck und Pyflakes sind sauber. Die Coverage liegt
+Glasvarianten. Zwei zusätzliche Regressionen pinnen die Auswahl bei einem
+zweiten Alarm und einen tatsächlich über `on_step` erreichten Verdachtsfall
+inklusive unverändertem Ziel und späterer HUD-Rücksetzung. Die 90/90 Unittests,
+12/12 Detection-Tests und 822/822 Behavior-Checks sind grün; Luacheck und
+Pyflakes sind sauber. Die Coverage liegt
 bei 303/303 Funktionen und 5149/5189 Zeilen (99 %) mit 40 bekannten Restzeilen;
 Nodes 244/244, Mapgen 1150/1154.
 
-Die Mutationsprobe mit künstlich wiedereingeführtem L04-Plakat erzeugte exakt
-zwei FAILs (Geometrie und Auslagen, 818/820); der Restore war byteidentisch.
+Die Mutationsprobe mit künstlich wiedereingeführtem L04-Plakat erzeugte in der
+damaligen Revision exakt zwei FAILs (Geometrie und Auslagen, 818/820); der
+Restore war byteidentisch. Die spätere Review-Mutationsprobe mit dem alten
+Alarmfilter erzeugte exakt die zwei neuen FAILs (820/822); auch dieser Restore
+war byteidentisch.
 Die drei früheren Mutationsproben zu Glaspixel, falschem Motiv und verschobener
 Zielzelle hatten ebenfalls exakte Attribution und byteidentische Restores.
 Vierzehn Generatorläufe reproduzieren 379 Dateien ohne Hash-Diff; Level 1–9,

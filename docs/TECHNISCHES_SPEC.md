@@ -736,17 +736,22 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   `place_graffiti()` lehnen ihn dadurch ohne Job, Cooldown, Sound oder Symbol ab.
   Beide Glasvarianten tragen `shop_window = 1`. Schon ein gültiger Sprühstart
   ruft `shop_alarm_at()` ohne Telefon- oder Alarmsound auf. Die Funktion wählt
-  die nächste aktive Patrouille ohne sichtbare Verfolgung, setzt deren
+  ausschließlich die nächste aktive Patrouille im Zustand `PATROL`, setzt deren
   `last_known` auf die Gangzelle vor dem Fenster in Spielerfußhöhe und lässt
   sie nach der Anfahrt mit der vorhandenen Suche um diesen Punkt arbeiten.
+  `SUSPICIOUS`-, `CHASE`- und `RETURN`-Cops werden nicht umgeleitet. Ein
+  früherer Fensteralarm behält deshalb Ziel und Suche; ein weiterer Alarm wählt
+  den nächsten freien Cop. Verdacht und HUD eines nicht ausgewählten Cops
+  bleiben unverändert und werden durch dessen normale Rückkehr zurückgesetzt.
   Der Validator und der Post-Build-BFS bestätigen 13.248 freie und vom Spawn
   erreichte Zellen sowie durchgehende zweistöckige Zäune. Der Behavior-Test
   prüft außerdem Wasser- und Restlicht mit 6, helle Panels mit maximal 14,
   jede prozedurale Lampe und jede lampenfreie Zelle auf y=10 sowie sämtliche
   6.576 Auslagen mit vier ladengenauen Plakaten unten auf y=2 und L04 ohne Plakat,
   492 Schilder-Platzierungen, UV-Eckkacheln, 582 Node-Varianten und vier
-  Schilder-ABMs sowie Zaun-Sprühschutz, stummer Schaufensteralarm nur für den
-  nächsten Cop und dessen Suche am Fenster.
+  Schilder-ABMs sowie Zaun-Sprühschutz, stummer Schaufensteralarm nur für freie
+  `PATROL`-Cops, dessen Suche am Fenster, die Auswahl bei einem zweiten Alarm
+  sowie unveränderter Verdacht und HUD-Rücksetzung eines anderen Cops.
   Alle 60 NPC-Spawns und 1.200 Wanderziele bleiben auf Wegen und Brücken, 16
   S-Positionen bilden den Kapazitätszeugen. Level 9 beginnt bei Origin x=2400
   und endet bei x=2591. Nach Level 8 folgt automatisch Level 9, nach Level 9

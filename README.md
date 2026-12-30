@@ -177,8 +177,11 @@ erreichbar.
 Der gemeinsame Stadion- und Mall-Zaun ist über `not_sprayable` sowohl beim
 Sprühstart als auch bei der Direktplatzierung gesperrt. Ein Sprühstart auf
 `mall_glass` oder `mall_glass_lit` löst dagegen einen stillen Ladenalarm aus:
-Nur die nächste verfügbare Patrouille läuft zur Gangzelle vor dem Fenster und
-sucht dort; ein Telefon- oder Alarmsound wird nicht abgespielt.
+Nur die nächste freie Patrouille im Zustand `PATROL` läuft zur Gangzelle vor
+dem Fenster und sucht dort; ein Telefon- oder Alarmsound wird nicht abgespielt.
+Cops in Verdacht, Verfolgung, Positionssuche oder Rückkehr werden nicht
+umgeleitet. Ein weiterer Alarm wählt daher gegebenenfalls einen anderen freien
+Cop; Ziel und HUD eines Verdachtsfalls bleiben unverändert.
 
 Sie lassen sich mit `python3 tools/gen_industriebrache.py` (Level 1),
 `python3 tools/gen_level_maps.py` (Level 2 und 4),

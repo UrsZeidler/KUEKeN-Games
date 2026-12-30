@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 820/820 Behavior-Checks und 90/90 Unittests grün.
+  Stand: 822/822 Behavior-Checks und 90/90 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -55,7 +55,8 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   als Level 7, Stadion als Level 8, Stadion-Patrouillen-Review und Shopping
   Mall als Level 9 inklusive Leuchtreklamen, Zaun-Schutz, stillem Ladenalarm,
   Mall-Helligkeit, gelbem R11, neuen Schaufensterauslagen, klaren
-  Glasscheiben, vier ladengenauen Plakaten und L04 ohne Drogerie-Plakat:
+  Glasscheiben, vier ladengenauen Plakaten, L04 ohne Drogerie-Plakat
+  und freier PATROL-Auswahl beim Schaufensteralarm:
   Funktionen 303/303 (100 %), Zeilen 5149/5189 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
@@ -2101,3 +2102,38 @@ Funktionen und 5149/5189 Zeilen (99 %), Nodes 244/244, Mapgen 1150/1154.
 Offen bleibt die native Sichtprüfung des finalen Standes mit klaren
 Glasscheiben, vier Plakaten und ohne L04-Plakat; die früher genannten nativen
 Checks zu Helligkeit, Kollision und Performance bleiben ebenfalls offen.
+
+## Review-Fix: Schaufensteralarm nur mit freien Patrouillen
+
+Der P2-Review zu PR #114 hatte zwei Fehler in `shop_alarm_at()` nachgewiesen:
+Der bisherige Filter ließ `SUSPICIOUS`-Cops und bereits positionsuchende
+`CHASE`-Cops ohne `target` zu. Ein zweiter Fensteralarm konnte deshalb den
+ersten Alarm überschreiben. Bei einem verdächtigten Cop wurde außerdem dessen
+Spielerziel gelöscht, ohne dass die Verdachtsanzeige über den normalen
+`enter_patrol()`-Pfad zurückgesetzt werden konnte.
+
+Die Auswahl in `mods/tag_agitator/src/police.lua` akzeptiert jetzt
+ausdrücklich nur noch `ent.state == STATE.PATROL`. `SUSPICIOUS`, `CHASE` und
+`RETURN` werden nicht umgeleitet; die übrige Alarm-, Anfahrts- und Suchlogik
+ist unverändert. Damit bleibt auch die HUD-Buchhaltung eines nicht
+ausgewählten Verdachtsfalls intakt. README, Tag-Agitator-README und die
+technische Spezifikation definieren „verfügbar“ entsprechend eindeutig.
+
+Zwei neue Behavior-Regressionen decken den Review ab: Nach der ursprünglichen
+Fenstersuche muss ein zweiter Alarm den anderen freien Cop wählen, während
+der erste Cop Zustand, Suchflag und `last_known` behält. Im zweiten Fall wird
+ein Verdacht tatsächlich über die produktive `on_step`-Logik aus `PATROL`
+erreicht. Der Alarm muss den anderen freien Cop nehmen; Spielerziel,
+`last_known` und „Verdacht“ bleiben beim ersten Cop erhalten. Nach Verlust des
+Sichtkontakts und einem weiteren produktiven `on_step` kehrt dieser Cop zu
+`PATROL` zurück und das HUD zeigt wieder „Sicher“.
+
+Verifikation: 822/822 Behavior-Checks, 90/90 Unittests in 272,865 s, 12/12
+Detection-Tests, Luacheck mit 26 Dateien und Pyflakes ohne Befund. Die
+Mutationsprobe mit dem alten Filter erzeugte exakt diese zwei neuen FAILs
+(820/822), ohne den vorherigen Suchtest mitreißen zu lassen. Der Restore war
+byteidentisch auf SHA-256
+`6bc98a8e9eb94b9ab3e1d492082d6109a6f04fbe896275f40caed28179344b50`.
+Coverage: 303/303 Funktionen und 5149/5189 Zeilen (99 %),
+Nodes 244/244, Mapgen 1150/1154. Die Prüfungen nutzen Lupa und Projekt-Stubs;
+eine native Luanti-Bestätigung wird nicht behauptet.

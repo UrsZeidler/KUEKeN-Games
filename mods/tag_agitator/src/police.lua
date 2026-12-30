@@ -752,7 +752,7 @@ function TagAgitator.police.shop_alarm_at(pos)
 	for obj in pairs(TagAgitator.police.active) do
 		local ent = obj and obj:get_luaentity()
 		if ent and ent.name == "tag_agitator:police"
-			and not (ent.state == STATE.CHASE and ent.target) then
+			and ent.state == STATE.PATROL then
 			local obj_pos = obj:get_pos()
 			if obj_pos then
 				local dist = vector.distance(obj_pos, pos)

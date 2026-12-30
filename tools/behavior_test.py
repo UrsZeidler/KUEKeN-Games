@@ -12809,6 +12809,25 @@ do
       string.format("searching=%s target=%s anchor=%s",
         tostring(near9.searching), tostring(near9.search_target ~= nil),
         minetest.pos_to_string(near9.last_known or { x = 0, y = 0, z = 0 })))
+
+    local first_alarm_pos9 = near9.last_known and vector.new(
+      near9.last_known.x, near9.last_known.y, near9.last_known.z)
+    local second_alarm_pos9 = vector.new(glass_target9.x + 2, 1, glass_target9.z + 2)
+    local second_called9 = TagAgitator.police.shop_alarm_at(second_alarm_pos9)
+    local repeated_alarm_ok9 = second_called9 == 1
+      and near9.state == "CHASE" and near9.searching == true
+      and far9.state == "CHASE"
+      and near9.last_known ~= nil and first_alarm_pos9 ~= nil
+      and vector.distance(near9.last_known, first_alarm_pos9) < 0.01
+      and far9.target == nil and far9.last_known ~= nil
+      and vector.distance(far9.last_known, second_alarm_pos9) < 0.01
+    check("Level 9 Mall: Zweiter Schaufensteralarm nimmt den naechsten freien Cop",
+      repeated_alarm_ok9,
+      string.format("called=%d near=%s far=%s near_pos=%s far_pos=%s",
+        second_called9, near9.state, far9.state,
+        minetest.pos_to_string(near9.last_known or { x = 0, y = 0, z = 0 }),
+        minetest.pos_to_string(far9.last_known or { x = 0, y = 0, z = 0 })))
+
     TagAgitator.graffiti.cancel_spray(shop_player9)
     players_by_name["mall_shop_spray"] = nil
 
@@ -12822,6 +12841,73 @@ do
     TagAgitator.config.spray_shake_sound = saved_shake_alarm9
     TagAgitator.config.spray_sound = saved_spray_alarm9
     math.random = saved_random_alarm9
+  end
+
+  do
+    local saved_active_suspicion9 = TagAgitator.police.active
+    local saved_players_suspicion9 = players_list
+    local saved_objects_suspicion9 = #objects_list
+    local saved_hud_suspicion9 = TagAgitator.config.enable_hud
+    TagAgitator.police.active = {}
+    players_list = {}
+    TagAgitator.config.enable_hud = true
+    local suspicion_base9 = vector.new(origin9.x + 500, 1, origin9.z + 500)
+    local suspicion_player9 = make_player("mall_shop_suspicious",
+      vector.new(suspicion_base9.x, 1, suspicion_base9.z + 8))
+    players_list = { suspicion_player9 }
+    players_by_name["mall_shop_suspicious"] = suspicion_player9
+    local suspicion_obj9 = minetest.add_entity(
+      suspicion_base9, "tag_agitator:police")
+    local idle_obj9 = minetest.add_entity(
+      vector.new(suspicion_base9.x, 1, suspicion_base9.z + 20), "tag_agitator:police")
+    local suspicion9 = suspicion_obj9:get_luaentity()
+    local idle9 = idle_obj9:get_luaentity()
+    suspicion9.state, idle9.state = "PATROL", "PATROL"
+    suspicion9.waypoints, idle9.waypoints = nil, nil
+    suspicion9.female, idle9.female = false, false
+    suspicion9.object:set_yaw(0)
+    idle9.object:set_yaw(0)
+    suspicion9.call_cd = math.huge
+    police_def.on_step(suspicion9, 0.2)
+    local suspicion_ok9 = suspicion9.state == "SUSPICIOUS"
+      and suspicion9.target == suspicion_player9
+      and (review_alarm_text(suspicion_player9) or ""):find("Verdacht", 1, true) ~= nil
+    local suspicion_pos9 = suspicion9.last_known and vector.new(
+      suspicion9.last_known.x, suspicion9.last_known.y, suspicion9.last_known.z)
+    local suspicion_alarm_pos9 = vector.new(suspicion_base9.x, 1, suspicion_base9.z + 1)
+    local suspicion_called9 = TagAgitator.police.shop_alarm_at(suspicion_alarm_pos9)
+    local suspicion_hud_alarm9 = review_alarm_text(suspicion_player9) or ""
+    local suspicion_selection_ok9 = suspicion_ok9 and suspicion_called9 == 1
+      and suspicion9.state == "SUSPICIOUS" and suspicion9.target == suspicion_player9
+      and suspicion9.last_known and suspicion_pos9
+      and vector.distance(suspicion9.last_known, suspicion_pos9) < 0.01
+      and idle9.state == "CHASE" and idle9.target == nil
+      and idle9.last_known ~= nil
+      and vector.distance(idle9.last_known, suspicion_alarm_pos9) < 0.01
+      and suspicion_hud_alarm9:find("Verdacht", 1, true) ~= nil
+    suspicion_player9:set_pos(vector.new(suspicion_base9.x, 1, suspicion_base9.z + 120))
+    suspicion9.perceived_player = nil
+    suspicion9.perceive_checked = false
+    suspicion9.perceive_acc = 0
+    police_def.on_step(suspicion9, 16)
+    local suspicion_hud_final9 = review_alarm_text(suspicion_player9) or ""
+    local suspicion_hud_ok9 = suspicion9.state == "PATROL" and suspicion9.target == nil
+      and suspicion_hud_final9:find("Sicher", 1, true) ~= nil
+    check("Level 9 Mall: Schaufensteralarm laesst Verdacht und HUD unangetastet",
+      suspicion_selection_ok9 and suspicion_hud_ok9,
+      string.format("pre=%s called=%d near=%s far=%s target=%s hud=%s final=%s",
+        tostring(suspicion_ok9), suspicion_called9, tostring(suspicion9.state),
+        tostring(idle9.state), tostring(suspicion9.target ~= nil),
+        suspicion_hud_alarm9, suspicion_hud_final9))
+    TagAgitator.hud.clear(suspicion_player9)
+    players_by_name["mall_shop_suspicious"] = nil
+    for i = #objects_list, saved_objects_suspicion9 + 1, -1 do
+      objects_list[i]:remove()
+      objects_list[i] = nil
+    end
+    TagAgitator.police.active = saved_active_suspicion9
+    players_list = saved_players_suspicion9
+    TagAgitator.config.enable_hud = saved_hud_suspicion9
   end
 
   local saved_current9 = agitator.current_level
