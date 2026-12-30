@@ -72,9 +72,10 @@ Werbetafel-Poster sind eigens generierte 256×256-PNGs. Herkunftstabelle und Reg
   und 72 `G`-Brückengeländerzellen denselben transparenten, voll kollisions-
   aktiven und nicht kletterbaren `fence`-Node wie das Stadion, in der Mall aber
   nur auf y=1..2; y=3..10 bleibt frei. Eine zusätzliche Mall-Zauntextur ist
-  nicht nötig. Jede der 572 Lampenpositionen wird zu einem 2×2-Block aus vier
-  Panels auf y=10 erweitert. `mall_light` leuchtet statisch mit 14; `J`-, `o`-,
-  `v`- und `x`-Panels schalten per deterministischem ABM zwischen
+  nicht nötig. Die Lampen stehen nicht in der Kartendatei: Der Mapgen setzt auf
+  begehbaren Zellen mit geradem `x` und `z` ein Panel auf y=10. `mall_light`
+  leuchtet statisch mit 14; die nach ihrer Rasterposition ausgewählten
+  `mall_light_flicker`-Panels schalten per deterministischem ABM zwischen
   `mall_light_flicker` (14) und `mall_light_dim` (3), ohne `math.random` zu
   verbrauchen. `tools/gen_mall_texturen.py` reproduziert alle elf PNGs aus den
   danebenstehenden SVG-Wrappern.

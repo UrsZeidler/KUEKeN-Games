@@ -53,7 +53,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   sowie Maler-Routen-Review, geschlossene Altstadt-Türen und zweigeschossige
   Fachwerkaltstadt, NPC-Reachability (PR #110), Plattenbau-Siedlung
   als Level 7, Stadion als Level 8, Stadion-Patrouillen-Review und Shopping
-  Mall als Level 9: Funktionen 298/298 (100 %), Zeilen 4986/5026 (99 %).
+  Mall als Level 9: Funktionen 298/298 (100 %), Zeilen 4980/5020 (99 %).
   Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
@@ -1763,9 +1763,9 @@ den Projekt-Stubs. Ein User-Playtest des erweiterten Stadions steht noch aus.
 ## Level 9 Shopping Mall (Issue #88)
 
 Aktueller Stand: 810/810 Behavior-Checks und 81/81 Unittests (75 Generator-
-und Decoder-Tests plus 6 Coverage-Tests, 273 s); Coverage Funktionen 298/298
-(100 %), Zeilen 4986/5026 (99 %). Es bleiben 40 bekannte Restzeilen;
-`agitator_mapgen/init.lua` ist mit 1093/1097, `agitator_nodes/init.lua` mit
+und Decoder-Tests plus 6 Coverage-Tests, 253 s); Coverage Funktionen 298/298
+(100 %), Zeilen 4980/5020 (99 %). Es bleiben 40 bekannte Restzeilen;
+`agitator_mapgen/init.lua` ist mit 1087/1091, `agitator_nodes/init.lua` mit
 180/180 und `agitator_npcs/init.lua` mit 149/160 Zeilen erfasst. Luacheck
 meldet 0 Warnungen/0 Fehler in 24 Dateien, Pyflakes ist sauber und der native
 Lua-Detection-Test besteht 12/12. Der Standard-Coverage-Lauf wurde mit einem
@@ -1778,81 +1778,85 @@ Die Längsgänge auf x=60..89 und x=102..131 erstrecken sich über z=1..190; der
 Spawn `(75,1)` liegt oben links. Der Mittelstreifen x=90..101 enthält 1.750
 `A`- und 350 `E`-Wasserzellen, zusammen 2.100. Die Querwege auf z=30..34,
 z=90..94 und z=150..154 enthalten 180 Brückenstrukturzellen: 108 begehbare
-`u`/`r`/`v`/`w`/`x`-Zellen und 72 `G`-Geländerzellen. Level 9 beginnt bei Origin
-x=2400 und endet bei x=2591.
+`u`-Zellen und 72 `G`-Geländerzellen. Level 9 beginnt bei Origin x=2400 und
+endet bei x=2591.
 
 Zwei Shopblöcke auf x=1..59 und x=132..190 enthalten 20 nicht betretbare
 Geschäfte und 32 Frontabschnitte. Die Karte enthält 18.152 M-Wandzellen, 274 W-
-und 548 V-Glaszellen, 1.644 O-Produktzellen, 32 S-Sprühziele, 30 B-Bänke und
-10.805 `-`-Wegzellen. Glas liegt auf y=2..4, ist transparent und `glasslike`,
-aber voll kollisionsaktiv und unzerstörbar; direkt dahinter stehen Produkte.
-Wasser ist ein nicht begehbarer Flüssigkeits-Node auf y=-1 und y=0, Brücken
-sind begehbarer Boden auf y=0. Shopwände und Sprühwände reichen bis y=10; y=11
-ist durchgehend Mall-Decke.
+und 548 V-Glaszellen, 1.644 O-Produktzellen, 32 S-Sprühziele, 30 B-Bänke,
+13.069 `-`-Wegzellen und 108 `u`-Brückenzellen. Glas liegt auf y=2..4, ist
+transparent und `glasslike`, aber voll kollisionsaktiv und unzerstörbar; direkt
+dahinter stehen Produkte. Wasser ist ein nicht begehbarer Flüssigkeits-Node auf
+y=-1 und y=0, Brücken sind begehbarer Boden auf y=0. Shopwände und Sprühwände
+reichen bis y=10; y=11 ist durchgehend Mall-Decke.
 
 Die 350 `E`-Zellen sichern beide Wasserlängskanten auf z=1..190 außerhalb der
 Querwege, die 72 `G`-Zellen beide Längsränder jeder Brücke. Alle 422 verwenden
 denselben transparenten, voll kollisionsaktiven, nicht kletterbaren und
-unzerstörbaren `agitator_nodes:fence`-Node wie das Stadion, jetzt aber nur auf
-y=1..2; y=3..10 ist darüber Luft. Die begehbare Brückenmitte bleibt drei Nodes
-breit; `E` und `G` sind weder für Passanten noch für Patrouillen begehbar.
+unzerstörbaren `agitator_nodes:fence`-Node wie das Stadion, nur auf y=1..2;
+y=3..10 ist darüber Luft. Die begehbare Brückenmitte bleibt drei Nodes breit;
+`E` und `G` sind weder für Passanten noch für Patrouillen begehbar.
 
-Jede der 572 bisherigen Lampenpositionen bleibt als Anker erhalten und wird zu
-einem eindeutigen 2×2-Block erweitert. Die Anker bestehen aus 494 `I`-, 72 `J`-,
-4 `r`- und 2 `v`-Zellen. Ihre Satelliten sind 1.482 `m`-, 216 `o`-, 12 `w`- und
-6 `x`-Zellen. Damit existieren 2.288 Lampen-Nodes auf y=10: 1.992 statische und
-296 flackernde. `J`/`o`/`v`/`x` schalten per ABM ohne `math.random` zwischen
-`mall_light_flicker` (14) und `mall_light_dim` (3). Jede begehbare Zelle bleibt
-höchstens fünf Nodes Manhattan-Abstand von einer Lampe entfernt. Genau ein
-Passanten-Marker kollidierte mit einem Block und wird von `(88,67)` nach
-`(87,67)` versetzt; Spawn, Cops und die Zahl von 60 Passanten bleiben gleich.
-Die Tests beweisen Node-Anzahl, Blockgeometrie und ABM-Logik, nicht eine
-additive native Helligkeit mehrerer benachbarter Lichtquellen.
+Die Kartendatei enthält keine Lampenzeichen mehr. Nach dem Deckenbau setzt
+`build_level()` auf jeder Zelle mit `-`, `P`, `C`, `N` oder `u` und geradem `x`
+und `z` ein Panel auf y=10. Ist `(floor(x/2)*3 + floor(z/2)*5) % 8 == 1`, wird
+`mall_light_flicker` statt `mall_light` gesetzt. Das ergibt 3.393 Lampen: 2.971
+statische und 422 flackernde. Jede begehbare Zelle hat höchstens zwei Nodes
+Manhattan-Abstand zur nächsten Lampe. `mall_light_flicker` schaltet per ABM ohne
+`math.random` zwischen Helligkeit 14 und `mall_light_dim` (3). Durch das
+Entfernen der früheren Lichtbelegung veränderten sich neun Passantenmarker bei
+der neutralen Neuverteilung; Spawn und alle zehn Cops bleiben identisch. Die
+Tests beweisen Raster, Node-Anzahl und ABM-Logik, nicht eine additive native
+Helligkeit mehrerer Lichtquellen.
 
 Elf originale 64×64-Texturen für Boden, Wand, Decke, normales und beleuchtetes
 Glas, Bank, Produkte, Brücke, Wasser sowie helle und gedimmte Panels entstehen
 aus committeten PNG-Wrapper-SVGs über `tools/gen_mall_texturen.py`. Hashes und
 Transformationskette stehen in `docs/textur-beispiele/mall/QUELLE.md`; alle 22
 Dateihashes sind verifiziert. Die Revision benötigt keine neue Textur. Die
-Minimap-Gesamtansicht wurde bildgeprüft; zusätzlich sind alle 2.288 Lampenpixel
-programmatisch gegen Palette und 2×2-Blockzugehörigkeit verifiziert.
+Minimap nutzt `mall_light_at()` mit derselben Rasterregel wie der Lua-Mapgen.
+Die Gesamtansicht wurde bildgeprüft; zusätzlich sind alle 3.393 Lampenpixel
+programmatisch gegen Palette und Rasterposition verifiziert.
 
 Der Level-9-Behavior-Block prüft 16 Bereiche: produktives Meta und Origins,
 10 positive Cop-Routen auf beiden Wasserseiten, 20 Shops und Zeichenzahlen,
 zellgenaue Voxelgeometrie bis y=11, zweistöckige Zaun- und Geländerverläufe mit
 Luft auf y=3..10, Glas-/Wasser-/Brücken-/Zaun-Nodeeigenschaften einschließlich
-voller Zaun-Kollisionsbox, 13.248 freie und erreichte Zellen, 572 eindeutige
-2×2-Blöcke mit 2.288 Nodes und vollständiger Lichtabdeckung, 60 NPC-Spawns,
-1.200 Wanderziele, deterministisches Flackern, 192er-Grenzen, Menü und
-576er-Minimap, Symbolgrenze 25/26 sowie finalen Sieg und Cleanup. Level 8
-besitzt Auto-Advance zu Level 9; nur Level 9 endet mit dem finalen Sieg. Die
-Level 1-8 bleiben unverändert.
+voller Zaun-Kollisionsbox, 13.248 freie und erreichte Zellen, 3.393 prozedurale
+Lampen mit korrektem statisch/flackernd-Raster und maximal zwei Nodes Abstand,
+60 NPC-Spawns, 1.200 Wanderziele, deterministisches Flackern, 192er-Grenzen,
+Menü und 576er-Minimap, Symbolgrenze 25/26 sowie finalen Sieg und Cleanup.
+Level 8 besitzt Auto-Advance zu Level 9; nur Level 9 endet mit dem finalen
+Sieg. Die Level 1-8 bleiben unverändert.
 
-Dreizehn Mutationsproben mit exakter FAIL-Attribution und byteidentischen
+Fünfzehn Mutationsproben mit exakter FAIL-Attribution und byteidentischen
 Restores; nach den Proben ist die Suite wieder 810/810 grün:
+- Prozedurale Lampen deaktiviert -> genau 2 FAILs (Zellgeometrie und
+  Lichtraster), 808/810.
+- Falsches Raster nur über `x % 2` -> genau 2 FAILs, 808/810.
+- Flackern deaktiviert -> genau 2 FAILs, 808/810.
+- Lampen auch über Nicht-Wegzellen -> genau 3 FAILs (Zellgeometrie, Zauncheck
+  und Lichtraster), 807/810.
 - `E`/`G`-Zäune wieder auf y=1..10 erhöht -> genau 2 FAILs (Zellgeometrie und
   Zaunverläufe), 808/810.
-- `E`/`G`-Zäune durch Luft ersetzt -> genau 3 FAILs (Zellgeometrie,
-  Zaunverläufe und BFS), 807/810; dabei 13.320 freie und erreichte Zellen.
-- Mall-Decke von y=11 auf y=6 zurückgesetzt -> genau 2 FAILs (Zellgeometrie
-  und Zaunverläufe), 808/810.
-- Eine `m`-Satellitenlampe entfernt -> genau 2 FAILs (Zeichenzahlen und
-  Lampenblockcheck), 808/810; dabei 2.287 Lampen-Nodes und 2.284 Blockzellen.
+- `E`/`G`-Zäune durch Luft ersetzt -> genau 4 FAILs (Zellgeometrie,
+  Zaunverläufe, BFS und Lichtabdeckung), 806/810; dabei 13.320 freie und
+  erreichte Zellen sowie 30 Zellen ohne Lampe im 2er-Umkreis.
+- Mall-Decke von y=11 auf y=6 zurückgesetzt -> genau 2 FAILs, 808/810.
 - Wasser auf `walkable = true` -> genau 2 FAILs (Node-Eigenschaften und BFS),
-  808/810; dabei 14.998 freie, aber nur 13.248 erreichte Zellen.
-- Brücke auf `walkable = false` -> genau 6 FAILs (Node-Eigenschaften, BFS,
-  Lichtcheck, NPC-Spawns, Wanderziele, finaler Sieg), 804/810; dabei 13.140
-  freie, nur 6.565 erreichte Zellen, 31 Passanten und Licht-Worstcase 4 statt 5.
-- Alle acht Lichtzeichen durch `-` ersetzt -> genau 2 FAILs (Zeichenzahlen und
-  Lampenblockcheck), 808/810.
+  808/810.
+- Brücke auf `walkable = false` -> genau 5 FAILs (Node-Eigenschaften, BFS,
+  NPC-Spawns, Wanderziele, finaler Sieg), 805/810.
+- Ein Lampen-Kartenzeichen wieder eingefügt -> genau 2 FAILs (Zeichenzahlen
+  und BFS), 808/810; der Generator-Validator meldet zusätzlich
+  `Unbekanntes Zeichen`.
 - `abstand: 24` statt 25 -> genau 2 FAILs (produktives Meta und Symbolgrenze),
   808/810.
 - Generator ohne Produkte hinter Glas -> Validator meldet `Produkte fehlen`.
-- `BRIDGE_CHARS` ohne `x` -> Validator meldet `('Bruecken', 174, 180)`.
+- `BRIDGE_CHARS` ohne `G` -> Validator meldet `('Bruecken', 108, 180)`.
 - Generator ohne `E`-Wasserzäune -> Validator meldet `Wasserzaun`.
 - Generator ohne `G`-Brückengeländer -> Validator meldet
   `('Bruecken begehbar', 180, 108)`.
-- Generator ohne `expand_light_blocks` -> Validator meldet `('m', 0, 1482)`.
 
 Zwölf Generatorlaeufe fuer Level 1-9, Minimaps, Plattenbau-, Stadion- und
 Mall-Texturen veraendern im Hash-Vergleich keine der 303 erfassten Dateien
@@ -1861,5 +1865,5 @@ byteidentisch zu `origin/main`. Native Luanti-, Liquid-Fluss-/Schwimm-,
 Collision-, Lighting- und automatisierte Gameplay-Tests wurden nicht
 durchgefuehrt; Geometrie, ABM-Logik und Ablauf stammen aus Python, Lupa und
 den Projekt-Stubs. Das native Wasser-, Zaun-Kollisions-, Licht- und
-Flackerverhalten, die subjektive Helligkeit der Viererblöcke sowie ein
-User-Playtest der Mall stehen noch aus.
+Flackerverhalten, die subjektive Helligkeit des Rasters sowie ein User-Playtest
+der Mall stehen noch aus.
