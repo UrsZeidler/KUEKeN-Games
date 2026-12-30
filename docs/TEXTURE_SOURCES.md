@@ -230,14 +230,25 @@ Dateihashes und die Transformationskette stehen in
 Texturen fand keine Materialartefakte; Wasser und Holzbrücken sind eindeutig
 erkennbar. Die überarbeitete Minimap wurde ebenfalls bildgeprüft: Der
 dunkelblaue Mittelstreifen, beide Längsgänge und drei helle Brücken sind klar
-voneinander trennbar. Die Zaunrevision enthält weiterhin genau diese elf
-Mall-Texturen: 350 `E`-Wasserzaun- und 72 `G`-Brückengeländerzellen verwenden
+voneinander trennbar. Die Zaunrevision lässt diese elf Materialtexturen
+unverändert: 350 `E`-Wasserzaun- und 72 `G`-Brückengeländerzellen verwenden
 auf y=1..2 den bereits dokumentierten Stadionzaun `agitator_fence.png`.
 Die Minimap unterscheidet Wasser, `E`-Zäune, `G`-Geländer und begehbare
 Brückenmitten, aber bewusst keine prozeduralen Deckenlampen. Die Gesamtansicht
 mit 576×576 Pixeln wurde bildgeprüft; ein zellgenauer Test vergleicht alle
 36.864 Kartenpositionen mit der Zeichenpalette. Die Wassertextur bleibt unverändert;
 ihre zusätzliche Helligkeit kommt aus `light_source = 6` am Node.
+
+Für die 20 Leuchtreklamen erzeugt `tools/gen_mall_schilder.py` zusätzlich 24
+opake Atlanten mit höchstens 16 Farben sowie 24 SVG-Wrapper und die gemeinsame
+`mall_schilder.lua`. Grundlage ist die vom User selbst erstellte SVG-Vorlage
+`blinkende-laden-schilder-40-animierte-schilder.svg` mit SHA-256
+`dae4faf628b2395a86ce4c2e14f89e056bd024c4d5c13e77e4e91fd25c1c5cd6`.
+Aus 40 Motiven wurden 20 ausgewählt; die PIL-Standardfont erfordert die
+dokumentierte ASCII-Umschrift `ae/oe/ue`. Zwanzig Basis-Atlanten, zwei Dim-
+und zwei Alternativtext-Atlanten werden über `[sheet]` in 64×64-Kacheln
+zerlegt. Alle 48 neuen PNG-/SVG-Dateien und die Lua-Datei sind byteidentisch
+reproduzierbar; sämtliche 24 Atlanten wurden gemeinsam bildgeprüft.
 
 Für die oben genannten Industrie-Fremdquellen gilt:
 CC-Lizenz: https://creativecommons.org/publicdomain/zero/1.0/

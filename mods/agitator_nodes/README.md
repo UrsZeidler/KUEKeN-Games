@@ -80,7 +80,16 @@ Werbetafel-Poster sind eigens generierte 256×256-PNGs. Herkunftstabelle und Reg
   `mall_light_flicker` (14) und `mall_light_dim` (6), ohne `math.random` zu
   verbrauchen. 14 ist das Luanti-Maximum; die Übersichtskarte zeigt die
   prozeduralen Deckenlampen nicht. `tools/gen_mall_texturen.py` reproduziert
-  alle elf PNGs aus den danebenstehenden SVG-Wrappern.
+  alle elf PNGs aus den danebenstehenden SVG-Wrappern. Die 20 Leuchtreklamen
+  bestehen aus 558 Node-Varianten mit voller Kollision; sie sind unzerstörbar.
+  Statische Schilder leuchten mit 6, zwei Pulse wechseln zwischen 8 und 4,
+  zwei Textwechsel bleiben bei 6. Nur die Gangseite `xp` beziehungsweise `xn`
+  trägt den Atlas-Ausschnitt, alle anderen Flächen bleiben Mall-Wand.
+  `tools/gen_mall_schilder.py` erzeugt 24 opake Atlanten mit höchstens 16
+  Farben, ihre SVG-Wrapper und `mall_schilder.lua`. Die Node-Tiles verwenden
+  `[sheet]`; vier ABMs schalten ohne `math.random`. Da die PIL-Standardfont
+  keine Umlaute darstellt, stehen die Schildertexte in ASCII-Umschrift
+  (`ae/oe/ue`).
 
 Die Altstadt-Fachwerk-, Fenster- und Türtexturen sind eigene
 Vektorzeichnungen ohne SharpNet- oder sonstige Fremdquelle. Sie greifen den

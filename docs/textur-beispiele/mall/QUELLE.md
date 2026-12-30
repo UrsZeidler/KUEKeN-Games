@@ -2,8 +2,8 @@
 
 ## Herkunft
 
-Alle elf `agitator_mall_*`-Texturen sind originale, für das KUEKeN-Projekt
-erstellte geometrische Grafiken. Es gibt keine externe Bildquelle, keine
+Die elf ursprünglichen `agitator_mall_*`-Materialtexturen sind originale, für
+das KUEKeN-Projekt erstellte geometrische Grafiken. Es gibt keine externe Bildquelle, keine
 übernommenen Bildpixel und keine Fremdlizenzmetadaten. Boden, Wand, Decke,
 Bank, Produkte, Brücke, Wasser und Lichtpanels bestehen aus wenigen
 geometrischen Flächen, Linien und Farben. Die Glassorten enthalten eigene
@@ -84,4 +84,43 @@ platziert; 2.971 sind statisch und 422 flackern. Helle Panels nutzen maximal
 14, das gedimmte Panel 6; die Übersichtskarte zeigt diese Lampen nicht. Für
 die 422 `E`/`G`-Zaunzellen wird keine zwölfte Mall-Textur erzeugt: Sie verwenden denselben
 kollisionsaktiven `agitator_fence.png`-Node wie das Stadion, in der Mall nur auf
-y=1..2; die Zahl der Mall-Texturen und ihrer 22 Hashes bleibt unverändert.
+y=1..2; die Zahl dieser elf Materialtexturen und ihrer 22 Hashes bleibt
+unverändert.
+
+## Leuchtreklamen nach User-Vorlage
+
+Die vom User selbst erstellte Datei
+`blinkende-laden-schilder-40-animierte-schilder.svg` dient als Gestaltungsvorlage.
+Ihr SHA-256 ist
+`dae4faf628b2395a86ce4c2e14f89e056bd024c4d5c13e77e4e91fd25c1c5cd6`.
+Die enthaltenen C2PA-Angaben werden als Herkunftsmetadaten dokumentiert, nicht
+als Lizenz interpretiert; der User hat die Vorlage selbst erstellt und ihre
+Verwendung ausdrücklich freigegeben. Eine externe Bildquelle wurde nicht
+übernommen.
+
+1. `tools/gen_mall_schilder.py` wählt 20 der 40 Motive aus und ordnet sie den
+   20 Hauptfronten aus `gen_mall.SHOP_SEGMENTS` zu. Die Schilder sind zentriert,
+   zwei Nodes hoch und höchstens zwölf Nodes breit; die fünf langen Namen
+   erhalten zwei Zeilen.
+2. Die Schildertexte werden mit der PIL-Standardfont gezeichnet. Da diese Font
+   Umlaute durch Ersatzkästchen ersetzt, verwendet der Generator durchgehend
+   ASCII-Umschrift: `ae/oe/ue`, zum Beispiel `PFEFFERMUEHLE` und
+   `BAECKEREI BRUEMMER`.
+3. Es entstehen 20 Basis-Atlanten, zwei gedimmte Pulse und zwei Alternativtexte,
+   zusammen 24 opake RGBA-Atlanten. Jeder wird mit `Image.Quantize.MEDIANCUT`
+   auf höchstens 16 Farben ohne Dithering reduziert. Die Größen betragen
+   640×128, 704×128 oder 768×128 Pixel.
+4. `gen_textures.write_png` schreibt die PNGs deterministisch. Jedes PNG wird
+   base64-codiert und mit Titel und Herkunftshinweis in einen SVG-Wrapper
+   eingebettet. Derselbe Lauf schreibt `mods/agitator_nodes/mall_schilder.lua`
+   mit Namen, Positionen, Lichtwerten und Animationsphasen.
+5. Die Nodes verwenden `[sheet:<breite>x2:<x>,<y>]` für ihre 64×64-Kacheln.
+   Sechzehn Schilder bleiben statisch; L01 und L06 pulsieren zwischen
+   `light_source = 8` und 4, L03 und R02 wechseln den Text bei Lichtstufe 6.
+   Vier ABMs arbeiten ohne `math.random`.
+
+Die Tests pinnen alle 20 Positionen, 468 Basis-Nodes, 558 Node-Varianten,
+24 Atlanten, höchstens 16 Farben, opake Pixel, ASCII-Texte und die byteidentische
+Reproduktion aller 48 PNG-/SVG-Dateien sowie der Lua-Datei. Eine gemeinsame
+Bildprüfung aller 24 Atlanten fand keine abgeschnittenen oder unleserlichen
+Texte; Dim- und Alternativtext-Zustände bleiben lesbar.

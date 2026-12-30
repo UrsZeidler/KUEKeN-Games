@@ -709,18 +709,26 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   höchstens zwei Nodes Manhattan-Abstand zur nächsten Lampe. Durch das Entfernen der früheren
   Lichtbelegung veränderten sich neun Passantenmarker bei der neutralen
   Neuverteilung; Spawn und alle zehn Cops bleiben identisch.
+  Zusätzlich ersetzt `build_level()` an 20 Hauptfronten Wandzellen auf y=5..6
+  durch 468 Leuchtreklamen-Basis-Nodes. `tools/gen_mall_schilder.py` erzeugt
+  24 Atlanten und `mods/agitator_nodes/mall_schilder.lua` als gemeinsame
+  Datenquelle für Positionen, Node-Varianten und Animationsparameter. Die
+  Tile-Namen nutzen `[sheet:<breite>x2:<x>,<y>]`; `xp` kehrt die z-Kachelfolge,
+  `xn` nicht. Sechzehn Schilder leuchten statisch mit 6, zwei Pulse wechseln
+  zwischen 8 und 4, zwei Textwechsel zwischen Name und Aufruf bei jeweils 6.
   Der Validator und der Post-Build-BFS bestätigen 13.248 freie und vom Spawn
   erreichte Zellen sowie durchgehende zweistöckige Zäune. Der Behavior-Test
   prüft außerdem Wasser- und Restlicht mit 6, helle Panels mit maximal 14,
-  jede prozedurale Lampe und jede lampenfreie Zelle auf y=10.
+  jede prozedurale Lampe und jede lampenfreie Zelle auf y=10 sowie sämtliche
+  468 Schilder-Platzierungen, 558 Node-Varianten und vier Schilder-ABMs.
   Alle 60 NPC-Spawns und 1.200 Wanderziele bleiben auf Wegen und Brücken, 16
   S-Positionen bilden den Kapazitätszeugen. Level 9 beginnt bei Origin x=2400
   und endet bei x=2591. Nach Level 8 folgt automatisch Level 9, nach Level 9
   gibt es den finalen Sieg ohne Auto-Advance. Menü, HUD und Entity-Cleanup
   verwenden die 192er-Grenzen und die 576×576-Minimap. Deren Renderer zeigt
   ausschließlich die Zeichenpalette und lässt die prozeduralen Deckenlampen
-  bewusst weg. Die TXT-Dateien, Minimaps, Seeds und Geometrie der Level 1–8
-  bleiben unverändert.
+  und Leuchtreklamen bewusst weg. Die TXT-Dateien, Minimaps, Seeds und
+  Geometrie der Level 1–8 bleiben unverändert.
 - `F`-Regionen (Issue #103) werden zu Fabrikhallen: kleine Hallen sind
   8 Nodes hoch, zusammenhängende Grundrisse ab 30×20 Nodes 10 Nodes.
   Außenwände erhalten Sockel und Cornice; Fenster sitzen nur auf

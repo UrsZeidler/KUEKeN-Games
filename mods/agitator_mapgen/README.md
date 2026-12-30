@@ -101,7 +101,12 @@ z=150..154. Die 180 Brückenstrukturzellen umfassen 108 begehbare Zellen; 422
 Zaunzellen sichern Wasser und Brückenränder. Hinzu kommen 20 Shops, 822
 Glasfronten, 1.644 Produktzellen, 30 Bench-Zellen und 32 S-Ziele. Der Spawn
 liegt bei `(75,1)`; Patrouillen akzeptieren auf der Mall zusätzlich `u`, aber
-nicht `E` oder `G`, als Wegzellen.
+nicht `E` oder `G`, als Wegzellen. An den 20 Hauptfronten ersetzt `build_level()`
+außerdem Wandzellen auf y=5..6 durch 468 Schilder-Nodes. Die generierte Datei
+`mods/agitator_nodes/mall_schilder.lua` enthält Namen, Positionen, Atlasnamen,
+Lichtwerte und Phasen. Sechzehn Schilder bleiben statisch; vier ABMs schalten
+zwei Pulse und zwei Textwechsel deterministisch. Bei `xp` läuft die Kachelfolge
+entgegen z, bei `xn` mit z, damit beide Gangseiten lesbar bleiben.
 - **Anordnung:** Level i liegt bei Origin `x = (i-1) * 300`;
   `agitator_mapgen.level_origin(i)` liefert den Origin und
   `agitator_mapgen.level_size(level)` Kartenbreite/-höhe. Level 7 beginnt
@@ -124,7 +129,8 @@ python3 tools/gen_plattenbau_texturen.py # reduzierte Plattenbaufassade
 python3 tools/gen_stadion.py         # Level 8 "Stadion" (192x192)
 python3 tools/gen_stadion_texturen.py # transparente Stadion-Zauntextur
 python3 tools/gen_mall.py             # Level 9 "Shopping Mall" (192x192)
-python3 tools/gen_mall_texturen.py    # elf eigene Mall-Texturen
+python3 tools/gen_mall_texturen.py    # elf eigene Mall-Materialtexturen
+python3 tools/gen_mall_schilder.py   # 20 Leuchtreklamen, Atlanten und Lua-Daten
 python3 tools/gen_minimap.py          # Minimaps fuer Level 1 bis 9
 ```
 
@@ -167,7 +173,9 @@ S-Marker. Der Validator bestätigt 13.248 zusammenhängende begehbare Zellen und
 16 Kapazitätszeugen bei `abstand: 25`. Der Mapgen erzeugt zusätzlich
 3.393 Lampen (2.971 statisch, 422 flackernd) mit höchstens zwei Nodes Abstand.
 `gen_mall_texturen.py` reproduziert elf originale 64×64-PNGs aus ihren
-SVG-Wrappern.
+SVG-Wrappern. `gen_mall_schilder.py` erzeugt zusätzlich 24 Schilder-Atlanten
+mit PNG-/SVG-Wrappern und die gemeinsame Lua-Datendatei; TXT und Minimap
+bleiben davon unverändert.
 Beim damaligen Shift auf vier Level blieben Karten-Nutzdaten und Minimaps
 byteidentisch. Industriebrache und Stadtviertel verwenden Seed 1,
 Marktviertel Seed 2, Nachtlevel Seed 3, Stadtpark Seed 5, Altstadt Seed 6

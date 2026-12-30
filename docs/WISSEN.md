@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 811/811 Behavior-Checks und 81/81 Unittests grün.
+  Stand: 814/814 Behavior-Checks und 85/85 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -53,8 +53,8 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   sowie Maler-Routen-Review, geschlossene Altstadt-Türen und zweigeschossige
   Fachwerkaltstadt, NPC-Reachability (PR #110), Plattenbau-Siedlung
   als Level 7, Stadion als Level 8, Stadion-Patrouillen-Review und Shopping
-  Mall als Level 9: Funktionen 298/298 (100 %), Zeilen 4981/5021 (99 %).
-  Der Zeilen-Nenner kommt
+  Mall als Level 9 inklusive Leuchtreklamen: Funktionen 301/301 (100 %),
+  Zeilen 5037/5077 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -1762,12 +1762,12 @@ den Projekt-Stubs. Ein User-Playtest des erweiterten Stadions steht noch aus.
 
 ## Level 9 Shopping Mall (Issue #88)
 
-Aktueller Stand: 811/811 Behavior-Checks und 81/81 Unittests (75 Generator-
-und Decoder-Tests plus 6 Coverage-Tests, 257 s); Coverage Funktionen 298/298
-(100 %), Zeilen 4981/5021 (99 %). Es bleiben 40 bekannte Restzeilen;
-`agitator_mapgen/init.lua` ist mit 1087/1091, `agitator_nodes/init.lua` mit
-181/181 und `agitator_npcs/init.lua` mit 149/160 Zeilen erfasst. Luacheck
-meldet 0 Warnungen/0 Fehler in 24 Dateien, Pyflakes ist sauber und der native
+Aktueller Stand: 814/814 Behavior-Checks und 85/85 Unittests (79 Generator-
+und Decoder-Tests plus 6 Coverage-Tests, 267 s); Coverage Funktionen 301/301
+(100 %), Zeilen 5037/5077 (99 %). Es bleiben 40 bekannte Restzeilen;
+`agitator_mapgen/init.lua` ist mit 1101/1105, `agitator_nodes/init.lua` mit
+223/223 und `agitator_npcs/init.lua` mit 149/160 Zeilen erfasst. Luacheck
+meldet 0 Warnungen/0 Fehler in 25 Dateien, Pyflakes ist sauber und der native
 Lua-Detection-Test besteht 12/12. Der Standard-Coverage-Lauf wurde mit einem
 Timeout von 570 s erfolgreich ausgeführt.
 
@@ -1811,20 +1811,35 @@ der neutralen Neuverteilung; Spawn und alle zehn Cops bleiben identisch. Die
 Tests beweisen Raster, Node-Anzahl und ABM-Logik, nicht eine additive native
 Helligkeit mehrerer Lichtquellen.
 
+Über den 20 Hauptfronten ersetzt `build_level()` Wandzellen auf y=5..6 durch
+468 Leuchtreklamen-Basis-Nodes. `tools/gen_mall_schilder.py` erzeugt 24
+opake Atlanten mit höchstens 16 Farben, ihre SVG-Wrapper und die gemeinsame
+`mods/agitator_nodes/mall_schilder.lua`. Damit registriert `agitator_nodes`
+558 Node-Varianten mit voller Kollision; sie sind unzerstörbar. Sechzehn
+Schilder leuchten statisch mit 6; L01 und L06 pulsieren zwischen 8 und 4, L03 und R02 wechseln
+zwischen Ladenname und Aufruf bei jeweils 6. Vier ABMs arbeiten deterministisch
+ohne `math.random`. Die `[sheet]`-Kacheln laufen bei `xp` entgegen z und bei
+`xn` mit z. Die PIL-Standardfont stellt keine Umlaute dar, daher verwenden die
+Schildertexte die dokumentierte ASCII-Umschrift `ae/oe/ue`.
+
 Elf originale 64×64-Texturen für Boden, Wand, Decke, normales und beleuchtetes
 Glas, Bank, Produkte, Brücke, Wasser sowie helle und gedimmte Panels entstehen
 aus committeten PNG-Wrapper-SVGs über `tools/gen_mall_texturen.py`. Hashes und
 Transformationskette stehen in `docs/textur-beispiele/mall/QUELLE.md`; alle 22
-Dateihashes sind verifiziert. Die Revision benötigt keine neue Textur. Die
-Minimap zeigt bewusst keine Deckenlampen und verwendet ausschließlich die
-Zeichenpalette. Die Gesamtansicht wurde bildgeprüft; ein zellgenauer Test
-vergleicht alle 36.864 Kartenpositionen mit dieser Palette.
+Dateihashes sind verifiziert. Die vorherige Lichtrevision benötigte keine
+neue Textur; die Schilder-Revision ergänzt 24 Atlanten und 48 PNG-/SVG-Dateien.
+Die Minimap zeigt bewusst weder Deckenlampen noch Leuchtreklamen und
+verwendet ausschließlich die Zeichenpalette. Die Gesamtansicht wurde
+bildgeprüft; ein zellgenauer Test vergleicht alle 36.864 Kartenpositionen mit
+dieser Palette.
 
-Der Level-9-Behavior-Block prüft 17 Bereiche: produktives Meta und Origins,
+Der Level-9-Behavior-Block prüft 20 Bereiche: produktives Meta und Origins,
 10 positive Cop-Routen auf beiden Wasserseiten, 20 Shops und Zeichenzahlen,
 zellgenaue Voxelgeometrie bis y=11, zweistöckige Zaun- und Geländerverläufe mit
 Luft auf y=3..10, Glas-/Wasser-/Brücken-/Zaun-Nodeeigenschaften einschließlich
-voller Zaun-Kollisionsbox, Wasser- und Restlicht mit 6 sowie helle Panels mit
+voller Zaun-Kollisionsbox, 468 korrekt orientierte Schilder-Platzierungen,
+558 Schilder-Varianten mit Atlas, Licht und Kollision sowie vier deterministische
+Schilder-ABMs ohne Zufall, Wasser- und Restlicht mit 6 sowie helle Panels mit
 maximal 14, 13.248 freie und erreichte Zellen, 3.393 prozedurale
 Lampen mit korrektem statisch/flackernd-Raster und maximal zwei Nodes Abstand,
 60 NPC-Spawns, 1.200 Wanderziele, deterministisches Flackern, 192er-Grenzen,
@@ -1872,14 +1887,27 @@ Restores; nach den Proben ist die Suite wieder 811/811 grün:
 - Minimap-Lichtoverride wieder eingefügt -> genau 1 fokussierter Unittest-FAIL;
   an `(60,2)` erscheint Weiss `(255,255,235)` statt Boden `(110,125,135)`.
 
-Die zwölf Generatorläufe für Level 1-9, Minimaps, Plattenbau-, Stadion- und
-Mall-Texturen reproduzieren nach dieser Revision alle 303 versionierten Dateien
-ohne weiteren Hash-Diff (REGENERIERUNGS-DIFF: 0). Gegenüber dem vorherigen
-PR-Stand ändert sich von den generierten Dateien ausschließlich die Level-9-
-Minimap; `level9.txt` bleibt unverändert. Level 1-8 einschliesslich TXT und
-Minimaps sind byteidentisch zu `origin/main`; alle 22 Mall-Texturhashes stimmen.
-Native Luanti-, Liquid-Fluss-/Schwimm-, Collision-, Lighting- und
-automatisierte Gameplay-Tests wurden nicht durchgeführt; Geometrie, ABM-Logik
-und Ablauf stammen aus Python, Lupa und den Projekt-Stubs. Das native Wasser-,
-Zaun-Kollisions-, Licht- und Flackerverhalten, die subjektive Helligkeit von
-Wasseremission und Restlicht sowie ein User-Playtest der Mall stehen noch aus.
+Sieben weitere Mutationsproben mit exakter FAIL-Attribution und byteidentischen
+Restores; nach den Proben ist die Suite wieder 814/814 grün:
+- Schilder-Platzierung deaktiviert -> genau 2 FAILs (Geometrie und Platzierung),
+  812/814.
+- Linke Leserichtung umgedreht -> genau 2 FAILs, 812/814; L01 erwartet Kachel 0,
+  erhält Kachel 9.
+- Atlas-Koordinaten vertauscht -> genau 1 FAIL (558 Varianten), 813/814.
+- Schild-Lichtwert verändert -> genau 1 FAIL (Node-Eigenschaften), 813/814.
+- Schilder-ABMs deaktiviert -> genau 1 FAIL, 813/814; keine Schilder-ABMs gefunden.
+- Animationsphase ignoriert -> genau 1 FAIL, 813/814; zuerst Schedule L03.
+- Generator-Atlas verändert -> genau 1 fokussierter Reproduktionstest-FAIL.
+
+Die 13 Generatorläufe für Level 1-9, Minimaps, Plattenbau-, Stadion-, Mall-
+Material- und Schilder-Texturen reproduzieren nach dieser Revision alle 353
+versionierten Dateien ohne Hash-Diff (REGENERIERUNGS-DIFF: 0). `level9.txt` und
+die Level-9-Minimap bleiben unverändert. Level 1-8 einschliesslich TXT und
+Minimaps sind byteidentisch zu `origin/main`; alle 22 bisherigen Mall-
+Texturhashes sowie die 48 neuen Schilder-PNG-/SVG-Dateien und `mall_schilder.lua`
+sind reproduzierbar. Native Luanti-, Liquid-Fluss-/Schwimm-, Collision-,
+Lighting- und automatisierte Gameplay-Tests wurden nicht durchgeführt; Geometrie,
+ABM-Logik und Ablauf stammen aus Python, Lupa und den Projekt-Stubs. Offen ist
+ein nativer User-Playtest der Mall für Wasser, Zäune, Licht und Flackern. Bei
+den Schildern bleiben die tatsächliche Leserichtung auf beiden Gangseiten,
+Helligkeit, Kollision und ABM-Performance im nativen Spiel zu prüfen.

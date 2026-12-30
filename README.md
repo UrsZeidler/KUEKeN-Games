@@ -158,9 +158,14 @@ jeder begehbaren Zelle mit geradem `x` und `z` automatisch ein Panel auf y=10.
 Das 2er-Raster erzeugt 3.393 Lampen, davon 2.971 statische und 422 flackernde;
 jede begehbare Zelle ist höchstens zwei Nodes von einer Lampe entfernt. Helle
 Panels nutzen mit 14 das Luanti-Maximum; `mall_light_dim` und das Wasser
-emittieren mit 6. Die Übersichtskarte zeigt bewusst keine Deckenlampen. 32
-S-Ziele liegen an den Shopfronten. Der Spawn `(75,1)` steht am oberen Ende des
-linken Längsgangs; 13.248 Wegezellen sind zusammenhängend erreichbar.
+emittieren mit 6. Die Übersichtskarte zeigt bewusst keine Deckenlampen oder
+Leuchtreklamen. Über den 20 Shops sitzen prozedural platzierte Schilder auf
+y=5..6: 16 leuchten statisch mit 6, vier wechseln deterministisch zwischen
+8/4 oder ihren Textvarianten. 24 Atlanten versorgen über `[sheet]` 558
+registrierte Node-Varianten; 468 Basis-Nodes werden platziert. `level9.txt`
+bleibt dafür unverändert. 32 S-Ziele liegen an den Shopfronten. Der Spawn
+`(75,1)` steht am oberen Ende des linken Längsgangs; 13.248 Wegezellen sind
+zusammenhängend erreichbar.
 Sie lassen sich mit `python3 tools/gen_industriebrache.py` (Level 1),
 `python3 tools/gen_level_maps.py` (Level 2 und 4),
 `python3 tools/gen_level3.py` (Level 3), `python3 tools/gen_stadtpark.py`
@@ -170,8 +175,9 @@ Sie lassen sich mit `python3 tools/gen_industriebrache.py` (Level 1),
 `python3 tools/gen_altstadt_texturen.py` erzeugt Fachwerk-, Fenster- und
 Türtexturen der Altstadt, `python3 tools/gen_plattenbau_texturen.py` die
 reduzierte Plattenbaufassade, `python3 tools/gen_stadion_texturen.py` die
-transparente Stadion-Zauntextur und `python3 tools/gen_mall_texturen.py` die
-elf eigenen Mall-Texturen; anschließend schreibt
+transparente Stadion-Zauntextur, `python3 tools/gen_mall_texturen.py` die
+elf Mall-Materialtexturen und `python3 tools/gen_mall_schilder.py` die 24
+Schilder-Atlanten samt Lua-Platzierungsdaten; anschließend schreibt
 `python3 tools/gen_minimap.py` alle neun Minimaps.
 Änderungen gehören in die Generatoren.
 
