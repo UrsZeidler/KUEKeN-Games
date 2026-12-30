@@ -1,0 +1,263 @@
+import base64
+import os
+import sys
+from xml.sax.saxutils import escape
+
+from PIL import Image, ImageDraw, ImageEnhance, ImageFont
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from gen_mall import SHOP_SEGMENTS
+from gen_textures import write_png
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TEX_DIR = os.path.join(ROOT, "mods", "agitator_nodes", "textures")
+LUA_PATH = os.path.join(ROOT, "mods", "agitator_nodes", "mall_schilder.lua")
+NODE_SIZE = 64
+SIGN_HEIGHT = 2
+BACKGROUND = (74, 81, 120, 255)
+TEXT = (244, 245, 255, 255)
+ACCENTS = ("#4fd8ff", "#ff4fa3", "#ff9a3d")
+ANIMATED_IDS = frozenset(("L01", "L03", "L06", "R02"))
+SPECS = (
+    {"id": "L01", "lines": ("NEBELKAUF",), "effect": "pulse",
+     "period": 4.0, "phase": 0.0, "switch": 3.0},
+    {"id": "L02", "lines": ("LADEN LORE",)},
+    {"id": "L03", "lines": ("ZUM ZERBROCHENEN", "RABEN"),
+     "alternate": ("TRETET EIN",), "effect": "text",
+     "period": 8.0, "phase": 1.0, "switch": 6.0},
+    {"id": "L04", "lines": ("WACHS & WESEN",)},
+    {"id": "L05", "lines": ("KANTER & KIEN",)},
+    {"id": "L06", "lines": ("BAECKEREI BRUEMMER",), "effect": "pulse",
+     "period": 5.0, "phase": 2.0, "switch": 3.0},
+    {"id": "L07", "lines": ("ANTIQUARIAT", "ALPTRAUM")},
+    {"id": "L08", "lines": ("UTENSILIEN UHL",)},
+    {"id": "L09", "lines": ("STOEPSEL & SOEHNE",)},
+    {"id": "L10", "lines": ("PELTZNERS PELZE",)},
+    {"id": "R01", "lines": ("FIORA & SOHN",)},
+    {"id": "R02", "lines": ("PFEFFERMUEHLE",),
+     "alternate": ("TRITT EIN",), "effect": "text",
+     "period": 8.0, "phase": 0.5, "switch": 6.0},
+    {"id": "R03", "lines": ("MALVINS", "MEISTERLAMPEN")},
+    {"id": "R04", "lines": ("KRAMLADEN KROENECK",)},
+    {"id": "R05", "lines": ("PAPETERIE PUHMANN",)},
+    {"id": "R06", "lines": ("SCHUHMANS", "SCHNUERSENKEL")},
+    {"id": "R07", "lines": ("MANUFAKTUR", "MOHRENWITZ")},
+    {"id": "R08", "lines": ("SALON SIEBENSCHOEN",)},
+    {"id": "R09", "lines": ("LOTTERIE LORENZ",)},
+    {"id": "R10", "lines": ("KAUFHAUS KADELKE",)},
+)
+
+
+def states_for(effect):
+    if effect == "pulse":
+        return ({"suffix": "base", "light": 8},
+                {"suffix": "dim", "light": 4})
+    if effect == "text":
+        return ({"suffix": "base", "light": 6},
+                {"suffix": "alternate", "light": 6})
+    return ({"suffix": "base", "light": 6},)
+
+
+def build_signs():
+    signs = []
+    for index, (spec, segment) in enumerate(zip(SPECS, SHOP_SEGMENTS)):
+        row_index, front0, front1 = segment
+        prefix = "L" if row_index == 0 else "R"
+        expected_id = f"{prefix}{index % 10 + 1:02d}"
+        assert spec["id"] == expected_id, (spec["id"], expected_id)
+        front_width = front1 - front0 + 1
+        width = min(12, front_width - 4)
+        z0 = front0 + (front_width - width) // 2
+        effect = spec.get("effect", "static")
+        sign = {
+            "id": spec["id"],
+            "label": " ".join(spec["lines"]),
+            "lines": spec["lines"],
+            "alternate": spec.get("alternate"),
+            "effect": effect,
+            "accent": ACCENTS[index % len(ACCENTS)],
+            "row": row_index,
+            "side": "xp" if row_index == 0 else "xn",
+            "x": 59 if row_index == 0 else 132,
+            "front0": front0,
+            "front1": front1,
+            "z0": z0,
+            "width": width,
+            "tiles": width * SIGN_HEIGHT,
+            "name": "agitator_nodes:mall_sign_" + spec["id"].lower(),
+            "texture": "agitator_mall_sign_" + spec["id"].lower(),
+            "states": states_for(effect),
+        }
+        for key in ("period", "phase", "switch"):
+            if key in spec:
+                sign[key] = spec[key]
+        signs.append(sign)
+    return signs
+
+
+SIGNS = build_signs()
+
+
+def atlas_specs(signs):
+    result = []
+    for sign in signs:
+        for state in sign["states"]:
+            result.append((sign, state))
+    return result
+
+
+def hexcol(value):
+    value = value.lstrip("#")
+    return tuple(int(value[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
+
+
+def fit_font(lines, pixel_width):
+    start = 42 if len(lines) == 1 else 36
+    for size in range(start, 19, -2):
+        font = ImageFont.load_default(size=size)
+        if all(font.getlength(line) + 4 <= pixel_width - 32 for line in lines):
+            return size, font
+    return 20, ImageFont.load_default(size=20)
+
+
+def validate(signs):
+    assert len(signs) == 20, "20 Schilder erwartet"
+    ids = [sign["id"] for sign in signs]
+    assert len(set(ids)) == len(ids), "Schilder-IDs eindeutig"
+    animated = {sign["id"] for sign in signs if sign["effect"] != "static"}
+    assert animated == ANIMATED_IDS, "Vier animierte Schilder"
+    assert sum(sign["tiles"] for sign in signs) == 468, "468 Basis-Nodes"
+    variants = sum(sign["tiles"] * len(sign["states"]) for sign in signs)
+    assert variants == 558, "558 Node-Varianten"
+    assert len(atlas_specs(signs)) == 24, "24 Atlanten"
+    for sign in signs:
+        front_width = sign["front1"] - sign["front0"] + 1
+        assert sign["width"] == min(12, front_width - 4), "Schildbreite"
+        assert sign["front0"] <= sign["z0"], "Schild ausserhalb Front"
+        assert sign["z0"] + sign["width"] - 1 <= sign["front1"], "Schild ausserhalb Front"
+        assert sign["tiles"] == sign["width"] * SIGN_HEIGHT, "Schild-Kachelzahl"
+        texts = list(sign["lines"]) + list(sign["alternate"] or ())
+        assert all(text.isascii() for text in texts + [sign["label"]]), "Nur ASCII-Schildertexte"
+        size, _font = fit_font(sign["lines"], sign["width"] * NODE_SIZE)
+        assert size >= 30, "Schrift zu klein"
+        if sign["alternate"]:
+            alternate_size, _font = fit_font(
+                sign["alternate"], sign["width"] * NODE_SIZE)
+            assert alternate_size >= 30, "Schrift zu klein"
+        effect = sign["effect"]
+        states = sign["states"]
+        if effect == "static":
+            assert len(states) == 1 and states[0] == {"suffix": "base", "light": 6}, "Statischer Schild-Zustand"
+        elif effect == "pulse":
+            assert [(s["suffix"], s["light"]) for s in states] == [("base", 8), ("dim", 4)], "Puls-Zustaende"
+        elif effect == "text":
+            assert sign["alternate"], "Alternativtext"
+            assert [(s["suffix"], s["light"]) for s in states] == [("base", 6), ("alternate", 6)], "Text-Zustaende"
+        else:
+            raise AssertionError("Unbekannter Schild-Effekt")
+        if effect != "static":
+            assert 0 < sign["switch"] < sign["period"], "Animationszeitraum"
+            assert sign["phase"] >= 0, "Animationsphase"
+
+
+def render_atlas(sign, state):
+    suffix = state["suffix"]
+    lines = sign["alternate"] if suffix == "alternate" else sign["lines"]
+    width = sign["width"] * NODE_SIZE
+    height = SIGN_HEIGHT * NODE_SIZE
+    image = Image.new("RGBA", (width, height), BACKGROUND)
+    draw = ImageDraw.Draw(image)
+    accent = hexcol(sign["accent"])
+    draw.rounded_rectangle((4, 4, width - 5, height - 5), radius=12,
+                           outline=accent, width=4)
+    draw.rounded_rectangle((10, 10, width - 11, height - 11), radius=8,
+                           outline=accent, width=1)
+    for x, y in ((14, 14), (width - 15, 14), (14, height - 15),
+                 (width - 15, height - 15)):
+        draw.ellipse((x - 2, y - 2, x + 2, y + 2), fill=accent)
+    _size, font = fit_font(lines, width)
+    line_height = 46 if len(lines) == 1 else 42
+    center_y = height / 2 - (len(lines) - 1) * line_height / 2
+    for index, line in enumerate(lines):
+        draw.text((width / 2, center_y + index * line_height), line,
+                  font=font, fill=TEXT, anchor="mm", stroke_width=2,
+                  stroke_fill=accent)
+    if suffix == "dim":
+        image = ImageEnhance.Brightness(image).enhance(0.70)
+    alpha = image.getchannel("A")
+    reduced = image.convert("RGB").quantize(
+        colors=16, method=Image.Quantize.MEDIANCUT,
+        dither=Image.Dither.NONE).convert("RGBA")
+    reduced.putalpha(alpha)
+    return reduced
+
+
+def pixels_of(image):
+    pixels = image.load()
+    width, height = image.size
+    return [[pixels[x, y] for x in range(width)] for y in range(height)]
+
+
+def write_wrapper(path, image, title):
+    with open(path, "rb") as handle:
+        encoded = base64.b64encode(handle.read()).decode("ascii")
+    width, height = image.size
+    svg = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+        f'viewBox="0 0 {width} {height}">\n'
+        f'  <title>{escape(title)}</title>\n'
+        '  <desc>Eigene KUEKeN-Leuchtreklame nach User-Vorlage; PNG-Wrapper ohne externe Bildquelle.</desc>\n'
+        f'  <image width="{width}" height="{height}" href="data:image/png;base64,{encoded}"/>\n'
+        '</svg>\n'
+    )
+    with open(path[:-4] + ".svg", "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(svg)
+
+
+def lua_quote(value):
+    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def write_lua(path, signs):
+    lines = ["local signs = {"]
+    for sign in signs:
+        lines.extend((
+            "\t{",
+            f'\t\tid = {lua_quote(sign["id"])}, label = {lua_quote(sign["label"])},',
+            f'\t\tside = {lua_quote(sign["side"])}, x = {sign["x"]},',
+            f'\t\tfront0 = {sign["front0"]}, front1 = {sign["front1"]}, z0 = {sign["z0"]},',
+            f'\t\twidth = {sign["width"]}, tiles = {sign["tiles"]},',
+            f'\t\tname = {lua_quote(sign["name"])},',
+            f'\t\ttexture = {lua_quote(sign["texture"])},',
+            f'\t\teffect = {lua_quote(sign["effect"])},',
+        ))
+        if sign["effect"] != "static":
+            lines.append(
+                f'\t\tperiod = {sign["period"]}, phase = {sign["phase"]}, switch = {sign["switch"]},')
+        lines.append("\t\tstates = {")
+        for state in sign["states"]:
+            lines.append(
+                f'\t\t\t{{ suffix = {lua_quote(state["suffix"])}, light = {state["light"]} }},')
+        lines.extend(("\t\t},", "\t},"))
+    lines.extend(("}", "", "return signs", ""))
+    with open(path, "w", encoding="ascii", newline="\n") as handle:
+        handle.write("\n".join(lines))
+
+
+def main():
+    validate(SIGNS)
+    os.makedirs(TEX_DIR, exist_ok=True)
+    os.makedirs(os.path.dirname(LUA_PATH), exist_ok=True)
+    for sign, state in atlas_specs(SIGNS):
+        image = render_atlas(sign, state)
+        name = sign["texture"] + "_" + state["suffix"]
+        path = os.path.join(TEX_DIR, name + ".png")
+        write_png(path, image.size[0], image.size[1], pixels_of(image))
+        write_wrapper(path, image, sign["label"] + " " + state["suffix"])
+    write_lua(LUA_PATH, SIGNS)
+    print("20 Schilder, 24 Atlanten, 468 Basis-Nodes, 558 Node-Varianten")
+
+
+if __name__ == "__main__":
+    main()
