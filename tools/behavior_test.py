@@ -12212,6 +12212,21 @@ do
       tostring(bridge_def9 ~= nil), tostring(fence_def9 ~= nil),
       tostring(fence_box9 ~= nil)))
 
+  local light_def9 = registered_nodes["agitator_nodes:mall_light"]
+  local flicker_def9 = registered_nodes["agitator_nodes:mall_light_flicker"]
+  local dim_def9 = registered_nodes["agitator_nodes:mall_light_dim"]
+  check("Level 9 Mall: Wasser und Restlicht auf 6, helle Deckenlampen maximal 14",
+    water_def9 ~= nil and water_def9.paramtype == "light"
+      and water_def9.light_source == 6
+      and light_def9 ~= nil and light_def9.light_source == 14
+      and flicker_def9 ~= nil and flicker_def9.light_source == 14
+      and dim_def9 ~= nil and dim_def9.light_source == 6,
+    string.format("water=%s dim=%s bright=%s flicker=%s",
+      tostring(water_def9 and water_def9.light_source),
+      tostring(dim_def9 and dim_def9.light_source),
+      tostring(light_def9 and light_def9.light_source),
+      tostring(flicker_def9 and flicker_def9.light_source)))
+
   local free_map9 = {}
   local free_count9 = 0
   for z = 0, 191 do

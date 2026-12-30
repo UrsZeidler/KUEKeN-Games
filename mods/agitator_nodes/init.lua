@@ -131,6 +131,7 @@ city_node("agitator_nodes:mall_water", S("Mall-Wasser"),
 	"agitator_mall_water.png", {
 		drawtype = "liquid",
 		paramtype = "light",
+		light_source = 6,
 		sunlight_propagates = true,
 		walkable = false,
 		pointable = false,
@@ -166,7 +167,7 @@ city_node("agitator_nodes:mall_light", S("Mall-Deckenlicht"),
 city_node("agitator_nodes:mall_light_flicker", S("Mall-Deckenlicht (flackernd)"),
 	"agitator_mall_light.png", { light_source = 14 })
 city_node("agitator_nodes:mall_light_dim", S("Mall-Deckenlicht (gedimmt)"),
-	"agitator_mall_light_dim.png", { light_source = 3 })
+	"agitator_mall_light_dim.png", { light_source = 6 })
 
 local MALL_LIGHT_BRIGHT = "agitator_nodes:mall_light_flicker"
 local MALL_LIGHT_DIM = "agitator_nodes:mall_light_dim"

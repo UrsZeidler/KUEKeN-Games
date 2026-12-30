@@ -857,24 +857,6 @@ class MallGeneratorTests(unittest.TestCase):
         self.assertEqual(len(walkable_bridges), 108)
         self.assertEqual(len(water), 2100)
         self.assertEqual(len(fences), 422)
-        lights = set()
-        light_counts = {"I": 0, "J": 0}
-        for z, row in enumerate(grid):
-            for x, char in enumerate(row):
-                light = gen_minimap.mall_light_at(x, z, char)
-                if light is not None:
-                    lights.add((x, z))
-                    light_counts[light] += 1
-        self.assertEqual(len(lights), 3393)
-        self.assertEqual(light_counts, {"I": 2971, "J": 422})
-        offsets = [(dx, dz) for dz in range(-2, 3) for dx in range(-2, 3)
-                   if abs(dx) + abs(dz) <= 2]
-        worst = 0
-        for x, z in seen:
-            distance = min(abs(dx) + abs(dz) for dx, dz in offsets
-                           if (x + dx, z + dz) in lights)
-            worst = max(worst, distance)
-        self.assertEqual(worst, 2)
 
     def test_shops_glas_produkte_und_gaenge(self):
         grid = mall.make_grid()
@@ -975,7 +957,7 @@ class MallGeneratorTests(unittest.TestCase):
                 grid[block_z][x] = "M"
         self.assert_validation_error(grid, "Wege nicht zusammenhaengend")
 
-    def test_produktiv_minimap_renderer_akzeptiert_level_9(self):
+    def test_produktiv_minimap_ohne_deckenlampen(self):
         with tempfile.TemporaryDirectory() as tmp:
             output = os.path.join(tmp, "minimap.png")
             with contextlib.redirect_stdout(io.StringIO()):
@@ -983,22 +965,13 @@ class MallGeneratorTests(unittest.TestCase):
                     os.path.join(LEVELS, "level9.txt"), output)
             width, height, pixels = gen_textures.read_png(output)
         self.assertEqual((width, height), (576, 576))
+        self.assertNotIn("I", gen_minimap.MALL_PALETTE)
+        self.assertNotIn("J", gen_minimap.MALL_PALETTE)
         grid = mall.make_grid()
-        for char in ("-", "M", "W", "V", "O", "S", "B", "A", "E", "G",
-                     "u", "P", "C", "N"):
-            x, z = min(mall.cells_with_char(grid, char))
-            expected = gen_minimap.mall_light_at(x, z, char) or char
-            self.assertEqual(pixels[z * 3][x * 3][:3],
-                             gen_minimap.MALL_PALETTE[expected], char)
-        light_counts = {"I": 0, "J": 0}
         for z, row in enumerate(grid):
             for x, char in enumerate(row):
-                light = gen_minimap.mall_light_at(x, z, char)
-                if light is not None:
-                    light_counts[light] += 1
-                    self.assertEqual(pixels[z * 3][x * 3][:3],
-                                     gen_minimap.MALL_PALETTE[light], (x, z))
-        self.assertEqual(light_counts, {"I": 2971, "J": 422})
+                self.assertEqual(pixels[z * 3][x * 3][:3],
+                                 gen_minimap.MALL_PALETTE[char], (x, z, char))
 
 
 class MallTextureTests(unittest.TestCase):

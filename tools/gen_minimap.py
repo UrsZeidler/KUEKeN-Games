@@ -131,15 +131,7 @@ MALL_PALETTE = {
     "O": (210, 80, 160),
     "S": (45, 135, 145),
     "B": (145, 95, 55),
-    "I": (255, 255, 235),
-    "J": (255, 190, 80),
 }
-
-
-def mall_light_at(x, z, char):
-    if char not in "-PCNu" or x % 2 != 0 or z % 2 != 0:
-        return None
-    return "J" if ((x // 2) * 3 + (z // 2) * 5) % 8 == 1 else "I"
 
 
 SKIN_PALETTES = {
@@ -240,10 +232,6 @@ def render_map(src, dst):
         for x in range(w):
             char = row[x] if x < len(row) else "."
             color = pal.get(char, fallback)
-            if skin == "mall":
-                light = mall_light_at(x, z, char)
-                if light is not None:
-                    color = pal[light]
             rgba = (color[0], color[1], color[2], 255)
             prow.extend([rgba] * PPN)
         for _ in range(PPN):
