@@ -578,8 +578,8 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Plattenbau-Material und transparenter Zaun via
   `tools/gen_stadion_texturen.py`) und `mall` (eigene Boden-, Wand-, Decken-,
   Glas-, Bank-, Produkt-, Brücken-, Wasser- und Lichttexturen via
-  `tools/gen_mall_texturen.py`) und `regierung` (sichtbeton-, fenster-, säulen-,
-  dach-, wasser- und warnschildtexturen via
+  `tools/gen_mall_texturen.py`) und `regierung` (sichtbeton-, fenster-, glas-,
+  fahnen-, säulen-, dach-, wasser- und warnschildtexturen via
   `tools/gen_regierung_texturen.py`).
   Level 1 verwendet `industrie`, Level 6 `altstadt`, Level 7 `plattenbau`,
   Level 8 `stadion`, Level 9 `mall` und Level 10 `regierung`. Die Altstadt-Minimap
@@ -587,9 +587,9 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Minimap-Farben pro Skin: `tools/gen_minimap.py` (`read_skin`/
   `palette_for`). Freie Material-Zuordnung pro Kartenzeichen bleibt außerhalb
   des Skins. Funktionale Neu-Zeichen sind ebenfalls Skin-gebunden: Die
-  Regierungszeichen `K`, `I`, `W`, `B` und `A` sowie `fence_height = 2`
-  verändern keine Bestandslevel; `G` wird nur im Regierungsskin zum geschützten
-  Rasen.
+  Regierungszeichen `K`, `I`, `W`, `B`, `A` und `T` sowie `fence_height = 2`
+  verändern keine Bestandslevel; `G` und `T` erhalten nur im Regierungsskin
+  den geschützten Rasenboden.
 - `H`-Regionen werden zu Gebäuden (Sockel/Fenster/Gesims/Mansard-Dach/Hof),
   Bordsteine setzt der Generator automatisch an Straßenkanten; Mall und
   Regierungsviertel sind ausgenommen, damit Wasser beziehungsweise geschützte
@@ -786,21 +786,35 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   bis zwölf Spieler, `abstand: 25`, `tageszeit: 0.75`, `polizei_tempo: 3.4`,
   `house_floors: 3` und `house_doors: closed`. Der Spawn `(128,244)` liegt in
   der südlichen Start-Esplanade vor den Rasenstreifen. Der nördliche Kubus
-  `K=(104..153,8..46)` ist auf y=1..24 massiv und trägt auf y=25 das Dach;
-  zwei Kanzleramtsflügel und vier weitere H-Regionen bleiben zwölf Nodes hoch
-  und geschlossen. Vier `I`-Regionen mit je 4×4 Zellen bauen Betonsäulen auf
-  y=1..16 mit Kappe auf y=17. Nur dieses Level emergiert bis y=32; die
-  Bestandslevel behalten ihr Bau-Maximum y=21.
+  `K=(104..153,8..46)` bleibt auf y=1..24 kollisionsaktiv und trägt auf y=25
+  das Dach; zwei Kanzleramtsflügel und vier weitere H-Regionen bleiben zwölf
+  Nodes hoch und geschlossen. Vier `I`-Regionen mit je 4×4 Zellen bauen
+  Betonsäulen auf y=1..16 mit Kappe auf y=17. Nur dieses Level emergiert bis
+  y=32; die Bestandslevel behalten ihr Bau-Maximum y=21.
+  Die Südseite bei z=46 enthält eine doppelte Glasfront: Rahmen und
+  Mittelpfosten auf x=122,128,129,135, Glas auf x=123..127 und 130..134, jeweils
+  auf y=1..14, sowie ein durchgehender Betonsturz auf y=15. `government_glass`
+  ist `glasslike`, kollisionsaktiv, unzerstörbar und unbesprühbar; der Kubus
+  hinter der Front bleibt massiv. Zwei 2×2-Atlanten sitzen auf y=11..12 in der
+  Wand: blau auf x=120..121 und schwarz auf x=136..137. Von Süden aus gesehen
+  hängt damit links die schwarze und rechts die blaue Fahne.
   Der Brunnen um `(128,88)` enthält 613 `W`-Wasserzellen auf y=-1..0 über
   Stein, 184 `B`-Steinrandzellen auf y=1 und 212 `Z`-Zaunzellen auf y=1..2.
   `fence_height = 2` gilt nur für den Regierungsskin; der gemeinsame Zaun
-  bleibt voll kollisionsaktiv, nicht kletterbar und unbesprühbar. Acht
-  Rasenrechtecke umfassen 7.676 `G`-Zellen. Deren Node `government_lawn`
-  trägt `protected_lawn = 1` und `npc_blocked = 1`: Spieler können eintreten,
-  NPC-Spawns und Wanderziele nicht. Fünf `A`-Doppelzellen bei z=233 setzen je
-  zwei Nodes breite und hohe Warnschilder aus einem 2×2-Atlas. Die +Z-Seite
-  zeigt nach Süden, die vier Nodes leuchten mit 4 und sind unbesprühbar; der
-  Text lautet exakt „RASEN BETRETEN, STRENGSTENS VERBOTEN“.
+  bleibt voll kollisionsaktiv, nicht kletterbar und unbesprühbar. Der mittlere
+  Längsrasen `(120..132,144..232)` ist entfernt und ergibt einen freien
+  Zentralweg. Kreuzende Straßen schneiden die sieben verbleibenden
+  Rasenrechtecke in elf `G`-Bereiche mit 6.231 Zellen. Acht `T`-Marker stehen
+  auf ebenfalls geschütztem Rasen und bauen je einen Großbaum mit Stamm auf
+  y=1..10 und sieben Nodes breiter Krone auf y=7..13. `government_lawn` trägt `protected_lawn = 1`
+  und `npc_blocked = 1`: Spieler können auf freie Rasenzellen eintreten,
+  NPC-Spawns und Wanderziele nicht; Baumstämme bleiben kollisionsaktiv.
+  Vier `A`-Paare bei z=233 setzen je zwei Nodes breite und hohe
+  Warnschilder aus einem 2×2-Atlas; das Paar des entfernten Mittelrasens
+  entfällt. Die +Z-Seite zeigt nach Süden und ihre U-Achse läuft entgegen der
+  Welt-X-Achse, deshalb ist die Spaltenzuordnung gegenüber +X umgekehrt. Die
+  Nodes leuchten mit 4 und sind unbesprühbar; der Text lautet exakt „RASEN
+  BETRETEN, STRENGSTENS VERBOTEN“.
   `agitator.check_grass_alarms(dtime)` in `agitator_core/players.lua` wertet
   den Boden unter jedem Spieler aus. Nur der Übergang von Nicht-Rasen zu
   `protected_lawn` ruft `TagAgitator.police.nearest_patrol_alarm_at()` auf.
@@ -813,26 +827,28 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   wählt gegebenenfalls einen anderen freien Cop. Gefangene und gewöhnliches
   Gras sind ausgenommen. Levelstart, -ende und Spielerverlassen setzen den
   Alarmzustand zurück.
-  Die Karte enthält 1.950 K-, 8.820 H-, 64 I-, 24 S-, 30 C- und 40 N-Zellen.
-  Alle 24 S-Positionen haben paarweise strikt mehr als 25 Nodes Abstand. Der
-  Python-Validator bestätigt 44.963 zusammenhängende Wegzellen und 52.639
-  Spielerzellen inklusive Rasen. Der Post-Build-BFS erreicht exakt diese
-  52.639 Zellen; freie H-Innenräume bleiben versiegelt. Alle 40 NPC-Spawns
-  und 800 Wanderziele bleiben auf Nicht-Rasen-Wegen. Behavior-Tests prüfen
-  außerdem Kubus-, Haus-, Säulen-, Brunnen- und Schildgeometrie zellgenau,
-  Warnschild-Direktplatzierung, stummen Ersteintritt, Cooldown, zweiten freien
-  Cop, Suche, gewöhnliches Gras, Gefangene, 256er-HUD-Grenzen, Menü,
-  Symbolabstand und Cleanup bis `(255,255)`.
+  Die Karte enthält 1.950 K-, 8.820 H-, 64 I-, 24 S-, 30 C-, 40 N-, 6.231 G-
+  und acht T-Zellen. Alle 24 S-Positionen haben paarweise strikt mehr als 25
+  Nodes Abstand. Der Python-Validator bestätigt 46.402 zusammenhängende
+  Wegzellen und 52.633 Spielerzellen inklusive freier Rasenzellen. Der
+  Post-Build-BFS erreicht exakt diese 52.633 Zellen; Baumstämme sowie freie H-
+  und Kanzleramtsinnenräume bleiben versiegelt. Alle 40 NPC-Spawns und 800
+  Wanderziele bleiben auf Nicht-Rasen-Wegen. Behavior-Tests prüfen außerdem
+  Kubus-, Glas-, Fahnen-, Baum-, Haus-, Säulen-, Brunnen- und Schildgeometrie
+  zellgenau, Warnschild-Direktplatzierung, stummen Ersteintritt, Cooldown,
+  zweiten freien Cop, Suche, gewöhnliches Gras, Gefangene, 256er-HUD-Grenzen,
+  Menü, Symbolabstand und Cleanup bis `(255,255)`.
   Level 10 beginnt bei Origin x=2700 und endet bei x=2955. Beim Mod-Laden
   assertet ein neuer SPACING-Check für alle Level `origin(i-1) + Breite(i-1)
   <= origin(i)`; bis zum nächsten 300er-Raster bleiben 44 Nodes frei. Nach
   Level 9 folgt automatisch Level 10 mit 30 Cops und 40 Passanten; nur Level
   10 endet mit dem finalen Sieg ohne Auto-Advance. #92 „Showdown“ ist nicht
   Bestandteil dieser Implementierung. Die 768×768-Minimap verwendet eine eigene
-  Regierungspalette; das Menü skaliert sie weiterhin auf 6,5×6,5 Formspec-
-  Einheiten. Native Lesbarkeit, tatsächliche Cop-Anfahrt, Kollision und ABM-
-  Performance mit 30 Cops auf 65.536 Karten Cells bleiben für den User-Playtest
-  offen; die Sandbox-Tests behaupten diese nativen Ergebnisse nicht.
+  Regierungspalette einschließlich der Baummarker; das Menü skaliert sie
+  weiterhin auf 6,5×6,5 Formspec-Einheiten. Native Lesbarkeit, tatsächliche
+  Cop-Anfahrt, Kollision und ABM-Performance mit 30 Cops auf 65.536 Karten-
+  Zellen bleiben für den User-Playtest offen; die Sandbox-Tests behaupten diese
+  nativen Ergebnisse nicht.
 - `F`-Regionen (Issue #103) werden zu Fabrikhallen: kleine Hallen sind
   8 Nodes hoch, zusammenhängende Grundrisse ab 30×20 Nodes 10 Nodes.
   Außenwände erhalten Sockel und Cornice; Fenster sitzen nur auf

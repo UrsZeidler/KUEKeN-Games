@@ -293,19 +293,23 @@ jeder Weiterverwendung mitzufuehren. Sie stehen zusaetzlich in den SVG-
 
 ## Regierungsviertel-Texturen (Level 10, Issue #89)
 
-Die acht neuen Texturen sind originale deterministische PIL-Zeichnungen ohne
-externe Bildpixel oder Systemfont. Sieben Materialtexturen sind 64×64 groß;
-das Warnschild ist 128×128 groß und wird über `[sheet:2x2:x,y]` auf vier Nodes
-verteilt. Alle PNGs haben höchstens 16 Farben und eigene base64-SVG-Wrapper.
-`tools/gen_regierung_texturen.py` reproduziert sämtliche 16 PNG-/SVG-Dateien
+Die elf neuen Texturen sind originale deterministische PIL-Zeichnungen ohne
+externe Bildpixel oder Systemfont. Acht Materialtexturen einschließlich des
+Glases sind 64×64 groß; Warnschild, blaue Fahne und schwarze Fahne sind
+128×128-Atlanten und werden über `[sheet:2x2:x,y]` auf je vier Nodes verteilt.
+Alle PNGs haben höchstens 16 Farben und eigene base64-SVG-Wrapper.
+`tools/gen_regierung_texturen.py` reproduziert sämtliche 22 PNG-/SVG-Dateien
 byteidentisch. Der Warntext lautet exakt `RASEN BETRETEN, STRENGSTENS
 VERBOTEN`; die Bildprüfung fand alle vier Zeilen lesbar und ohne Ersatzkästchen.
+Glas, Fahnen und die korrigierte Schildzusammensetzung wurden zusätzlich in
+einer schematischen Südansicht bildgeprüft.
 
 `government_lawn` verwendet weiterhin die oben dokumentierte SharpNet-
-Grastextur, erhält aber eigene Gruppen für den Rasenalarm und die NPC-Sperre.
-`government_water` verwendet die neue eigene Wassertextur. Wände, Fenster,
-Stein, Säulen und Dach sind eigene Regierungsmaterialien. Details, sämtliche
-SHA-256-Hashes und die Reproduktionskommandos stehen in
+Grastextur, erhält aber eigene Gruppen für den Rasenalarm und die NPC-Sperre;
+auch die acht Großbäume stehen auf diesem Boden. `government_water` verwendet
+die neue eigene Wassertextur. Wände, Fenster, Türglas, Fahnen, Stein, Säulen
+und Dach sind eigene Regierungsmaterialien. Details, sämtliche SHA-256-Hashes
+und die Reproduktionskommandos stehen in
 `docs/textur-beispiele/regierung/QUELLE.md`.
 
 Die Architekturrecherche nutzt die offizielle Seite der Bundesregierung und

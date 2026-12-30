@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 842/842 Behavior-Checks und 98/98 Unittests grün.
+  Stand: 844/844 Behavior-Checks und 99/99 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -58,7 +58,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Glasscheiben, vier ladengenauen Plakaten, L04 ohne Drogerie-Plakat
   und freier PATROL-Auswahl beim Schaufensteralarm sowie Regierungsviertel
   als Level 10 mit eigenem Skin und stillem Rasenalarm:
-  Funktionen 305/305 (100 %), Zeilen 5327/5367 (99 %). Der Zeilen-Nenner kommt
+  Funktionen 306/306 (100 %), Zeilen 5415/5455 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -2141,28 +2141,48 @@ eine native Luanti-Bestätigung wird nicht behauptet.
 
 ## Level 10 Regierungsviertel (Issue #89)
 
-Der User wollte das zehnte und letzte Level zunächst konzipiert und mit Material
-versorgt haben. Die abgestimmte Grundlage ist 256×256 Nodes, 30 schnelle Cops,
-ein höheres Kanzleramt im Norden mit vier wuchtigen eckigen Betonsäulen,
- zunächst nicht begehbare Gebäude, acht Rasenflächen, ein umzäunter Brunnen,
-Warnschilder am südlichen Rasenbeginn und ein Spielerstart davor. Die finale
-Abstimmung legte 720 s, zwölf Symbole, 40 Passanten, fünf bis zwölf Spieler,
-`abstand: 25`, Seed 10, `tageszeit: 0.75` und `polizei_tempo: 3.4` fest. Der
-Warntext wurde ausdrücklich von „stregstens“ zu „strengstens“ korrigiert.
-#92 „Showdown“ bleibt separat; diese Implementierung ändert die bestehende
-Symbol-Siegbedingung nicht.
+Die abgestimmte Grundlage ist 256×256 Nodes, 30 schnelle Cops, ein höheres
+Kanzleramt im Norden mit vier wuchtigen eckigen Betonsäulen, zunächst nicht
+begehbare Gebäude, ein umzäunter Brunnen, Warnschilder am südlichen Rasenbeginn
+und ein Spielerstart davor. Die finale Abstimmung legte 720 s, zwölf Symbole,
+40 Passanten, fünf bis zwölf Spieler, `abstand: 25`, Seed 10, `tageszeit: 0.75`
+und `polizei_tempo: 3.4` fest. Der Warntext wurde ausdrücklich von „stregstens“
+zu „strengstens“ korrigiert. #92 „Showdown“ bleibt separat; diese
+Implementierung ändert die bestehende Symbol-Siegbedingung nicht.
+
+Der native Follow-up-Screenshot mit SHA-256
+`a40ba948f0866750f4fd698a936815a5077602f54c7f3365394afe4d23f349ff` zeigte
+zerrissene Warnschildhälften. `src/client/content_mapblock.cpp` bestätigt, dass
+die U-Achse der +Z-Seite entgegen der Welt-X-Achse läuft. Die Mapgen-Spalten
+wurden deshalb umgekehrt; `[sheet:2x2:x,y]` und die Kachelgrößen blieben
+unverändert. Der User wählte danach ausdrücklich den mittleren Längsrasen zum
+Entfernen aus. Sein Warnschildpaar entfällt, die vier übrigen Längsrasen
+behalten je ein korrigiertes Schild. Kreuzende Straßen unterbrechen die sieben
+verbleibenden Rasenrechtecke in elf Bereiche. Acht große Bäume, eine geschlossene
+Doppelglastür sowie eine schwarze Fahne links und eine blaue Fahne rechts von
+der Südseite aus gesehen wurden ergänzt.
 
 `tools/gen_regierung.py` erzeugt `level10.txt` deterministisch. Der Kubus
-`(104..153,8..46)` ist auf y=1..24 massiv und trägt auf y=25 das Dach; zwei
-Flügel und vier weitere H-Regionen bleiben zwölf Nodes hoch und geschlossen.
-Vier 4×4-Säulen erreichen y=16 plus Kappe auf y=17. Nur Level 10 emergiert bis
-y=32, Bestandslevel behalten y=21. Der Brunnen um `(128,88)` hat 613 Wasser-,
-184 Steinrand- und 212 Zaunzellen; `fence_height = 2` gilt nur im Skin
-`regierung`. Acht Rasenrechtecke umfassen 7.676 Zellen. Fünf Warnschilder bei
-z=233 sind je zwei Nodes breit und hoch und zeigen nach Süden auf y=1..2.
-Ihr Text lautet exakt `RASEN BETRETEN, STRENGSTENS VERBOTEN`. Der Spawn
-`(128,244)` liegt südlich davor. 24 S-Ziele haben paarweise strikt mehr als
-25 Nodes Abstand.
+`(104..153,8..46)` bleibt auf y=1..24 kollisionsaktiv und trägt auf y=25 das
+Dach; zwei Flügel und vier weitere H-Regionen bleiben zwölf Nodes hoch und
+geschlossen. Vier 4×4-Säulen erreichen y=16 plus Kappe auf y=17. Nur Level 10
+emergiert bis y=32, Bestandslevel behalten y=21. An z=46 bauen Glas auf
+x=123..127 und 130..134, Rahmen auf x=122,128,129,135 und ein Sturz auf y=15
+eine sehr große Doppeltür auf y=1..14. `government_glass` ist kollisionsaktiv,
+unzerstörbar und unbesprühbar; der Kubus hinter der Front bleibt massiv. Die
+2×2-Fahnenatlanten sitzen auf y=11..12 mit Blau auf x=120..121 und Schwarz auf
+x=136..137. Der Brunnen um `(128,88)` hat 613 Wasser-, 184 Steinrand- und 212
+Zaunzellen; `fence_height = 2` gilt nur im Skin `regierung`.
+
+Der mittlere Längsrasen `(120..132,144..232)` ist entfernt und bildet einen
+freien Zentralweg. Die übrigen Rasenflächen umfassen 6.231 `G`-Zellen in elf
+zusammenhängenden Bereichen. Acht `T`-Marker stehen auf ebenfalls geschütztem
+Rasen und bauen je einen Stamm auf y=1..10 sowie eine sieben Nodes breite
+Krone auf y=7..13. Vier
+Warnschilder bei z=233 sind je zwei Nodes breit und hoch und zeigen nach Süden
+auf y=1..2. Ihr Text lautet exakt `RASEN BETRETEN, STRENGSTENS VERBOTEN`.
+Der Spawn `(128,244)` liegt südlich davor. 24 S-Ziele haben paarweise strikt
+mehr als 25 Nodes Abstand.
 
 `agitator.check_grass_alarms()` in `agitator_core/players.lua` reagiert nur
 beim Übergang auf `protected_lawn = 1`. Die gemeinsame Polizei-Funktion
@@ -2174,50 +2194,53 @@ ausgenommen. `npc_blocked = 1` hält Passanten-Spawns und Wanderziele vom
 Rasen fern, ohne Spieler zu sperren. Levelstart, -ende und Spielerverlassen
 setzen den Alarmzustand zurück.
 
-Der Python-Validator bestätigt 44.963 zusammenhängende Wegzellen und 52.639
-Spielerzellen inklusive Rasen. Der Post-Build-BFS erreicht exakt diese 52.639
-Zellen; freie H-Innenräume bleiben versiegelt. Alle 30 Cop-Routen sind positiv
-und auf Straßen/Plätzen, alle 40 NPC-Spawns und 800 Wanderziele bleiben auf
-Nicht-Rasen-Wegen. Behavior-Tests prüfen zusätzlich die Voxelgeometrie,
-Warnschildkacheln und Direktplatzierung, stummen Ersteintritt, Cooldown,
-zweiten freien Cop, Suche, gewöhnliches Gras, Gefangene, 256er-HUD-Grenzen,
-Menü, Symbolabstand, Auto-Advance aus Level 9 und finalen Sieg mit Cleanup bis
-`(255,255)`. Level 10 beginnt bei x=2700 und endet bei x=2955. Ein neuer
-Ladezeit-Assert verhindert überlappende Origins; bis zum nächsten 300er-Raster
-bleiben 44 Nodes frei.
+Der Python-Validator bestätigt 46.402 zusammenhängende Wegzellen und 52.633
+Spielerzellen inklusive freier Rasenzellen. Der Post-Build-BFS erreicht exakt
+diese 52.633 Zellen; Baumstämme sowie freie H- und Kanzleramtsinnenräume
+bleiben versiegelt. Alle 30 Cop-Routen sind positiv und auf Straßen/Plätzen,
+alle 40 NPC-Spawns und 800 Wanderziele bleiben auf Nicht-Rasen-Wegen.
+Behavior-Tests prüfen zusätzlich die Voxelgeometrie von Glas, Fahnen, Bäumen,
+Kubus, Häusern, Säulen, Brunnen und Schildern, Warnschildkacheln und
+Direktplatzierung, stummen Ersteintritt, Cooldown, zweiten freien Cop, Suche,
+gewöhnliches Gras, Gefangene, 256er-HUD-Grenzen, Menü, Symbolabstand,
+Auto-Advance aus Level 9 und finalen Sieg mit Cleanup bis `(255,255)`.
+Level 10 beginnt bei x=2700 und endet bei x=2955. Der Ladezeit-Assert
+verhindert überlappende Origins; bis zum nächsten 300er-Raster bleiben 44
+Nodes frei.
 
-`tools/gen_regierung_texturen.py` erzeugt acht originale PNG-/SVG-Paare ohne
-externe Bildpixel oder Systemfont. Sieben Materialien sind 64×64, das
-Warnschild 128×128 und alle Bilder auf höchstens 16 Farben reduziert. Die
-Bildprüfung bestätigte alle vier Warnzeilen ohne Ersatzkästchen oder
-Abschneidungen; die Minimap-Sichtprüfung bestätigte die geplante Anordnung.
-Hashes und Lizenzabgrenzung stehen in `docs/textur-beispiele/regierung/QUELLE.md`.
-Das CC0-Kanzleramtspanorama und das CC-BY-SA-Brunnenfoto wurden nur als
-Referenzen geprüft, nicht heruntergeladen oder abgeleitet.
+`tools/gen_regierung_texturen.py` erzeugt elf originale PNG-/SVG-Paare ohne
+externe Bildpixel oder Systemfont. Acht Materialien einschließlich Glas sind
+64×64, Warnschild und beide Fahnenatlanten 128×128; alle Bilder sind auf
+höchstens 16 Farben reduziert. Die Bildprüfung bestätigte die alten und neuen
+Schildhälften, alle vier Warnzeilen, helle Glasreflexe über Beton sowie die
+schematische Südansicht mit Doppeltür, schwarzer Fahne links und blauer Fahne
+rechts. Hashes und Lizenzabgrenzung stehen in
+`docs/textur-beispiele/regierung/QUELLE.md`. Das CC0-Kanzleramtspanorama und
+das CC-BY-SA-Brunnenfoto wurden nur als Referenzen geprüft, nicht heruntergeladen
+oder abgeleitet.
 
-Der bisherige PNG-Writer hing jeden Pixel an einen immutable Bytes-String an
-und skalierte dadurch quadratisch. Die zeilenweise Join-Version liefert
-byteidentische PNGs und rendert die 768×768-Minimap in 0,099 s bei etwa 26 MiB
-RSS. Alle TXT-Dateien und Minimaps der Level 1–9 blieben gegen `origin/main`
-unverändert. Das ist eine Generator-Messung, keine native Performanceaussage.
+Der zeilenweise PNG-Writer rendert die 768×768-Minimap weiter in etwa 0,1 s.
+Achtzehn Generatorläufe erzeugten über alle 406 erfassten Projektdateien einen
+Hash-Diff von 0; TXT und Minimaps der Level 1–9 haben null Diff gegen
+`origin/main`. Das ist eine Generator-Messung, keine native Performanceaussage.
 
-Verifiziert: 842/842 Behavior-Checks, 98/98 Unittests in 254,563 s, 12/12
+Verifiziert: 844/844 Behavior-Checks, 99/99 Unittests in 264,124 s, 12/12
 Detection-Tests, Luacheck mit 0 Warnungen/0 Fehlern in 26 Dateien, Pyflakes
-ohne Befund und saubere Whitespace-Checks. Der Coverage-Lauf endete nach
-768 s mit Exit 0 bei 305/305 Funktionen (100 %) und 5327/5367 Zeilen (99 %);
-`players.lua` 206/206, Nodes 308/308, Mapgen 1222/1226, Wander 210/210 und
-Police 567/580 Zeilen. Achtzehn Generatorläufe erzeugten über alle 400
-erfassten Projektdateien einen Hash-Diff von 0; TXT und Minimaps der Level 1–9
-haben weiterhin null Diff gegen `origin/main`.
+ohne Befund und saubere Whitespace-Checks. Der Coverage-Lauf endete nach 757 s mit Exit 0 bei 306/306 Funktionen
+(100 %) und 5415/5455 Zeilen (99 %); `players.lua` 206/206, Nodes
+344/344, Mapgen 1274/1278, Wander 210/210 und Police 567/580 Zeilen.
 
-Fünf Mutationsproben waren exakt attribuiert und byteidentisch restauriert:
-Rasenalarm deaktiviert 839/842 mit genau drei FAILs, Cooldown deaktiviert
-841/842 mit genau einem FAIL, Kubushöhe reduziert 841/842 mit genau einem
-FAIL, Warnschildspalten getauscht 841/842 mit genau einem FAIL und NPC-
-Rasensperre deaktiviert 839/842 mit genau drei FAILs (drei fehlerhafte Spawns
-und 97 fehlerhafte Wanderziele). Der abschließende Restore-Lauf erreichte
-wieder 842/842. Native Lesbarkeit der Schilder im Spiel, tatsächliche
-Polizei-Anfahrt und Fenstersuche, Kollision, Helligkeit und ABM-Performance
-mit 30 Cops auf 65.536 Karten Cells bleiben für den User-Playtest offen.
-#89 ist der fachliche Issue-Bezug. #87 wird nicht vor dem Merge und ohne
-ausdrückliche Freigabe geschlossen; #92 und #112 bleiben ebenfalls offen.
+Die ursprünglichen fünf Mutationsproben waren exakt attribuiert und
+byteidentisch restauriert: Rasenalarm deaktiviert 839/842 mit drei FAILs,
+Cooldown deaktiviert 841/842 mit einem FAIL, Kubushöhe reduziert 841/842 mit
+einem FAIL, Warnschildspalten getauscht 841/842 mit einem FAIL und NPC-
+Rasensperre deaktiviert 839/842 mit drei FAILs. Die vier Follow-up-Proben
+erreichten ebenfalls ihre exakte Attribution: alte Schild-UV 843/844 mit einem
+FAIL, Stamm um einen Node reduziert 843/844 mit einem FAIL, Glas-Kollision
+deaktiviert 842/844 mit zwei FAILs und Fahnenseiten vertauscht 843/844 mit
+einem FAIL. Der abschließende Restore-Lauf erreichte wieder 844/844.
+Native Lesbarkeit der Schilder und Fahnen im Spiel, tatsächliche Polizei-
+Anfahrt und Rasensuche, Türkollision, Helligkeit und ABM-Performance mit 30
+Cops auf 65.536 Karten-Zellen bleiben für den User-Playtest offen. #89 ist der
+fachliche Issue-Bezug. #87 wird nicht vor dem Merge und ohne ausdrückliche
+Freigabe geschlossen; #92 und #112 bleiben ebenfalls offen.

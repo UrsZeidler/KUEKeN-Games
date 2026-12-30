@@ -187,23 +187,33 @@ Cop; Ziel und HUD eines Verdachtsfalls bleiben unverändert.
 Level 10 ist das Regierungsviertel mit eigenem Skin `regierung`. Der Norden
 wird vom Kanzleramt mit 24 Nodes hohem Mittelkubus, zwei zwölf Nodes hohen
 Flügeln und vier 4×4 Nodes großen, 16 Nodes hohen Betonsäulen geprägt; vier
-weitere Gebäude bleiben geschlossen. Der Brunnen bei `(128,88)` besitzt 613
+weitere Gebäude bleiben geschlossen. Die Südseite bei z=46 enthält eine sehr
+große doppelte Glasfront auf y=1..14 mit Betonrahmen und Sturz auf y=15.
+Glas und dahinterliegender Kubus bleiben kollisionsaktiv und unzerstörbar.
+Von Süden aus gesehen hängt links eine schwarze und rechts eine blaue
+2×2-Nodes-Fahne an der Wand. Der Brunnen bei `(128,88)` besitzt 613
 Wasserzellen, 184 Steinrandzellen und einen geschlossenen Zaunring aus 212
-Zellen auf y=1..2. Acht Rasenrechtecke mit zusammen 7.676 Zellen sind für
-Spieler betretbar, aber für Passanten-Navigation gesperrt. Beim Betreten
-eines geschützten Rasens alarmiert `agitator.check_grass_alarms()` stumm nur
-die nächste freie Patrouille; ein erneuter Alarm desselben Spielers ist erst
-nach acht Sekunden und erneutem Betreten möglich. Gewöhnliches Gras und
-gefangene Spieler lösen keinen Alarm aus. Fünf je zwei Nodes breite und hoch
-e Warnschilder stehen bei z=233 vor dem Rasen und tragen „RASEN BETRETEN,
-STRENGSTENS VERBOTEN“; sie leuchten mit 4 und sind unbesprühbar. Der Spawn
-`(128,244)` liegt südlich davor. 30 Cops patrouillieren mit Tempo 3,4 über
-das verbundene Straßen- und Platznetz, 40 Passanten bleiben auf Nicht-Rasen-
-wegen. 24 S-Ziele haben paarweise mehr als 25 Nodes Abstand; der Post-Build-
-BFS erreicht 52.639 Spielerzellen und lässt die geschlossenen H-Innenräume
-unerreichbar. Level 10 verwendet 720 Sekunden, zwölf Symbole, fünf bis zwölf
-Spieler und die 768×768-Minimap. Nach Level 9 folgt Level 10 automatisch;
-ur Level 10 endet mit dem finalen Sieg. #92 „Showdown“ bleibt separat.
+Zellen auf y=1..2. Der mittlere Längsrasen ist entfernt; kreuzende Wege
+unterbrechen die sieben verbleibenden Rasenrechtecke in elf Bereiche mit
+6.231 `G`-Zellen. Acht `T`-Marker bauen auf ebenfalls geschütztem Rasen je
+einen 13 Nodes hohen Großbaum mit zehn Nodes Stamm und sieben Nodes breiter
+Krone auf y=7..13.
+Beim Betreten eines geschützten Rasens alarmiert
+`agitator.check_grass_alarms()` stumm nur die nächste freie Patrouille; ein
+erneuter Alarm desselben Spielers ist erst nach acht Sekunden und erneutem
+Betreten möglich. Gewöhnliches Gras und gefangene Spieler lösen keinen Alarm
+aus. Vier je zwei Nodes breite und hohe Warnschilder stehen bei z=233 vor den
+verbleibenden Längsrasen und tragen „RASEN BETRETEN, STRENGSTENS VERBOTEN“;
+die +Z-Kachelfolge läuft entgegen der Welt-X-Achse, die Schilder leuchten
+mit 4 und sind unbesprühbar. Der Spawn `(128,244)` liegt südlich davor.
+30 Cops patrouillieren mit Tempo 3,4 über das verbundene Straßen- und
+Platznetz, 40 Passanten bleiben auf Nicht-Rasen-Wegen. 24 S-Ziele haben
+paarweise mehr als 25 Nodes Abstand; der Post-Build-BFS erreicht 52.633
+Spielerzellen und lässt die geschlossenen H- und Kanzleramtsinnenräume
+unerreichbar. Level 10 verwendet 720 Sekunden,
+zwölf Symbole, fünf bis zwölf Spieler und die 768×768-Minimap. Nach Level 9
+folgt Level 10 automatisch; nur Level 10 endet mit dem finalen Sieg. #92
+„Showdown“ bleibt separat.
 
 Sie lassen sich mit `python3 tools/gen_industriebrache.py` (Level 1),
 `python3 tools/gen_level_maps.py` (Level 2 und 4),
@@ -219,9 +229,9 @@ transparente Stadion-Zauntextur, `python3 tools/gen_mall_texturen.py` die
 elf Mall-Materialtexturen, `python3 tools/gen_mall_auslagen.py` fünf
 Produktauslagen und fünf Werbeplakate samt Lua-Daten und
 `python3 tools/gen_mall_schilder.py` die 25 Schilder-Atlanten samt
-Lua-Platzierungsdaten und `python3 tools/gen_regierung_texturen.py` die acht
-Regierungstexturen einschließlich Warnschild; anschließend schreibt
-`python3 tools/gen_minimap.py` alle zehn Minimaps.
+Lua-Platzierungsdaten und `python3 tools/gen_regierung_texturen.py` die elf
+Regierungstexturen einschließlich Glas, Fahnen und Warnschild; anschließend
+schreibt `python3 tools/gen_minimap.py` alle zehn Minimaps.
 Änderungen gehören in die Generatoren.
 
 | Level | Zeitlimit | Symbole | Cops | Passanten | Spieler (Min–Max) |

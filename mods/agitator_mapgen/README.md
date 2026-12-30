@@ -121,25 +121,33 @@ Bildoben liegt auf y=6, Bildunten auf y=5. Der gemeinsame `fence`-Node ist mit
 `not_sprayable = 1` gegen Besprühen gesperrt. Beide Glasvarianten tragen
 `shop_window = 1` für den stillen Ladenalarm in `tag_agitator`.
 Die Regierungszeichen sind bewusst vom Skin `regierung` abhängig: `K` baut
-den massiven Mittelkubus auf y=1..24 mit Steinsockel/-abschluss, Fensterbändern
-und Dach auf y=25; `I` baut 4×4-Säulen auf y=1..16 mit Kappe auf y=17. `W`
-legt Brunnenwasser auf y=-1..0 über Stein, `B` einen Steinrand auf y=1 und
-`Z` den gemeinsamen unbesprühbaren Zaun dank `fence_height = 2` nur auf
-y=1..2. `A` setzt vier Warnschildvarianten aus einem 2×2-Atlas auf y=1..2;
-die +Z-Seite zeigt nach Süden, Lichtstärke und Unbesprühbarkeit sind gepinnt.
-`G` wird im Regierungsskin zu `government_lawn` mit `protected_lawn = 1` und
-`npc_blocked = 1`: Spieler dürfen eintreten, Passanten-Navigation nicht.
+den kollisionsaktiven Mittelkubus auf y=1..24 mit Steinsockel/-abschluss,
+Fensterbändern und Dach auf y=25; `I` baut 4×4-Säulen auf y=1..16 mit Kappe
+auf y=17. An der Südseite z=46 ersetzen Glas und Betonrahmen auf y=1..15 die
+Fassade zu einer geschlossenen doppelten Glasfront; der Kubus dahinter bleibt
+massiv. Zwei Fahnenatlanten sitzen auf y=11..12: von Süden aus gesehen schwarz
+links auf x=136..137 und blau rechts auf x=120..121. `W` legt Brunnenwasser
+auf y=-1..0 über Stein, `B` einen Steinrand auf y=1 und `Z` den gemeinsamen
+unbesprühbaren Zaun dank `fence_height = 2` nur auf y=1..2. `A` setzt vier
+Warnschildvarianten aus einem 2×2-Atlas auf y=1..2; weil die U-Achse der
++Z-Seite entgegen der Welt-X-Achse läuft, ist die Spaltenfolge umgekehrt.
+`G` und `T` erhalten `government_lawn` mit `protected_lawn = 1` und
+`npc_blocked = 1`: Spieler dürfen auf freie Rasenzellen eintreten, Passanten-
+Navigation nicht. `T` baut zusätzlich einen 13 Nodes hohen Großbaum mit Stamm
+auf y=1..10 und sieben Nodes breiter Krone auf y=7..13.
 Level 10 enthält den Kubus `(104..153,8..46)`, zwei Kanzleramtsflügel und vier
 weitere H-Regionen mit `house_floors: 3` und `house_doors: closed`. Anders als
-Level 6 ersetzt der Regierungsskin die geschlossenen Türzellen nicht durch
-Holztüren und setzt keine Werbetafeln; die Außenwände bleiben durchgehend
-massiv. Automatische Bordsteine sind in diesem Skin aus, damit sie keine
-Rasenkanten übermalen. Der Build-Bereich wächst nur für Level 10 bis y=32;
-Bestandslevel behalten y=21. Der Spawn `(128,244)` liegt südlich der fünf
-Warnschilder bei z=233. 30 C-, 40 N- und 24 S-Marker sind validiert; alle 24
-S-Positionen haben paarweise strikt mehr als 25 Nodes Abstand. Der Post-Build-
-BFS erreicht 52.639 Spielerzellen einschließlich 7.676 Rasenzellen, während
-geschlossene H-Innenräume unerreichbar bleiben.
+Level 6 ersetzt der Regierungsskin die geschlossenen H-Türzellen nicht durch
+Holztüren und setzt keine Werbetafeln. Automatische Bordsteine sind in diesem
+Skin aus, damit sie keine Rasenkanten übermalen. Der Build-Bereich wächst nur
+für Level 10 bis y=32; Bestandslevel behalten y=21. Der mittlere Längsrasen
+ist entfernt; kreuzende Wege unterbrechen die übrigen sieben Rechtecke in elf
+Bereiche mit 6.231 `G`-Zellen, acht `T`-Bäume stehen auf geschütztem Rasen.
+Der Spawn `(128,244)` liegt südlich der vier verbleibenden Warnschilder bei
+z=233. 30 C-, 40 N- und 24 S-Marker sind validiert; alle 24 S-Positionen
+haben paarweise strikt mehr als 25 Nodes Abstand. Der Post-Build-BFS erreicht
+52.633 Spielerzellen, während Baumstämme sowie geschlossene H- und
+Kanzleramtsinnenräume unerreichbar bleiben.
 - **Anordnung:** Level i liegt bei Origin `x = (i-1) * 300`;
   `agitator_mapgen.level_origin(i)` liefert den Origin und
   `agitator_mapgen.level_size(level)` Kartenbreite/-höhe. Level 7 beginnt
@@ -168,7 +176,7 @@ python3 tools/gen_mall_texturen.py    # elf eigene Mall-Materialtexturen
 python3 tools/gen_mall_auslagen.py   # fuenf Produktauslagen und fuenf Plakate
 python3 tools/gen_mall_schilder.py   # 21 Leuchtreklamen, Atlanten und Lua-Daten
 python3 tools/gen_regierung.py        # Level 10 "Regierungsviertel" (256x256)
-python3 tools/gen_regierung_texturen.py # acht Regierungstexturen und Warnschild
+python3 tools/gen_regierung_texturen.py # elf Regierungstexturen inkl. Glas und Fahnen
 python3 tools/gen_minimap.py          # Minimaps fuer Level 1 bis 10
 ```
 
@@ -200,8 +208,8 @@ Zauntextur. `gen_minimap.py` erzeugt die Minimaps aller zehn Level; Level 7
 bis 9 haben 576×576 Pixel und Level 10 768×768 Pixel mit jeweils eigener
 Palette. Die Stadion-Palette enthält zusätzlich `Q`/`q`, `l` und `n`. Die
 Mall-Palette enthält die Boden-, Wasser-, Brücken- und Zaunzeichen; die
-Regierungspalette zusätzlich `K`, `I`, `W`, `B` und `A`. Deckenlampen werden in der Übersichtskarte
-bewusst nicht dargestellt; der Renderer verwendet ausschließlich diese
+Regierungspalette zusätzlich `K`, `I`, `W`, `B`, `A` und die Baummarker `T`.
+Deckenlampen werden in der Übersichtskarte bewusst nicht dargestellt; der Renderer verwendet ausschließlich diese
 Zeichenpalette.
 `gen_mall.py` schreibt ausschließlich `level9.txt` ohne Lampenzeichen: zwei 30
 Nodes breite Längsgänge, drei fünf Nodes breite Querwege, 2.100 `A`/`E`-Wasser-
@@ -218,13 +226,13 @@ Glassorten leitet es aus ihren dokumentierten Original-Wrappern ab.
 Schilder-Atlanten mit PNG-/SVG-Wrappern und die gemeinsame Lua-Datendatei; TXT
 und Minimap bleiben davon unverändert.
 `gen_regierung.py` schreibt ausschließlich `level10.txt` und validiert die
-oben genannten Regierungsgeometrien, 44.963 zusammenhängende Wegzellen,
-52.639 Spielerzellen inklusive Rasen, 30 Cops mit mehr als 40 Nodes
-Spawn-Abstand und mehr als 20 Nodes Paarabstand sowie 24 Kapazitätszeugen.
-`gen_regierung_texturen.py` schreibt acht PNG-/SVG-Paare; das Warnschild ist
-128×128 groß, alle anderen Texturen 64×64 und sämtliche Bilder auf höchstens
-16 Farben reduziert. Der gemeinsame PNG-Writer setzt die Rohdaten zeilenweise
-zusammen; dadurch rendert die 768×768-Minimap in der Sandbox in etwa 0,1 s,
+oben genannten Regierungsgeometrien, 46.402 zusammenhängende Wegzellen,
+52.633 Spielerzellen inklusive freier Rasenzellen, acht Großbäume, 30 Cops mit
+mehr als 40 Nodes Spawn-Abstand und mehr als 20 Nodes Paarabstand sowie 24
+Kapazitätszeugen. `gen_regierung_texturen.py` schreibt elf PNG-/SVG-Paare;
+Warnschild und beide Fahnenatlanten sind 128×128 groß, die übrigen acht
+Texturen 64×64 und sämtliche Bilder auf höchstens 16 Farben reduziert. Der
+gemeinsame PNG-Writer setzt die Rohdaten zeilenweise zusammen; dadurch rendert die 768×768-Minimap in der Sandbox in etwa 0,1 s,
 ohne die PNG-Bytes der Bestandslevel zu verändern.
 Beim damaligen Shift auf vier Level blieben Karten-Nutzdaten und Minimaps
 byteidentisch. Industriebrache und Stadtviertel verwenden Seed 1,

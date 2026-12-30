@@ -109,14 +109,20 @@ Werbetafel-Poster sind eigens generierte 256×256-PNGs. Herkunftstabelle und Reg
   `government_roof` sind unzerstörbare, aber besprühbare Sichtbeton- und
   Dachnodes. `government_lawn` verwendet die vorhandene Grastextur und trägt
   `protected_lawn = 1` für den Core-Alarm sowie `npc_blocked = 1` für die
-  Passanten-Navigation. `government_water` ist ein eigener nicht begehbarer,
-  unbesprühbarer Flüssigkeits-Node mit Licht 4. Vier `government_warning_*`-Nodes
-  schneiden das 128×128-Warnschild über `[sheet:2x2:x,y]` auf zwei Nodes Breite
-  und Höhe; die +Z-Seite zeigt nach Süden, alle vier leuchten mit 4 und sind
-  unzerstörbar sowie unbesprühbar. `tools/gen_regierung_texturen.py` erzeugt
-  alle acht PNGs und SVG-Wrapper deterministisch ohne externe Bildquelle oder
-  Systemfont. Herkunft und Referenzlizenzen stehen in
-  `../../docs/textur-beispiele/regierung/QUELLE.md`.
+  Passanten-Navigation; auch der Boden der acht `T`-Großbäume verwendet diesen
+  Node. `government_glass` ist eine helle, kollisionsaktive, unzerstörbare und
+  unbesprühbare Glasfront mit Licht 3 für die geschlossene Kanzleramtstür.
+  `government_water` ist ein eigener nicht begehbarer, unbesprühbarer
+  Flüssigkeits-Node mit Licht 4. Vier `government_warning_*`-Nodes schneiden
+  das 128×128-Warnschild über `[sheet:2x2:x,y]` auf zwei Nodes Breite und Höhe;
+  die +Z-Seite zeigt nach Süden und ihre U-Achse läuft entgegen der Welt-X-
+  Achse. Alle vier leuchten mit 4 und sind unzerstörbar sowie unbesprühbar.
+  Je vier `government_flag_blue_*`- und `government_flag_black_*`-Nodes setzen
+  die beiden 128×128-Fahnenatlanten als 2×2-Wandbilder zusammen; von Süden aus
+  gesehen hängt schwarz links und blau rechts neben der Glastür.
+  `tools/gen_regierung_texturen.py` erzeugt alle elf PNGs und SVG-Wrapper
+  deterministisch ohne externe Bildquelle oder Systemfont. Herkunft und
+  Referenzlizenzen stehen in `../../docs/textur-beispiele/regierung/QUELLE.md`.
 
 Die Altstadt-Fachwerk-, Fenster- und Türtexturen sind eigene
 Vektorzeichnungen ohne SharpNet- oder sonstige Fremdquelle. Sie greifen den
