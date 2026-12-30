@@ -11926,7 +11926,8 @@ do
   end
   local function mall_road9(c)
     return c == "-" or c == "C" or c == "N" or c == "I" or c == "J"
-      or c == "u" or c == "r" or c == "v"
+      or c == "m" or c == "o" or c == "u" or c == "r" or c == "v"
+      or c == "w" or c == "x"
   end
   local function mall_walk9(c)
     return mall_road9(c) or c == "P"
@@ -11984,13 +11985,14 @@ do
       counts9[c] = (counts9[c] or 0) + 1
     end
   end
-  local counts_ok9 = counts9["#"] == 764 and counts9["-"] == 12503
+  local counts_ok9 = counts9["#"] == 764 and counts9["-"] == 10805
     and counts9.A == 1750 and counts9.E == 350 and counts9.G == 72
     and counts9.B == 30 and counts9.C == 10
     and counts9.I == 494 and counts9.J == 72 and counts9.M == 18152
     and counts9.N == 60 and counts9.O == 1644 and counts9.P == 1
     and counts9.S == 32 and counts9.V == 548 and counts9.W == 274
-    and counts9.r == 4 and counts9.u == 102 and counts9.v == 2
+    and counts9.m == 1482 and counts9.o == 216 and counts9.r == 4
+    and counts9.u == 84 and counts9.v == 2 and counts9.w == 12 and counts9.x == 6
   local shop_rows9 = { { 1, 59 }, { 132, 190 } }
   local shop_segments9 = {
     { 1, 14 }, { 15, 29 }, { 35, 53 }, { 54, 71 }, { 72, 89 },
@@ -12010,19 +12012,24 @@ do
     end
   end
   local bridge_walk9 = (counts9.u or 0) + (counts9.r or 0) + (counts9.v or 0)
+    + (counts9.w or 0) + (counts9.x or 0)
   local bridges9 = bridge_walk9 + (counts9.G or 0)
   local fences9 = (counts9.E or 0) + (counts9.G or 0)
-  local lights9 = (counts9.I or 0) + (counts9.J or 0)
+  local light_anchors9 = (counts9.I or 0) + (counts9.J or 0)
     + (counts9.r or 0) + (counts9.v or 0)
+  local lights9 = light_anchors9 + (counts9.m or 0) + (counts9.o or 0)
+    + (counts9.w or 0) + (counts9.x or 0)
   check("Level 9 Mall: 20 Shops, 822 Glasfronten, 32 S, 422 Zaun- und 180 Brueckenzellen",
     counts_ok9 and shops_ok9 and #shop_rows9 * #shop_segments9 == 20
       and counts9.W + counts9.V == 822 and counts9.O == 1644
       and counts9.S == 32 and counts9.A + counts9.E == 2100
-      and bridge_walk9 == 108 and bridges9 == 180 and fences9 == 422 and lights9 == 572,
-    string.format("counts=%s shops=%s glass=%d products=%d water=%d walk=%d bridges=%d fences=%d lights=%d",
+      and bridge_walk9 == 108 and bridges9 == 180 and fences9 == 422
+      and light_anchors9 == 572 and lights9 == 2288,
+    string.format("counts=%s shops=%s glass=%d products=%d water=%d walk=%d bridges=%d fences=%d anchors=%d lights=%d",
       tostring(counts_ok9), tostring(shops_ok9),
       (counts9.W or 0) + (counts9.V or 0), counts9.O or 0,
-      (counts9.A or 0) + (counts9.E or 0), bridge_walk9, bridges9, fences9, lights9))
+      (counts9.A or 0) + (counts9.E or 0), bridge_walk9, bridges9, fences9,
+      light_anchors9, lights9))
 
   local saved_vm9 = vm_last
   local spawn9 = nil
@@ -12077,12 +12084,12 @@ do
           geometry_expect9(nm9(x, y, z) == "air", "Bank-Luft")
         end
         geometry_expect9(nm9(x, 11, z) == "agitator_nodes:mall_ceiling", "Bank-Decke")
-      elseif c == "I" or c == "J" then
+      elseif c == "I" or c == "J" or c == "m" or c == "o" then
         geometry_expect9(nm9(x, 0, z) == "agitator_nodes:mall_floor", "Light-Boden")
         for y = 1, 9 do
           geometry_expect9(nm9(x, y, z) == "air", "Light-Luft")
         end
-        local expected = c == "J" and "agitator_nodes:mall_light_flicker"
+        local expected = (c == "J" or c == "o") and "agitator_nodes:mall_light_flicker"
           or "agitator_nodes:mall_light"
         geometry_expect9(nm9(x, 10, z) == expected, "Light-Panel")
         geometry_expect9(nm9(x, 11, z) == "agitator_nodes:mall_ceiling", "Light-Decke")
@@ -12096,17 +12103,23 @@ do
       elseif c == "E" then
         geometry_expect9(nm9(x, -1, z) == "agitator_nodes:mall_water", "Zaun-Wasser-Tiefe")
         geometry_expect9(nm9(x, 0, z) == "agitator_nodes:mall_water", "Zaun-Wasser-Oberflaeche")
-        for y = 1, 10 do
+        for y = 1, 2 do
           geometry_expect9(nm9(x, y, z) == "agitator_nodes:fence", "Wasser-Zaun")
+        end
+        for y = 3, 10 do
+          geometry_expect9(nm9(x, y, z) == "air", "Wasser-Zaun-Luft")
         end
         geometry_expect9(nm9(x, 11, z) == "agitator_nodes:mall_ceiling", "Wasser-Zaun-Decke")
       elseif c == "G" then
-        geometry_expect9(nm9(x, 0, z) == "agitator_nodes:mall_bridge", "Geländer-Boden")
-        for y = 1, 10 do
+        geometry_expect9(nm9(x, 0, z) == "agitator_nodes:mall_bridge", "Gelaender-Boden")
+        for y = 1, 2 do
           geometry_expect9(nm9(x, y, z) == "agitator_nodes:fence", "Bruecken-Gelaender")
         end
+        for y = 3, 10 do
+          geometry_expect9(nm9(x, y, z) == "air", "Gelaender-Luft")
+        end
         geometry_expect9(nm9(x, 11, z) == "agitator_nodes:mall_ceiling", "Gelaender-Decke")
-      elseif c == "u" or c == "r" or c == "v" then
+      elseif c == "u" or c == "r" or c == "v" or c == "w" or c == "x" then
         geometry_expect9(nm9(x, 0, z) == "agitator_nodes:mall_bridge", "Bruecken-Boden")
         if c == "u" then
           for y = 1, 10 do
@@ -12116,7 +12129,7 @@ do
           for y = 1, 9 do
             geometry_expect9(nm9(x, y, z) == "air", "Bruecken-Licht-Luft")
           end
-          local expected = c == "v" and "agitator_nodes:mall_light_flicker"
+          local expected = (c == "v" or c == "x") and "agitator_nodes:mall_light_flicker"
             or "agitator_nodes:mall_light"
           geometry_expect9(nm9(x, 10, z) == expected, "Bruecken-Licht")
         end
@@ -12160,9 +12173,13 @@ do
       for _, x in ipairs({ 90, 101 }) do
         fence_expect9(map_char9(x, z) == "E",
           string.format("Wasser-Zaun fehlt %d,%d", x, z))
-        for y = 1, 10 do
+        for y = 1, 2 do
           fence_expect9(nm9(x, y, z) == "agitator_nodes:fence",
             string.format("Wasser-Zaun %d,%d y=%d", x, z, y))
+        end
+        for y = 3, 10 do
+          fence_expect9(nm9(x, y, z) == "air",
+            string.format("Wasser-Zaun-Luft %d,%d y=%d", x, z, y))
         end
       end
     end
@@ -12171,13 +12188,17 @@ do
     for x = 90, 101 do
       fence_expect9(map_char9(x, z) == "G",
         string.format("Gelaender fehlt %d,%d", x, z))
-      for y = 1, 10 do
+      for y = 1, 2 do
         fence_expect9(nm9(x, y, z) == "agitator_nodes:fence",
           string.format("Gelaender %d,%d y=%d", x, z, y))
       end
+      for y = 3, 10 do
+        fence_expect9(nm9(x, y, z) == "air",
+          string.format("Gelaender-Luft %d,%d y=%d", x, z, y))
+      end
     end
   end
-  check("Level 9 Mall: Durchgehende Wasser-Zaune und Bruecken-Gelaender auf y=1..10",
+  check("Level 9 Mall: Durchgehende Wasser-Zaune und Bruecken-Gelaender auf y=1..2",
     fences_ok9, fence_bad9)
 
   local glass_def9 = registered_nodes["agitator_nodes:mall_glass"]
@@ -12268,12 +12289,62 @@ do
   for z = 0, 191 do
     for x = 0, 191 do
       local c = map_char9(x, z)
-      if c == "I" or c == "J" or c == "r" or c == "v" then
+      if c == "I" or c == "J" or c == "m" or c == "o"
+          or c == "r" or c == "v" or c == "w" or c == "x" then
         light_map9[z * 192 + x] = true
         light_total9 = light_total9 + 1
       end
     end
   end
+  local satellite_for9 = { I = "m", J = "o", r = "w", v = "x" }
+  local blocks_ok9 = true
+  local block_bad9 = "none"
+  local block_count9 = 0
+  local block_used9 = {}
+  local function block_expect9(ok, detail)
+    if not ok and block_bad9 == "none" then block_bad9 = detail end
+    blocks_ok9 = blocks_ok9 and ok
+  end
+  for z = 0, 191 do
+    for x = 0, 191 do
+      local c = map_char9(x, z)
+      local satellite = satellite_for9[c]
+      if satellite then
+        block_count9 = block_count9 + 1
+        local options9 = {}
+        for dz = -1, 0 do
+          for dx = -1, 0 do
+            local cells9 = {}
+            local valid9 = true
+            for oz = 0, 1 do
+              for ox = 0, 1 do
+                local cx, cz = x + dx + ox, z + dz + oz
+                cells9[#cells9 + 1] = { cx, cz }
+                local expected9 = (cx == x and cz == z) and c or satellite
+                if map_char9(cx, cz) ~= expected9 then valid9 = false end
+              end
+            end
+            if valid9 then options9[#options9 + 1] = cells9 end
+          end
+        end
+        block_expect9(#options9 == 1,
+          string.format("Lichtblock %d,%d Optionen=%d", x, z, #options9))
+        if #options9 == 1 then
+          for _, cell in ipairs(options9[1]) do
+            local key = cell[2] * 192 + cell[1]
+            block_expect9(not block_used9[key],
+              string.format("Lichtblock Ueberlappung %d,%d", cell[1], cell[2]))
+            block_used9[key] = true
+          end
+        end
+      end
+    end
+  end
+  local block_used_count9 = 0
+  for _ in pairs(block_used9) do block_used_count9 = block_used_count9 + 1 end
+  block_expect9(block_count9 == 572, string.format("Anker=%d", block_count9))
+  block_expect9(block_used_count9 == 2288, string.format("Nodes=%d", block_used_count9))
+
   local light_offsets9 = {}
   for dz = -5, 5 do
     for dx = -5, 5 do
@@ -12296,9 +12367,10 @@ do
     if best9 > 5 then light_bad9 = light_bad9 + 1 end
     light_worst9 = math.max(light_worst9, best9)
   end
-  check("Level 9 Mall: 572 Deckenlights decken alle Wege mit maximal 5 Nodes ab",
-    light_total9 == 572 and light_bad9 == 0 and light_worst9 == 5,
-    string.format("lights=%d bad=%d worst=%d", light_total9, light_bad9, light_worst9))
+  check("Level 9 Mall: 572 2x2-Lampenbloecke mit 2288 Nodes decken alle Wege ab",
+    light_total9 == 2288 and blocks_ok9 and light_bad9 == 0 and light_worst9 == 5,
+    string.format("lights=%d anchors=%d used=%d bad=%d worst=%d block=%s",
+      light_total9, block_count9, block_used_count9, light_bad9, light_worst9, block_bad9))
 
   local function npc_bad9(pos)
     local x = math.floor(pos.x - origin9.x)
