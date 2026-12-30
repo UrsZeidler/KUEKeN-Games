@@ -65,11 +65,17 @@ Materialartefakte; Wasser und Holzbrücken sind eindeutig erkennbar. Ein
 separater Vergleich mit identischen Produkten hinter beiden Scheiben bestätigt
 deren Sichtbarkeit und den eindeutigen Helligkeitsunterschied der beleuchteten
 Variante. Die Minimap-Prüfung bestätigte außerdem ausreichende Kontraste für
-Wasser, Längsgänge und die drei Brücken.
+Wasser, Längsgänge und die drei Brücken. Die spätere Zaunrevision wurde ebenfalls
+bildgeprüft: `E`-Wasserzäune und `G`-Brückengeländer sind als durchgehende
+Linien erkennbar, die begehbaren Brückenmitten bleiben sichtbar.
 
 Im Spiel verwenden `mall_glass` und `mall_glass_lit` `glasslike`,
 `use_texture_alpha`, volle Kollision und Unzerstörbarkeit; die beleuchtete
 Variante hat `light_source = 8`. `mall_water` verwendet `drawtype = "liquid"`,
 `liquidtype = "source"` und `walkable = false` auf y=-1 und y=0. `mall_bridge`
 ist voll kollisionsaktiv und unzerstörbar. Statische und flackernde Deckenlights
-nutzen die hellen und gedimmten Paneltexturen.
+nutzen die hellen und gedimmten Paneltexturen auf y=10 unter der Decke auf
+y=11. Für die 422 `E`/`G`-Zaunzellen wird keine zwölfte Mall-Textur erzeugt:
+Sie verwenden denselben kollisionsaktiven `agitator_fence.png`-Node wie das
+Stadion auf y=1..10; die Zahl der Mall-Texturen und ihrer 22 Hashes bleibt
+unverändert.

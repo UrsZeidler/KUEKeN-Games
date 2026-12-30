@@ -78,20 +78,26 @@ Für `skin: stadion` akzeptiert `patrol_route()` neben `-`, `C` und `N` auch
 Patrouillennetz. Eine isolierte Startzelle ohne erreichbare Nachbarzelle
 liefert `nil`; `spawn_cops()` verwendet dann sein Quadrat-Fallback, statt zwei
 identische Wegpunkte zu akzeptieren. Andere Skins erhalten keine zusätzlichen Platzzellen.
-Die Mall-Zeichen `M`, `W`, `V`, `O`, `B`, `I` und `J` bauen massive
-Shopzellen, normales beziehungsweise beleuchtetes Glas auf y=2..4, Produkte,
-Bänke sowie statische oder flackernde Deckenlights auf y=5. `A` ist ein nicht
-begehbarer Flüssigkeits-Node auf y=-1 und y=0; `u`, `r` und `v` sind
-begehbare Brücken auf y=0, wobei `r` und `v` zusätzlich statische beziehungsweise
-flackernde Deckenlights auf y=5 tragen. Gänge und Brücken ohne Panel bleiben
-auf y=1..5 frei, Lichtzellen auf y=1..4; y=6 ist durchgehend Mall-Decke. Glas ist transparent, aber wie
-Shopwände und Produkte voll kollisionsaktiv. Level 9 verwendet `skin: mall`
-und besitzt zwei breite Längsgänge auf x=60..89 und x=102..131, einen
-Wasserstreifen auf x=90..101 sowie drei Querwege auf z=30..34, z=90..94 und
-z=150..154. Die 180 Brückenzellen verbinden beide Wasserseiten. Hinzu kommen
-20 Shops, 822 Glasfronten, 1.644 Produktzellen, 30 Bench-Zellen, 572 Lights
-(72 flackernd) und 32 S-Ziele. Der Spawn liegt bei `(75,1)`; Patrouillen
-akzeptieren auf der Mall auch `I`, `J`, `u`, `r` und `v` als Wegzellen.
+Die Mall-Zeichen `M`, `W`, `V`, `O`, `S`, `B`, `I` und `J` bauen massive
+Shop- und Sprühwände bis y=10, normales beziehungsweise beleuchtetes Glas auf
+y=2..4, Produkte auf y=1..4, Bänke auf y=1 sowie statische oder flackernde
+Deckenlights auf y=10. `A` ist ein nicht begehbarer Flüssigkeits-Node auf
+y=-1 und y=0; `E` ergänzt auf 350 Wasserlängskanten denselben kollisionsaktiven
+`fence`-Node wie das Stadion auf y=1..10. `u`, `r` und `v` sind begehbare
+Brücken auf y=0, wobei `r` und `v` zusätzlich statische beziehungsweise
+flackernde Deckenlights auf y=10 tragen. `G` sichert 72 Brückenrandzellen
+ebenfalls mit `fence` auf y=1..10. Gänge, `A`-Wasser und Brücken ohne Panel
+oder Geländer bleiben auf y=1..10 frei, Lichtzellen auf y=1..9; y=11 ist
+durchgehend Mall-Decke.
+Glas ist transparent, aber wie Shopwände, Produkte und Zäune voll
+kollisionsaktiv. Level 9 verwendet `skin: mall` und besitzt zwei breite
+Längsgänge auf x=60..89 und x=102..131, einen Wasserstreifen auf x=90..101
+sowie drei Querwege auf z=30..34, z=90..94 und z=150..154. Die 180
+Brückenstrukturzellen umfassen 108 begehbare Zellen; 422 Zaunzellen sichern
+Wasser und Brückenränder. Hinzu kommen 20 Shops, 822 Glasfronten, 1.644
+Produktzellen, 30 Bench-Zellen, 572 Lights (498 statisch, 74 flackernd) und
+32 S-Ziele. Der Spawn liegt bei `(75,1)`; Patrouillen akzeptieren auf der Mall
+auch `I`, `J`, `u`, `r` und `v`, aber nicht `E` oder `G`, als Wegzellen.
 - **Anordnung:** Level i liegt bei Origin `x = (i-1) * 300`;
   `agitator_mapgen.level_origin(i)` liefert den Origin und
   `agitator_mapgen.level_size(level)` Kartenbreite/-höhe. Level 7 beginnt
@@ -144,14 +150,16 @@ Tunnel. Der Tunnel umfasst 1.640 Zellen, davon 1.612 `U`, 16 `l` und 12 `n`, sow
 Nodes Abstand. `gen_stadion_texturen.py` reproduziert die transparente
 Zauntextur. `gen_minimap.py` erzeugt die Minimaps aller neun Level; Level 7
 bis 9 haben 576×576 Pixel und jeweils eine eigene Palette; die Stadion-Palette
-enthält zusätzlich `Q`/`q`, `l` und `n`, die Mall-Palette `A`, `u`, `r` und `v`.
-`gen_mall.py` schreibt ausschließlich `level9.txt`: zwei 30 Nodes breite
-Längsgänge, drei fünf Nodes breite Querwege, 2.100 Wasserzellen und 180
-Brückenzellen, 20 versiegelte Shops in zwei Reihen, 822 Glasfronten (548
-beleuchtet), 1.644 Produktzellen, 30 Bench-Zellen, 572 Deckenlights (500
-statisch, 72 flackernd), 10 C-, 60 N- und 32 S-Marker. Der Validator bestätigt
-13.320 zusammenhängende begehbare Zellen, höchstens fünf Nodes Abstand von
-jeder Wegezelle zur nächsten Lampe und 16 Kapazitätszeugen bei `abstand: 25`.
+enthält zusätzlich `Q`/`q`, `l` und `n`, die Mall-Palette `A`, `E`, `G`, `u`,
+`r` und `v`. `gen_mall.py` schreibt ausschließlich `level9.txt`: zwei 30 Nodes
+breite Längsgänge, drei fünf Nodes breite Querwege, 2.100 `A`/`E`-Wasserzellen,
+180 Brückenstrukturzellen (108 begehbar) und 422 `E`/`G`-Zaunzellen, 20
+versiegelte Shops in zwei Reihen, 822 Glasfronten (548 beleuchtet), 1.644
+Produktzellen, 30 Bench-Zellen, 572 Deckenlights (498 statisch, 74 flackernd),
+10 C-, 60 N- und 32 S-Marker. Der Validator bestätigt 13.248 zusammenhängende
+begehbare Zellen, durchgehende Wasser-Zäune und Brückengeländer, höchstens fünf
+Nodes Abstand von jeder Wegezelle zur nächsten Lampe und 16 Kapazitätszeugen
+bei `abstand: 25`.
 `gen_mall_texturen.py` reproduziert elf originale 64×64-PNGs aus ihren
 SVG-Wrappern.
 Beim damaligen Shift auf vier Level blieben Karten-Nutzdaten und Minimaps

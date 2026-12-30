@@ -230,7 +230,11 @@ Dateihashes und die Transformationskette stehen in
 Texturen fand keine Materialartefakte; Wasser und Holzbrücken sind eindeutig
 erkennbar. Die überarbeitete Minimap wurde ebenfalls bildgeprüft: Der
 dunkelblaue Mittelstreifen, beide Längsgänge und drei helle Brücken sind klar
-voneinander trennbar.
+voneinander trennbar. Die Zaunrevision enthält weiterhin genau diese elf
+Mall-Texturen: 350 `E`-Wasserzaun- und 72 `G`-Brückengeländerzellen verwenden
+auf y=1..10 den bereits dokumentierten Stadionzaun `agitator_fence.png`.
+Die Minimap unterscheidet Wasser, `E`-Zäune, `G`-Geländer und begehbare
+Brückenmitten; die bildgeprüfte 576×576-Darstellung zeigt keine Lücken.
 
 Für die oben genannten Industrie-Fremdquellen gilt:
 CC-Lizenz: https://creativecommons.org/publicdomain/zero/1.0/

@@ -146,14 +146,17 @@ gibt es 24 äußere `L`- und 16 Tunnel-`l`-Laternen.
 Level 9 ist die Shopping Mall mit zwei breiten Längsgängen auf x=60..89 und
 x=102..131. Ein zwölf Nodes breiter Wasserstreifen auf x=90..101 trennt sie;
 drei fünf Nodes breite Querwege auf z=30..34, z=90..94 und z=150..154
-verbinden beide Seiten über insgesamt 180 Brückenzellen. In den Shopblöcken
-links und rechts liegen 20 nicht betretbare Geschäfte mit 822 großen
-Schaufenstern, davon 548 beleuchtet, und 1.644 Produktzellen dahinter. Das
-Glas ist transparent, aber voll kollisionsaktiv. 30 Bench-Zellen lockern die
-breiten Längsgänge auf. 572 Deckenlights, davon 72 flackernd, decken jeden
-begehbaren Bereich mit höchstens fünf Nodes Abstand zu einer Lampe ab; 32
+verbinden beide Seiten über 180 Brückenstrukturzellen, davon 108 begehbar.
+350 `E`-Wasserzaunzellen und 72 `G`-Brückengeländerzellen verwenden denselben
+kollisionsaktiven Stadionzaun auf y=1..10. In den Shopblöcken links und rechts
+liegen 20 nicht betretbare Geschäfte mit 822 großen Schaufenstern, davon 548
+beleuchtet, und 1.644 Produktzellen dahinter. Das Glas ist transparent, aber
+voll kollisionsaktiv. 30 Bench-Zellen lockern die breiten Längsgänge auf.
+Shopwände reichen bis y=10, die durchgehende Decke liegt auf y=11. Die 572
+Deckenlights auf y=10 bestehen aus 498 statischen und 74 flackernden Panels
+und decken jeden begehbaren Bereich mit höchstens fünf Nodes Abstand ab; 32
 S-Ziele liegen an den Shopfronten. Der Spawn `(75,1)` steht am oberen Ende
-des linken Längsgangs.
+des linken Längsgangs; 13.248 Wegezellen sind zusammenhängend erreichbar.
 Sie lassen sich mit `python3 tools/gen_industriebrache.py` (Level 1),
 `python3 tools/gen_level_maps.py` (Level 2 und 4),
 `python3 tools/gen_level3.py` (Level 3), `python3 tools/gen_stadtpark.py`

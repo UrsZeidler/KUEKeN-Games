@@ -684,29 +684,34 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   zehn Spieler und `abstand: 25`. Der Spawn `(75,1)` liegt am oberen Ende des
   linken Längsgangs. Zwei 30 Nodes breite Längsgänge auf x=60..89 und x=102..131
   erstrecken sich über z=1..190. Der Mittelstreifen x=90..101 besteht aus 2.100
-  `A`-Wasserzellen; drei fünf Nodes breite Querwege auf z=30..34, z=90..94 und
-  z=150..154 enthalten zusammen 180 `u`/`r`/`v`-Brückenzellen und verbinden
-  beide Wasserseiten. Shopblöcke auf x=1..59 und x=132..190 sind in 20 nicht
+  `A`/`E`-Wasserzellen; drei fünf Nodes breite Querwege auf z=30..34, z=90..94
+  und z=150..154 enthalten 180 Brückenstrukturzellen und verbinden beide
+  Wasserseiten. Davon sind 108 `u`/`r`/`v`-Zellen begehbar; 72 `G`-Zellen an
+  den Brückenrändern und 350 `E`-Zellen an den Wasserlängskanten verwenden
+  denselben voll kollisionsaktiven, nicht kletterbaren `fence`-Node wie das
+  Stadion auf y=1..10. Shopblöcke auf x=1..59 und x=132..190 sind in 20 nicht
   betretbare Geschäfte geteilt. Die Karte enthält 18.152 M-Wandzellen, 274 W-
   und 548 V-Glaszellen, 1.644 O-Produktzellen, 32 S-Sprühziele, 30 B-Bänke,
-  493 I- und 70 J-Deckenlights sowie 171 u-, 7 r- und 2 v-Brückenzellen. Glas
+  494 I- und 72 J-Deckenlights sowie 102 u-, 4 r- und 2 v-Brückenzellen. Glas
   liegt auf y=2..4, ist transparent und `glasslike`, aber voll kollisionsaktiv
   und unzerstörbar; direkt dahinter stehen Produkte. Wasser ist ein nicht
   begehbarer Flüssigkeits-Node auf y=-1 und y=0, Brücken sind begehbarer Boden
-  auf y=0. y=6 ist durchgehend Mall-Decke. Die 572 Lights bestehen aus 500
-  statischen und 72 flackernden Panels auf y=5; jede begehbare Zelle hat
-  höchstens fünf Nodes Manhattan-Abstand zur nächsten Lampe. `J` und `v`
-  schalten per deterministischem ABM ohne `math.random` zwischen
-  `mall_light_flicker` (14) und `mall_light_dim` (3).
-  Der Validator und der Post-Build-BFS bestätigen 13.320 freie und vom Spawn
-  erreichte Zellen; versiegelt bleiben Perimeter, Shops, Bänke und Wasser. Alle
-  60 NPC-Spawns und 1.200 Wanderziele bleiben auf Wegen und Brücken, 16
+  auf y=0. Shopwände und Zäune reichen bis y=10, y=11 ist durchgehend
+  Mall-Decke. Die 572 Lights bestehen aus 498 statischen und 74 flackernden
+  Panels auf y=10; jede begehbare Zelle hat höchstens fünf Nodes
+  Manhattan-Abstand zur nächsten Lampe. `J` und `v` schalten per
+  deterministischem ABM ohne `math.random` zwischen `mall_light_flicker` (14)
+  und `mall_light_dim` (3).
+  Der Validator und der Post-Build-BFS bestätigen 13.248 freie und vom Spawn
+  erreichte Zellen sowie durchgehende Wasser-Zäune und Brückengeländer;
+  versiegelt bleiben Perimeter, Shops, Bänke, Wasser und Zäune. Alle 60
+  NPC-Spawns und 1.200 Wanderziele bleiben auf Wegen und Brücken, 16
   S-Positionen bilden den Kapazitätszeugen. Level 9 beginnt bei Origin x=2400
   und endet bei x=2591. Nach Level 8 folgt automatisch Level 9, nach Level 9
   gibt es den finalen Sieg ohne Auto-Advance. Menü, HUD und Entity-Cleanup
-  verwenden die 192er-Grenzen und die 576×576-Minimap mit eigener Mall-Palette.
-  Die TXT-Dateien, Minimaps, Seeds und Geometrie der Level 1–8 bleiben
-  unverändert.
+  verwenden die 192er-Grenzen und die 576×576-Minimap mit eigener Mall-Palette
+  einschließlich `E` und `G`. Die TXT-Dateien, Minimaps, Seeds und Geometrie
+  der Level 1–8 bleiben unverändert.
 - `F`-Regionen (Issue #103) werden zu Fabrikhallen: kleine Hallen sind
   8 Nodes hoch, zusammenhängende Grundrisse ab 30×20 Nodes 10 Nodes.
   Außenwände erhalten Sockel und Cornice; Fenster sitzen nur auf

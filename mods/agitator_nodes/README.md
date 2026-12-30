@@ -68,8 +68,11 @@ Werbetafel-Poster sind eigens generierte 256×256-PNGs. Herkunftstabelle und Reg
   `glasslike`-Nodes mit voller Kollision und Unzerstörbarkeit; die beleuchtete
   Variante hat `light_source = 8`. `mall_water` ist ein nicht begehbarer
   Flüssigkeits-Node (`liquidtype = "source"`, `walkable = false`) und liegt im
-  Mittelstreifen zwei Nodes tief. `mall_light` leuchtet statisch mit 14;
-  `J`- und `v`-Panels schalten per deterministischem ABM zwischen
+  Mittelstreifen zwei Nodes tief. Die Mall verwendet für 350 `E`-Wasserzaun-
+  und 72 `G`-Brückengeländerzellen denselben transparenten, voll kollisions-
+  aktiven und nicht kletterbaren `fence`-Node wie das Stadion auf y=1..10;
+  eine zusätzliche Mall-Zauntextur ist nicht nötig. `mall_light` leuchtet
+  statisch mit 14; `J`- und `v`-Panels schalten per deterministischem ABM zwischen
   `mall_light_flicker` (14) und `mall_light_dim` (3), ohne `math.random` zu
   verbrauchen. `tools/gen_mall_texturen.py` reproduziert alle elf PNGs aus den
   danebenstehenden SVG-Wrappern.
