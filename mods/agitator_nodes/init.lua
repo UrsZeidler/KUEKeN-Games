@@ -189,6 +189,61 @@ minetest.register_abm({
 	action = mall_flicker,
 })
 
+local MALL_SIGNS = dofile(minetest.get_modpath("agitator_nodes")
+	.. "/mall_schilder.lua")
+local MALL_SIGN_FACE = { xp = 3, xn = 4 }
+
+local function mall_sign_texture(sign, state, tile)
+	local x = tile % sign.width
+	local y = math.floor(tile / sign.width)
+	return sign.texture .. "_" .. state.suffix .. ".png^[sheet:"
+		.. sign.width .. "x2:" .. x .. "," .. y
+end
+
+local function register_mall_sign_abm(sign, nodenames)
+	minetest.register_abm({
+		label = "Mall-Leuchtreklame " .. sign.id .. " deterministisch",
+		nodenames = nodenames,
+		interval = 1,
+		chance = 1,
+		action = function(pos, node)
+			local phase = (minetest.get_us_time() / 1000000 + sign.phase) % sign.period
+			local state = phase >= sign.switch and sign.states[2] or sign.states[1]
+			local rest = node.name:sub(#sign.name + 2)
+			local tile = rest:match("^(%d+)_%a+$")
+			if not tile then return end
+			local target = sign.name .. "_" .. tile .. "_" .. state.suffix
+			if node.name ~= target then
+				minetest.swap_node(pos, { name = target })
+			end
+		end,
+	})
+end
+
+for _, sign in ipairs(MALL_SIGNS) do
+	local nodenames = {}
+	for tile = 0, sign.tiles - 1 do
+		for _, state in ipairs(sign.states) do
+			local tiles = {}
+			for i = 1, 6 do
+				tiles[i] = "agitator_mall_wall.png"
+			end
+			tiles[MALL_SIGN_FACE[sign.side]] = mall_sign_texture(sign, state, tile)
+			local name = sign.name .. "_" .. tile .. "_" .. state.suffix
+			nodenames[#nodenames + 1] = name
+			city_node(name, S("Mall-Leuchtreklame") .. " " .. sign.label,
+				"agitator_mall_wall.png", {
+				tiles = tiles,
+				light_source = state.light,
+				groups = { cracky = 0, level = 3, unbreakable = 1 },
+			})
+		end
+	end
+	if sign.effect ~= "static" then
+		register_mall_sign_abm(sign, nodenames)
+	end
+end
+
 city_node("agitator_nodes:factory_wall", S("Fabrikfassade (Klinker)"),
 	"agitator_factory_wall.png")
 city_node("agitator_nodes:gate_metal", S("Hallentor (Metall)"),

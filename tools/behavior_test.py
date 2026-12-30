@@ -12026,6 +12026,25 @@ do
   local function nm9(x, y, z)
     return minetest.get_node(vector.new(origin9.x + x, y, origin9.z + z)).name
   end
+  local sign_defs9 = dofile("mods/agitator_nodes/mall_schilder.lua")
+  local sign_at9 = {}
+  local sign_base_count9 = 0
+  for _, sign in ipairs(sign_defs9) do
+    for tile = 0, sign.tiles - 1 do
+      local column = tile % sign.width
+      local row = math.floor(tile / sign.width)
+      local z = sign.z0 + column
+      if sign.side == "xp" then
+        z = sign.z0 + sign.width - 1 - column
+      end
+      local y = 6 - row
+      sign_at9[sign.x .. "," .. y .. "," .. z] = sign.name .. "_" .. tile .. "_base"
+      sign_base_count9 = sign_base_count9 + 1
+    end
+  end
+  local function mall_wall9(x, y, z)
+    return sign_at9[x .. "," .. y .. "," .. z] or "agitator_nodes:mall_wall"
+  end
   local geometry9 = spawn9 ~= nil and vector.distance(spawn9,
     vector.new(origin9.x + 75, 1, origin9.z + 1)) < 0.01
   local geometry_bad9 = "none"
@@ -12046,7 +12065,7 @@ do
       local c = map_char9(x, z)
       if c == "M" then
         for y = 1, 10 do
-          geometry_expect9(nm9(x, y, z) == "agitator_nodes:mall_wall",
+          geometry_expect9(nm9(x, y, z) == mall_wall9(x, y, z),
             string.format("M %d,%d y=%d %s", x, z, y, nm9(x, y, z)))
         end
         geometry_expect9(nm9(x, 11, z) == "agitator_nodes:mall_ceiling", "M-Decke")
@@ -12059,7 +12078,7 @@ do
             string.format("Glas %d,%d y=%d %s", x, z, y, nm9(x, y, z)))
         end
         for y = 5, 10 do
-          geometry_expect9(nm9(x, y, z) == "agitator_nodes:mall_wall", "Glas-Sturz")
+          geometry_expect9(nm9(x, y, z) == mall_wall9(x, y, z), "Glas-Sturz")
         end
         geometry_expect9(nm9(x, 11, z) == "agitator_nodes:mall_ceiling", "Glas-Decke")
       elseif c == "O" then
@@ -12067,12 +12086,12 @@ do
           geometry_expect9(nm9(x, y, z) == "agitator_nodes:mall_product", "Produkt")
         end
         for y = 5, 10 do
-          geometry_expect9(nm9(x, y, z) == "agitator_nodes:mall_wall", "Produkt-Sturz")
+          geometry_expect9(nm9(x, y, z) == mall_wall9(x, y, z), "Produkt-Sturz")
         end
         geometry_expect9(nm9(x, 11, z) == "agitator_nodes:mall_ceiling", "Produkt-Decke")
       elseif c == "S" then
         for y = 1, 10 do
-          geometry_expect9(nm9(x, y, z) == "agitator_nodes:mall_wall", "Spruehwand")
+          geometry_expect9(nm9(x, y, z) == mall_wall9(x, y, z), "Spruehwand")
         end
         geometry_expect9(nm9(x, 11, z) == "agitator_nodes:mall_ceiling", "Spruehwand-Decke")
       elseif c == "B" then
@@ -12138,6 +12157,138 @@ do
   end
   check("Level 9 Mall: Shops, Wasser, Bruecken, Zaune und Lights zellgenau",
     geometry9, geometry_bad9)
+
+  do
+    local signs_ok9 = #sign_defs9 == 20 and sign_base_count9 == 468
+    local sign_bad9 = "none"
+    for _, sign in ipairs(sign_defs9) do
+      for tile = 0, sign.tiles - 1 do
+        local column = tile % sign.width
+        local row = math.floor(tile / sign.width)
+        local z = sign.z0 + column
+        if sign.side == "xp" then
+          z = sign.z0 + sign.width - 1 - column
+        end
+        local y = 6 - row
+        local expected = sign.name .. "_" .. tile .. "_base"
+        local actual = nm9(sign.x, y, z)
+        if actual ~= expected and sign_bad9 == "none" then
+          sign_bad9 = string.format("%s %d,%d,%d expected=%s actual=%s",
+            sign.id, sign.x, y, z, expected, actual)
+        end
+        signs_ok9 = signs_ok9 and actual == expected
+      end
+    end
+    check("Level 9 Mall: 20 Leuchtreklamen mit 468 korrekt orientierten Basis-Nodes",
+      signs_ok9, string.format("count=%d bad=%s", sign_base_count9, sign_bad9))
+  end
+
+  do
+    local variant_count9 = 0
+    local variants_ok9 = true
+    local variant_bad9 = "none"
+    local function variant_expect9(ok, detail)
+      if not ok then
+        variants_ok9 = false
+        if variant_bad9 == "none" then variant_bad9 = detail end
+      end
+    end
+    for _, sign in ipairs(sign_defs9) do
+      for _, state in ipairs(sign.states) do
+        local atlas = sign.texture .. "_" .. state.suffix .. ".png"
+        local file = io.open(minetest.get_modpath("agitator_nodes")
+          .. "/textures/" .. atlas, "rb")
+        variant_expect9(file ~= nil, "Atlas fehlt " .. atlas)
+        if file then file:close() end
+        for tile = 0, sign.tiles - 1 do
+          local name = sign.name .. "_" .. tile .. "_" .. state.suffix
+          variant_count9 = variant_count9 + 1
+          local def = registered_nodes[name]
+          variant_expect9(def ~= nil, "Node fehlt " .. name)
+          if def then
+            variant_expect9(def.light_source == state.light
+              and def.walkable == true and def.groups ~= nil
+              and def.groups.unbreakable == 1,
+              "Node-Eigenschaften " .. name)
+            local face = sign.side == "xp" and 3 or 4
+            local column = tile % sign.width
+            local row = math.floor(tile / sign.width)
+            local sign_texture = sign.texture .. "_" .. state.suffix
+              .. ".png^[sheet:" .. sign.width .. "x2:" .. column .. "," .. row
+            for index = 1, 6 do
+              local expected = index == face and sign_texture
+                or "agitator_mall_wall.png"
+              variant_expect9(def.tiles[index] == expected,
+                string.format("Tile %s %d expected=%s actual=%s",
+                  name, index, expected, tostring(def.tiles[index])))
+            end
+          end
+        end
+      end
+    end
+    check("Level 9 Mall: 558 Schilder-Varianten mit Atlas, Licht und Kollision",
+      variant_count9 == 558 and variants_ok9,
+      string.format("count=%d bad=%s", variant_count9, variant_bad9))
+  end
+
+  do
+    local sign_abms9 = {}
+    for _, def in ipairs(registered_abms) do
+      local id = def.label and def.label:match(
+        "^Mall%-Leuchtreklame (%u%d%d) deterministisch$")
+      if id then sign_abms9[id] = def end
+    end
+    local abm_count9 = 0
+    for _ in pairs(sign_abms9) do abm_count9 = abm_count9 + 1 end
+    local animations_ok9 = abm_count9 == 4
+    local animation_bad9 = "none"
+    local saved_time9_signs = minetest.get_us_time
+    local saved_swap9_signs = minetest.swap_node
+    local saved_random9_signs = math.random
+    local swaps9_signs = {}
+    minetest.swap_node = function(_, node)
+      swaps9_signs[#swaps9_signs + 1] = node.name
+    end
+    math.random = function() error("Unerwarteter Zufall im Schilder-ABM") end
+    for _, sign in ipairs(sign_defs9) do
+      if sign.effect ~= "static" then
+        local def = sign_abms9[sign.id]
+        local valid = def ~= nil and def.interval == 1 and def.chance == 1
+          and #def.nodenames == sign.tiles * #sign.states
+        animations_ok9 = animations_ok9 and valid
+        if not valid and animation_bad9 == "none" then
+          animation_bad9 = "ABM " .. sign.id
+        end
+        if def then
+          local base_us = ((sign.switch - sign.phase - 0.5) % sign.period) * 1000000
+          local alternate_us = ((sign.switch - sign.phase) % sign.period) * 1000000
+          local base_name = sign.name .. "_0_" .. sign.states[1].suffix
+          local alternate_name = sign.name .. "_0_" .. sign.states[2].suffix
+          local before = #swaps9_signs
+          minetest.get_us_time = function() return base_us end
+          def.action({ x = 0, y = 5, z = 0 }, { name = alternate_name })
+          minetest.get_us_time = function() return alternate_us end
+          def.action({ x = 0, y = 5, z = 0 }, { name = base_name })
+          def.action({ x = 0, y = 5, z = 0 }, { name = alternate_name })
+          if sign.id == "L01" then
+            def.action({ x = 0, y = 5, z = 0 }, { name = "invalid" })
+          end
+          local switches_ok = #swaps9_signs == before + 2
+            and swaps9_signs[before + 1] == base_name
+            and swaps9_signs[before + 2] == alternate_name
+          animations_ok9 = animations_ok9 and switches_ok
+          if not switches_ok and animation_bad9 == "none" then
+            animation_bad9 = "Schedule " .. sign.id
+          end
+        end
+      end
+    end
+    minetest.get_us_time = saved_time9_signs
+    minetest.swap_node = saved_swap9_signs
+    math.random = saved_random9_signs
+    check("Level 9 Mall: Vier Schilder-ABMs schalten deterministisch ohne Zufall",
+      animations_ok9, string.format("abms=%d bad=%s", abm_count9, animation_bad9))
+  end
 
   local fences_ok9 = true
   local fence_bad9 = "none"

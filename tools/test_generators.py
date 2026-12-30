@@ -1,4 +1,5 @@
 import contextlib
+import copy
 import io
 import os
 import re
@@ -20,6 +21,7 @@ import gen_industriebrache
 import gen_level3
 import gen_level_maps
 import gen_mall as mall
+import gen_mall_schilder
 import gen_mall_texturen
 import gen_minimap
 import gen_plattenbau as plattenbau
@@ -1007,6 +1009,106 @@ class MallTextureTests(unittest.TestCase):
                 alphas = {pixel[3] for row in rows for pixel in row}
                 self.assertIn(255, alphas, name)
                 self.assertTrue(any(alpha < 255 for alpha in alphas), name)
+
+
+class MallSignTests(unittest.TestCase):
+    def assert_validation_error(self, signs, message):
+        with self.assertRaises(AssertionError) as caught:
+            gen_mall_schilder.validate(signs)
+        self.assertIn(message, str(caught.exception))
+
+    def test_positionen_und_node_zahlen(self):
+        signs = gen_mall_schilder.SIGNS
+        gen_mall_schilder.validate(signs)
+        self.assertEqual(len(signs), 20)
+        self.assertEqual(sum(sign["tiles"] for sign in signs), 468)
+        self.assertEqual(sum(sign["tiles"] * len(sign["states"])
+                             for sign in signs), 558)
+        self.assertEqual(len(gen_mall_schilder.atlas_specs(signs)), 24)
+        self.assertEqual({sign["id"] for sign in signs
+                          if sign["effect"] != "static"},
+                         {"L01", "L03", "L06", "R02"})
+        widths = {}
+        for sign in signs:
+            widths[sign["width"]] = widths.get(sign["width"], 0) + 1
+        self.assertEqual(widths, {10: 2, 11: 2, 12: 16})
+        expected = (
+            ("L01", 59, 3, 10), ("L02", 59, 17, 11),
+            ("L03", 59, 38, 12), ("L04", 59, 57, 12),
+            ("L05", 59, 75, 12), ("L06", 59, 98, 12),
+            ("L07", 59, 117, 12), ("L08", 59, 135, 12),
+            ("L09", 59, 158, 12), ("L10", 59, 176, 12),
+            ("R01", 132, 3, 10), ("R02", 132, 17, 11),
+            ("R03", 132, 38, 12), ("R04", 132, 57, 12),
+            ("R05", 132, 75, 12), ("R06", 132, 98, 12),
+            ("R07", 132, 117, 12), ("R08", 132, 135, 12),
+            ("R09", 132, 158, 12), ("R10", 132, 176, 12),
+        )
+        self.assertEqual(tuple((sign["id"], sign["x"], sign["z0"],
+                                sign["width"]) for sign in signs), expected)
+
+    def test_committed_dateien_sind_reproduzierbar(self):
+        old_dir = gen_mall_schilder.TEX_DIR
+        old_lua = gen_mall_schilder.LUA_PATH
+        self.addCleanup(setattr, gen_mall_schilder, "TEX_DIR", old_dir)
+        self.addCleanup(setattr, gen_mall_schilder, "LUA_PATH", old_lua)
+        with tempfile.TemporaryDirectory() as tmp:
+            gen_mall_schilder.TEX_DIR = os.path.join(tmp, "textures")
+            gen_mall_schilder.LUA_PATH = os.path.join(tmp, "mall_schilder.lua")
+            with contextlib.redirect_stdout(io.StringIO()):
+                gen_mall_schilder.main()
+            for sign, state in gen_mall_schilder.atlas_specs(gen_mall_schilder.SIGNS):
+                name = sign["texture"] + "_" + state["suffix"]
+                for extension in (".png", ".svg"):
+                    with open(os.path.join(old_dir, name + extension), "rb") as fh:
+                        expected = fh.read()
+                    with open(os.path.join(gen_mall_schilder.TEX_DIR,
+                                           name + extension), "rb") as fh:
+                        self.assertEqual(fh.read(), expected, name + extension)
+            with open(old_lua, "rb") as fh:
+                expected = fh.read()
+            with open(gen_mall_schilder.LUA_PATH, "rb") as fh:
+                self.assertEqual(fh.read(), expected)
+
+    def test_atlanten_sind_reduziert_und_texte_ascii(self):
+        for sign, state in gen_mall_schilder.atlas_specs(gen_mall_schilder.SIGNS):
+            name = sign["texture"] + "_" + state["suffix"]
+            width, height, rows = gen_textures.read_png(os.path.join(
+                gen_mall_schilder.TEX_DIR, name + ".png"))
+            self.assertEqual((width, height),
+                             (sign["width"] * 64, 128), name)
+            colors = {pixel for row in rows for pixel in row}
+            self.assertLessEqual(len(colors), 16, name)
+            self.assertEqual({pixel[3] for row in rows for pixel in row},
+                             {255}, name)
+            with open(os.path.join(gen_mall_schilder.TEX_DIR,
+                                   name + ".svg"), encoding="utf-8") as fh:
+                svg = fh.read()
+            self.assertIn("Eigene KUEKeN-Leuchtreklame", svg, name)
+            self.assertNotIn("<path", svg, name)
+        for sign in gen_mall_schilder.SIGNS:
+            texts = list(sign["lines"]) + list(sign["alternate"] or ())
+            self.assertTrue(all(text.isascii() for text in texts), sign["id"])
+
+    def test_validator_erkennt_schilder_fehler(self):
+        signs = copy.deepcopy(gen_mall_schilder.SIGNS)
+        signs[1]["id"] = signs[0]["id"]
+        self.assert_validation_error(signs, "Schilder-IDs eindeutig")
+        signs = copy.deepcopy(gen_mall_schilder.SIGNS)
+        signs[0]["width"] = 9
+        self.assert_validation_error(signs, "Schildbreite")
+        signs = copy.deepcopy(gen_mall_schilder.SIGNS)
+        signs[0]["z0"] = 0
+        self.assert_validation_error(signs, "Schild ausserhalb Front")
+        signs = copy.deepcopy(gen_mall_schilder.SIGNS)
+        signs[1]["effect"] = "pulse"
+        self.assert_validation_error(signs, "Vier animierte Schilder")
+        signs = copy.deepcopy(gen_mall_schilder.SIGNS)
+        signs[0]["lines"] = ("DIES IST EIN SEHR LANGER LADENNAME DER NICHT MEHR PASST",)
+        self.assert_validation_error(signs, "Schrift zu klein")
+        signs = copy.deepcopy(gen_mall_schilder.SIGNS)
+        signs[2]["alternate"] = None
+        self.assert_validation_error(signs, "Alternativtext")
 
 
 class MinimapGeneratorTests(unittest.TestCase):

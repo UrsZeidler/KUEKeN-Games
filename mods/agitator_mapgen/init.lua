@@ -51,6 +51,8 @@
 agitator_mapgen = {}
 
 local N = "agitator_nodes:"
+local MALL_SIGNS = dofile(minetest.get_modpath("agitator_nodes")
+	.. "/mall_schilder.lua")
 
 -- Legacy-Groesse der 128er-Bestandslevel; abweichende Karten nutzen
 -- level_size(). Level-Origin alle 300 Nodes.
@@ -853,6 +855,22 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 					end
 				elseif c == "T" then
 					place_tree(x, z)
+				end
+			end
+		end
+
+		if cfg.skin == "mall" then
+			for _, sign in ipairs(MALL_SIGNS) do
+				for tile = 0, sign.tiles - 1 do
+					local column = tile % sign.width
+					local row = math.floor(tile / sign.width)
+					local z = sign.z0 + column
+					if sign.side == "xp" then
+						z = sign.z0 + sign.width - 1 - column
+					end
+					local y = ground_y + 6 - row
+					set(lx(sign.x), y, lz(z),
+						minetest.get_content_id(sign.name .. "_" .. tile .. "_base"))
 				end
 			end
 		end
