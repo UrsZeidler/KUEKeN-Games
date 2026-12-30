@@ -66,35 +66,40 @@ Werbetafel-Poster sind eigens generierte 256×256-PNGs. Herkunftstabelle und Reg
 
 - **Shopping Mall (Level 9):** `mall_floor`, `mall_wall`, `mall_ceiling`,
   `mall_bench`, `mall_product` und `mall_bridge` verwenden eigene reduzierte
-  64×64-Texturen. `mall_glass` und `mall_glass_lit` sind transparente
-  `glasslike`-Nodes mit voller Kollision und Unzerstörbarkeit; die beleuchtete
-  Variante hat `light_source = 8`; beide tragen `shop_window = 1` für den
-  stillen Ladenalarm. `mall_water` ist ein nicht begehbarer
-  Flüssigkeits-Node (`liquidtype = "source"`, `walkable = false`,
+  64×64-Texturen. Fünf weitere 64×64-Auslagen zeigen Kleidung, Spielzeug,
+  Flaschen, Schuhe und Hüte; fünf 256×256-Werbeplakate stehen in vier
+  Frontausrichtungen als eigene Nodes zur Verfügung. `mall_glass` und
+  `mall_glass_lit` sind transparente `glasslike`-Nodes mit voller Kollision,
+  Unzerstörbarkeit und `shop_window = 1` für den stillen Ladenalarm; ihre
+  Lichtstufen sind jetzt 3 und 10. Alle Produkte und Plakate bleiben solide
+  und unzerstörbar, lösen aber keinen Ladenalarm aus. Plakate leuchten mit 6
+  und zeigen nur zur angrenzenden Glasfront. `mall_water` ist ein nicht
+  begehbarer Flüssigkeits-Node (`liquidtype = "source"`, `walkable = false`,
   `paramtype = "light"`, `light_source = 6`) und liegt im Mittelstreifen zwei
-  Nodes tief; das Wasser selbst hellt seine Umgebung auf. Die Mall verwendet
-  für 350 `E`-Wasserzaun- und 72 `G`-Brückengeländerzellen denselben transparenten, voll kollisions-
-  aktiven und nicht kletterbaren `fence`-Node wie das Stadion, in der Mall aber
-  nur auf y=1..2; y=3..10 bleibt frei. Eine zusätzliche Mall-Zauntextur ist
-  nicht nötig. Die Lampen stehen nicht in der Kartendatei: Der Mapgen setzt auf
-  begehbaren Zellen mit geradem `x` und `z` ein Panel auf y=10. `mall_light`
-  leuchtet statisch mit 14; die nach ihrer Rasterposition ausgewählten
-  `mall_light_flicker`-Panels schalten per deterministischem ABM zwischen
-  `mall_light_flicker` (14) und `mall_light_dim` (6), ohne `math.random` zu
-  verbrauchen. 14 ist das Luanti-Maximum; die Übersichtskarte zeigt die
-  prozeduralen Deckenlampen nicht. `tools/gen_mall_texturen.py` reproduziert
-  alle elf PNGs aus den danebenstehenden SVG-Wrappern. Die 20 Leuchtreklamen
-  bestehen aus 558 Node-Varianten mit voller Kollision; sie sind unzerstörbar.
-  Statische Schilder leuchten mit 6, zwei Pulse wechseln zwischen 8 und 4,
-  zwei Textwechsel bleiben bei 6. Nur die Gangseite `xp` beziehungsweise `xn`
-  trägt den Atlas-Ausschnitt, alle anderen Flächen bleiben Mall-Wand.
-  `tools/gen_mall_schilder.py` erzeugt 24 opake Atlanten mit höchstens 16
-  Farben, ihre SVG-Wrapper und `mall_schilder.lua`. Die Node-Tiles verwenden
-  `[sheet]`; vier ABMs schalten ohne `math.random`. Sechs Namen verwenden echte
-  Umlaute: `font_text()` liefert die Grundbuchstaben und `draw_sign_text()`
-  ergänzt deren zwei Punkte, ohne eine systemabhängige Zusatzschrift zu
-  benötigen. `mall_schilder.lua` wird als UTF-8 geschrieben. Die Mapgen-
-  Kachelfolge läuft auf `xp` mit z und auf `xn` entgegen z.
+  Nodes tief. Die Mall verwendet für 350 `E`-Wasserzaun- und 72
+  `G`-Brückengeländerzellen denselben transparenten, voll kollisionsaktiven,
+  nicht kletterbaren und unbesprühbaren `fence`-Node wie das Stadion, in der
+  Mall nur auf y=1..2. Die Lampen stehen nicht in der Kartendatei: Der Mapgen
+  setzt auf begehbaren Zellen mit geradem `x` und `z` ein Panel auf y=10.
+  `mall_light` leuchtet statisch mit 14; die nach ihrer Rasterposition
+  ausgewählten `mall_light_flicker`-Panels schalten per deterministischem ABM
+  zwischen 14 und `mall_light_dim` (6), ohne `math.random` zu verbrauchen.
+  Die Übersichtskarte zeigt diese Lampen nicht. `tools/gen_mall_texturen.py`
+  reproduziert alle elf Material-PNGs; beide aufgehellten Glassorten leitet es
+  aus den Original-Wrappern unter `docs/textur-beispiele/mall/original/` ab.
+  `tools/gen_mall_auslagen.py` reproduziert die zehn neuen Auslagentexturen
+  und `mall_auslagen.lua`. Die 21 Leuchtreklamen bestehen aus 582
+  Node-Varianten mit voller Kollision und sind unzerstörbar. Siebzehn
+  statische Schilder und zwei Textwechsel leuchten mit 7, zwei Pulse wechseln
+  zwischen 9 und 6. Das zusätzliche gelbe R11 mit `Schuster - Schustar` sitzt
+  über R06 auf y=7..8; R06 bleibt erhalten. `tools/gen_mall_schilder.py`
+  erzeugt 25 opake Atlanten mit höchstens 16 Farben, ihre SVG-Wrapper und
+  `mall_schilder.lua`. Die Node-Tiles verwenden `[sheet]`; vier ABMs schalten
+  ohne `math.random`. Sechs Namen verwenden echte Umlaute: `font_text()`
+  liefert die Grundbuchstaben und `draw_sign_text()` ergänzt deren zwei
+  Punkte, ohne eine systemabhängige Zusatzschrift zu benötigen.
+  `mall_schilder.lua` wird als UTF-8 geschrieben. Die Mapgen-Kachelfolge
+  läuft auf `xp` mit z und auf `xn` entgegen z.
 
 Die Altstadt-Fachwerk-, Fenster- und Türtexturen sind eigene
 Vektorzeichnungen ohne SharpNet- oder sonstige Fremdquelle. Sie greifen den

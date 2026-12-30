@@ -80,13 +80,16 @@ liefert `nil`; `spawn_cops()` verwendet dann sein Quadrat-Fallback, statt zwei
 identische Wegpunkte zu akzeptieren. Andere Skins erhalten keine zusätzlichen Platzzellen.
 Die Mall-Zeichen `M`, `W`, `V`, `O`, `S` und `B` bauen massive Shop- und
 Sprühwände bis y=10, normales beziehungsweise beleuchtetes Glas auf y=2..4,
-Produkte auf y=1..4 und Bänke auf y=1. `A` ist ein nicht begehbarer
+Produkte auf y=1..4 und Bänke auf y=1. Aus den 6.576 Produkt-Node-Positionen
+wählt der Mapgen ohne `math.random` sechs Produktsorten und 65 einzelne Plakate
+auf y=2..4; jedes Plakat zeigt zur angrenzenden Glasfront. `A` ist ein nicht begehbarer
 Flüssigkeits-Node auf y=-1 und y=0; `E` ergänzt 350 Zellen an den
 Wasserlängskanten. `u` ist begehbarer Brückenboden auf y=0. Die 350 `E`- und
 72 `G`-Zellen verwenden denselben kollisionsaktiven `fence`-Node wie das
 Stadion, aber nur auf y=1..2; y=3..10 bleibt darüber frei. Gänge und Brücken
 bleiben auf y=1..10 frei; y=11 ist durchgehend Mall-Decke. Glas ist transparent,
-aber wie Shopwände, Produkte und Zäune voll kollisionsaktiv.
+aber wie Shopwände, Produkte, Plakate und Zäune voll kollisionsaktiv; normales
+Glas emittiert mit 3, beleuchtetes Glas mit 10, Plakate mit 6.
 
 Die Lampen werden nicht in `level9.txt` gespeichert. Nach dem Deckenbau setzt
 `build_level()` auf jeder Zelle mit `-`, `P`, `C`, `N` oder `u` und geradem `x`
@@ -102,10 +105,12 @@ Zaunzellen sichern Wasser und Brückenränder. Hinzu kommen 20 Shops, 822
 Glasfronten, 1.644 Produktzellen, 30 Bench-Zellen und 32 S-Ziele. Der Spawn
 liegt bei `(75,1)`; Patrouillen akzeptieren auf der Mall zusätzlich `u`, aber
 nicht `E` oder `G`, als Wegzellen. An den 20 Hauptfronten ersetzt `build_level()`
-außerdem Wandzellen auf y=5..6 durch 468 Schilder-Nodes. Die generierte Datei
+außerdem Wandzellen durch 492 Schilder-Nodes. 20 Schilder liegen auf y=5..6;
+das zusätzliche gelbe R11 mit `Schuster - Schustar` liegt über R06 auf y=7..8. Die generierte Datei
 `mods/agitator_nodes/mall_schilder.lua` enthält Namen, Positionen, Atlasnamen,
-Lichtwerte und Phasen. Sechzehn Schilder bleiben statisch; vier ABMs schalten
-zwei Pulse und zwei Textwechsel deterministisch. Entsprechend den UV-Achsen aus
+Lichtwerte und Phasen. Siebzehn Schilder bleiben statisch; vier ABMs schalten
+zwei Pulse und zwei Textwechsel deterministisch. Statische Schilder und
+Textwechsel leuchten mit 7, Pulse zwischen 9 und 6. Entsprechend den UV-Achsen aus
 Luanti 5.18.1 läuft die Kachelfolge bei `xp` mit z und bei `xn` entgegen z;
 Bildoben liegt auf y=6, Bildunten auf y=5. Der gemeinsame `fence`-Node ist mit
 `not_sprayable = 1` gegen Besprühen gesperrt. Beide Glasvarianten tragen
@@ -133,7 +138,8 @@ python3 tools/gen_stadion.py         # Level 8 "Stadion" (192x192)
 python3 tools/gen_stadion_texturen.py # transparente Stadion-Zauntextur
 python3 tools/gen_mall.py             # Level 9 "Shopping Mall" (192x192)
 python3 tools/gen_mall_texturen.py    # elf eigene Mall-Materialtexturen
-python3 tools/gen_mall_schilder.py   # 20 Leuchtreklamen, Atlanten und Lua-Daten
+python3 tools/gen_mall_auslagen.py   # fuenf Produktauslagen und fuenf Plakate
+python3 tools/gen_mall_schilder.py   # 21 Leuchtreklamen, Atlanten und Lua-Daten
 python3 tools/gen_minimap.py          # Minimaps fuer Level 1 bis 9
 ```
 
@@ -175,10 +181,12 @@ beleuchtet), 1.644 Produktzellen, 30 Bench-Zellen, 10 C-, 60 N- und 32
 S-Marker. Der Validator bestätigt 13.248 zusammenhängende begehbare Zellen und
 16 Kapazitätszeugen bei `abstand: 25`. Der Mapgen erzeugt zusätzlich
 3.393 Lampen (2.971 statisch, 422 flackernd) mit höchstens zwei Nodes Abstand.
-`gen_mall_texturen.py` reproduziert elf originale 64×64-PNGs aus ihren
-SVG-Wrappern. `gen_mall_schilder.py` erzeugt zusätzlich 24 Schilder-Atlanten
-mit PNG-/SVG-Wrappern und die gemeinsame Lua-Datendatei; TXT und Minimap
-bleiben davon unverändert.
+`gen_mall_texturen.py` reproduziert elf originale 64×64-PNGs; die beiden
+Glassorten leitet es aus ihren dokumentierten Original-Wrappern ab.
+`gen_mall_auslagen.py` reproduziert fünf Produkte mit 64×64, fünf Plakate mit
+256×256 und `mall_auslagen.lua`. `gen_mall_schilder.py` erzeugt zusätzlich 25
+Schilder-Atlanten mit PNG-/SVG-Wrappern und die gemeinsame Lua-Datendatei; TXT
+und Minimap bleiben davon unverändert.
 Beim damaligen Shift auf vier Level blieben Karten-Nutzdaten und Minimaps
 byteidentisch. Industriebrache und Stadtviertel verwenden Seed 1,
 Marktviertel Seed 2, Nachtlevel Seed 3, Stadtpark Seed 5, Altstadt Seed 6

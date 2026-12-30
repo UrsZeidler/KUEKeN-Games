@@ -200,62 +200,89 @@ verwendet keine Schottertextur mehr.
 
 ## Shopping-Mall-Texturen (Level 9, Issue #88)
 
-Alle elf Mall-Texturen sind originale, für das KUEKeN-Projekt erstellte
-64×64-RGBA-Grafiken ohne externe Bildquelle und ohne übernommene Fremdpixel.
-Die opaken Materialien sind auf höchstens 16 Farben reduziert. Die beiden
-Glassorten enthalten teiltransparente Flächen und deckende Rahmen; die
-beleuchtete Variante verwendet einen warmen, deutlich helleren Rahmen und
-dünnere Reflexionen, damit Produkte dahinter sichtbar bleiben.
+Die elf ursprünglichen Mall-Materialtexturen sind originale, für das
+KUEKeN-Projekt erstellte 64×64-RGBA-Grafiken ohne externe Bildquelle. Neun
+blieben bei der Helligkeitsrevision unverändert; beide Glassorten leitete
+`gen_mall_texturen.py` aus ihren unter `docs/textur-beispiele/mall/original/`
+committeten Original-Wrappern heller und etwas transparenter ab. Normale
+Glasscheiben emittieren jetzt mit 3, beleuchtete mit 10.
 
 | Agitator-Datei | Inhalt |
 |---|---|
 | agitator_mall_floor.png | helle Großformatfliesen mit Fugen |
 | agitator_mall_wall.png | helle Paneelwand mit türkisem Sockelband |
 | agitator_mall_ceiling.png | helle Deckenkacheln |
-| agitator_mall_glass.png | kühles transparentes Schaufensterglas mit Metallrahmen |
-| agitator_mall_glass_lit.png | warmes, eindeutig helles Schaufensterglas |
+| agitator_mall_glass.png | aufgehelltes kühles Schaufensterglas mit Metallrahmen |
+| agitator_mall_glass_lit.png | aufgehelltes warmes Schaufensterglas |
 | agitator_mall_bench.png | Holzplanken und Metallfüße |
-| agitator_mall_product.png | bunte Produktpakete auf Regalböden |
-| agitator_mall_bridge.png | Holzplanken mit dunklen Metallkanten für die drei Wasserübergänge |
+| agitator_mall_product.png | bunte Bücherpakete auf Regalböden |
+| agitator_mall_bridge.png | Holzplanken mit dunklen Metallkanten |
 | agitator_mall_water.png | blaue Wasserfläche mit hellen Wellenlinien |
 | agitator_mall_light.png | helles LED-Deckenpanel |
 | agitator_mall_light_dim.png | gedimmtes LED-Deckenpanel |
 
-`python3 tools/gen_mall_texturen.py` dekodiert die elf committeten
-PNG-Wrapper-SVGs über `gen_industrie_texturen.generate` und schreibt die PNGs
-mit `gen_textures.write_png` byteidentisch neu. Tests pinnen Reproduktion,
-64×64-Größe, Farbzahl, Alpha-Transparenz und das Fehlen von `<path>`-Elementen.
-Dateihashes und die Transformationskette stehen in
-`docs/textur-beispiele/mall/QUELLE.md`. Eine Kontaktbogenprüfung aller elf
-Texturen fand keine Materialartefakte; Wasser und Holzbrücken sind eindeutig
-erkennbar. Die überarbeitete Minimap wurde ebenfalls bildgeprüft: Der
-dunkelblaue Mittelstreifen, beide Längsgänge und drei helle Brücken sind klar
-voneinander trennbar. Die Zaunrevision lässt diese elf Materialtexturen
-unverändert: 350 `E`-Wasserzaun- und 72 `G`-Brückengeländerzellen verwenden
-auf y=1..2 den bereits dokumentierten Stadionzaun `agitator_fence.png`.
-Die Minimap unterscheidet Wasser, `E`-Zäune, `G`-Geländer und begehbare
-Brückenmitten, aber bewusst keine prozeduralen Deckenlampen. Die Gesamtansicht
-mit 576×576 Pixeln wurde bildgeprüft; ein zellgenauer Test vergleicht alle
-36.864 Kartenpositionen mit der Zeichenpalette. Die Wassertextur bleibt unverändert;
-ihre zusätzliche Helligkeit kommt aus `light_source = 6` am Node.
+Neun Material-PNGs dekodiert der Generator aus ihren PNG-Wrapper-SVGs; für
+beide Glasvarianten wendet er die dokumentierte Farb-/Alpha-Tabelle auf die
+Original-Wrapper an und schreibt PNG und finalen Wrapper neu. Tests pinnen
+Reproduktion, 64×64-Größe, Farbzahl, Alpha-Transparenz, die Alt/Neu-
+Helligkeitswerte und das Fehlen von `<path>`-Elementen. Dateihashes und die
+Transformationskette stehen in `docs/textur-beispiele/mall/QUELLE.md`.
+Wasser, Brücken, Zäune und Minimap blieben unverändert; die Wasseremission
+liegt weiterhin bei 6.
 
-Für die 20 Leuchtreklamen erzeugt `tools/gen_mall_schilder.py` zusätzlich 24
-opake Atlanten mit höchstens 16 Farben sowie 24 SVG-Wrapper und die gemeinsame
-`mall_schilder.lua`. Grundlage ist die vom User selbst erstellte SVG-Vorlage
+### Leuchtreklamen
+
+Für die 21 Leuchtreklamen erzeugt `tools/gen_mall_schilder.py` 25 opake
+Atlanten mit höchstens 16 Farben, 25 SVG-Wrapper und die gemeinsame
+`mall_schilder.lua`. Grundlage bleibt die vom User selbst erstellte SVG-Vorlage
 `blinkende-laden-schilder-40-animierte-schilder.svg` mit SHA-256
 `dae4faf628b2395a86ce4c2e14f89e056bd024c4d5c13e77e4e91fd25c1c5cd6`.
-Aus 40 Motiven wurden 20 ausgewählt. Sechs Namen verwenden jetzt echte Umlaute.
-Da die PIL-Standardfont ÄÖÜäöü durch Ersatzkästchen ersetzt, liefert
-`font_text()` die Grundbuchstaben und `draw_sign_text()` ergänzt zwei Punkte
-pro Umlaut; eine systemabhängige Zusatzschrift ist nicht nötig. Der Validator
-akzeptiert ASCII und ÄÖÜäöü, `mall_schilder.lua` wird als UTF-8 geschrieben.
-Zwanzig Basis-Atlanten, zwei Dim- und zwei Alternativtext-Atlanten werden über
-`[sheet]` in 64×64-Kacheln zerlegt. Die Mapgen-Folge läuft gemäß den
-Luanti-UV-Achsen auf `xp` mit z und auf `xn` entgegen z. Alle 48 PNG-/SVG-
-Dateien und die Lua-Datei sind byteidentisch reproduzierbar; sämtliche 24
-Atlanten wurden gemeinsam bildgeprüft und die acht von der Umlautrevision
-betroffenen Zustände erneut. Dabei gab es keine Ersatzkästchen, abgeschnittenen
-Texte oder unleserlichen Umlautpunkte.
+Der Standardhintergrund wurde von `(74,81,120)` auf `(82,90,130)` aufgehellt;
+der Dimfaktor stieg von 0,70 auf 0,80. Siebzehn statische Schilder und zwei
+Textwechsel leuchten mit 7, zwei Pulse zwischen 9 und 6. Das zusätzliche gelbe
+R11 trägt exakt `Schuster - Schustar`, verwendet Hintergrund
+`(250,198,55)` und Text `(45,35,20)` und sitzt über dem unveränderten R06 auf
+y=7..8. Damit entstehen 492 Basis-Nodes und 582 Node-Varianten.
+
+Sechs Namen verwenden echte Umlaute. Da die PIL-Standardfont ÄÖÜäöü durch
+Ersatzkästchen ersetzt, liefert `font_text()` die Grundbuchstaben und
+`draw_sign_text()` ergänzt zwei Punkte pro Umlaut; eine systemabhängige
+Zusatzschrift ist nicht nötig. Der Validator akzeptiert ASCII und ÄÖÜäöü,
+`mall_schilder.lua` wird als UTF-8 geschrieben. Die Mapgen-Folge läuft gemäß
+den Luanti-UV-Achsen auf `xp` mit z und auf `xn` entgegen z. Alle 50 PNG-/SVG-
+Dateien und die Lua-Datei sind byteidentisch reproduzierbar. Die Bildprüfung
+der Helligkeitsrevision fand lesbare Texte, ein kontrastreiches R11 und keine
+abgeschnittenen Motive.
+
+### Produktauslagen und Werbeplakate nach User-Uploads
+
+Der User stellte sechs selbst erstellte beziehungsweise generierte SVGs bereit:
+eine 1400×1240-Datei mit fünf 400×560-Werbeplakaten sowie fünf 64×64-
+Produktgrafiken für Kleidung, Spielzeug, Flaschen, Schuhe und Hüte. Die
+Upload-Hashes, C2PA-Hinweise und finalen Dateihashes stehen in
+`docs/textur-beispiele/mall/QUELLE.md`; es wird keine externe Bildquelle oder
+Fremdlizenz angenommen.
+
+Die fünf Plakate wurden einmalig mit CairoSVG gerendert, exakt an ihren
+Gruppengrenzen zugeschnitten, mit LANCZOS auf 256×256 skaliert und mit
+MEDIANCUT auf 16 Farben ohne Dithering reduziert. 128×128 wurde nach der
+Bildprüfung wegen der kleinen Banner- und Unterzeilen verworfen. Die
+Produktgrafiken behalten ihre ursprünglichen 16–63 Farben, damit keine feinen
+Pixeldetails verloren gehen. CairoSVG ist nur ein Ableitungswerkzeug und keine
+neue Repo-Laufzeitabhängigkeit: `tools/gen_mall_auslagen.py` dekodiert die
+committeten PNG-Wrapper mit dem vorhandenen Projekt-Decoder und schreibt alle
+zehn PNGs sowie `mall_auslagen.lua` byteidentisch neu.
+
+Im Mapgen ersetzen die neuen Nodes deterministisch einen Teil der bisherigen
+Buchendauslagen, ohne `level9.txt`, die Minimap oder `math.random` zu
+verändern. Von 6.576 Produkt-Node-Positionen bleiben 1.041 Bücher-Nodes;
+5.470 Nodes verteilen sich auf die fünf neuen Produktsorten und 65 Nodes auf
+die fünf Plakatmotive. Die Plakate erscheinen 13/14/12/14/12-mal in der
+Reihenfolge Bäckerei/Rabe/Drogerie/Lampen/Lotterie und auf den Seiten
+xp/xn/zp/zn insgesamt 11/9/27/18-mal. Jedes Plakat liegt einzeln auf y=2..4,
+leuchtet mit 6 und besitzt nur auf der zur Glasfront gerichteten Seite das
+Plakatbild. Produkte und Plakate sind voll kollisionsaktiv, unzerstörbar und
+tragen im Gegensatz zu den Glasscheiben kein `shop_window`.
 
 Für die oben genannten Industrie-Fremdquellen gilt:
 CC-Lizenz: https://creativecommons.org/publicdomain/zero/1.0/

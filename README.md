@@ -150,8 +150,11 @@ verbinden beide Seiten über 180 Brückenstrukturzellen, davon 108 begehbar.
 350 `E`-Wasserzaunzellen und 72 `G`-Brückengeländerzellen verwenden denselben
 kollisionsaktiven Stadionzaun auf y=1..2; y=3..10 bleibt darüber frei. In den
 Shopblöcken links und rechts liegen 20 nicht betretbare Geschäfte mit 822 großen
-Schaufenstern, davon 548 beleuchtet, und 1.644 Produktzellen dahinter. Das Glas
-ist transparent, aber voll kollisionsaktiv. 30 Bench-Zellen lockern die breiten
+Schaufenstern, davon 548 beleuchtet, und 1.644 O-Produktzellen dahinter. Deren
+6.576 Node-Positionen zeigen deterministisch sechs Produktsorten und 65
+ausgerichtete Werbeplakate; `level9.txt` und die Minimap bleiben dafür unverändert. Das Glas
+ist transparent, aber voll kollisionsaktiv; normales Glas leuchtet mit 3,
+beleuchtetes Glas mit 10. 30 Bench-Zellen lockern die breiten
 Längsgänge auf. Shopwände reichen bis y=10, die durchgehende Decke liegt auf
 y=11. Die Lampen stehen nicht in der Kartendatei: `build_level()` setzt auf
 jeder begehbaren Zelle mit geradem `x` und `z` automatisch ein Panel auf y=10.
@@ -159,13 +162,14 @@ Das 2er-Raster erzeugt 3.393 Lampen, davon 2.971 statische und 422 flackernde;
 jede begehbare Zelle ist höchstens zwei Nodes von einer Lampe entfernt. Helle
 Panels nutzen mit 14 das Luanti-Maximum; `mall_light_dim` und das Wasser
 emittieren mit 6. Die Übersichtskarte zeigt bewusst keine Deckenlampen oder
-Leuchtreklamen. Über den 20 Shops sitzen prozedural platzierte Schilder auf
-y=5..6: 16 leuchten statisch mit 6, vier wechseln deterministisch zwischen
-8/4 oder ihren Textvarianten. 24 Atlanten versorgen über `[sheet]` 558
-registrierte Node-Varianten; 468 Basis-Nodes werden platziert. Die UV-Zuordnung
-folgt auf `xp` mit z und auf `xn` entgegen z; sechs Namen verwenden echte
-Umlaute, deren Punkte der Generator selbst zeichnet. `level9.txt` bleibt dafür
-unverändert. 32 S-Ziele liegen an den Shopfronten. Der Spawn `(75,1)` steht am
+Leuchtreklamen. Über den 20 Shops sitzen 21 prozedural platzierte Schilder:
+17 leuchten statisch mit 7, zwei Pulse wechseln zwischen 9 und 6, zwei
+Textwechsel bleiben bei 7. Das zusätzliche gelbe R11 mit `Schuster - Schustar`
+sitzt über R06 auf y=7..8; R06 bleibt auf y=5..6 erhalten. 25 Atlanten
+versorgen über `[sheet]` 582 registrierte Node-Varianten; 492 Basis-Nodes
+werden platziert. Die UV-Zuordnung folgt auf `xp` mit z und auf `xn` entgegen
+z; sechs Namen verwenden echte Umlaute, deren Punkte der Generator selbst
+zeichnet. `level9.txt` bleibt dafür unverändert. 32 S-Ziele liegen an den Shopfronten. Der Spawn `(75,1)` steht am
 oberen Ende des linken Längsgangs; 13.248 Wegezellen sind zusammenhängend
 erreichbar.
 
@@ -185,8 +189,10 @@ Sie lassen sich mit `python3 tools/gen_industriebrache.py` (Level 1),
 Türtexturen der Altstadt, `python3 tools/gen_plattenbau_texturen.py` die
 reduzierte Plattenbaufassade, `python3 tools/gen_stadion_texturen.py` die
 transparente Stadion-Zauntextur, `python3 tools/gen_mall_texturen.py` die
-elf Mall-Materialtexturen und `python3 tools/gen_mall_schilder.py` die 24
-Schilder-Atlanten samt Lua-Platzierungsdaten; anschließend schreibt
+elf Mall-Materialtexturen, `python3 tools/gen_mall_auslagen.py` fünf
+Produktauslagen und fünf Werbeplakate samt Lua-Daten und
+`python3 tools/gen_mall_schilder.py` die 25 Schilder-Atlanten samt
+Lua-Platzierungsdaten; anschließend schreibt
 `python3 tools/gen_minimap.py` alle neun Minimaps.
 Änderungen gehören in die Generatoren.
 

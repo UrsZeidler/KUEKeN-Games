@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 819/819 Behavior-Checks und 86/86 Unittests grün.
+  Stand: 820/820 Behavior-Checks und 90/90 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -53,8 +53,9 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   sowie Maler-Routen-Review, geschlossene Altstadt-Türen und zweigeschossige
   Fachwerkaltstadt, NPC-Reachability (PR #110), Plattenbau-Siedlung
   als Level 7, Stadion als Level 8, Stadion-Patrouillen-Review und Shopping
-  Mall als Level 9 inklusive Leuchtreklamen, Zaun-Schutz und stillem Ladenalarm:
-  Funktionen 302/302 (100 %), Zeilen 5079/5119 (99 %). Der Zeilen-Nenner kommt
+  Mall als Level 9 inklusive Leuchtreklamen, Zaun-Schutz, stillem Ladenalarm,
+  Mall-Helligkeit, gelbem R11 und neuen Schaufensterauslagen:
+  Funktionen 304/304 (100 %), Zeilen 5135/5175 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -1939,3 +1940,63 @@ die Luanti-5.18.1-UV-Quellen, Python, Lupa und die Projekt-Stubs. Ein erneuter
 nativer Playtest steht aus: tatsächlich lesbare Schilder auf beiden Gangseiten,
 Umlautdarstellung, Zaunmeldung, Anfahrt und Fenstersuche des alarmierten Cops,
 Wasser, Licht, Flackern, Kollision und ABM-Performance.
+
+## Mall-Helligkeit, gelbes R11 und neue Schaufensterauslagen
+
+Follow-up zu PR #114 nach der nativen Rückmeldung, dass die korrigierten
+Schilder gut aussehen. Der Standard-Schildhintergrund stieg von
+`(74,81,120)` auf `(82,90,130)`, der Dimfaktor von 0,70 auf 0,80. Statische
+Schilder und Textwechsel leuchten mit 7, Pulse zwischen 9 und 6. Das zusätzliche
+gelbe R11 trägt exakt `Schuster - Schustar` und liegt auf y=7..8 über dem
+unveränderten R06. Damit gibt es 21 Schilder, 25 Atlanten, 492 Basis-Nodes und
+582 Node-Varianten; die vier deterministischen ABMs bleiben unverändert.
+
+Beide Glassorten leitete `gen_mall_texturen.py` aus nun committeten Original-
+Wrappern unter `docs/textur-beispiele/mall/original/` ab. Ihre RGB-Mittelwerte
+steigen, die Alpha-Mittelwerte sinken; die Node-Lichtstufen steigen von 0/8 auf
+3/10. Produkte und Plakate dahinter bleiben sichtbar und lösen keinen Alarm aus.
+
+Sechs weitere User-Uploads lieferten fünf 400×560-Werbeplakate in einer
+1400×1240-SVG und fünf 64×64-Produktauslagen. Die Plakate wurden exakt
+zugeschnitten, mit LANCZOS auf 256×256 skaliert und auf 16 Farben reduziert;
+128×128 war nach der Bildprüfung zu klein. Die Produkte behalten ihre
+ursprünglichen 16–63 Farben. Upload- und Final-Hashes sowie die vollständige
+Ableitungskette stehen in `docs/textur-beispiele/mall/QUELLE.md`. CairoSVG war
+nur das einmalige Ableitungswerkzeug; `gen_mall_auslagen.py` reproduziert die
+committeten Wrapper ohne diese Zusatzabhängigkeit.
+
+Der Mapgen verteilt ohne `math.random` und ohne TXT-/Minimap-Änderung auf
+6.576 Produkt-Node-Positionen 1.041 bisherige Bücher-Nodes, 5.470 Nodes der
+fünf neuen Produktsorten und 65 einzelne Plakate auf y=2..4. Die Motive
+Bäckerei/Rabe/Drogerie/Lampen/Lotterie zählen 13/14/12/14/12, die Seiten
+xp/xn/zp/zn 11/9/27/18. Fünf Produkt-Nodes und 20 seitenabhängige Plakat-Nodes
+sind solide, unzerstörbar und haben kein `shop_window`; Plakate leuchten
+mit 6 und zeigen nur zur angrenzenden Glasfront.
+
+Verifikation dieser Revision:
+- 820/820 Behavior-Checks, einschließlich aller 6.576 Auslagen, 65 Plakate,
+  492 Schilder-Platzierungen und 582 Schilder-Varianten.
+- Elf fokussierte Generator-/Texturtests grün; Alt/Neu-Glaswerte, Dimfaktor,
+  R11 und byteidentische Reproduktion sind gepinnt.
+- Neun Mutationsproben mit exakter Attribution und byteidentischen Restores:
+  Dimfaktor und R11-Text jeweils ein fokussierter Unittest-FAIL; R11-Höhe zwei
+  FAILs, 818/820; Glaslicht ein FAIL, 819/820; Glasfarben ein fokussierter
+  Unittest-FAIL; Plakatauswahl zwei FAILs, 818/820; Plakatausrichtung ein
+  FAIL, 819/820; Produktformel zwei FAILs, 818/820; Plakatgröße ein
+  fokussierter Reproduktionstest-FAIL. Danach 820/820 und elf fokussierte
+  Tests frisch grün. Schnelle Python-Mutationen erfordern `PYTHONDONTWRITEBYTECODE=1`
+  beziehungsweise entfernte `__pycache__`, damit gleiche Zeitstempel keine
+  veralteten Bytecode-Dateien wiederverwenden.
+- Vierzehn Generatorläufe über 379 Dateien ohne Hash-Diff; Level 1–9, alle
+  TXT-Dateien und Minimaps blieben unverändert.
+
+Offen bleibt der native Playtest der neuen Helligkeit, R11-Position, Plakat-
+leserichtung auf vier Frontausrichtungen, Sicht hinter beiden Glassorten und
+Performance.
+- Vollständiger Abschlusslauf: 90/90 Unittests in 269 s, 12/12 Detection-
+  Tests, Luacheck mit 26 Dateien ohne Befund, Pyflakes und Whitespace sauber.
+  Coverage mit 570-s-Timeout: 304/304 Funktionen und 5135/5175 Zeilen (99 %),
+  40 bekannte Restzeilen; agitator_nodes 244/244, agitator_mapgen 1136/1140.
+- Finale Kontaktbögen aller 25 Schilder-Atlanten und zehn Auslagentexturen:
+  keine konkreten Probleme, keine abgeschnittenen Motive oder starken
+  Artefakte; R11 exakt und die sehr kleinen Plakat-Fußzeilen noch entzifferbar.

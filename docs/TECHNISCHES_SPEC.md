@@ -695,6 +695,12 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   1.644 O-Produktzellen, 32 S-Sprühziele, 30 B-Bänke, 13.069 `-`-Wegzellen und
   108 `u`-Brückenzellen. Glas liegt auf y=2..4, ist transparent und `glasslike`,
   aber voll kollisionsaktiv und unzerstörbar; direkt dahinter stehen Produkte.
+  Normales Glas emittiert mit 3, beleuchtetes Glas mit 10. Aus den 6.576
+  Produkt-Node-Positionen wählt der Mapgen deterministisch 1.041 Nodes mit
+  Büchern, 5.470 Nodes mit fünf neuen Produktsorten sowie 65 Plakate. Die fünf Plakatmotive erscheinen
+  13/14/12/14/12-mal auf xp/xn/zp/zn=11/9/27/18; jedes Plakat leuchtet mit 6
+  und zeigt nur zur angrenzenden Glasfront. Produkte und Plakate sind solide,
+  unzerstörbar und tragen kein `shop_window`.
   Wasser ist ein nicht begehbarer Flüssigkeits-Node auf y=-1 und y=0 und
   emittiert mit `paramtype = "light"` und `light_source = 6`; Brücken sind
   begehbarer Boden auf y=0. Shopwände und Sprühwände reichen bis y=10,
@@ -709,15 +715,16 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   höchstens zwei Nodes Manhattan-Abstand zur nächsten Lampe. Durch das Entfernen der früheren
   Lichtbelegung veränderten sich neun Passantenmarker bei der neutralen
   Neuverteilung; Spawn und alle zehn Cops bleiben identisch.
-  Zusätzlich ersetzt `build_level()` an 20 Hauptfronten Wandzellen auf y=5..6
-  durch 468 Leuchtreklamen-Basis-Nodes. `tools/gen_mall_schilder.py` erzeugt
-  24 Atlanten und `mods/agitator_nodes/mall_schilder.lua` als gemeinsame
+  Zusätzlich ersetzt `build_level()` an 20 Hauptfronten Wandzellen durch 492
+  Leuchtreklamen-Basis-Nodes. 20 Schilder liegen auf y=5..6; das zusätzliche
+  gelbe R11 mit `Schuster - Schustar` liegt über R06 auf y=7..8.
+  `tools/gen_mall_schilder.py` erzeugt 25 Atlanten und `mods/agitator_nodes/mall_schilder.lua` als gemeinsame
   Datenquelle für Positionen, Node-Varianten und Animationsparameter. Die
   Tile-Namen nutzen `[sheet:<breite>x2:<x>,<y>]`. Entsprechend den UV-Achsen
   aus Luanti 5.18.1 läuft die Kachelfolge auf `xp` mit z und auf `xn` entgegen
-  z; Bildoben liegt auf y=6, Bildunten auf y=5. Sechzehn Schilder leuchten
-  statisch mit 6, zwei Pulse wechseln zwischen 8 und 4, zwei Textwechsel
-  zwischen Name und Aufruf bei jeweils 6. Sechs Namen verwenden echte Umlaute:
+  z; Bildoben liegt beim Standard-Schild auf y=6, Bildunten auf y=5, bei R11
+  entsprechend auf y=8 und y=7. Siebzehn Schilder leuchten statisch mit 7,
+  zwei Pulse wechseln zwischen 9 und 6, zwei Textwechsel bei jeweils 7. Sechs Namen verwenden echte Umlaute:
   `font_text()` liefert die Grundbuchstaben, `draw_sign_text()` ergänzt deren
   zwei Punkte und `mall_schilder.lua` wird als UTF-8 geschrieben. Der Validator
   akzeptiert ASCII und ÄÖÜäöü und weist andere Unicode-Zeichen zurück.
@@ -732,8 +739,8 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   erreichte Zellen sowie durchgehende zweistöckige Zäune. Der Behavior-Test
   prüft außerdem Wasser- und Restlicht mit 6, helle Panels mit maximal 14,
   jede prozedurale Lampe und jede lampenfreie Zelle auf y=10 sowie sämtliche
-  468 Schilder-Platzierungen, UV-Eckkacheln, 558 Node-Varianten und vier
-  Schilder-ABMs sowie Zaun-Sprühschutz, stummer Schaufensteralarm nur für den
+  6.576 Auslagen mit 65 Plakaten, 492 Schilder-Platzierungen, UV-Eckkacheln,
+  582 Node-Varianten und vier Schilder-ABMs sowie Zaun-Sprühschutz, stummer Schaufensteralarm nur für den
   nächsten Cop und dessen Suche am Fenster.
   Alle 60 NPC-Spawns und 1.200 Wanderziele bleiben auf Wegen und Brücken, 16
   S-Positionen bilden den Kapazitätszeugen. Level 9 beginnt bei Origin x=2400
