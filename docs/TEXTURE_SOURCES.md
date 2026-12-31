@@ -125,7 +125,9 @@ für Reproduktion und Lizenznachweis erhalten.
 64x64-Vektorzeichnungen ohne externe Bildquelle. Die untere Hälfte enthält
 Holzfelder und einen Messinggriff, die obere ein Vierfachfenster; Steinrahmen
 und Holzplanken sind aufeinander abgestimmt. Level 6 setzt die beiden soliden
-Nodes mit `house_doors: closed` nach den Werbetafeln ein.
+Nodes mit `house_doors: closed` nach den Werbetafeln ein. Level 10 verwendet
+dieselben PNGs unverändert in den unzerstörbaren `government_door_*`-Nodes an
+22 Straßenseiten; es entstehen keine neuen Texturdateien.
 
 `agitator_fachwerk.png` sowie `agitator_window_altstadt.png`,
 `agitator_window_altstadt_curtain.png`, `agitator_window_altstadt_dark.png`
@@ -290,3 +292,43 @@ CC-Lizenz: https://creativecommons.org/publicdomain/zero/1.0/
 Die Quellenverweise und die Hinweise auf Scouser/opengameart.org sind bei
 jeder Weiterverwendung mitzufuehren. Sie stehen zusaetzlich in den SVG-
 `title`/`desc`-Angaben und in den QUELLE.md-Dateien der genannten Ordner.
+
+## Regierungsviertel-Texturen (Level 10, Issue #89)
+
+Die elf neuen Texturen sind originale deterministische PIL-Zeichnungen ohne
+externe Bildpixel oder Systemfont. Acht Materialtexturen einschließlich des
+Glases sind 64×64 groß; das Warnschild ist ein 128×128-Atlas über
+`[sheet:2x2:x,y]` auf vier Nodes, beide Fahnen sind 128×256-Atlanten über
+`[sheet:2x4:x,y]` auf je acht Nodes verteilt. Alle PNGs haben höchstens 16
+Farben und eigene base64-SVG-Wrapper.
+`tools/gen_regierung_texturen.py` reproduziert sämtliche 22 PNG-/SVG-Dateien
+byteidentisch. Der Warntext lautet exakt `RASEN BETRETEN, STRENGSTENS
+VERBOTEN`; die Bildprüfung fand alle vier Zeilen lesbar und ohne Ersatzkästchen.
+Glas, verlängerte Fahnen und die korrigierte Schildzusammensetzung wurden
+zusätzlich in einer schematischen Südansicht und einem Tür-Querschnitt mit
+offener Nische bildgeprüft. Nach der zwischenzeitlichen Umstellung auf die
+dunkle Level-Mauer verwenden der Kubus und alle H-Gebäude wieder die hellen
+Regierungsmaterialien; nur die eigentliche Levelbegrenzung bleibt aus
+`perimeter`. Die zehn zusätzlichen Wandlampen sind entfernt. Die Texturdateien
+selbst blieben bei dieser Materialkorrektur unverändert. Ein schematischer Südvergleich bestätigt
+den helleren Kubus, unveränderte Tür und Sturz sowie schwarze Fahne links und
+blaue Fahne rechts. Ein weiterer Vergleich zeigt den H-Flügel mit heller
+Fassade, Sockel, Gesims, Fensterreihen und eigenem Dach; die native Wirkung
+bleibt offen.
+
+`government_lawn` verwendet weiterhin die oben dokumentierte SharpNet-
+Grastextur, erhält aber eigene Gruppen für den Rasenalarm und die NPC-Sperre;
+auch die acht Großbäume stehen auf diesem Boden. `government_water` verwendet
+die neue eigene Wassertextur. Wände, Fenster, Türglas, Fahnen, Stein, Säulen
+und Dach sind eigene Regierungsmaterialien. Details, sämtliche SHA-256-Hashes
+und die Reproduktionskommandos stehen in
+`docs/textur-beispiele/regierung/QUELLE.md`.
+
+Die Architekturrecherche nutzt die offizielle Seite der Bundesregierung und
+die Website des Architekturbüros Schultes Frank nur als Referenz. Das Wikimedia-Panorama
+`Bundeskanzleramt 2015.jpg` von Perituss steht unter geprüfter **CC0-1.0**-
+Lizenz; es wird nicht in die Texturen übernommen. Das Brunnenfoto von
+Kritzolina steht unter geprüfter **CC-BY-SA-4.0**-Lizenz und wird ebenfalls
+nur referenziert, nicht abgeleitet. Es wurden keine externen Bilder heruntergeladen oder ins
+Repo übernommen. Der hochgeladene User-Entwurf bleibt die geometrische
+Maßgabe; Upload-Hash und Abgrenzungen sind in der QUELLE.md dokumentiert.

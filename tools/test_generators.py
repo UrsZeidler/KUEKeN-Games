@@ -10,7 +10,7 @@ import tempfile
 import unittest
 import zlib
 
-from PIL import Image, ImageStat
+from PIL import Image, ImageDraw, ImageStat
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -27,6 +27,8 @@ import gen_mall_texturen
 import gen_minimap
 import gen_plattenbau as plattenbau
 import gen_plattenbau_texturen
+import gen_regierung as regierung
+import gen_regierung_texturen
 import gen_stadion as stadion
 import gen_stadion_texturen
 import gen_stadtpark as stadtpark
@@ -41,7 +43,7 @@ LEVELS = os.path.join(ROOT, "mods", "agitator_mapgen", "levels")
 class LevelGeneratorTests(unittest.TestCase):
     def test_committed_levels_are_reproducible(self):
         modules = (gen_industriebrache, gen_level_maps, gen_level3, stadtpark,
-                   altstadt, plattenbau, stadion, mall)
+                   altstadt, plattenbau, stadion, mall, regierung)
         old_dirs = {module: module.LEVELS_DIR for module in modules}
         for module, old_dir in old_dirs.items():
             self.addCleanup(setattr, module, "LEVELS_DIR", old_dir)
@@ -52,8 +54,8 @@ class LevelGeneratorTests(unittest.TestCase):
                 for module in modules:
                     module.main()
             self.assertEqual(sorted(os.listdir(tmp)),
-                             [f"level{i}.txt" for i in (1, 2, 3, 4, 5, 6, 7, 8, 9)])
-            for level in (1, 2, 3, 4, 5, 6, 7, 8, 9):
+                             sorted(f"level{i}.txt" for i in range(1, 11)))
+            for level in range(1, 11):
                 with open(os.path.join(LEVELS, f"level{level}.txt")) as fh:
                     expected = fh.read()
                 with open(os.path.join(tmp, f"level{level}.txt")) as fh:
@@ -83,6 +85,11 @@ class LevelGeneratorTests(unittest.TestCase):
             9: ("! zeit: 480", "! symbole: 8", "! cops: 10", "! passanten: 60",
                 "! abstand: 25", "! spieler_min: 4", "! spieler_max: 10",
                 "! seed: 9", "! skin: mall"),
+            10: ("! zeit: 720", "! symbole: 12", "! cops: 30", "! passanten: 40",
+                 "! abstand: 25", "! spieler_min: 5", "! spieler_max: 12",
+                 "! seed: 10", "! tageszeit: 0.75", "! polizei_tempo: 3.4",
+                 "! skin: regierung", "! house_floors: 3",
+                 "! house_doors: closed"),
         }
         for level, headers in expected.items():
             with self.subTest(level=level):
@@ -1250,6 +1257,188 @@ class MallSignTests(unittest.TestCase):
         self.assert_validation_error(signs, "Nur ASCII und ÄÖÜäöü")
 
 
+class RegierungGeneratorTests(unittest.TestCase):
+    def test_karte_ist_reproduzierbar_und_valide(self):
+        grid = regierung.make_grid()
+        regierung.validate(grid)
+        with open(os.path.join(LEVELS, "level10.txt"), encoding="ascii") as fh:
+            self.assertEqual(regierung.make_map(grid), fh.read())
+        expected = {
+            "#": 1020, ",": 26085, "-": 20246, "A": 8, "B": 184,
+            "C": 30, "G": 6231, "H": 8820, "I": 64, "K": 1950,
+            "N": 40, "P": 1, "S": 24, "T": 8, "W": 613, "Z": 212,
+        }
+        for char, count in expected.items():
+            self.assertEqual(sum(row.count(char) for row in grid), count, char)
+        self.assertEqual(len(regierung.regions(grid, "K")), 1)
+        self.assertEqual(len(regierung.regions(grid, "H")), 6)
+        self.assertEqual(len(regierung.regions(grid, "I")), 4)
+        self.assertEqual(len(regierung.regions(grid, "G")), 11)
+        self.assertEqual(len(regierung.regions(grid, "A")), 4)
+        self.assertEqual(len(regierung.regions(grid, "T")), 8)
+        self.assertEqual(len(regierung.regions(grid, "Z")), 1)
+
+    def test_wege_cops_warnschilder_und_spruehziele(self):
+        grid = regierung.make_grid()
+        seen = regierung.reachable(grid, regierung.SPAWN, regierung.OPEN)
+        self.assertEqual(len(seen), 46402)
+        player_seen = regierung.reachable(grid, regierung.SPAWN, regierung.PLAYER)
+        self.assertEqual(len(player_seen), 52633)
+        for x in range(120, 133):
+            for z in range(144, 233):
+                self.assertIn(grid[z][x], regierung.OPEN, (x, z, grid[z][x]))
+        self.assertEqual(regierung.cells_with_char(grid, "T"), set(regierung.TREES))
+        self.assertFalse((regierung.cells_with_char(grid, "G")
+                          | regierung.cells_with_char(grid, "T"))
+                         & regierung.ROAD_CELLS)
+        cops = regierung.cells_with_char(grid, "C")
+        self.assertEqual(len(cops), 30)
+        ordered = sorted(cops)
+        for index, cell in enumerate(ordered):
+            self.assertGreater(
+                regierung.distance_squared(cell, regierung.SPAWN),
+                regierung.COP_SPAWN_MIN_DISTANCE ** 2)
+            for other in ordered[index + 1:]:
+                self.assertGreater(
+                    regierung.distance_squared(cell, other),
+                    regierung.COP_PAIR_MIN_DISTANCE ** 2)
+        road_cells = regierung.cells_with_char(grid, "-")
+        road_cells |= regierung.cells_with_char(grid, ",")
+        road_cells |= cops
+        road_cells |= regierung.cells_with_char(grid, "N")
+        self.assertEqual(regierung.reachable(grid, min(cops), regierung.ROAD), road_cells)
+        witness = regierung.spray_capacity_witness(grid, seen)
+        self.assertEqual(len(witness), 24)
+        self.assertGreater(len(witness), regierung.META["symbole"])
+        for region in regierung.regions(grid, "A"):
+            self.assertEqual(len(region), 2)
+            for x, z in region:
+                self.assertEqual(z, regierung.WARNING_Z)
+                self.assertEqual(grid[z - 1][x], "G")
+                self.assertIn((x, z + 1), seen)
+
+    def test_validator_erkennt_geometrie_und_kapazitaetsfehler(self):
+        original = regierung.make_grid()
+        mutations = []
+        bad = copy.deepcopy(original)
+        bad[20][128] = "-"
+        mutations.append(("Kubus", bad))
+        bad = copy.deepcopy(original)
+        bad[52][80] = "-"
+        mutations.append(("Saeule", bad))
+        bad = copy.deepcopy(original)
+        x, z = min(regierung.cells_with_char(bad, "Z"))
+        bad[z][x] = ","
+        mutations.append(("Brunnenzaun", bad))
+        bad = copy.deepcopy(original)
+        bad[regierung.WARNING_Z][60] = ","
+        mutations.append(("Warnschild", bad))
+        bad = copy.deepcopy(original)
+        bad[144][56] = ","
+        mutations.append(("Rasen", bad))
+        bad = copy.deepcopy(original)
+        bad[166][62] = ","
+        mutations.append(("Baum", bad))
+        bad = copy.deepcopy(original)
+        bad[160][128] = "G"
+        mutations.append(("Mittlerer Weg", bad))
+        bad = copy.deepcopy(original)
+        bad[105][40] = "G"
+        mutations.append(("Wegedurchgang", bad))
+        bad = copy.deepcopy(original)
+        x, z = min(regierung.cells_with_char(bad, "S"))
+        bad[z][x] = ","
+        mutations.append(("Spruehziel", bad))
+        bad = copy.deepcopy(original)
+        x, z = min(regierung.cells_with_char(bad, "C"))
+        bad[z][x] = ","
+        mutations.append(("Cop", bad))
+        for name, grid in mutations:
+            with self.subTest(name=name):
+                with self.assertRaises(AssertionError):
+                    regierung.validate(grid)
+
+    def test_produktiv_minimap_akzeptiert_level_10_und_regierung_palette(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = os.path.join(tmp, "minimap.png")
+            with contextlib.redirect_stdout(io.StringIO()):
+                gen_minimap.render_map(
+                    os.path.join(LEVELS, "level10.txt"), output)
+            width, height, pixels = gen_textures.read_png(output)
+        self.assertEqual((width, height), (768, 768))
+        pal = gen_minimap.REGIERUNG_PALETTE
+        self.assertEqual(pixels[0][0][:3], pal["#"])
+        self.assertEqual(pixels[88 * 3 + 1][128 * 3 + 1][:3], pal["W"])
+        self.assertEqual(pixels[233 * 3 + 1][60 * 3 + 1][:3], pal["A"])
+        self.assertEqual(pixels[244 * 3 + 1][128 * 3 + 1][:3], pal["P"])
+        self.assertEqual(pixels[166 * 3 + 1][62 * 3 + 1][:3], pal["T"])
+        self.assertEqual(pixels[160 * 3 + 1][128 * 3 + 1][:3], pal["-"])
+        self.assertIs(gen_minimap.palette_for("regierung"), pal)
+
+
+class RegierungTextureTests(unittest.TestCase):
+    def test_committed_dateien_sind_reproduzierbar(self):
+        old_dir = gen_regierung_texturen.TEX_DIR
+        self.addCleanup(setattr, gen_regierung_texturen, "TEX_DIR", old_dir)
+        with tempfile.TemporaryDirectory() as tmp:
+            gen_regierung_texturen.TEX_DIR = tmp
+            with contextlib.redirect_stdout(io.StringIO()):
+                gen_regierung_texturen.main()
+            for name in gen_regierung_texturen.TEXTUREN:
+                for extension in ("png", "svg"):
+                    filename = name + "." + extension
+                    with open(os.path.join(old_dir, filename), "rb") as fh:
+                        expected = fh.read()
+                    with open(os.path.join(tmp, filename), "rb") as fh:
+                        self.assertEqual(fh.read(), expected, filename)
+
+    def test_texturen_sind_reduziert_und_warntext_exakt(self):
+        self.assertEqual(gen_regierung_texturen.WARNING_TEXT,
+                         "RASEN BETRETEN, STRENGSTENS VERBOTEN")
+        self.assertTrue(gen_regierung_texturen.WARNING_TEXT.isascii())
+        for name in gen_regierung_texturen.TEXTUREN:
+            with self.subTest(name=name):
+                png_path = os.path.join(gen_regierung_texturen.TEX_DIR, name + ".png")
+                width, height, rows = gen_textures.read_png(png_path)
+                expected = gen_regierung_texturen.texture_size(name)
+                self.assertEqual((width, height), expected)
+                colors = {pixel for row in rows for pixel in row}
+                self.assertGreater(len(colors), 1)
+                self.assertLessEqual(len(colors), 16)
+                with open(os.path.join(gen_regierung_texturen.TEX_DIR,
+                                       name + ".svg"), encoding="utf-8") as fh:
+                    svg = fh.read()
+                self.assertIn("data:image/png;base64,", svg)
+                self.assertNotIn("<path", svg)
+                if name.endswith("warning"):
+                    self.assertIn(gen_regierung_texturen.WARNING_TEXT, svg)
+
+    def test_warnschrift_passiert_in_jede_zeile(self):
+        image = Image.new("RGBA", (128, 128))
+        draw = ImageDraw.Draw(image)
+        font = gen_regierung_texturen.warning_font(draw)
+        for line in ("RASEN", "BETRETEN,", "STRENGSTENS", "VERBOTEN"):
+            self.assertLessEqual(draw.textlength(line, font=font), 110)
+
+    def test_glas_und_fahnen_haben_eigene_materialien(self):
+        base = os.path.join(gen_regierung_texturen.TEX_DIR)
+        width, height, rows = gen_textures.read_png(
+            os.path.join(base, "agitator_regierung_glass.png"))
+        self.assertEqual((width, height), (64, 64))
+        self.assertTrue(all(pixel[3] < 255 for row in rows for pixel in row))
+        images = {}
+        for color in ("blue", "black"):
+            width, height, rows = gen_textures.read_png(os.path.join(
+                base, "agitator_regierung_flag_" + color + ".png"))
+            self.assertEqual((width, height), (128, 256))
+            images[color] = rows
+        self.assertTrue(any(b > 140 and b > r + 60 and b > g + 30
+                            for row in images["blue"] for r, g, b, _a in row))
+        self.assertTrue(any(r < 60 and g < 60 and b < 60
+                            for row in images["black"] for r, g, b, _a in row))
+        self.assertNotEqual(images["blue"], images["black"])
+
+
 class MinimapGeneratorTests(unittest.TestCase):
     def test_committed_minimaps_sind_reproduzierbar(self):
         old_mapgen = gen_minimap.MAPGEN_TEX
@@ -1261,7 +1450,7 @@ class MinimapGeneratorTests(unittest.TestCase):
             gen_minimap.CORE_TEX = os.path.join(tmp, "core")
             with contextlib.redirect_stdout(io.StringIO()):
                 gen_minimap.main()
-            for level in (1, 2, 3, 4, 5, 6, 7, 8, 9):
+            for level in range(1, 11):
                 name = f"agitator_mapgen_minimap_level{level}.png"
                 with open(os.path.join(old_mapgen, name), "rb") as fh:
                     expected = fh.read()
@@ -1334,6 +1523,18 @@ class PngDecoderTests(unittest.TestCase):
 
         self.assertEqual((width, height), (2, 2))
         self.assertEqual(pixels, rows)
+
+    def test_write_png_respects_width_and_preserves_pixel_bytes(self):
+        rows = [[
+            (1, 2, 3, 4), (5, 6, 7, 8), (9, 10, 11, 12),
+        ]]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "width.png")
+            with contextlib.redirect_stdout(io.StringIO()):
+                gen_textures.write_png(path, 2, 1, rows)
+            width, height, pixels = gen_textures.read_png(path)
+        self.assertEqual((width, height), (2, 1))
+        self.assertEqual(pixels, [rows[0][:2]])
 
 
 class SkinGeneratorTests(unittest.TestCase):

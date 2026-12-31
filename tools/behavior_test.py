@@ -894,12 +894,12 @@ if themef then themef:close() end
 -- Uebersichtskarte: HUD-Bild beim Join, Karten-Grundriss + Markierungen
 -- (Polizisten, andere Spieler) im Wahrnehmungsradius, Update per Globalstep.
 local map_base_ok = true
-for i = 1, 9 do
+for i = 1, 10 do
   local mf = io.open(minetest.get_modpath("agitator_mapgen")
     .. "/textures/agitator_mapgen_minimap_level" .. i .. ".png", "rb")
   if not mf then map_base_ok = false else mf:close() end
 end
-check("Karten-Grundriss-Texturen vorhanden (Level 1-9)", map_base_ok)
+check("Karten-Grundriss-Texturen vorhanden (Level 1-10)", map_base_ok)
 local map_player = make_player("map_test", {x=12, y=1, z=12})
 players_list[#players_list+1] = map_player
 for _, f in ipairs(registered_on_join) do f(map_player) end
@@ -2382,7 +2382,7 @@ do
   agitator.show_level_menu("urs")
   local last3 = shown_formspecs[#shown_formspecs]
   check("Esc vergisst Dropdown-Auswahl (menu_sel aufgeraeumt)", last3 ~= nil
-    and last3.spec:find("level_sel;Level 1,Level 2,Level 3,Level 4,Level 5,Level 6,Level 7,Level 8,Level 9;2]", 1, true) ~= nil,
+    and last3.spec:find("level_sel;Level 1,Level 2,Level 3,Level 4,Level 5,Level 6,Level 7,Level 8,Level 9,Level 10;2]", 1, true) ~= nil,
     tostring(last3 and last3.spec:sub(1, 200)))
 end
 
@@ -3357,13 +3357,13 @@ do
     local levels_ok = #agitator_mapgen.LEVELS > 0
     local detail = {}
     for i, cfg in ipairs(agitator_mapgen.LEVELS) do
-      local expected = i >= 7 and 192 or 128
+      local expected = i == 10 and 256 or (i >= 7 and 192 or 128)
       if cfg.map.w ~= expected or cfg.map.h ~= expected then
         levels_ok = false
         detail[#detail + 1] = ("L%d:%dx%d"):format(i, cfg.map.w, cfg.map.h)
       end
     end
-    check("Mapgen: Levelgroessen (1-6=128, 7-9=192)",
+    check("Mapgen: Levelgroessen (1-6=128, 7-9=192, 10=256)",
       levels_ok, table.concat(detail, " "))
 
     -- Leerzeile INNERHALB der Karte zaehlt als '.'-Zeile + Warning.
@@ -10408,7 +10408,7 @@ do
   local mg = agitator_mapgen
   local cfg6 = mg.LEVELS[6]
   check("Level 6 Altstadt: produktiv geladen",
-    #mg.LEVELS == 9 and cfg6 ~= nil and cfg6.time_limit == 420
+    #mg.LEVELS == 10 and cfg6 ~= nil and cfg6.time_limit == 420
       and cfg6.required_symbols == 7 and cfg6.cops == 8
       and cfg6.civilians == 25 and cfg6.symbol_abstand == 20
       and cfg6.players_min == 3 and cfg6.players_max == 8
@@ -11053,7 +11053,7 @@ do
   local mg = agitator_mapgen
   local cfg7 = mg.LEVELS[7]
   check("Level 7 Plattenbau: produktiv geladen",
-    #mg.LEVELS == 9 and cfg7 ~= nil and cfg7.time_limit == 540
+    #mg.LEVELS == 10 and cfg7 ~= nil and cfg7.time_limit == 540
       and cfg7.required_symbols == 9 and cfg7.cops == 12
       and cfg7.civilians == 35 and cfg7.symbol_abstand == 15
       and cfg7.players_min == 4 and cfg7.players_max == 10
@@ -11333,7 +11333,7 @@ do
   local mg = agitator_mapgen
   local cfg8 = mg.LEVELS[8]
   check("Level 8 Stadion: produktiv geladen",
-    #mg.LEVELS == 9 and cfg8 ~= nil and cfg8.time_limit == 600
+    #mg.LEVELS == 10 and cfg8 ~= nil and cfg8.time_limit == 600
       and cfg8.required_symbols == 10 and cfg8.cops == 15
       and cfg8.civilians == 50 and cfg8.symbol_abstand == 25
       and cfg8.players_min == 5 and cfg8.players_max == 12
@@ -11909,7 +11909,7 @@ do
   local cfg9 = mg.LEVELS[9]
   local origin9 = mg.level_origin(9)
   check("Level 9 Mall: produktiv geladen",
-    #mg.LEVELS == 9 and cfg9 ~= nil and cfg9.time_limit == 480
+    #mg.LEVELS == 10 and cfg9 ~= nil and cfg9.time_limit == 480
       and cfg9.required_symbols == 8 and cfg9.cops == 10
       and cfg9.civilians == 60 and cfg9.symbol_abstand == 25
       and cfg9.players_min == 4 and cfg9.players_max == 10
@@ -12993,9 +12993,9 @@ do
   agitator.level.running = true
   agitator.level.symbols = cfg9.required_symbols
   agitator.win_level()
-  local final9 = agitator.current_level == 9 and agitator.level.running == false
-    and #pending == 0 and started_civilians9 == 60
-  check("Level 9 Mall: Finaler Sieg ohne Auto-Advance mit 60 Passanten", final9,
+  local advance9 = agitator.current_level == 9 and agitator.level.running == false
+    and #pending == 1 and started_civilians9 == 60
+  check("Level 9 Mall: Sieg plant Auto-Advance zu Level 10 mit 60 Passanten", advance9,
     string.format("current=%s running=%s pending=%d civilians=%d",
       tostring(agitator.current_level), tostring(agitator.level.running),
       #pending, started_civilians9))
@@ -13017,6 +13017,931 @@ do
   math.random = saved_random9_final
   players_list, pending = saved_players9, saved_pending9
   vm_last = saved_vm9
+end
+
+do
+  local mg = agitator_mapgen
+  local cfg10 = mg.LEVELS[10]
+  local origin10 = mg.level_origin(10)
+  check("Level 10 Regierung: produktiv geladen",
+    #mg.LEVELS == 10 and cfg10 ~= nil and cfg10.time_limit == 720
+      and cfg10.required_symbols == 12 and cfg10.cops == 30
+      and cfg10.civilians == 40 and cfg10.symbol_abstand == 25
+      and cfg10.players_min == 5 and cfg10.players_max == 12
+      and cfg10.seed == 10 and cfg10.tageszeit == 0.75
+      and cfg10.police_speed == 3.4 and cfg10.skin == "regierung"
+      and cfg10.house_floors == 3 and cfg10.house_doors == "closed"
+      and cfg10.map.w == 256 and cfg10.map.h == 256
+      and origin10.x == 2700 and mg.level_origin(9).x == 2400,
+    string.format("levels=%d cfg=%s origin=%s",
+      #mg.LEVELS, tostring(cfg10 ~= nil), tostring(origin10.x)))
+
+  local spacing10 = true
+  for index = 2, #mg.LEVELS do
+    local previous = mg.LEVELS[index - 1]
+    local previous_origin = mg.level_origin(index - 1)
+    local current_origin = mg.level_origin(index)
+    if previous_origin.x + previous.map.w > current_origin.x then
+      spacing10 = false
+    end
+  end
+  check("Level 10 Regierung: saemtliche Level-Origins ueberlappen nicht",
+    spacing10 and mg.level_origin(9).x + 192 <= origin10.x
+      and origin10.x + 256 <= 3000,
+    string.format("L9ende=%d L10origin=%d L10ende=%d",
+      mg.level_origin(9).x + 192, origin10.x, origin10.x + 256))
+
+  local function map_char10(x, z)
+    if x < 0 or x >= 256 or z < 0 or z >= 256 then return "#" end
+    return cfg10.map.rows[z + 1]:sub(x + 1, x + 1)
+  end
+  local function open10(c)
+    return c == "-" or c == "," or c == "." or c == "P"
+      or c == "C" or c == "N"
+  end
+  local function road10(c)
+    return c == "-" or c == "," or c == "C" or c == "N"
+  end
+
+  local counts10 = {}
+  for z = 0, 255 do
+    for x = 0, 255 do
+      local c = map_char10(x, z)
+      counts10[c] = (counts10[c] or 0) + 1
+    end
+  end
+  local expected_counts10 = {
+    ["#"] = 1020, [","] = 26085, ["-"] = 20246, A = 8, B = 184,
+    C = 30, G = 6231, H = 8820, I = 64, K = 1950, N = 40,
+    P = 1, S = 24, T = 8, W = 613, Z = 212,
+  }
+  local counts_ok10 = true
+  local counts_bad10 = "none"
+  for c, expected in pairs(expected_counts10) do
+    if counts10[c] ~= expected then
+      counts_ok10 = false
+      counts_bad10 = string.format("%s=%s erwartet=%d",
+        c, tostring(counts10[c]), expected)
+      break
+    end
+  end
+  check("Level 10 Regierung: 256er-Raster mit elf Rasenbereichen, acht Baeumen und Brunnenring",
+    counts_ok10 and counts10.G == 6231 and counts10.T == 8 and counts10.K == 1950
+      and counts10.H == 8820 and counts10.I == 64 and counts10.A == 8,
+    counts_bad10)
+
+  local central_path10 = true
+  for x = 120, 132 do
+    for z = 144, 232 do
+      if not open10(map_char10(x, z)) then central_path10 = false end
+    end
+  end
+  check("Level 10 Regierung: Mittlerer Laengsweg und restliche Wegedurchgaenge frei",
+    central_path10 and map_char10(40, 105) == "-"
+      and map_char10(208, 105) == "-" and map_char10(124, 129) == "-"
+      and map_char10(125, 233) ~= "A" and map_char10(126, 233) ~= "A",
+    "zentraler Korridor oder Wegeschneide blockiert")
+
+  local cops10, civilians10 = mg.cop_spawns(10), mg.civilian_spawns(10)
+  local routes10 = #cops10 == 30 and #civilians10 == 40
+  local min_spawn10, min_pair10, min_route10 = math.huge, math.huge, math.huge
+  local bad_routes10 = {}
+  for index, pos in ipairs(cops10) do
+    local x, z = pos.x - origin10.x, pos.z - origin10.z
+    min_spawn10 = math.min(min_spawn10, (x - 128) ^ 2 + (z - 244) ^ 2)
+    for other = index + 1, #cops10 do
+      local other_pos = cops10[other]
+      min_pair10 = math.min(min_pair10,
+        (pos.x - other_pos.x) ^ 2 + (pos.z - other_pos.z) ^ 2)
+    end
+    local route = mg.patrol_route(10, pos, index * 131 + 7)
+    local unique10, length10, route_cells10 = {}, 0, true
+    if route then
+      for wp = 1, #route do
+        local point = route[wp]
+        unique10[string.format("%.0f,%.0f", point.x, point.z)] = true
+        local rx = math.floor(point.x - origin10.x)
+        local rz = math.floor(point.z - origin10.z)
+        if not road10(map_char10(rx, rz)) then route_cells10 = false end
+        if wp > 1 then
+          length10 = length10 + vector.distance(route[wp - 1], point)
+        end
+      end
+    end
+    local unique_count10 = 0
+    for _ in pairs(unique10) do unique_count10 = unique_count10 + 1 end
+    local valid10 = route ~= nil and #route >= 2 and route_cells10
+      and unique_count10 >= 2 and length10 > 0
+    routes10 = routes10 and valid10
+    if not valid10 then bad_routes10[#bad_routes10 + 1] = index end
+    min_route10 = math.min(min_route10, length10)
+  end
+  routes10 = routes10 and min_spawn10 > 1600 and min_pair10 > 400
+  check("Level 10 Regierung: 30 verteilte Cops, 40 Passanten und positive Routen",
+    routes10,
+    string.format("cops=%d civilians=%d routes=%s min_spawn=%.1f min_pair=%.1f min_route=%.1f bad=%s",
+      #cops10, #civilians10, tostring(routes10), math.sqrt(min_spawn10),
+      math.sqrt(min_pair10), min_route10, table.concat(bad_routes10, ",")))
+
+  local saved_vm10 = vm_last
+  local spawn10 = nil
+  mg.build_level(10, function(spawn) spawn10 = spawn end)
+  local function nm10(x, y, z)
+    return minetest.get_node(vector.new(origin10.x + x, y, origin10.z + z)).name
+  end
+  local geometry10 = spawn10 ~= nil and vm_last.emax.y == 32
+    and vector.distance(spawn10, vector.new(origin10.x + 128, 1, origin10.z + 244)) < 0.01
+  local geometry_bad10 = "none"
+  local function geometry_expect10(ok, detail)
+    if not ok and geometry_bad10 == "none" then geometry_bad10 = detail end
+    geometry10 = geometry10 and ok
+  end
+  local function h_shell10(x, z)
+    if map_char10(x, z) ~= "H" then return false end
+    return map_char10(x - 1, z) ~= "H" or map_char10(x + 1, z) ~= "H"
+      or map_char10(x, z - 1) ~= "H" or map_char10(x, z + 1) ~= "H"
+  end
+  local function k_material10(x, z, y)
+    local shell = map_char10(x - 1, z) ~= "K" or map_char10(x + 1, z) ~= "K"
+      or map_char10(x, z - 1) ~= "K" or map_char10(x, z + 1) ~= "K"
+    if not shell then return "air" end
+    if y == 1 or y == 24 then return "agitator_nodes:government_stone" end
+    if y % 4 == 0 and (x + z + y) % 5 ~= 0 then
+      return ((x + z + y) % 7 == 0)
+        and "agitator_nodes:government_window_lit"
+        or "agitator_nodes:government_window"
+    end
+    return "agitator_nodes:government_wall"
+  end
+  local h_regions10 = {
+    { 62, 8, 103, 46 }, { 154, 8, 191, 46 },
+    { 8, 42, 37, 84 }, { 218, 42, 247, 84 },
+    { 8, 125, 22, 228 }, { 233, 125, 247, 228 },
+  }
+  local h_door_list10 = {
+    { 82, 46, 0, 1 }, { 82, 8, 0, -1 }, { 62, 27, -1, 0 },
+    { 172, 46, 0, 1 }, { 172, 8, 0, -1 }, { 191, 27, 1, 0 },
+    { 22, 84, 0, 1 }, { 22, 42, 0, -1 }, { 8, 63, -1, 0 }, { 37, 63, 1, 0 },
+    { 232, 84, 0, 1 }, { 232, 42, 0, -1 }, { 218, 63, -1, 0 }, { 247, 63, 1, 0 },
+    { 15, 228, 0, 1 }, { 15, 125, 0, -1 }, { 8, 176, -1, 0 }, { 22, 176, 1, 0 },
+    { 240, 228, 0, 1 }, { 240, 125, 0, -1 }, { 233, 176, -1, 0 }, { 247, 176, 1, 0 },
+  }
+  local h_door_at10 = {}
+  for _, door in ipairs(h_door_list10) do
+    h_door_at10[door[1] .. "," .. door[2]] = true
+  end
+  local function h_material10(x, z, y)
+    for _, region in ipairs(h_regions10) do
+      if x >= region[1] and x <= region[3]
+          and z >= region[2] and z <= region[4] then
+        local along = (z == region[2] or z == region[4]) and x or z
+        if y == 1 or y == 12 then return "agitator_nodes:government_stone" end
+        if along % 3 == 1 and y >= 3 and y < 12 and y % 4 == 3 then
+          return ((along + y) % 7 == 0)
+            and "agitator_nodes:government_window_lit"
+            or "agitator_nodes:government_window"
+        end
+        return "agitator_nodes:government_wall"
+      end
+    end
+    return "air"
+  end
+  local lamp_count10, door_pairs10 = 0, 0
+  for z = 0, 255 do
+    for x = 0, 255 do
+      local c = map_char10(x, z)
+      if nm10(x, 4, z) == "agitator_nodes:lantern_on" then
+        lamp_count10 = lamp_count10 + 1
+      end
+      if c == "#" then
+        for y = 1, 6 do
+          geometry_expect10(nm10(x, y, z) == "agitator_nodes:perimeter",
+            string.format("Perimeter %d,%d y=%d", x, z, y))
+        end
+      elseif c == "K" then
+        local facade = z == 46 and x >= 120 and x <= 137
+        if not facade then
+          for y = 1, 24 do
+            local expected = k_material10(x, z, y)
+            geometry_expect10(nm10(x, y, z) == expected,
+              string.format("K-Huelle %d,%d y=%d %s", x, z, y, expected))
+          end
+        end
+        geometry_expect10(nm10(x, 25, z) == "agitator_nodes:government_roof", "K-Dach")
+        geometry_expect10(nm10(x, 26, z) == "air", "K-Luft")
+      elseif c == "H" then
+        local boundary = h_shell10(x, z)
+        if boundary then
+          for y = 1, 12 do
+            local expected = h_material10(x, z, y)
+            if h_door_at10[x .. "," .. z] and y == 1 then
+              expected = "agitator_nodes:government_door_lower"
+            elseif h_door_at10[x .. "," .. z] and y == 2 then
+              expected = "agitator_nodes:government_door_upper"
+            end
+            geometry_expect10(nm10(x, y, z) == expected,
+              string.format("H-Wand %d,%d y=%d %s", x, z, y, expected))
+          end
+        end
+        if nm10(x, 1, z) == "agitator_nodes:government_door_lower"
+            and nm10(x, 2, z) == "agitator_nodes:government_door_upper" then
+          door_pairs10 = door_pairs10 + 1
+        end
+        geometry_expect10(nm10(x, 13, z) == "agitator_nodes:government_roof", "H-Dach")
+        local second_ring = not boundary and (h_shell10(x - 1, z)
+          or h_shell10(x + 1, z) or h_shell10(x, z - 1) or h_shell10(x, z + 1))
+        if second_ring then
+          geometry_expect10(nm10(x, 14, z) == "agitator_nodes:government_roof", "H-Dachrand")
+        end
+      elseif c == "I" then
+        for y = 1, 16 do
+          geometry_expect10(nm10(x, y, z) == "agitator_nodes:government_column",
+            string.format("Saeule %d,%d y=%d", x, z, y))
+        end
+        geometry_expect10(nm10(x, 17, z) == "agitator_nodes:government_stone", "Saeulenkappe")
+        geometry_expect10(nm10(x, 18, z) == "air", "Saeulenluft")
+      elseif c == "W" then
+        geometry_expect10(nm10(x, -1, z) == "agitator_nodes:government_stone", "Wassergrund")
+        geometry_expect10(nm10(x, 0, z) == "agitator_nodes:government_water", "Wasser")
+        geometry_expect10(nm10(x, 1, z) == "air", "Wasserluft")
+      elseif c == "B" then
+        geometry_expect10(nm10(x, 0, z) == "agitator_nodes:government_stone", "Brunnenrandboden")
+        geometry_expect10(nm10(x, 1, z) == "agitator_nodes:government_stone", "Brunnenrand")
+        geometry_expect10(nm10(x, 2, z) == "air", "Brunnenrandluft")
+      elseif c == "Z" then
+        geometry_expect10(nm10(x, 0, z) == "agitator_nodes:government_stone", "Zaunboden")
+        for y = 1, 2 do
+          geometry_expect10(nm10(x, y, z) == "agitator_nodes:fence", "Brunnenzaun")
+        end
+        geometry_expect10(nm10(x, 3, z) == "air", "Zaunluft")
+      elseif c == "A" then
+        local column = map_char10(x + 1, z) == "A" and 1 or 0
+        geometry_expect10(nm10(x, 1, z) == "agitator_nodes:government_warning_"
+          .. (2 + column), "Warnschild unten")
+        geometry_expect10(nm10(x, 2, z) == "agitator_nodes:government_warning_"
+          .. column, "Warnschild oben")
+        geometry_expect10(nm10(x, 3, z) == "air", "Warnschildluft")
+      elseif c == "T" then
+        geometry_expect10(nm10(x, 0, z) == "agitator_nodes:government_lawn", "Baumrasen")
+        for y = 1, 10 do
+          geometry_expect10(nm10(x, y, z) == "agitator_nodes:tree_trunk",
+            string.format("Grossbaumstamm %d,%d y=%d", x, z, y))
+        end
+        for y = 7, 13 do
+          local rad = (y == 7 or y == 13) and 2 or 3
+          for dx = -rad, rad do
+            for dz = -rad, rad do
+              if dx * dx + dz * dz <= rad * rad + 2 then
+                local expected = (dx == 0 and dz == 0 and y <= 10)
+                  and "agitator_nodes:tree_trunk" or "agitator_nodes:tree_leaves"
+                geometry_expect10(nm10(x + dx, y, z + dz) == expected,
+                  string.format("Grossbaumkrone %d,%d y=%d dx=%d dz=%d", x, z, y, dx, dz))
+              end
+            end
+          end
+        end
+        geometry_expect10(nm10(x, 14, z) == "air", "Grossbaumluft")
+      elseif c == "G" then
+        geometry_expect10(nm10(x, 0, z) == "agitator_nodes:government_lawn", "Geschuetzter Rasen")
+        geometry_expect10(nm10(x, 1, z) == "air", "Rasenluft")
+      elseif c == "S" then
+        geometry_expect10(nm10(x, 1, z) == "agitator_nodes:government_stone", "S-Sockel")
+        for y = 2, 4 do
+          geometry_expect10(nm10(x, y, z) == "agitator_nodes:government_wall", "S-Wand")
+        end
+        geometry_expect10(nm10(x, 5, z) == "air", "S-Luft")
+      elseif c == "-" or c == "P" or c == "C" or c == "N" then
+        geometry_expect10(nm10(x, 0, z) == "agitator_nodes:asphalt", "Strasse")
+        geometry_expect10(nm10(x, 1, z) == "air" and nm10(x, 2, z) == "air", "Strassenluft")
+      elseif c == "," then
+        geometry_expect10(nm10(x, 0, z) == "agitator_nodes:cobble", "Platz")
+        geometry_expect10(nm10(x, 1, z) == "air" and nm10(x, 2, z) == "air", "Platzluft")
+      end
+    end
+  end
+  for y = 1, 24 do
+    for x = 120, 137 do
+      local expected = k_material10(x, 46, y)
+      if y <= 7 and (x == 122 or x == 128 or x == 129 or x == 135) then
+        expected = "agitator_nodes:government_stone"
+      elseif y <= 7 and ((x >= 123 and x <= 127) or (x >= 130 and x <= 134)) then
+        expected = "agitator_nodes:government_glass"
+      end
+      if y == 8 and x >= 122 and x <= 135 then
+        expected = "agitator_nodes:government_stone"
+      end
+      for _, flag in ipairs({
+        { key = "blue", x = 120 },
+        { key = "black", x = 136 },
+      }) do
+        if (x == flag.x or x == flag.x + 1) and y >= 7 and y <= 10 then
+          local column = flag.x + 1 - x
+          local row = 10 - y
+          expected = "agitator_nodes:government_flag_" .. flag.key
+            .. "_" .. (column + 2 * row)
+        end
+      end
+      geometry_expect10(nm10(x, y, 46) == expected,
+        string.format("Kanzleramtstuer %d y=%d %s", x, y, expected))
+    end
+  end
+  for x = 123, 134 do
+    if x <= 127 or x >= 130 then
+      for y = 1, 7 do
+        geometry_expect10(nm10(x, y, 45) == "air", "Wand hinter Glastuer")
+      end
+    end
+  end
+  geometry_expect10(nm10(128, 12, 20) == "air", "Kubus innen nicht hohl")
+  check("Level 10 Regierung: Regierungsmaterialien, H-Huellen, Nische, Fahnen, Grossbaeume, Brunnen und Schilder zellgenau",
+    geometry10, geometry_bad10)
+
+  local doors_ok10 = door_pairs10 == 22 and #h_door_list10 == 22
+  for _, door in ipairs(h_door_list10) do
+    local x, z, ox, oz = door[1], door[2], door[3], door[4]
+    doors_ok10 = doors_ok10
+      and nm10(x, 1, z) == "agitator_nodes:government_door_lower"
+      and nm10(x, 2, z) == "agitator_nodes:government_door_upper"
+      and road10(map_char10(x + ox, z + oz))
+      and nm10(x + ox, 1, z + oz) == "air"
+      and nm10(x + ox, 2, z + oz) == "air"
+  end
+  for _, part in ipairs({ "lower", "upper" }) do
+    local def = registered_nodes["agitator_nodes:government_door_" .. part]
+    doors_ok10 = doors_ok10 and def ~= nil and def.walkable == true
+      and def.groups ~= nil and def.groups.unbreakable == 1
+      and def.tiles[1] == "agitator_door_" .. part .. ".png"
+  end
+  check("Level 10 Regierung: 22 geschlossene Haustueren an den Strassenseiten",
+    doors_ok10, string.format("pairs=%d", door_pairs10))
+
+  local lawn_def10 = registered_nodes["agitator_nodes:government_lawn"]
+  local water_def10 = registered_nodes["agitator_nodes:government_water"]
+  local warning_ok10 = lawn_def10 ~= nil and lawn_def10.walkable == true
+    and lawn_def10.groups ~= nil and lawn_def10.groups.protected_lawn == 1
+    and lawn_def10.groups.npc_blocked == 1
+    and water_def10 ~= nil and water_def10.walkable == false
+    and water_def10.liquidtype == "source" and water_def10.drowning == 1
+    and water_def10.liquid_renewable == false
+    and water_def10.groups ~= nil and water_def10.groups.not_sprayable == 1
+  for tile = 0, 3 do
+    local def = registered_nodes["agitator_nodes:government_warning_" .. tile]
+    local column, row = tile % 2, math.floor(tile / 2)
+    local expected = "agitator_regierung_warning.png^[sheet:2x2:"
+      .. column .. "," .. row .. "]"
+    warning_ok10 = warning_ok10 and def ~= nil and def.tiles[5] == expected
+      and def.light_source == 4 and def.groups ~= nil
+      and def.groups.not_sprayable == 1 and def.groups.unbreakable == 1
+  end
+  check("Level 10 Regierung: Rasen-, Wasser- und vier Warnschild-Nodes mit korrekten Eigenschaften",
+    warning_ok10, "Node-Definitionen")
+  local glass_def10 = registered_nodes["agitator_nodes:government_glass"]
+  local facade_nodes_ok10 = glass_def10 ~= nil and glass_def10.walkable == true
+    and glass_def10.drawtype == "glasslike" and glass_def10.light_source == 3
+    and glass_def10.groups ~= nil and glass_def10.groups.unbreakable == 1
+    and glass_def10.groups.not_sprayable == 1
+  for _, color in ipairs({ "blue", "black" }) do
+    for tile = 0, 7 do
+      local def = registered_nodes["agitator_nodes:government_flag_" .. color .. "_" .. tile]
+      local column, row = tile % 2, math.floor(tile / 2)
+      local expected = "agitator_regierung_flag_" .. color
+        .. ".png^[sheet:2x4:" .. column .. "," .. row .. "]"
+      facade_nodes_ok10 = facade_nodes_ok10 and def ~= nil and def.walkable == true
+        and def.tiles[5] == expected and def.groups ~= nil
+        and def.groups.unbreakable == 1 and def.groups.not_sprayable == 1
+    end
+  end
+  check("Level 10 Regierung: Glas blockiert und sechzehn Fahnenkacheln sind unbespruehbar",
+    facade_nodes_ok10, "Glas- und Fahnen-Node-Definitionen")
+  check("Level 10 Regierung: Keine zusaetzlichen Wandlampen",
+    lamp_count10 == 0, string.format("lamp_count=%d", lamp_count10))
+  local warning_key10 = minetest.pos_to_string(vector.new(origin10.x + 60, 1, origin10.z + 233))
+  local warning_direct10 = TagAgitator.graffiti.place_graffiti(
+    vector.new(origin10.x + 60, 1, origin10.z + 233), { x = 0, y = 0, z = 1 }, nil)
+  check("Level 10 Regierung: Warnschild nimmt kein Graffiti an",
+    warning_direct10 == false and TagAgitator.graffiti.storage[warning_key10] == nil,
+    string.format("direct=%s", tostring(warning_direct10)))
+  TagAgitator.graffiti.remove_entry(warning_key10)
+
+  local free_map10, free_count10 = {}, 0
+  for z = 0, 255 do
+    for x = 0, 255 do
+      local ground_def = registered_nodes[nm10(x, 0, z)]
+      local feet_def = registered_nodes[nm10(x, 1, z)]
+      local head_def = registered_nodes[nm10(x, 2, z)]
+      local free = ground_def and ground_def.walkable
+        and not (feet_def and feet_def.walkable)
+        and not (head_def and head_def.walkable)
+      if free then
+        free_map10[z * 256 + x] = true
+        free_count10 = free_count10 + 1
+      end
+    end
+  end
+  local reached_map10 = { [244 * 256 + 128] = true }
+  local queue10 = { { 128, 244 } }
+  local head10 = 1
+  while queue10[head10] do
+    local cur = queue10[head10]
+    head10 = head10 + 1
+    for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+      local nx, nz = cur[1] + d[1], cur[2] + d[2]
+      if nx >= 0 and nx < 256 and nz >= 0 and nz < 256 then
+        local key = nz * 256 + nx
+        if free_map10[key] and not reached_map10[key] then
+          reached_map10[key] = true
+          queue10[#queue10 + 1] = { nx, nz }
+        end
+      end
+    end
+  end
+  local reached_count10, sealed_h10, sealed_k10 = 0, 0, 0
+  local reach_ok10 = true
+  for _ in pairs(reached_map10) do reached_count10 = reached_count10 + 1 end
+  for z = 0, 255 do
+    for x = 0, 255 do
+      local c = map_char10(x, z)
+      local reached = reached_map10[z * 256 + x] == true
+      local player_cell = open10(c) or c == "G"
+      if reached ~= player_cell then reach_ok10 = false end
+      if c == "H" and free_map10[z * 256 + x] and not reached then
+        sealed_h10 = sealed_h10 + 1
+      elseif c == "K" and free_map10[z * 256 + x] and not reached then
+        sealed_k10 = sealed_k10 + 1
+      end
+    end
+  end
+  check("Level 10 Regierung: 52633 Spielerzellen erreicht, Rasen betretbar und H-/K-Innenraeume versiegelt",
+    reach_ok10 and reached_count10 == 52633 and free_count10 > reached_count10
+      and sealed_h10 > 0 and sealed_k10 > 0,
+    string.format("free=%d reached=%d sealed_h=%d sealed_k=%d ok=%s",
+      free_count10, reached_count10, sealed_h10, sealed_k10, tostring(reach_ok10)))
+
+  local npc_home10 = civilians10[1]
+  local npc_base_ok10 = agitator_npcs.wander.is_reachable_spot(npc_home10, 10, npc_home10)
+  local npc_lawn10 = vector.new(origin10.x + 56, 1, origin10.z + 144)
+  local npc_lawn_ok10 = not agitator_npcs.wander.is_reachable_spot(npc_lawn10, 10, npc_home10)
+  check("Level 10 Regierung: NPC-Navigation sperrt geschuetzten Rasen",
+    npc_base_ok10 and npc_lawn_ok10,
+    string.format("base=%s lawn=%s", tostring(npc_base_ok10), tostring(npc_lawn_ok10)))
+
+  local function npc_bad10(pos)
+    local x = math.floor(pos.x - origin10.x)
+    local z = math.floor(pos.z - origin10.z)
+    if x < 0 or x >= 256 or z < 0 or z >= 256 then return true end
+    local c = map_char10(x, z)
+    return reached_map10[z * 256 + x] ~= true or c == "G" or c == "T"
+  end
+  local saved_random10_npc = math.random
+  local random_state10_npc = 1
+  local function random10_npc(a, b)
+    random_state10_npc = (random_state10_npc * 74 + 39) % 2147483647
+    local value = random_state10_npc / 2147483647
+    if a ~= nil and b ~= nil then
+      return a + math.floor(value * (b - a + 1))
+    end
+    if a ~= nil then return 1 + math.floor(value * a) end
+    return value
+  end
+  local saved_objects10_npc = #objects_list
+  math.random = random10_npc
+  local spawned10_npc = agitator_npcs.spawn_civilians(10, 40)
+  local spawn_total10_npc, spawn_bad10_npc = 0, 0
+  for index = saved_objects10_npc + 1, #objects_list do
+    local obj = objects_list[index]
+    local ent = obj and obj:get_luaentity()
+    if ent and ent.name == "agitator_npcs:passant" then
+      spawn_total10_npc = spawn_total10_npc + 1
+      if npc_bad10(obj:get_pos()) then spawn_bad10_npc = spawn_bad10_npc + 1 end
+    end
+  end
+  check("Level 10 Regierung: 40 NPC-Spawns auf erreichbaren Nicht-Rasen-Zellen",
+    spawned10_npc == 40 and spawn_total10_npc == 40 and spawn_bad10_npc == 0,
+    string.format("spawned=%d total=%d bad=%d",
+      spawned10_npc, spawn_total10_npc, spawn_bad10_npc))
+  for index = #objects_list, saved_objects10_npc + 1, -1 do
+    objects_list[index]:remove()
+    objects_list[index] = nil
+  end
+  local wander_total10, wander_bad10, wander_moved10 = 0, 0, 0
+  random_state10_npc = 991
+  for _, base in ipairs(civilians10) do
+    local entity = { home_origin = base,
+      object = { get_pos = function() return base end } }
+    for _ = 1, 20 do
+      local target = agitator_npcs.wander.wander_target(entity)
+      wander_total10 = wander_total10 + 1
+      if npc_bad10(target) then wander_bad10 = wander_bad10 + 1 end
+      if target.x ~= base.x or target.z ~= base.z then wander_moved10 = wander_moved10 + 1 end
+    end
+  end
+  math.random = saved_random10_npc
+  agitator_npcs.wander.reset_navigation()
+  check("Level 10 Regierung: 800 Wanderziele bleiben auf Wegen und verlassen den Rasen nicht",
+    wander_total10 == 800 and wander_bad10 == 0 and wander_moved10 > 40,
+    string.format("total=%d bad=%d moved=%d",
+      wander_total10, wander_bad10, wander_moved10))
+
+  do
+    local passant_def10 = registered_entities["agitator_npcs:passant"]
+    local saved_objects10_move = #objects_list
+    local saved_random10_move = math.random
+    random_state10_npc = 6
+    math.random = random10_npc
+    local move_start10 = vector.new(origin10.x + 147, 1, origin10.z + 172)
+    local move_obj10 = minetest.add_entity(move_start10, "agitator_npcs:passant",
+      string.format("%d,%d,%d", move_start10.x, move_start10.y, move_start10.z))
+    local move_ent10 = move_obj10 and move_obj10:get_luaentity()
+    local move_setup_ok10 = move_ent10 ~= nil
+    local lawn_entries10, first_lawn_entry10, target_changes10 = 0, nil, 0
+    if move_ent10 then
+      move_ent10.level_index = 10
+      move_ent10.home_origin = move_start10
+      move_ent10.check_timer = 999
+      move_ent10.stuck_timer = 0
+      move_ent10.block_log_timer = 999
+      move_ent10.still_log_timer = 999
+      move_ent10.target = vector.new(origin10.x + 161, 1, origin10.z + 172)
+      local initial_ground10 = minetest.get_node(
+        vector.new(origin10.x + 148, 0, origin10.z + 172))
+      local initial_def10 = registered_nodes[initial_ground10.name]
+      move_setup_ok10 = initial_def10 ~= nil and initial_def10.groups ~= nil
+        and initial_def10.groups.npc_blocked == 1
+      local previous_target10 = move_ent10.target
+      for step = 1, 200 do
+        passant_def10.on_step(move_ent10, 0.2)
+        if move_ent10.target ~= previous_target10 then
+          target_changes10 = target_changes10 + 1
+          previous_target10 = move_ent10.target
+        end
+        local velocity10 = move_obj10:get_velocity()
+        local pos10 = move_obj10:get_pos()
+        move_obj10:set_pos(vector.new(pos10.x + velocity10.x * 0.2,
+          pos10.y, pos10.z + velocity10.z * 0.2))
+        local new_pos10 = move_obj10:get_pos()
+        local ground_y10 = math.floor(new_pos10.y + 0.6) - 1
+        local ground10 = minetest.get_node(vector.new(
+          math.floor(new_pos10.x), ground_y10, math.floor(new_pos10.z)))
+        local ground_def10 = registered_nodes[ground10.name]
+        if ground_def10 and ground_def10.groups
+            and ground_def10.groups.npc_blocked == 1 then
+          lawn_entries10 = lawn_entries10 + 1
+          if not first_lawn_entry10 then first_lawn_entry10 = step end
+        end
+      end
+    end
+    local move_final10 = move_obj10
+      and minetest.pos_to_string(move_obj10:get_pos()) or "nil"
+    math.random = saved_random10_move
+    for index = #objects_list, saved_objects10_move + 1, -1 do
+      objects_list[index]:remove()
+      objects_list[index] = nil
+    end
+    agitator_npcs.wander.reset_navigation()
+    check("Level 10 Regierung: Echte NPC-Bewegung und Ausweichen betreten keinen Rasen",
+      move_setup_ok10 and lawn_entries10 == 0 and target_changes10 > 0,
+      string.format("setup=%s entries=%d first=%s changes=%d final=%s",
+        tostring(move_setup_ok10), lawn_entries10, tostring(first_lawn_entry10),
+        target_changes10, move_final10))
+  end
+
+  do
+    local saved_active10 = TagAgitator.police.active
+    local saved_players10 = players_list
+    local saved_pending10 = pending
+    local saved_objects10 = #objects_list
+    local saved_current10 = agitator.current_level
+    local saved_running10 = agitator.level.running
+    local saved_random10_alarm = math.random
+    local saved_captured10 = TagAgitator.captured.is_captured
+    TagAgitator.police.active = {}
+    players_list, pending = {}, {}
+    agitator.current_level = 10
+    agitator.level.running = true
+    agitator.reset_grass_alarms()
+    local outside10 = vector.new(origin10.x + 56, 1, origin10.z + 143)
+    local target10 = vector.new(origin10.x + 56, 1, origin10.z + 144)
+    local player10 = make_player("regierung_grass", outside10)
+    players_list = { player10 }
+    players_by_name["regierung_grass"] = player10
+    local near_obj10 = minetest.add_entity(
+      vector.new(target10.x + 4, 1, target10.z), "tag_agitator:police")
+    local far_obj10 = minetest.add_entity(
+      vector.new(target10.x + 20, 1, target10.z), "tag_agitator:police")
+    local near10 = near_obj10:get_luaentity()
+    local far10 = far_obj10:get_luaentity()
+    near10.state, far10.state = "PATROL", "PATROL"
+    near10.waypoints, far10.waypoints = nil, nil
+    near10.female, far10.female = false, false
+    local alarm_sounds10 = #played_sounds
+    agitator.check_grass_alarms(0.1)
+    local outside_ok10 = near10.state == "PATROL" and far10.state == "PATROL"
+    player10:set_pos(target10)
+    agitator.check_grass_alarms(0.1)
+    local entry_ok10 = outside_ok10 and near10.state == "CHASE"
+      and far10.state == "PATROL" and near10.target == nil
+      and near10.searching == false and near10.last_known ~= nil
+      and vector.distance(near10.last_known, target10) < 0.01
+    agitator.check_grass_alarms(1.0)
+    local standing_ok10 = near10.state == "CHASE" and far10.state == "PATROL"
+    check("Level 10 Regierung: Rasenalarm beim Betreten, naechster freier Cop und stumm",
+      entry_ok10 and standing_ok10 and #played_sounds == alarm_sounds10,
+      string.format("outside=%s entry=%s standing=%s near=%s far=%s sounds=+%d",
+        tostring(outside_ok10), tostring(entry_ok10), tostring(standing_ok10),
+        near10.state, far10.state, #played_sounds - alarm_sounds10))
+
+    player10:set_pos(outside10)
+    agitator.check_grass_alarms(0.1)
+    player10:set_pos(target10)
+    agitator.check_grass_alarms(0.1)
+    local cooldown_ok10 = far10.state == "PATROL"
+    player10:set_pos(outside10)
+    agitator.check_grass_alarms(8.1)
+    player10:set_pos(target10)
+    agitator.check_grass_alarms(0.1)
+    local second_ok10 = cooldown_ok10 and far10.state == "CHASE"
+      and far10.target == nil and far10.last_known ~= nil
+      and vector.distance(far10.last_known, target10) < 0.01
+      and near10.state == "CHASE"
+    check("Level 10 Regierung: Acht Sekunden Cooldown und zweiter Alarm nimmt naechsten freien Cop",
+      second_ok10,
+      string.format("cooldown=%s second=%s near=%s far=%s",
+        tostring(cooldown_ok10), tostring(second_ok10), near10.state, far10.state))
+
+    players_list = {}
+    near_obj10:set_pos(vector.new(target10.x, 1, target10.z + 1))
+    math.random = function() return 0.5 end
+    police_def.on_step(near10, 0.1)
+    local search_ok10 = near10.searching == true and near10.search_target ~= nil
+      and near10.last_known ~= nil and vector.distance(near10.last_known, target10) < 0.01
+    check("Level 10 Regierung: Alarmierter Cop sucht um die Rasenposition",
+      search_ok10,
+      string.format("searching=%s target=%s",
+        tostring(near10.searching), tostring(near10.search_target ~= nil)))
+
+    do
+      local saved_spray_active10 = TagAgitator.graffiti.active
+      local saved_spray_cooldowns10 = TagAgitator.graffiti.cooldowns
+      local saved_shake10 = TagAgitator.config.spray_shake_sound
+      TagAgitator.graffiti.active = {}
+      TagAgitator.graffiti.cooldowns = {}
+      TagAgitator.config.spray_shake_sound = ""
+      near10.state, far10.state = "PATROL", "PATROL"
+      near10.target, far10.target = nil, nil
+      near10.last_known, far10.last_known = nil, nil
+      near10.searching, far10.searching = false, false
+      agitator.reset_grass_alarms()
+      players_list = { player10 }
+      player10:set_pos(outside10)
+      local spray_under10 = vector.new(target10.x, 0, target10.z)
+      local spray_point10 = {
+        type = "node", under = spray_under10,
+        above = vector.new(target10.x, 1, target10.z),
+      }
+      local spray_can10 = registered_craftitems["tag_agitator:spray_can"]
+      local function start_spray10(point)
+        spray_can10.on_use(nil, player10, point)
+        return TagAgitator.graffiti.active["regierung_grass"]
+      end
+      local spray_sounds10 = #played_sounds
+      local first_job10 = start_spray10(spray_point10)
+      local first_ok10 = first_job10 ~= nil and near10.state == "CHASE"
+        and far10.state == "PATROL" and near10.target == nil
+        and near10.searching == false and near10.last_known ~= nil
+        and vector.distance(near10.last_known, target10) < 0.01
+      local first_target10 = near10.last_known and vector.new(
+        near10.last_known.x, near10.last_known.y, near10.last_known.z)
+      local duplicate_job10 = start_spray10(spray_point10)
+      local duplicate_ok10 = duplicate_job10 == first_job10
+        and near10.state == "CHASE" and far10.state == "PATROL"
+      TagAgitator.graffiti.cancel_spray(player10)
+      local second_job10 = start_spray10(spray_point10)
+      local cooldown_ok10 = second_job10 ~= nil and second_job10 ~= first_job10
+        and near10.state == "CHASE" and far10.state == "PATROL"
+      TagAgitator.graffiti.cancel_spray(player10)
+      agitator.check_grass_alarms(8.2)
+      local third_job10 = start_spray10(spray_point10)
+      local second_ok10 = third_job10 ~= nil and near10.state == "CHASE"
+        and far10.state == "CHASE" and far10.last_known ~= nil
+        and vector.distance(far10.last_known, target10) < 0.01
+        and first_target10 ~= nil and near10.last_known ~= nil
+        and vector.distance(near10.last_known, first_target10) < 0.01
+      TagAgitator.graffiti.cancel_spray(player10)
+      check("Level 10 Regierung: Spruehstart auf Rasen alarmiert naechsten Cop stumm",
+        first_ok10 and duplicate_ok10 and #played_sounds == spray_sounds10,
+        string.format("first=%s duplicate=%s near=%s far=%s sounds=+%d",
+          tostring(first_ok10), tostring(duplicate_ok10),
+          near10.state, far10.state, #played_sounds - spray_sounds10))
+      check("Level 10 Regierung: Spruehalarm teilt Cooldown und nimmt spaeter naechsten freien Cop",
+        cooldown_ok10 and second_ok10 and #played_sounds == spray_sounds10,
+        string.format("cooldown=%s second=%s near=%s far=%s sounds=+%d",
+          tostring(cooldown_ok10), tostring(second_ok10),
+          near10.state, far10.state, #played_sounds - spray_sounds10))
+
+      local ordinary_under10 = nil
+      local ordinary_z10 = 1
+      while ordinary_z10 <= 254 and not ordinary_under10 do
+        for x = 1, 254 do
+          if map_char10(x, ordinary_z10) == "H"
+              and nm10(x, 0, ordinary_z10) == "agitator_nodes:grass" then
+            ordinary_under10 = vector.new(origin10.x + x, 0, origin10.z + ordinary_z10)
+            break
+          end
+        end
+        ordinary_z10 = ordinary_z10 + 1
+      end
+      near10.state, far10.state = "PATROL", "PATROL"
+      near10.target, far10.target = nil, nil
+      near10.last_known, far10.last_known = nil, nil
+      near10.searching, far10.searching = false, false
+      agitator.reset_grass_alarms()
+      player10:set_pos(outside10)
+      local ordinary_job10 = ordinary_under10 and start_spray10({
+        type = "node", under = ordinary_under10,
+        above = vector.new(ordinary_under10.x, 1, ordinary_under10.z),
+      })
+      local ordinary_spray_ok10 = ordinary_job10 ~= nil
+        and near10.state == "PATROL" and far10.state == "PATROL"
+      if ordinary_job10 then TagAgitator.graffiti.cancel_spray(player10) end
+      TagAgitator.captured.is_captured = function() return true end
+      agitator.reset_grass_alarms()
+      local captured_job10 = start_spray10(spray_point10)
+      local captured_spray_ok10 = captured_job10 == nil
+        and near10.state == "PATROL" and far10.state == "PATROL"
+      TagAgitator.captured.is_captured = saved_captured10
+      check("Level 10 Regierung: Gewöhnliches Gras und Gefangene loesen keinen Spruehalarm aus",
+        ordinary_spray_ok10 and captured_spray_ok10
+          and #played_sounds == spray_sounds10,
+        string.format("ordinary=%s captured=%s sounds=+%d",
+          tostring(ordinary_spray_ok10), tostring(captured_spray_ok10),
+          #played_sounds - spray_sounds10))
+      TagAgitator.graffiti.active = saved_spray_active10
+      TagAgitator.graffiti.cooldowns = saved_spray_cooldowns10
+      TagAgitator.config.spray_shake_sound = saved_shake10
+      agitator.reset_grass_alarms()
+    end
+
+    local ordinary10 = nil
+    local ordinary_z10 = 1
+    while ordinary_z10 <= 254 and not ordinary10 do
+      for x = 1, 254 do
+        if map_char10(x, ordinary_z10) == "H"
+            and nm10(x, 0, ordinary_z10) == "agitator_nodes:grass" then
+          ordinary10 = vector.new(origin10.x + x, 1, origin10.z + ordinary_z10)
+          break
+        end
+      end
+      ordinary_z10 = ordinary_z10 + 1
+    end
+    near10.state, far10.state = "PATROL", "PATROL"
+    near10.target, far10.target = nil, nil
+    near10.last_known, far10.last_known = nil, nil
+    near10.searching, far10.searching = false, false
+    agitator.reset_grass_alarms()
+    players_list = { player10 }
+    player10:set_pos(ordinary10 or outside10)
+    agitator.check_grass_alarms(0.1)
+    local ordinary_ok10 = ordinary10 ~= nil and near10.state == "PATROL"
+      and far10.state == "PATROL"
+    player10:set_pos(target10)
+    TagAgitator.captured.is_captured = function() return true end
+    agitator.reset_grass_alarms()
+    agitator.check_grass_alarms(0.1)
+    local captured_ok10 = near10.state == "PATROL" and far10.state == "PATROL"
+    check("Level 10 Regierung: Gewöhnliches Gras und gefangene Spieler loesen keinen Rasenalarm aus",
+      ordinary_ok10 and captured_ok10 and #played_sounds == alarm_sounds10,
+      string.format("ordinary=%s captured=%s sounds=+%d",
+        tostring(ordinary_ok10), tostring(captured_ok10), #played_sounds - alarm_sounds10))
+
+    TagAgitator.captured.is_captured = saved_captured10
+    agitator.level.running = false
+    agitator.check_grass_alarms(0.1)
+    agitator.reset_grass_alarms()
+    players_by_name["regierung_grass"] = nil
+    for index = #objects_list, saved_objects10 + 1, -1 do
+      objects_list[index]:remove()
+      objects_list[index] = nil
+    end
+    TagAgitator.police.active = saved_active10
+    players_list = saved_players10
+    pending = saved_pending10
+    agitator.current_level = saved_current10
+    agitator.level.running = saved_running10
+    math.random = saved_random10_alarm
+  end
+
+  local saved_current10_map = agitator.current_level
+  agitator.current_level = 10
+  local edge_player10 = make_player("regierung_edge",
+    vector.new(origin10.x + 255, 1, origin10.z + 255))
+  local edge_texture10 = agitator.minimap_texture(edge_player10)
+  check("Level 10 Regierung: Bereich und HUD nutzen 256er-Grenzen und 768er-Minimap",
+    agitator.in_level_area(vector.new(origin10.x + 255, 1, origin10.z + 255))
+      and not agitator.in_level_area(vector.new(origin10.x + 256, 1, origin10.z))
+      and not agitator.in_level_area(vector.new(origin10.x, 1, origin10.z + 256))
+      and edge_texture10 ~= nil and edge_texture10:find(
+        "144x144:-624,-624=agitator_mapgen_minimap_level10.png", 1, true) ~= nil,
+    tostring(edge_texture10 and edge_texture10:sub(1, 180)))
+  agitator.current_level = saved_current10_map
+
+  local menu10 = make_player("regierung_menu", { x = 0, y = 20, z = 0 })
+  players_by_name["regierung_menu"] = menu10
+  local saved_shown10 = shown_formspecs
+  shown_formspecs = {}
+  for _, f in ipairs(registered_on_receive) do
+    f(menu10, "agitator:levels", { level_sel = "Level 10" })
+  end
+  local last10 = shown_formspecs[#shown_formspecs]
+  check("Level 10 Regierung: Menue mit Meta, Daemmerung und 768er-Minimap",
+    last10 ~= nil and last10.spec:find(
+      "image[4,1;6.5,6.5;agitator_mapgen_minimap_level10.png]", 1, true) ~= nil
+      and last10.spec:find("Zeit: 12:00", 1, true) ~= nil
+      and last10.spec:find("Symbole: 12", 1, true) ~= nil
+      and last10.spec:find("Cops: 30", 1, true) ~= nil
+      and last10.spec:find("Passanten: 40", 1, true) ~= nil
+      and last10.spec:find("Karte fuer 5 bis 12 Spieler ausgelegt.", 1, true) ~= nil
+      and last10.spec:find("Tageszeit: Daemmerung", 1, true) ~= nil,
+    tostring(last10 and last10.spec:sub(1, 240)))
+  shown_formspecs = saved_shown10
+  players_by_name["regierung_menu"] = nil
+
+  local saved_level10_score = agitator.current_level
+  local saved_running10_score = agitator.level.running
+  local saved_symbols10_score = agitator.level.symbols
+  local saved_counted10_score = agitator.counted_symbols
+  TagAgitator.graffiti.clear_all()
+  agitator.current_level = 10
+  agitator.level.running = true
+  local base_symbol10 = vector.new(origin10.x + 2, 1, origin10.z + 2)
+  local exact_symbol10 = vector.new(origin10.x + 27, 1, origin10.z + 2)
+  local beyond_symbol10 = vector.new(origin10.x + 28, 1, origin10.z + 2)
+  TagAgitator.graffiti.place_graffiti(base_symbol10, { x = 0, y = 0, z = 1 }, nil)
+  TagAgitator.graffiti.place_graffiti(exact_symbol10, { x = 0, y = 0, z = 1 }, nil)
+  local exact_count10 = agitator.level.symbols
+  TagAgitator.graffiti.place_graffiti(beyond_symbol10, { x = 0, y = 0, z = 1 }, nil)
+  check("Level 10 Regierung: Symbolabstand 25, genau 25 nicht und 26 gezaehlt",
+    exact_count10 == 1 and agitator.level.symbols == 2
+      and agitator.counted_symbols[minetest.pos_to_string(exact_symbol10)] == nil
+      and agitator.counted_symbols[minetest.pos_to_string(beyond_symbol10)] ~= nil,
+    string.format("exact=%d beyond=%d", exact_count10, agitator.level.symbols))
+  TagAgitator.graffiti.clear_all()
+  agitator.current_level = saved_level10_score
+  agitator.level.running = saved_running10_score
+  agitator.level.symbols = saved_symbols10_score
+  agitator.counted_symbols = saved_counted10_score
+
+  local saved_players10_final = players_list
+  local saved_pending10_final = pending
+  local saved_random10_final = math.random
+  local saved_objects10_final = #objects_list
+  players_list, pending = {}, {}
+  math.random = function(_) return 1 end
+  agitator.start_level(9)
+  for _, p in ipairs(pending) do p.f() end
+  pending = {}
+  agitator.level.running = true
+  agitator.level.symbols = mg.LEVELS[9].required_symbols
+  agitator.win_level()
+  local planned10 = #pending == 1 and agitator.current_level == 9
+  for _, p in ipairs(pending) do p.f() end
+  pending = {}
+  local started_cops10, started_civilians10 = 0, 0
+  for index = saved_objects10_final + 1, #objects_list do
+    local obj = objects_list[index]
+    local ent = obj and obj:get_luaentity()
+    if ent and not obj.removed and ent.name == "tag_agitator:police" then
+      started_cops10 = started_cops10 + 1
+    end
+    if ent and not obj.removed and ent.name == "agitator_npcs:passant" then
+      started_civilians10 = started_civilians10 + 1
+    end
+  end
+  local advanced10 = planned10 and agitator.current_level == 10
+    and agitator.level.running == true and started_cops10 == 30
+    and started_civilians10 == 40
+  check("Level 10 Regierung: Auto-Advance aus Level 9 spawnt 30 Cops und 40 Passanten",
+    advanced10,
+    string.format("planned=%s current=%s running=%s cops=%d civilians=%d",
+      tostring(planned10), tostring(agitator.current_level),
+      tostring(agitator.level.running), started_cops10, started_civilians10))
+  local far10 = minetest.add_entity(
+    vector.new(origin10.x + 255, 1, origin10.z + 255),
+    "agitator_npcs:passant", "2700,1,255")
+  agitator.level.running = true
+  agitator.level.symbols = cfg10.required_symbols
+  agitator.win_level()
+  local final10 = agitator.current_level == 10 and agitator.level.running == false
+    and #pending == 0 and far10 ~= nil and far10.removed == true
+  check("Level 10 Regierung: Finaler Sieg ohne Auto-Advance und Cleanup bis zur 256er-Ecke",
+    final10,
+    string.format("current=%s running=%s pending=%d far=%s",
+      tostring(agitator.current_level), tostring(agitator.level.running),
+      #pending, tostring(far10 and far10.removed)))
+  agitator.start_level(2)
+  for _, p in ipairs(pending) do p.f() end
+  math.random = saved_random10_final
+  players_list, pending = saved_players10_final, saved_pending10_final
+  vm_last = saved_vm10
 end
 
 do

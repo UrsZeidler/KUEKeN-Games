@@ -210,6 +210,9 @@ function agitator.start_level(level_index)
 	if not agitator_mapgen.LEVELS[level_index] then
 		return false, "Unbekanntes Level: " .. tostring(level_index)
 	end
+	if agitator.reset_grass_alarms then
+		agitator.reset_grass_alarms()
+	end
 	cancel_all_sprays()
 	agitator.level.start_seq = agitator.level.start_seq + 1
 
@@ -322,6 +325,9 @@ local function play_win_sound()
 end
 
 local function cleanup_level(return_to_lobby)
+	if agitator.reset_grass_alarms then
+		agitator.reset_grass_alarms()
+	end
 	cancel_all_sprays()
 	remove_old_level_entities(agitator.current_level)
 	if TagAgitator.police and TagAgitator.police.reset_chases then
@@ -440,6 +446,20 @@ end)
 -- Stufe 2 der Core-Aufteilung, Muster wie hud.lua/cop_ai.lua);
 -- das dofile laedt nach hud.lua (oben) und vor dem Level-Menue.
 dofile(modpath .. "/players.lua")
+
+local orig_on_use_spray = TagAgitator.graffiti.on_use_spray
+TagAgitator.graffiti.on_use_spray = function(itemstack, user, pointed_thing, button)
+	local name = user and user:is_player() and user:get_player_name() or nil
+	local previous_job = name and TagAgitator.graffiti.active[name] or nil
+	local result = orig_on_use_spray(itemstack, user, pointed_thing, button)
+	if name and pointed_thing and pointed_thing.type == "node" then
+		local job = TagAgitator.graffiti.active[name]
+		if job and job ~= previous_job then
+			agitator.grass_alarm_at(pointed_thing.under, name)
+		end
+	end
+	return result
+end
 
 -- Level-Menue ausgelagert nach menu.lua (Refactoring, Stufe 3 der
 -- Core-Aufteilung); menu.lua holt fs_text ueber

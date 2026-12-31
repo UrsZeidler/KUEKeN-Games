@@ -385,6 +385,13 @@ Regeln daraus:
 - Reine Flächen komprimieren extrem gut: eine 384×384-Karte ist als PNG nur
   ~3,6 KB groß – **Dateigröße ist kein Korruptionsindikator**.
 
+Seit Level 10 baut `write_png()` die Rohdaten mit `b"".join()` zeilenweise auf,
+statt für jedes Pixel an einen immutable Bytes-String anzühängen. Das vermeidet
+quadratisches Kopierverhalten und liefert byteidentische PNGs. Die 768×768-
+Minimap von Level 10 wurde in der Sandbox in 0,099 s bei etwa 26 MiB maximalem
+RSS gerendert; alle Minimaps der Level 1–9 blieben byteidentisch. Die Messung
+ist eine Generator-Messung, keine native Luanti-Performanceaussage.
+
 ### 12.1a Stadt-Texturen 64x64 (SharpNet Photo-Realism)
 
 Die 64x64-Stadt-Texturen in `mods/agitator_nodes/textures/` stammen
@@ -465,6 +472,13 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Entity. Auch das Ausweichziel nach einer 90-Grad-Drehung verwendet diese
   Pruefung. Damit sind versiegelte H-Innenraeume und Zellen ausserhalb der
   128x128-Karte keine zulaessigen Spawns oder Wanderziele mehr.
+- **NPC-Bewegung (Review PR #115):** `move_step()` prueft vor dem Setzen der
+  Velocity zusaetzlich den tragenden Node unter der Frontzelle auf
+  `npc_blocked`. Dieselbe Sperre wirkt nach 90-Grad-Ausweichungen und
+  Zielwechseln. Ein Regressionstest integriert die reale `on_step`-Velocity
+  ueber 200 Schritte ab `(147,172)` zum jenseits des Rasens liegenden Ziel
+  `(161,172)` und ueberwacht jeden betretenen Bodennode; vor dem Fix erfolgte
+  der erste Raseneintritt bei Schritt 5.
 
 ### 12.5 HUD-Übersichtskarte
 
@@ -504,8 +518,8 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Erzeugung liegt in `tools/gen_industriebrache.py` (Level 1),
   `tools/gen_level_maps.py` (Level 2/4), `tools/gen_level3.py` (Level 3),
   `tools/gen_stadtpark.py` (Level 5), `tools/gen_altstadt.py` (Level 6),
-  `tools/gen_plattenbau.py` (Level 7), `tools/gen_stadion.py` (Level 8) und
-  `tools/gen_mall.py` (Level 9).
+  `tools/gen_plattenbau.py` (Level 7), `tools/gen_stadion.py` (Level 8),
+  `tools/gen_mall.py` (Level 9) und `tools/gen_regierung.py` (Level 10).
 - `spieler_min` (Default 1) / `spieler_max` (Default 0 = keine
   Obergrenze): Notiz, fuer wie viele Spieler die Karte ausgelegt ist.
   Beim Levelstart Info-Zeile; liegt die anwesende Spielerzahl
@@ -516,8 +530,8 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   vier Level trugen Stadtviertel/Marktviertel/Nachtlevel die Original-Seeds
   1/2/3, die Industriebrache 1; der Stadtpark als Level 5 verwendet Seed 5,
   die Altstadt als Level 6 Seed 6, die Plattenbau-Siedlung als Level 7
-  Seed 7, das Stadion als Level 8 Seed 8 und die Shopping Mall als Level 9
-  Seed 9.
+  Seed 7, das Stadion als Level 8 Seed 8, die Shopping Mall als Level 9
+  Seed 9 und das Regierungsviertel als Level 10 Seed 10.
   Normalisierte Node-Namen- und Routenvergleiche gegen
   `main` sind in `tools/behavior_test.py` gepinnt (Review PR #106 P2).
 - `polizei_tempo` (Issue #91, ohne Angabe kein Override): Patrouillen-
@@ -530,14 +544,18 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   (Nachtlevel) setzt `! polizei_tempo: 2.6` (Generator:
   `tools/gen_level_maps.py` META-Tabelle), Level 1 (Industriebrache)
   `! polizei_tempo: 1.8` (`tools/gen_industriebrache.py`), Level 5
-  (Stadtpark) explizit `! polizei_tempo: 2.0` (`tools/gen_stadtpark.py`) und
-  Level 6 (Altstadt) `! polizei_tempo: 3.0` (`tools/gen_altstadt.py`).
+  (Stadtpark) explizit `! polizei_tempo: 2.0` (`tools/gen_stadtpark.py`),
+  Level 6 (Altstadt) `! polizei_tempo: 3.0` (`tools/gen_altstadt.py`) und
+  Level 10 (Regierungsviertel) `! polizei_tempo: 3.4`
+  (`tools/gen_regierung.py`), schneller als alle Bestandslevel.
 - `house_doors` (Default `open`): `open` schneidet die bisherigen zwei Nodes
   hohen Haustür-Öffnungen samt Pflasterweg frei. `closed` lässt die Wand
   geschlossen und setzt erst nach den Werbetafeln die soliden Nodes
   `door_lower` und `door_upper` mit eigener zweiteiliger Textur. Level 6
-  verwendet `closed`; alle anderen H-Bebauungen bleiben bei `open`. Level 8
-  enthält keine H-Regionen und daher keine Türen. Level 7 setzt zusätzlich die
+  verwendet `closed`; Level 10 ebenfalls, setzt im Skin `regierung` aber
+  `government_door_lower` und `government_door_upper` einmal pro Straßenseite
+  ein und unterdrückt Werbetafeln. Level 8 enthält keine H-Regionen und
+  daher keine Türen. Level 7 setzt zusätzlich die
   Palette-Option `keep_doors_clear`: Werbetafeln dürfen die
   freien Türzellen auf y=2 nicht wieder verschließen. Andere Skins behalten
   ihre bisherige Poster-Auswahl und damit ihre Bestandsgeometrie.
@@ -545,8 +563,10 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Der Zufallswert für zwei bis vier Standardgeschosse wird trotzdem gelesen,
   damit Wandfarben, Werbetafeln und Folge-Zufall stabil bleiben. Level 6 setzt
   `2`: Außenwände enden auf y=8 mit dem Gesims, y=9/10 tragen das Dach und
-  y=11 ist Luft. Alle anderen H-Bebauungen behalten die Zufallshöhe. Level 8
-  verwendet statt Hausgeschossen die ausdrücklich codierten Stadionstufen.
+  y=11 ist Luft. Level 10 setzt `3` für zwölf Nodes hohe H-Flügel und
+  Nebengebäude; sein separater K-Kubus ist 24 Nodes hoch. Übrige
+  H-Bebauungen behalten die Zufallshöhe. Level 8 verwendet statt Hausgeschossen
+  die ausdrücklich codierten Stadionstufen.
 - `skin` (Issue #104, ohne Angabe `default`): Material-Skin des Levels.
   Die Karten-Zeichen behalten ihre Funktion, nur die Node-Auswahl kommt
   aus einer Palette (`resolve_skin`/`skin_palette` in `agitator_mapgen`):
@@ -565,15 +585,22 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Plattenbau-Material und transparenter Zaun via
   `tools/gen_stadion_texturen.py`) und `mall` (eigene Boden-, Wand-, Decken-,
   Glas-, Bank-, Produkt-, Brücken-, Wasser- und Lichttexturen via
-  `tools/gen_mall_texturen.py`).
+  `tools/gen_mall_texturen.py`) und `regierung` (sichtbeton-, fenster-, glas-,
+  fahnen-, säulen-, dach-, wasser- und warnschildtexturen via
+  `tools/gen_regierung_texturen.py`).
   Level 1 verwendet `industrie`, Level 6 `altstadt`, Level 7 `plattenbau`,
-  Level 8 `stadion` und Level 9 `mall`. Die Altstadt-Minimap nutzt die
-  Default-Farben, Level 7 bis 9 jeweils eine eigene Palette.
+  Level 8 `stadion`, Level 9 `mall` und Level 10 `regierung`. Die Altstadt-Minimap
+  nutzt die Default-Farben, Level 7 bis 10 jeweils eine eigene Palette.
   Minimap-Farben pro Skin: `tools/gen_minimap.py` (`read_skin`/
-  `palette_for`). Freie Material-Zuordnung pro Kartenzeichen und funktionale
-  Neu-Zeichen bleiben bewusst außerhalb des Skins.
+  `palette_for`). Freie Material-Zuordnung pro Kartenzeichen bleibt außerhalb
+  des Skins. Funktionale Neu-Zeichen sind ebenfalls Skin-gebunden: Die
+  Regierungszeichen `K`, `I`, `W`, `B`, `A` und `T` sowie `fence_height = 2`
+  verändern keine Bestandslevel; `G` und `T` erhalten nur im Regierungsskin
+  den geschützten Rasenboden.
 - `H`-Regionen werden zu Gebäuden (Sockel/Fenster/Gesims/Mansard-Dach/Hof),
-  Bordsteine setzt der Generator automatisch an Straßenkanten. Level 5
+  Bordsteine setzt der Generator automatisch an Straßenkanten; Mall und
+  Regierungsviertel sind ausgenommen, damit Wasser beziehungsweise geschützte
+  Rasenkanten nicht übermalt werden. Level 5
   „Stadtpark“ nutzt drei solche Regionen für Café, Pavillon und Gartenhaus,
   27 Bäume, 14 Laternen und acht separate `S`-Sprühwände. Sein fester
   Kapazitätszeuge belegt neun erreichbare Wandpositionen mit paarweise mehr
@@ -735,7 +762,8 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Der gemeinsame `fence`-Node trägt `not_sprayable = 1`; `on_use_spray()` und
   `place_graffiti()` lehnen ihn dadurch ohne Job, Cooldown, Sound oder Symbol ab.
   Beide Glasvarianten tragen `shop_window = 1`. Schon ein gültiger Sprühstart
-  ruft `shop_alarm_at()` ohne Telefon- oder Alarmsound auf. Die Funktion wählt
+  ruft `nearest_patrol_alarm_at()` ohne Telefon- oder Alarmsound auf;
+  `shop_alarm_at()` bleibt als Alias erhalten. Die Funktion wählt
   ausschließlich die nächste aktive Patrouille im Zustand `PATROL`, setzt deren
   `last_known` auf die Gangzelle vor dem Fenster in Spielerfußhöhe und lässt
   sie nach der Anfahrt mit der vorhandenen Suche um diesen Punkt arbeiten.
@@ -755,11 +783,93 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Alle 60 NPC-Spawns und 1.200 Wanderziele bleiben auf Wegen und Brücken, 16
   S-Positionen bilden den Kapazitätszeugen. Level 9 beginnt bei Origin x=2400
   und endet bei x=2591. Nach Level 8 folgt automatisch Level 9, nach Level 9
-  gibt es den finalen Sieg ohne Auto-Advance. Menü, HUD und Entity-Cleanup
+  automatisch Level 10. Menü, HUD und Entity-Cleanup
   verwenden die 192er-Grenzen und die 576×576-Minimap. Deren Renderer zeigt
   ausschließlich die Zeichenpalette und lässt die prozeduralen Deckenlampen
   und Leuchtreklamen bewusst weg. Die TXT-Dateien, Minimaps, Seeds und
   Geometrie der Level 1–8 bleiben unverändert.
+- Level 10 „Regierungsviertel“ ist 256×256 Nodes groß und verwendet `seed: 10`,
+  `skin: regierung`, 720 Sekunden, zwölf Symbole, 30 Cops, 40 Passanten, fünf
+  bis zwölf Spieler, `abstand: 25`, `tageszeit: 0.75`, `polizei_tempo: 3.4`,
+  `house_floors: 3` und `house_doors: closed`. Der Spawn `(128,244)` liegt in
+  der südlichen Start-Esplanade vor den Rasenstreifen. Der nördliche Kubus
+  `K=(104..153,8..46)` und alle sechs H-Regionen verwenden an ihren
+  Außenhüllen helle `government_wall`-, `government_stone`-
+  `government_window`-, `government_window_lit`- und `government_roof`-
+  Materialien; nur die eigentliche Levelbegrenzung bleibt aus `perimeter`
+  (Level-Mauer). Die K-Hülle reicht auf y=1..24 mit
+  durchgehendem Dach auf y=25; H-Wände reichen auf y=1..12 mit durchgehendem
+  Dach auf y=13 und zweitem Dachrand auf y=14. Alle Innenräume bleiben hohl
+  und versiegelt. An jeder Straßenseite der sechs H-Regionen setzt der Mapgen
+  nahe der Regionsmitte ein geschlossenes, unzerstörbares Paar aus
+  `government_door_lower` und `government_door_upper`, insgesamt 22 Türen.
+  Vier `I`-Regionen mit je 4×4 Zellen bauen Betonsäulen auf y=1..16 mit Kappe auf
+  y=17. Nur dieses Level emergiert bis y=32; die Bestandslevel behalten ihr
+  Bau-Maximum y=21.
+  Die Südseite bei z=46 enthält eine doppelte Glasfront: Rahmen und
+  Mittelpfosten auf x=122,128,129,135, Glas auf x=123..127 und 130..134, jeweils
+  auf y=1..7, sowie ein durchgehender Steinsturz auf y=8. `government_glass`
+  ist `glasslike`, kollisionsaktiv, unzerstörbar und unbesprühbar; direkt hinter
+  der Front ist der hohle Innenraum ohne Wand. Zwei 2×4-Atlanten sitzen auf
+  y=7..10 in der Wand: blau auf x=120..121 und schwarz auf x=136..137. Von
+  Süden aus gesehen hängt damit links die schwarze und rechts die blaue Fahne.
+  Die zehn zwischenzeitlichen einzelnen `lantern_on`-Lampen auf y=4 sind
+  entfernt; der Mapgen platziert im Regierungsviertel keine zusätzlichen
+  Wandlampen.
+  Der Brunnen um `(128,88)` enthält 613 `W`-Wasserzellen auf y=-1..0 über
+  Stein, 184 `B`-Steinrandzellen auf y=1 und 212 `Z`-Zaunzellen auf y=1..2.
+  `fence_height = 2` gilt nur für den Regierungsskin; der gemeinsame Zaun
+  bleibt voll kollisionsaktiv, nicht kletterbar und unbesprühbar. Der mittlere
+  Längsrasen `(120..132,144..232)` ist entfernt und ergibt einen freien
+  Zentralweg. Kreuzende Straßen schneiden die sieben verbleibenden
+  Rasenrechtecke in elf `G`-Bereiche mit 6.231 Zellen. Acht `T`-Marker stehen
+  auf ebenfalls geschütztem Rasen und bauen je einen Großbaum mit Stamm auf
+  y=1..10 und sieben Nodes breiter Krone auf y=7..13. `government_lawn` trägt `protected_lawn = 1`
+  und `npc_blocked = 1`: Spieler können auf freie Rasenzellen eintreten,
+  NPC-Spawns, Wanderziele und Bewegungen nicht; Baumstämme bleiben
+  kollisionsaktiv.
+  Vier `A`-Paare bei z=233 setzen je zwei Nodes breite und hohe
+  Warnschilder aus einem 2×2-Atlas; das Paar des entfernten Mittelrasens
+  entfällt. Die +Z-Seite zeigt nach Süden und ihre U-Achse läuft entgegen der
+  Welt-X-Achse, deshalb ist die Spaltenzuordnung gegenüber +X umgekehrt. Die
+  Nodes leuchten mit 4 und sind unbesprühbar; der Text lautet exakt „RASEN
+  BETRETEN, STRENGSTENS VERBOTEN“.
+  `agitator.check_grass_alarms(dtime)` wertet den Boden unter jedem Spieler
+  aus. Der Übergang auf `protected_lawn` und ein gültiger Sprühstart auf
+  demselben Node rufen gemeinsam `agitator.grass_alarm_at()` auf. Ein Core-
+  Wrapper um `on_use_spray` reagiert nur auf einen tatsächlich neu angelegten
+  Sprühjob. Die Alarmfunktion wählt ausschließlich die nächstgelegene aktive
+  Patrouille im Zustand `PATROL`, setzt `last_known` in Spielerfußhöhe und
+  verwendet die vorhandene Anfahrts- und Suchlogik ohne Telefon- oder
+  Alarmsound. `shop_alarm_at()` bleibt als Alias für die Mall erhalten.
+  Stehen bleiben löst nichts erneut aus. Betreten und Sprühen teilen einen
+  achtsekündigen Cooldown pro Spieler; ein späterer Alarm wählt gegebenenfalls
+  einen anderen freien Cop. Gefangene und gewöhnliches Gras sind ausgenommen.
+  Levelstart, -ende und Spielerverlassen setzen den Alarmzustand zurück.
+  Die Karte enthält 1.950 K-, 8.820 H-, 64 I-, 24 S-, 30 C-, 40 N-, 6.231 G-
+  und acht T-Zellen. Alle 24 S-Positionen haben paarweise strikt mehr als 25
+  Nodes Abstand. Der Python-Validator bestätigt 46.402 zusammenhängende
+  Wegzellen und 52.633 Spielerzellen inklusive freier Rasenzellen. Der
+  Post-Build-BFS erreicht exakt diese 52.633 Zellen; Baumstämme sowie freie H-
+  und Kanzleramtsinnenräume bleiben versiegelt. Alle 40 NPC-Spawns und 800
+  Wanderziele bleiben auf Nicht-Rasen-Wegen. Behavior-Tests prüfen außerdem
+  die Regierungsmaterialien von Kubus und H-Häusern, 22 geschlossene Türen an
+  den Straßenseiten sowie Lampenfreiheit, die Nische hinter der Tür, Glas-,
+  Fahnen-, Baum-, Säulen-, Brunnen- und Schildgeometrie zellgenau,
+  Warnschild-Direktplatzierung, stummen Ersteintritt und Sprühstart, gemeinsamen
+  Cooldown, zweiten freien Cop, Suche, gewöhnliches Gras, Gefangene,
+  256er-HUD-Grenzen, Menü, Symbolabstand und Cleanup bis `(255,255)`.
+  Level 10 beginnt bei Origin x=2700 und endet bei x=2955. Beim Mod-Laden
+  assertet ein neuer SPACING-Check für alle Level `origin(i-1) + Breite(i-1)
+  <= origin(i)`; bis zum nächsten 300er-Raster bleiben 44 Nodes frei. Nach
+  Level 9 folgt automatisch Level 10 mit 30 Cops und 40 Passanten; nur Level
+  10 endet mit dem finalen Sieg ohne Auto-Advance. #92 „Showdown“ ist nicht
+  Bestandteil dieser Implementierung. Die 768×768-Minimap verwendet eine eigene
+  Regierungspalette einschließlich der Baummarker; das Menü skaliert sie
+  weiterhin auf 6,5×6,5 Formspec-Einheiten. Native Lesbarkeit, tatsächliche
+  Cop-Anfahrt, Kollision und ABM-Performance mit 30 Cops auf 65.536 Karten-
+  Zellen bleiben für den User-Playtest offen; die Sandbox-Tests behaupten diese
+  nativen Ergebnisse nicht.
 - `F`-Regionen (Issue #103) werden zu Fabrikhallen: kleine Hallen sind
   8 Nodes hoch, zusammenhängende Grundrisse ab 30×20 Nodes 10 Nodes.
   Außenwände erhalten Sockel und Cornice; Fenster sitzen nur auf

@@ -10,7 +10,9 @@ Laternen, Bäume, Rasen.
   — einheitliche Registrierung inkl. deutscher Beschreibung per `S()`.
 - **Haustüren:** `door_lower` und `door_upper` sind solide volle Nodes mit
   eigener zweiteiliger Holz-/Steintextur. Level 6 setzt sie mit
-  `house_doors: closed` nach den Postern ein; andere Level behalten offene
+  `house_doors: closed` nach den Postern ein. Level 10 verwendet dieselben
+  Texturen in den unzerstörbaren Nodes `government_door_lower` und
+  `government_door_upper` an 22 Straßenseiten; andere Level behalten offene
   Türen. SVG-Quellen und PNGs erzeugt `tools/gen_altstadt_texturen.py`.
 - **Altstadt-Fachwerk:** `fachwerk` ist eine helle Putzfassade mit warmen
   Brauntönen und diagonalen Streben. `window_altstadt`, `window_altstadt_curtain`,
@@ -103,6 +105,34 @@ Werbetafel-Poster sind eigens generierte 256×256-PNGs. Herkunftstabelle und Reg
   Punkte, ohne eine systemabhängige Zusatzschrift zu benötigen.
   `mall_schilder.lua` wird als UTF-8 geschrieben. Die Mapgen-Kachelfolge
   läuft auf `xp` mit z und auf `xn` entgegen z.
+
+- **Regierungsviertel (Level 10):** `government_wall`, `government_window`,
+  `government_window_lit`, `government_stone`, `government_column` und
+  `government_roof` sind unzerstörbare, aber besprühbare Sichtbeton- und
+  Dachnodes. `government_lawn` verwendet die vorhandene Grastextur und trägt
+  `protected_lawn = 1` für den Core-Alarm sowie `npc_blocked = 1` für die
+  Passanten-Navigation; auch der Boden der acht `T`-Großbäume verwendet diesen
+  Node. `government_glass` ist eine helle, kollisionsaktive, unzerstörbare und
+  unbesprühbare Glasfront mit Licht 3 für die geschlossene Kanzleramtstür.
+  `government_door_lower` und `government_door_upper` verwenden die vorhandenen
+  zweiteiligen Haustürtexturen, sind ebenso unzerstörbar und kollisionsaktiv
+  und bilden 22 geschlossene Türpaare an den Straßenseiten der H-Gebäude.
+  `government_water` ist ein eigener nicht begehbarer, unbesprühbarer
+  Flüssigkeits-Node mit Licht 4. Vier `government_warning_*`-Nodes schneiden
+  das 128×128-Warnschild über `[sheet:2x2:x,y]` auf zwei Nodes Breite und Höhe;
+  die +Z-Seite zeigt nach Süden und ihre U-Achse läuft entgegen der Welt-X-
+  Achse. Alle vier leuchten mit 4 und sind unzerstörbar sowie unbesprühbar.
+  Je acht `government_flag_blue_*`- und `government_flag_black_*`-Nodes setzen
+  die beiden 128×256-Fahnenatlanten als 2×4-Wandbilder auf y=7..10 zusammen;
+  von Süden aus gesehen hängt schwarz links und blau rechts neben der
+  halb hohen Glastür. Der Kanzleramtskubus und alle H-Gebäude verwenden diese
+  hellen Regierungsmaterialien einschließlich `government_roof` an ihren
+  Außenhüllen; nur die eigentliche Levelbegrenzung bleibt aus `perimeter`.
+  Die zehn verstreuten `lantern_on`-Nodes sind entfernt.
+  `tools/gen_regierung_texturen.py` erzeugt alle elf PNGs
+  und SVG-Wrapper
+  deterministisch ohne externe Bildquelle oder Systemfont. Herkunft und
+  Referenzlizenzen stehen in `../../docs/textur-beispiele/regierung/QUELLE.md`.
 
 Die Altstadt-Fachwerk-, Fenster- und Türtexturen sind eigene
 Vektorzeichnungen ohne SharpNet- oder sonstige Fremdquelle. Sie greifen den
