@@ -666,6 +666,13 @@ Minimap: ohne current_level -> nil (Z27)
 Minimap: ohne Spielerposition -> nil (Z31)
 Minimap: ohne Basis-Textur -> nil (Z47)
 Minimap: Geist-Patrouille wird aus active entfernt (Z96)
+Issue #119: Config get nutzt Default nur bei nil
+Issue #119: Config get vereinheitlicht 0, negative Werte und min
+Issue #119: Sicht-Settings 0 nutzen einheitlich ihre Defaults
+Issue #119: NPC-Patrouillentempo 0 nutzt Default 2.0
+Issue #119: Patrouillen-Rechteck 0 nutzt Default 10
+Issue #119: Ruf-Radius und Suchpunkt-Verteilung erlauben dokumentiertes 0
+Issue #119: Sprühdauern und Cooldown erlauben dokumentiertes 0
 Minimap Issue #122: Default 24/3
 Minimap Issue #122: Maximum 64/8
 Minimap Issue #122: Settings 100/16 werden auf 64/8 geklemmt

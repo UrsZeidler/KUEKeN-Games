@@ -92,6 +92,15 @@ Formspecs, i18n): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.m
 
 ## Settings
 
+Alle Lesezugriffe auf geladene Werte laufen über
+`TagAgitator.config.get(key, default, opts)`. Fehlt ein Wert, gilt der Default.
+Negative Zahlen fallen ebenfalls auf den Default; `0` wird nur bei den unten
+ausdrücklich dokumentierten Ausnahmen mit `{ allow_zero = true }` akzeptiert
+und sonst durch den Default ersetzt. `{ min = ... }` erzwingt eine zusätzliche
+Untergrenze, etwa `1.0` beim Sprint-Faktor. `false` und leere Strings bleiben
+gültige Werte. Direkte Zuweisungen bleiben für Level-Overrides, `reload` und
+den Debug-Schalter reserviert.
+
 | Setting | Typ | Default | Bedeutung |
 |---|---|---|---|
 | `tag_agitator.police_sight_range` | int | 15 | Max. Sichtweite in Nodes |
@@ -99,11 +108,11 @@ Formspecs, i18n): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.m
 | `tag_agitator.police_fov_deg` | int | 140 | Voller Sichtkegel-Winkel in Grad (10–180) |
 | `tag_agitator.police_patrol_speed` | float | 2.0 | Nodes/s beim Patrouillieren; pro Level via `! polizei_tempo` in der Level-Datei ueberschreibbar (Issue #91) |
 | `tag_agitator.police_chase_speed` | float | 3.5 | Nodes/s beim Verfolgen |
-| `tag_agitator.spray_duration` | float | 3.0 | Sekunden Sprühzeit (Risiko) |
-| `tag_agitator.spray_shake_duration` | float | 3.0 | Sekunden Schütteln vor dem Sprühen |
+| `tag_agitator.spray_duration` | float | 3.0 | Sekunden Sprühzeit (Risiko), 0 = keine Sprühzeit |
+| `tag_agitator.spray_shake_duration` | float | 3.0 | Sekunden Schütteln vor dem Sprühen, 0 = keine Wartezeit |
 | `tag_agitator.spray_shake_sound` | string | "shake_can" | Sound beim Schütteln (Name ohne `.ogg`, leer = aus) |
 | `tag_agitator.spray_sound` | string | "spray_hiss" | Sound beim Sprühen (Name ohne `.ogg`, leer = aus) |
-| `tag_agitator.spray_cooldown` | float | 1.0 | Abklingzeit zwischen Sprühvorgängen |
+| `tag_agitator.spray_cooldown` | float | 1.0 | Abklingzeit zwischen Sprühvorgängen, 0 = keine zusätzliche Wartezeit |
 | `tag_agitator.enable_hud` | bool | true | HUD-Anzeige (Alarm-Level, Fortschritt) |
 | `tag_agitator.debug` | bool | false | Zeichnet Sichtkegel-Ränder als Partikel und schaltet die Bewegungs-Diagnose-Logs ein |
 | `tag_agitator.spawn_pos` | string | "0,10,0" | Teleport-Ziel nach Verhaftung, `"x,y,z"` |
@@ -112,10 +121,10 @@ Formspecs, i18n): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.m
 | `tag_agitator.police_punch_sound` | string | "wiederstand_staatsgewalt" | Sounds wenn ein Spieler eine Patrouille oder einen Spieler-Polizisten schlägt (Issue #84) |
 | `tag_agitator.police_painter_sound` | string | "ich_ruf_den_maler" | Sound beim Maler-Ruf |
 | `tag_agitator.police_hearing_radius` | int | 12 | Radius, in dem Patrouillen das Dosenschütteln hören (0 = aus) |
-| `tag_agitator.police_sound_gain` | float | 1.0 | Lautstärke der Patrouillen-Sounds |
+| `tag_agitator.police_sound_gain` | float | 1.0 | Lautstärke der Patrouillen-Sounds, 0 = stumm |
 | `tag_agitator.police_reinforce_radius` | float | 30 | Radius, in dem Patrouillen auf den Verstärkungsruf aufbrechen (0 = aus) |
 | `tag_agitator.police_reinforce_spread` | float | 10 | Verteilung der Suchpunkte um die letzte bekannte Position (0 = alle zum selben Punkt) |
-| `tag_agitator.police_call_cooldown` | float | 15 | Wartezeit (s), bevor erneut Verstärkung gerufen werden kann |
+| `tag_agitator.police_call_cooldown` | float | 15 | Wartezeit (s), bevor erneut Verstärkung gerufen werden kann, 0 = keine Wartezeit |
 | `tag_agitator.police_call_sound` | string | "ich_rufe_meine_kollegen" | Sound beim Verstärkungsruf (Name ohne `.ogg`, leer = aus) |
 | `tag_agitator.patrol_rect_size` | int | 10 | Kantenlänge des Wegpunkte-Rechtecks bei `/tag_agitator spawn` |
 | `tag_agitator.sprint_speed` | float | 1.6 | Sprint-Faktor (Taste `E`) |
@@ -194,7 +203,8 @@ Die spielübergreifenden Verhaltenstests laufen über `tools/behavior_test.py`
 ## Architektur
 
 - `init.lua` – Einstiegspunkt, Lade-Reihenfolge, Persistenz-Hooks
-- `src/config.lua` – Settings nach `TagAgitator.config` (inkl. `reload`)
+- `src/config.lua` – Settings nach `TagAgitator.config`, zentraler Lesezugriff
+  über `get` (inkl. `reload`)
 - `src/detection.lua` – FOV, Sichtlinie, `can_see`
 - `src/police.lua` – Entity `tag_agitator:police`, Zustandsmaschine, Festnahme,
   Verstärkungsruf, Maler-Ruf, geteilte Chase-Buchhaltung

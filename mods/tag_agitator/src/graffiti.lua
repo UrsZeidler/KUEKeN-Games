@@ -392,10 +392,13 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing,
 			vector.new(above.x, user_pos.y, above.z))
 	end
 
-	local duration = TagAgitator.config.spray_duration
-	local cooldown = TagAgitator.config.spray_cooldown
-	local shake_duration = TagAgitator.config.spray_shake_duration
-	local shake_sound = TagAgitator.config.spray_shake_sound
+	local duration = TagAgitator.config.get("spray_duration", 3.0,
+		{ allow_zero = true })
+	local cooldown = TagAgitator.config.get("spray_cooldown", 1.0,
+		{ allow_zero = true })
+	local shake_duration = TagAgitator.config.get("spray_shake_duration", 3.0,
+		{ allow_zero = true })
+	local shake_sound = TagAgitator.config.get("spray_shake_sound", "shake_can")
 	TagAgitator.graffiti.cooldowns[name] =
 		now + shake_duration + duration + cooldown
 
@@ -435,7 +438,7 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing,
 			cancel_spray_name(name)
 			return
 		end
-		local spray_sound = TagAgitator.config.spray_sound
+		local spray_sound = TagAgitator.config.get("spray_sound", "spray_hiss")
 		if sound_file_exists(spray_sound) then
 			job.spray_handle = minetest.sound_play(spray_sound, {
 				object = p,

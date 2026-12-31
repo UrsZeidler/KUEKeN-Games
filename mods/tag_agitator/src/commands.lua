@@ -23,7 +23,8 @@ minetest.register_chatcommand("tag_agitator", {
 				return false, S("Benutzung: /tag_agitator spawn <x> <y> <z>")
 			end
 			local pos = vector.new(x, y, z)
-			local d = TagAgitator.config.patrol_rect_size or 10
+			local d = TagAgitator.config.get("patrol_rect_size", 10,
+				{ allow_zero = false })
 			local waypoints = {
 				vector.offset(pos, d, 0, 0),
 				vector.offset(pos, d, 0, d),
@@ -46,8 +47,9 @@ minetest.register_chatcommand("tag_agitator", {
 			return true, S("Konfiguration neu geladen.")
 
 		elseif sub == "debug" then
-			TagAgitator.config.debug = not TagAgitator.config.debug
-			return true, S("Debug-Modus: @1", tostring(TagAgitator.config.debug))
+			TagAgitator.config.debug = not TagAgitator.config.get("debug", false)
+			return true, S("Debug-Modus: @1",
+				tostring(TagAgitator.config.get("debug", false)))
 
 		else
 			return false, S("Unbekannter Subcommand. Benutzung: /tag_agitator spawn " ..

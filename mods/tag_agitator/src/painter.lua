@@ -20,27 +20,18 @@ local LEAVE_TIMEOUT = 60
 local summoned = {}
 
 local function call_radius()
-	local v = TagAgitator.config.painter_call_radius
-	if not v or v <= 0 then
-		return CALL_RADIUS_DEFAULT
-	end
-	return v
+	return TagAgitator.config.get("painter_call_radius",
+		CALL_RADIUS_DEFAULT, { allow_zero = false })
 end
 
 local function walk_speed()
-	local v = TagAgitator.config.painter_speed
-	if not v or v <= 0 then
-		return WALK_SPEED_DEFAULT
-	end
-	return v
+	return TagAgitator.config.get("painter_speed",
+		WALK_SPEED_DEFAULT, { allow_zero = false })
 end
 
 local function paint_time()
-	local v = TagAgitator.config.painter_paint_time
-	if not v or v <= 0 then
-		return PAINT_TIME_DEFAULT
-	end
-	return v
+	return TagAgitator.config.get("painter_paint_time",
+		PAINT_TIME_DEFAULT, { allow_zero = false })
 end
 
 -- Painter-Skin: eigene Overalls-Textur; fehlt sie, weisser Fallback.

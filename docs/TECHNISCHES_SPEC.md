@@ -12,7 +12,7 @@ zweites Mal debuggen zu müssen.
 init.lua          – Ladeorder: config -> detection -> police_move ->
                     police_perception -> police -> graffiti -> painter_path ->
                     painter -> hud -> sprint -> captured -> commands
-src/config.lua    – Alle Settings (minetest.settings) in TagAgitator.config
+src/config.lua    – Settings in TagAgitator.config plus zentralem get() mit Default-/0-Regel (#119)
 src/detection.lua – Sichtkegel: in_fov, distance, has_line_of_sight, can_see
 src/police_move.lua – Bewegung/Pfadpruefung der Patrouille (aus police.lua ausgelagert, PR #69)
 src/police_perception.lua – Sicht/Gehoer der Patrouille (aus police.lua ausgelagert, PR #70)
@@ -33,6 +33,14 @@ tools/test_*.py   – Unittests (Generatoren, PNG-Decoder, Coverage-Metrik; Stan
 ```
 
 Globaler Namespace: `TagAgitator` (nicht mehr `Lunati` – siehe Abschnitt 8).
+
+Config-Lesezugriffe laufen seit Issue #119 zentral über
+`TagAgitator.config.get(key, default, opts)`: `nil` und negative Zahlen
+verwenden den Default. `0` gilt nur mit ausdrücklichem
+`{ allow_zero = true }`; sonst wird ebenfalls der Default verwendet.
+`{ min = ... }` ergänzt eine Untergrenze. `false` und leere Strings bleiben
+gültig. Die acht Settings mit erlaubtem `0` und ihrer jeweiligen Bedeutung
+sind in `mods/tag_agitator/settingtypes.txt` und im Mod-README dokumentiert.
 
 ---
 

@@ -58,27 +58,18 @@ local COP_TEXTURE_M = "police_skin.png"
 local COP_TEXTURE_F = "police_skin_f.png"
 
 local function captured_time()
-	local value = TagAgitator.config.captured_time
-	if not value or value <= 0 then
-		return CAPTURED_TIME_DEFAULT
-	end
-	return value
+	return TagAgitator.config.get("captured_time",
+		CAPTURED_TIME_DEFAULT, { allow_zero = false })
 end
 
 local function symbol_radius()
-	local value = TagAgitator.config.captured_symbol_radius
-	if not value or value <= 0 then
-		return SYMBOL_RADIUS_DEFAULT
-	end
-	return value
+	return TagAgitator.config.get("captured_symbol_radius",
+		SYMBOL_RADIUS_DEFAULT, { allow_zero = false })
 end
 
 local function wander_speed()
-	local value = TagAgitator.config.captured_speed
-	if not value or value <= 0 then
-		return WANDER_SPEED_DEFAULT
-	end
-	return value
+	return TagAgitator.config.get("captured_speed",
+		WANDER_SPEED_DEFAULT, { allow_zero = false })
 end
 
 local function near_symbol(pos)

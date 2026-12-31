@@ -3,6 +3,25 @@
 
 TagAgitator.config = TagAgitator.config or {}
 
+function TagAgitator.config.get(key, default, opts)
+	local value = TagAgitator.config[key]
+	if value == nil then
+		return default
+	end
+	if type(value) == "number" then
+		if value < 0 then
+			return default
+		end
+		if value == 0 and not (opts and opts.allow_zero == true) then
+			return default
+		end
+		if opts and opts.min ~= nil and value < opts.min then
+			return default
+		end
+	end
+	return value
+end
+
 local settings = minetest.settings
 
 local function get_int(key, default)

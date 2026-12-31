@@ -19,10 +19,8 @@ local function hear_sound(pos)
 	-- police.lua geladen) und Config-Zugriff inline: cfg ist eine
 	-- police.lua-lokale Funktion und hier nicht verfuegbar.
 	local STATE = TagAgitator.police and TagAgitator.police.STATE or {}
-	local radius = TagAgitator.config.police_hearing_radius
-	if radius == nil then
-		radius = 12
-	end
+	local radius = TagAgitator.config.get("police_hearing_radius", 12,
+		{ allow_zero = true })
 	if radius <= 0 then
 		return 0
 	end

@@ -250,7 +250,7 @@ end
 -- unangetastet, damit eine laufende Verfolgungs-Pulse nicht
 -- zurueckgesetzt wird.
 function TagAgitator.hud.set_alarm(player, key)
-	if not TagAgitator.config.enable_hud then
+	if not TagAgitator.config.get("enable_hud", true) then
 		return
 	end
 	if not player or not player:is_player() then
@@ -301,7 +301,7 @@ end
 -- Als globalstep registriert; ueber TagAgitator.hud.pulse_step auch
 -- direkt aufrufbar (Tests).
 local function pulse_step(dtime)
-	if not TagAgitator.config.enable_hud then
+	if not TagAgitator.config.get("enable_hud", true) then
 		return
 	end
 	pulse_acc = pulse_acc + dtime
@@ -325,7 +325,7 @@ TagAgitator.hud.pulse_step = pulse_step
 
 
 function TagAgitator.hud.show_progress(player, duration, label, color)
-	if not TagAgitator.config.enable_hud then
+	if not TagAgitator.config.get("enable_hud", true) then
 		return
 	end
 	if not player or not player:is_player() then
@@ -348,7 +348,7 @@ function TagAgitator.hud.show_progress(player, duration, label, color)
 	s.progress_id = p:hud_add(progress_fg_def(color))
 	TagAgitator.hud.set_text(p, s, "progress_label",
 		progress_label_def(label, color))
-	if TagAgitator.config.debug then
+	if TagAgitator.config.get("debug", false) then
 		minetest.log("action", "[tag_agitator] HUD-Fortschritt fuer " .. name ..
 			" angezeigt (Phase: " .. label .. ", " .. duration .. "s)")
 	end
@@ -407,7 +407,7 @@ end
 -- Rennbalken: kontinuierlich gefuehrt (sprint.lua ruft dies ~10x/s auf).
 -- Farbe gruen/gelb/rot je nach Rest-Ausdauer.
 function TagAgitator.hud.show_stamina(player, fraction, label)
-	if not TagAgitator.config.enable_hud then
+	if not TagAgitator.config.get("enable_hud", true) then
 		return
 	end
 	if not player or not player:is_player() then
@@ -475,7 +475,7 @@ function TagAgitator.hud.hide_stamina(player)
 end
 
 function TagAgitator.hud.show_captured(player, fraction, label)
-	if not TagAgitator.config.enable_hud then
+	if not TagAgitator.config.get("enable_hud", true) then
 		return
 	end
 	if not player or not player:is_player() then

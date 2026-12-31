@@ -221,7 +221,7 @@ local function stuck_step(self, dtime, pos)
 				vector.new(pos.x, 0, pos.z),
 				vector.new(anchor.x, 0, anchor.z))
 			if moved < STUCK_MIN_MOVE then
-				if self.still_log_timer <= 0 and TagAgitator.config.debug then
+				if self.still_log_timer <= 0 and TagAgitator.config.get("debug", false) then
 					self.still_log_timer = LOG_THROTTLE
 					local tdist = self.target
 						and vector.distance(vector.new(self.target.x, 0,
@@ -266,7 +266,7 @@ local function move_step(self, pos)
 		and ground_def.groups.npc_blocked
 	if (feet_def and feet_def.walkable) or (head_def and head_def.walkable)
 		or ground_blocked then
-		if self.block_log_timer <= 0 and TagAgitator.config.debug then
+		if self.block_log_timer <= 0 and TagAgitator.config.get("debug", false) then
 			self.block_log_timer = LOG_THROTTLE
 			minetest.log("action", ("[agitator] Passant blockiert bei %s (fuss=%s, kopf=%s, ziel_dist=%.1f)")
 				:format(minetest.pos_to_string(pos), feet.name, head.name, dist))
