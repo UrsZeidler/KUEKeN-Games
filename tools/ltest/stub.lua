@@ -295,16 +295,37 @@ function make_object(pos, ent)
   return o
 end
 
+function make_item_stack(name)
+  local stack = {name = name, meta = {}}
+  function stack:get_name() return self.name or "" end
+  function stack:is_empty() return self.name == nil or self.name == "" end
+  function stack:get_meta() return self.meta end
+  function stack.meta:set_string(key, value)
+    if value == "" then self[key] = nil else self[key] = tostring(value) end
+  end
+  function stack.meta:get_string(key) return self[key] or "" end
+  return stack
+end
+
 function make_player(name, pos)
   local p = {name = name, pos = vnew(pos.x, pos.y, pos.z), hp = 20}
   local meta = {}
   function meta:set_string(k, v) self[k] = tostring(v or "") end
   function meta:get_string(k) return self[k] or "" end
   local inv_main = {}
+  local inv_slots = {}
   local inv = {
     contains_item = function(_, list, item) return inv_main[item] == true end,
     add_item = function(_, list, item) inv_main[item] = true; return item end,
     remove_item = function(_, list, item) inv_main[item] = nil end,
+    set_stack = function(_, list, index, stack)
+      inv_slots[index] = stack
+      if stack and stack.get_name then inv_main[stack:get_name()] = true end
+      if index == (p.wield_index or 1) and p.wielded == nil then
+        p.default_wielded = stack
+      end
+    end,
+    get_stack = function(_, list, index) return inv_slots[index] end,
   }
   function p:get_inventory() return inv end
   function p:get_player_name() return self.name end
@@ -347,9 +368,14 @@ function make_player(name, pos)
   function p:get_look_vertical() return self.look_pitch or 0 end
   function p:get_wielded_item()
     if self.wielded ~= nil then return self.wielded end
-    return { get_name = function() return "tag_agitator:spray_can" end }
+    if not self.default_wielded then
+      self.default_wielded = make_item_stack("tag_agitator:spray_can")
+    end
+    return self.default_wielded
   end
   function p:set_wielded_item(s) self.wielded = s end
+  function p:get_wield_list() return self.wield_list or "main" end
+  function p:get_wield_index() return self.wield_index or 1 end
   function p:get_look_yaw() return 0 end
   function p:get_look_dir() return {x=0,y=0,z=1} end
   function p:is_player() return true end

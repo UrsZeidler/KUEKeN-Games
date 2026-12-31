@@ -17,10 +17,11 @@ Formspecs, i18n): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.m
 
 - **Sprühdose** auf Wand, Boden oder Decke anwenden: Zuerst wird die Dose
   geschüttelt (`shake_can.ogg`, Standard 3 s – sprühen ist vorher nicht bereit,
-  die Hand wackelt mit), dann steht der Spieler 3 Sekunden (Standard) still und
-  sprüht (`spray_hiss.ogg`) – Aufenthaltsdauer ist Risiko. Schaden, Waffenwechsel,
-  Drehen um mehr als 30°, losgelassene Maustaste, Ausloggen, Verhaftung sowie
-  Levelstart, -neustart und -ende brechen den Sprühvorgang ab.
+  die Hand wackelt mit und ein achteiliges First-Person-HUD-Viewmodel schwenkt
+  die Dose sichtbar hin und her), dann steht der Spieler 3 Sekunden (Standard)
+  still und sprüht (`spray_hiss.ogg`) – Aufenthaltsdauer ist Risiko. Schaden,
+  Waffenwechsel, Drehen um mehr als 30°, losgelassene Maustaste, Ausloggen,
+  Verhaftung sowie Levelstart, -neustart und -ende brechen den Sprühvorgang ab.
 - **Sprühschutz:** Nodes mit `not_sprayable = 1` können weder beim Start noch
   durch `place_graffiti()` besprüht werden. Der gemeinsame Stadion- und
   Mall-Zaun verwendet diese Sperre und meldet „Diese Fläche kann nicht besprüht
@@ -90,6 +91,15 @@ Formspecs, i18n): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.m
   Springen bleibt möglich. Ende nur nach Zeit oder Level-Reset
   (keine Symbol-Befreiung).
 - Graffiti bleiben über Serverneustarts erhalten (`mod_storage`).
+
+Das Schüttel-Viewmodel (Issue #99) wechselt acht von
+`tools/gen_spray_viewmodel.py` erzeugte Frames alle 0,05 s. Während der Phase
+überdeckt eine transparente `wield_image`-Metadatenangabe nur am ausgewählten
+Itemstack das Standard-Wield-Item; die bestehende Drittperson-Animation auf
+`Arm_Right` bleibt zusätzlich aktiv. Phasenende und jeder Abbruch – einschließlich
+Slot-Wechsel, Drehen und Logout – entfernen das HUD und stellen das vorherige
+Wield-Bild sowie den ursprünglichen Stack wieder her. Die tatsächliche Darstellung
+und Bewegungsflüssigkeit im Client bleibt ein nativer Playtest.
 
 ## Settings
 

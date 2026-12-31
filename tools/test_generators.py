@@ -2,6 +2,7 @@ import contextlib
 import copy
 import io
 import os
+from pathlib import Path
 import random
 import re
 import struct
@@ -33,6 +34,7 @@ import gen_regierung as regierung
 import gen_regierung_texturen
 import gen_stadion as stadion
 import gen_stadion_texturen
+import gen_spray_viewmodel
 import gen_stadtpark as stadtpark
 import gen_textures
 import make_hud_icons
@@ -793,6 +795,46 @@ class PlattenbauTextureTests(unittest.TestCase):
         self.assertNotIn("<path", svg)
         self.assertIn("16-px-Plattenfugen", svg)
         self.assertLess(os.path.getsize(svg_path), 20000)
+
+
+class SprayViewmodelTests(unittest.TestCase):
+    def test_viewmodel_texturen_sind_reproduzierbar(self):
+        old_dir = gen_spray_viewmodel.TEX_DIR
+        self.addCleanup(setattr, gen_spray_viewmodel, "TEX_DIR", old_dir)
+        with tempfile.TemporaryDirectory() as tmp:
+            gen_spray_viewmodel.TEX_DIR = Path(tmp)
+            with contextlib.redirect_stdout(io.StringIO()):
+                gen_spray_viewmodel.main()
+            for name in gen_spray_viewmodel.TEXTURES:
+                with self.subTest(name=name):
+                    self.assertEqual(
+                        (Path(tmp) / name).read_bytes(),
+                        (old_dir / name).read_bytes(),
+                    )
+
+    def test_viewmodel_frames_haben_transparenz_und_bewegung(self):
+        images = [
+            Image.open(gen_spray_viewmodel.TEX_DIR / name).convert("RGBA")
+            for name in gen_spray_viewmodel.TEXTURES[:-1]
+        ]
+        for image in images:
+            self.assertEqual(image.size, (128, 128))
+            self.assertEqual(image.getpixel((0, 0))[3], 0)
+            bbox = image.getchannel("A").getbbox()
+            self.assertIsNotNone(bbox)
+            self.assertGreater(bbox[0], 0)
+            self.assertGreater(bbox[1], 0)
+            self.assertLess(bbox[2], 128)
+            self.assertLess(bbox[3], 128)
+        self.assertEqual(images[1].tobytes(), images[7].tobytes())
+        self.assertEqual(images[2].tobytes(), images[6].tobytes())
+        self.assertEqual(images[3].tobytes(), images[5].tobytes())
+        self.assertNotEqual(images[0].tobytes(), images[4].tobytes())
+        hidden = Image.open(
+            gen_spray_viewmodel.TEX_DIR / "spray_can_hidden.png"
+        ).convert("RGBA")
+        self.assertEqual(hidden.size, (1, 1))
+        self.assertEqual(hidden.getchannel("A").getextrema(), (0, 0))
 
 
 class StadionGeneratorTests(CachedGeneratorTestCase):

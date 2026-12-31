@@ -878,6 +878,13 @@ Issue #127: Maler-Entfernung auf # veraendert den Score nicht
 Issue #127: Maler entfernt nur tatsaechlich gezaehltes H vom Score
 Issue #127: Nur #-Symbole loesen keinen Sieg aus
 Issue #127: Anschliessendes H erreicht das Ziel und loest Sieg aus
+Issue #99: Schuettelstart zeigt genau ein Viewmodel und blendet Standard-Wield aus
+Issue #99: Viewmodel-Frames laufen und springen nach acht Ticks zum Start
+Issue #99: Phasenwechsel entfernt Viewmodel und stellt leere Wield-Metadaten her
+Issue #99: Loslassen bricht ab und restauriert Viewmodel und Originalbild
+Issue #99: Slot-Wechsel restauriert alte Dose ohne neues Item zu ueberschreiben
+Issue #99: Drehen bricht ab und restauriert Viewmodel und Originalbild
+Issue #99: Logout restauriert Viewmodel und Slot auch ohne Spieler-Lookup
 Init: Einstiegspunkt laedt crash-frei
 Init: Start liest Graffiti-Storage ein (graffiti.load)
 Init: on_shutdown zusaetzlich registriert

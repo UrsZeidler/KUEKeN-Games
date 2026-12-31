@@ -41,8 +41,8 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install -r tools/requirements-test.txt` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 884/884 Behavior-Checks und 127/127 Unittests grün.
-  Der Behavior-Einstieg lädt 54 Domänen aus `tools/ltest/domains/`; Engine-Stub,
+  Stand: 891/891 Behavior-Checks und 129/129 Unittests grün.
+  Der Behavior-Einstieg lädt 55 Domänen aus `tools/ltest/domains/`; Engine-Stub,
   Loader und gemeinsamer Mod-Katalog liegen ebenfalls unter `tools/ltest/`.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
@@ -2601,3 +2601,24 @@ sind vollstaendig aufgerufen: `graffiti.lua` 27/27, `agitator_mapgen/init.lua`
 1316/1321 und 365/366; saemtliche gemeldeten Missing-Zeilen gehoeren zu
 älteren Lade-, Fallback- oder defensiven Pfaden, nicht zum neuen `#`-Code.
 Das ist ein gestubbter Lupa-/Lua-Lauf, keine native Luanti-Spielerfahrung.
+
+Issue #99 ergaenzt die Schuettelphase um ein sichtbares First-Person-Viewmodel.
+Acht deterministische Frames aus `tools/gen_spray_viewmodel.py` wechseln alle
+0,05 s in einem HUD-Bild; die bestehende relative `Arm_Right`-Animation bleibt
+fuer die Drittperson erhalten. Nur der ausgewaehlte Itemstack erhaelt waehrend
+der Phase `wield_image = "spray_can_hidden.png"`. Vorheriger Stack und
+Wield-Metadaten werden ueber Wield-Liste und -Index gesichert und bei
+Phasenende, Abbruch, Slot-Wechsel, Drehen und Logout restauriert. Eine
+dauerhaft animierte Wield-Textur oder ein globales `override_item` wird
+bewusst nicht verwendet.
+
+Sieben neue Behavior-Checks in jetzt 55 Domaenen decken Start/Doppelstart,
+Frame-Folge, Phasenwechsel, Loslassen, Slot-Wechsel, Drehen und Logout ab.
+Zwei Generator-Tests pruefen byteidentische Reproduktion aller neun PNGs,
+Transparenz, Symmetrie und unbeschnittene Frames. Verifiziert sind 891/891
+Behavior-Checks, 129/129 Unittests in 21,409 s, 12/12 Detection-Tests,
+Luacheck mit 0 Warnungen/0 Fehlern in 86 Dateien, Pyflakes ohne Befund und
+saubere Whitespace-Checks. Auf ausdruecklichen User-Wunsch wurde kein
+Coverage-Lauf ausgefuehrt. Frame-Dateien und Restore-Logik sind im Stub
+geprueft; native Client-Darstellung und tatsaechliche Bewegungsfluessigkeit
+bleiben ein offener Playtest.

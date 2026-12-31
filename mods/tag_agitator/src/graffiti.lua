@@ -96,11 +96,112 @@ local function wobble_start(job, player_name)
 	minetest.after(WOBBLE_INTERVAL, tick)
 end
 
-local function wobble_stop(job, player_name)
+local VIEWMODEL_INTERVAL = 0.05
+local VIEWMODEL_FRAME_COUNT = 8
+local VIEWMODEL_HIDDEN_TEXTURE = "spray_can_hidden.png"
+
+local function viewmodel_frame(index)
+	return ("spray_can_shake_%d.png"):format(index)
+end
+
+local function viewmodel_tick(job, player_name)
+	if not job.viewmodel_active then
+		return
+	end
+	local player = minetest.get_player_by_name(player_name)
+	if not player then
+		job.viewmodel_active = false
+		return
+	end
+	job.viewmodel_tick = job.viewmodel_tick + 1
+	local frame = (job.viewmodel_tick % VIEWMODEL_FRAME_COUNT) + 1
+	player:hud_change(job.viewmodel_id, "text", viewmodel_frame(frame))
+	minetest.after(VIEWMODEL_INTERVAL, function()
+		viewmodel_tick(job, player_name)
+	end)
+end
+
+local function viewmodel_start(job, user, itemstack)
+	if not job or job.viewmodel_active or not user or not user:is_player()
+			or not user.hud_add or not user.hud_change
+			or not user.get_wield_list or not user.get_wield_index then
+		return
+	end
+	local stack = itemstack
+	if not stack or not stack.get_meta then
+		stack = user:get_wielded_item()
+	end
+	if not stack or not stack.get_meta or not stack.get_name
+			or stack:get_name() ~= "tag_agitator:spray_can" then
+		return
+	end
+	local list = user:get_wield_list()
+	local index = user:get_wield_index()
+	local inventory = user:get_inventory()
+	if not list or not index or not inventory or not inventory.set_stack then
+		return
+	end
+	local meta = stack:get_meta()
+	local previous_image = meta:get_string("wield_image")
+	meta:set_string("wield_image", VIEWMODEL_HIDDEN_TEXTURE)
+	inventory:set_stack(list, index, stack)
+	job.viewmodel_active = true
+	job.viewmodel_id = user:hud_add({
+		type = "image",
+		name = "tag_agitator_spray_viewmodel",
+		position = { x = 1, y = 1 },
+		offset = { x = -16, y = -16 },
+		alignment = { x = -1, y = -1 },
+		scale = { x = 1, y = 1 },
+		text = viewmodel_frame(1),
+		z_index = 20,
+	})
+	job.viewmodel_stack = stack
+	job.viewmodel_list = list
+	job.viewmodel_index = index
+	job.viewmodel_previous_image = previous_image
+	job.viewmodel_tick = 0
+	local player_name = user:get_player_name()
+	minetest.after(VIEWMODEL_INTERVAL, function()
+		viewmodel_tick(job, player_name)
+	end)
+end
+
+local function viewmodel_stop(job, player_name, player)
+	if not job or (not job.viewmodel_active and not job.viewmodel_id
+			and not job.viewmodel_stack) then
+		return
+	end
+	job.viewmodel_active = false
+	local p = player or minetest.get_player_by_name(player_name)
+	if job.viewmodel_id and p then
+		p:hud_remove(job.viewmodel_id)
+	end
+	if job.viewmodel_stack then
+		job.viewmodel_stack:get_meta():set_string("wield_image",
+			job.viewmodel_previous_image or "")
+		if p and job.viewmodel_list and job.viewmodel_index then
+			local inventory = p:get_inventory()
+			if inventory and inventory.set_stack then
+				inventory:set_stack(job.viewmodel_list, job.viewmodel_index,
+					job.viewmodel_stack)
+			end
+		end
+	end
+	job.viewmodel_id = nil
+	job.viewmodel_stack = nil
+	job.viewmodel_list = nil
+	job.viewmodel_index = nil
+	job.viewmodel_previous_image = nil
+	job.viewmodel_tick = nil
+end
+
+local function wobble_stop(job, player_name, player)
 	if job and job.wobble_active then
 		job.wobble_active = false
 		wobble_clear(player_name)
 	end
+	viewmodel_stop(job, player_name, player)
 end
 
 local function pos_key(pos)
@@ -277,24 +378,24 @@ end
 -- Abbruch anhand des Spielernamens: der Globalstep und die after-Callbacks
 -- laufen auch, wenn das Spieler-Objekt schon weg ist (Ausloggen, Rejoin) –
 -- cancel_spray(nil) bzw. ein veraltetes ObjectRef wuerde abstuerzen.
-local function cancel_spray_name(name)
+local function cancel_spray_name(name, player)
 	local job = TagAgitator.graffiti.active[name]
 	if not job or job.finished then
 		return
 	end
+	local p = player or minetest.get_player_by_name(name)
 	job.finished = true
 	TagAgitator.graffiti.active[name] = nil
 	-- Abgebrochenes Spruehen sperrt die Dose nicht: Cooldown freigeben,
 	-- damit direkt neu angesetzt werden kann.
 	TagAgitator.graffiti.cooldowns[name] = nil
-	wobble_stop(job, name)
+	wobble_stop(job, name, p)
 	-- Laufende Dosen-Sounds (Schuetteln/Spruehen) sofort stoppen.
 	for _, handle in ipairs({ job.shake_handle, job.spray_handle }) do
 		if handle then
 			minetest.sound_stop(handle)
 		end
 	end
-	local p = minetest.get_player_by_name(name)
 	if p then
 		restore_speed(name, p, job.old_speed)
 	end
@@ -307,7 +408,7 @@ function TagAgitator.graffiti.cancel_spray(player)
 	if not player or not player:is_player() then
 		return
 	end
-	cancel_spray_name(player:get_player_name())
+	cancel_spray_name(player:get_player_name(), player)
 end
 
 -- Taste gedrueckt halten: wird sie losgelassen, bricht der Spruehvorgang
@@ -414,6 +515,7 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing,
 
 	-- Phase 1: Dose schuetteln – erst danach ist das Spruehen bereit.
 	wobble_start(job, name)
+	viewmodel_start(job, user, itemstack)
 	if sound_file_exists(shake_sound) then
 		job.shake_handle = minetest.sound_play(shake_sound, {
 			object = user,
@@ -433,8 +535,8 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing,
 			return
 		end
 		-- Phase 2: Spruehen (Risikofenster, danach erscheint das Symbol).
-		wobble_stop(job, name)
 		local p = minetest.get_player_by_name(name)
+		wobble_stop(job, name, p)
 		if not p or p:get_hp() <= 0 then
 			cancel_spray_name(name)
 			return
@@ -499,6 +601,6 @@ minetest.register_on_leaveplayer(function(player)
 	-- Sauber abbrechen (statt nur aus der Tabelle zu loeschen): die
 	-- after-Callbacks des Sprueh-Jobs pruefen job.finished – ohne Flag
 	-- wuerde der Spruehvorgang nach dem Rejoin weiterlaufen.
-	cancel_spray_name(name)
+	cancel_spray_name(name, player)
 	TagAgitator.graffiti.cooldowns[name] = nil
 end)
