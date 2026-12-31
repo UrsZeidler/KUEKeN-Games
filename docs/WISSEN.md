@@ -1508,16 +1508,19 @@ Die finale Ableitung nutzt LANCZOS auf 64x64, UnsharpMask 1.0/60/2, dezente
 `mods/agitator_nodes/textures/` committet; `gen_plattenbau_texturen.py`
 reproduziert das PNG deterministisch aus dem Wrapper.
 
-Nachtrag zu Issue #145: Der User hat **"Ribbed concrete" von Firkin**,
-https://openclipart.org/detail/265263/ribbed-concrete, ausdrücklich als
+Nachtrag zu Issue #145: Der User hat **"Ribbed concrete 2" von Firkin**,
+https://openclipart.org/detail/265264/ribbed-concrete2, ausdrücklich als
 externe Quelle des Uploads identifiziert. Die OpenClipart-Detailseite nennt
 **CC0 1.0**, das Datum 29.10.2016 und "From an image on opengameart.org
-shared by scouser". Der Download ist hashidentisch mit dem vorhandenen
-Hallentor-Original, SHA-256
-`a63fe3b9a0927e79a57eb3abed96c4378a8c793a354461c5a8f75fd3356ea0af`,
-aber nicht mit dem Upload. Ohne den nicht im Repo vorhandenen Upload ist
-keine vollständige Bearbeitungskette oder Pixelidentität belegt; die
-Zuordnung beruht auf der Nutzerangabe. Upload-Hash, Lizenznachweis und Transformationskette stehen in
+shared by scouser". Der Download
+`https://openclipart.org/download/265264/RibbedConcrete2.svg` ist 6.248.577
+Bytes groß, enthält exakt wie der Upload 32.402 Pfade und hat SHA-256
+`f4ba2a3dfef60e3a39098ad1146fca89411d482d6eef3ba808c1b529eeaa8a8c`.
+Upload und Download sind nicht byteidentisch. Die Zuordnung wird durch die
+Nutzerangabe, die gleiche Pfadzahl und einen Bildabgleich mit normalisierter
+Korrelation von etwa 0,971 gestützt; eine vollständige Bearbeitungskette oder
+Pixelidentität wird nicht behauptet. Upload-Hash, Lizenznachweis und
+Transformationskette stehen in
 `docs/textur-beispiele/plattenbau/QUELLE.md` und `docs/TEXTURE_SOURCES.md`;
 eine SharpNet-Herkunft wird nicht angenommen. Texturkachel und Minimap
 wurden bildgeprueft.
