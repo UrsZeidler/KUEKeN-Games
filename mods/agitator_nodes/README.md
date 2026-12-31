@@ -120,10 +120,10 @@ Werbetafel-Poster sind eigens generierte 256×256-PNGs. Herkunftstabelle und Reg
   Je acht `government_flag_blue_*`- und `government_flag_black_*`-Nodes setzen
   die beiden 128×256-Fahnenatlanten als 2×4-Wandbilder auf y=7..10 zusammen;
   von Süden aus gesehen hängt schwarz links und blau rechts neben der
-  halb hohen Glastür. Nur der Kanzleramtskubus verwendet diese hellen
-  Regierungsmaterialien einschließlich `government_roof` wieder an seiner
-  Außenhülle; die H-Gebäude und die eigentliche Levelbegrenzung bleiben aus
-  `perimeter`. Die zehn verstreuten `lantern_on`-Nodes sind entfernt.
+  halb hohen Glastür. Der Kanzleramtskubus und alle H-Gebäude verwenden diese
+  hellen Regierungsmaterialien einschließlich `government_roof` an ihren
+  Außenhüllen; nur die eigentliche Levelbegrenzung bleibt aus `perimeter`.
+  Die zehn verstreuten `lantern_on`-Nodes sind entfernt.
   `tools/gen_regierung_texturen.py` erzeugt alle elf PNGs
   und SVG-Wrapper
   deterministisch ohne externe Bildquelle oder Systemfont. Herkunft und

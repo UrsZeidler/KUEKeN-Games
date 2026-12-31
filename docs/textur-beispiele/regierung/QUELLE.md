@@ -83,10 +83,11 @@ nicht eine massive Füllung der Gebäude. Die Glastür wurde auf y=1..7 mit
 Sturz auf y=8 halbiert; direkt dahinter ist Luft. Beide Fahnenatlanten wurden
 von 2×2 auf 2×4 mit acht Nodes pro Farbe verlängert und sitzen auf y=7..10.
 Die dabei ebenfalls ergänzten zehn Wandlampen und die dunkle `perimeter`-Optik
-des Kanzleramts wurden anschließend wieder zurückgenommen: Nur der Kubus
-verwendet jetzt wieder `government_wall`, `government_stone`, `government_window`,
-`government_window_lit` und `government_roof` an seiner Außenhülle. Die
-H-Gebäude und die eigentliche Levelbegrenzung bleiben aus `perimeter`. Alle
+des Kanzleramts wurden anschließend wieder zurückgenommen: Der Kubus und
+später auf ausdrücklichen User-Wunsch auch alle H-Gebäude verwenden wieder
+`government_wall`, `government_stone`, `government_window`,
+`government_window_lit` und `government_roof` an ihren Außenhüllen. Nur die
+eigentliche Levelbegrenzung bleibt aus `perimeter`. Alle
 Innenräume bleiben hohl und versiegelt; Türkollision, offene Nische und lange
 Fahnen bleiben unverändert. Die PNG-Dateien wurden bei keiner dieser
 Materialumstellungen verändert.

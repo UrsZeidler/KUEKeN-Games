@@ -472,6 +472,13 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Entity. Auch das Ausweichziel nach einer 90-Grad-Drehung verwendet diese
   Pruefung. Damit sind versiegelte H-Innenraeume und Zellen ausserhalb der
   128x128-Karte keine zulaessigen Spawns oder Wanderziele mehr.
+- **NPC-Bewegung (Review PR #115):** `move_step()` prueft vor dem Setzen der
+  Velocity zusaetzlich den tragenden Node unter der Frontzelle auf
+  `npc_blocked`. Dieselbe Sperre wirkt nach 90-Grad-Ausweichungen und
+  Zielwechseln. Ein Regressionstest integriert die reale `on_step`-Velocity
+  ueber 200 Schritte ab `(147,172)` zum jenseits des Rasens liegenden Ziel
+  `(161,172)` und ueberwacht jeden betretenen Bodennode; vor dem Fix erfolgte
+  der erste Raseneintritt bei Schritt 5.
 
 ### 12.5 HUD-Übersichtskarte
 
@@ -785,11 +792,12 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   `skin: regierung`, 720 Sekunden, zwölf Symbole, 30 Cops, 40 Passanten, fünf
   bis zwölf Spieler, `abstand: 25`, `tageszeit: 0.75`, `polizei_tempo: 3.4`,
   `house_floors: 3` und `house_doors: closed`. Der Spawn `(128,244)` liegt in
-  der südlichen Start-Esplanade vor den Rasenstreifen. Nur der nördliche Kubus
-  `K=(104..153,8..46)` verwendet an seiner Außenhülle wieder `government_wall`,
-  `government_stone`, `government_window`, `government_window_lit` und
-  `government_roof`; alle sechs H-Regionen und die eigentliche Levelbegrenzung
-  bleiben aus `perimeter` (Level-Mauer). Die K-Hülle reicht auf y=1..24 mit
+  der südlichen Start-Esplanade vor den Rasenstreifen. Der nördliche Kubus
+  `K=(104..153,8..46)` und alle sechs H-Regionen verwenden an ihren
+  Außenhüllen helle `government_wall`-, `government_stone`-
+  `government_window`-, `government_window_lit`- und `government_roof`-
+  Materialien; nur die eigentliche Levelbegrenzung bleibt aus `perimeter`
+  (Level-Mauer). Die K-Hülle reicht auf y=1..24 mit
   durchgehendem Dach auf y=25; H-Wände reichen auf y=1..12 mit durchgehendem
   Dach auf y=13 und zweitem Dachrand auf y=14. Alle Innenräume bleiben hohl,
   sind aber durch die kollisionsaktiven Hüllen und die geschlossene Glastür
@@ -817,7 +825,8 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   auf ebenfalls geschütztem Rasen und bauen je einen Großbaum mit Stamm auf
   y=1..10 und sieben Nodes breiter Krone auf y=7..13. `government_lawn` trägt `protected_lawn = 1`
   und `npc_blocked = 1`: Spieler können auf freie Rasenzellen eintreten,
-  NPC-Spawns und Wanderziele nicht; Baumstämme bleiben kollisionsaktiv.
+  NPC-Spawns, Wanderziele und Bewegungen nicht; Baumstämme bleiben
+  kollisionsaktiv.
   Vier `A`-Paare bei z=233 setzen je zwei Nodes breite und hohe
   Warnschilder aus einem 2×2-Atlas; das Paar des entfernten Mittelrasens
   entfällt. Die +Z-Seite zeigt nach Süden und ihre U-Achse läuft entgegen der
@@ -843,7 +852,7 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Post-Build-BFS erreicht exakt diese 52.633 Zellen; Baumstämme sowie freie H-
   und Kanzleramtsinnenräume bleiben versiegelt. Alle 40 NPC-Spawns und 800
   Wanderziele bleiben auf Nicht-Rasen-Wegen. Behavior-Tests prüfen außerdem
-  das Regierungsmaterial des Kubus, die H-Level-Wand-Hüllen und Lampenfreiheit,
+  die Regierungsmaterialien von Kubus und H-Häusern sowie Lampenfreiheit,
   die Nische hinter der Tür, Glas-, Fahnen-, Baum-, Haus-, Säulen-, Brunnen-
   und Schildgeometrie zellgenau,
   Warnschild-Direktplatzierung, stummen Ersteintritt, Cooldown,

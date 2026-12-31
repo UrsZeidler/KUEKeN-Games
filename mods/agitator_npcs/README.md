@@ -19,6 +19,10 @@ Die Stadtbewohner als NPCs (`person.b3d`, Minecraft-Skin-Layout, 256×256-Skins)
 - Nodes mit `npc_blocked = 1` gelten für diese Navigation nicht als begehbar.
   Der geschützte Rasen in Level 10 bleibt dadurch für Spieler betretbar, wird
   aber bei NPC-Spawns, Wanderzielen und Ausweichzielen abgelehnt.
+- `move_step()` prüft vor jeder Velocity-Setzung auch den tragenden Node unter
+  der Frontzelle auf `npc_blocked`. Diese Sperre gilt ebenfalls nach einer
+  90-Grad-Ausweichung und nach Zielwechseln; ein 200-Schritte-Bewegungstest
+  integriert die reale `on_step`-Velocity und überwacht jeden Bodennode.
 - Die Reachability wird pro Level gecacht und bei `spawn_civilians` invalidiert.
   Ist kein Ziel erreichbar, wird die validierte Heimat oder die aktuelle
   Position als Fallback verwendet.

@@ -120,10 +120,10 @@ Luanti 5.18.1 läuft die Kachelfolge bei `xp` mit z und bei `xn` entgegen z;
 Bildoben liegt auf y=6, Bildunten auf y=5. Der gemeinsame `fence`-Node ist mit
 `not_sprayable = 1` gegen Besprühen gesperrt. Beide Glasvarianten tragen
 `shop_window = 1` für den stillen Ladenalarm in `tag_agitator`.
-Die Regierungszeichen sind bewusst vom Skin `regierung` abhängig: Nur die
-K-Außenhülle verwendet wieder `government_wall`, `government_stone`,
-`government_window`, `government_window_lit` und `government_roof`; alle
-H-Regionen und die eigentliche Levelbegrenzung bleiben aus `perimeter`
+Die Regierungszeichen sind bewusst vom Skin `regierung` abhängig: Die
+K-Außenhülle und alle H-Außenwände verwenden helle `government_wall`,
+`government_stone`, `government_window`, `government_window_lit` und
+`government_roof`; nur die eigentliche Levelbegrenzung bleibt aus `perimeter`
 (Level-Mauer). Die K-Hülle reicht auf y=1..24 mit Dach auf y=25, H-Wände auf
 y=1..12 mit durchgehendem Dach auf y=13 und zweitem Dachrand auf y=14. Die
 Innenräume bleiben hohl und versiegelt. `I` baut 4×4-Säulen auf y=1..16 mit

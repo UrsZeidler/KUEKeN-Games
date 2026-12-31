@@ -304,13 +304,15 @@ byteidentisch. Der Warntext lautet exakt `RASEN BETRETEN, STRENGSTENS
 VERBOTEN`; die Bildprüfung fand alle vier Zeilen lesbar und ohne Ersatzkästchen.
 Glas, verlängerte Fahnen und die korrigierte Schildzusammensetzung wurden
 zusätzlich in einer schematischen Südansicht und einem Tür-Querschnitt mit
-offener Nische bildgeprüft. Nach der zwischenzeitlichen Umstellung des Kubus
-auf die dunkle Level-Mauer verwendet nur seine Außenhülle wieder die hellen
-Regierungsmaterialien; die H-Gebäude bleiben aus `perimeter`. Die zehn
-zusätzlichen Wandlampen sind entfernt. Die Texturdateien selbst blieben bei
-dieser Materialkorrektur unverändert. Ein schematischer Südvergleich bestätigt
+offener Nische bildgeprüft. Nach der zwischenzeitlichen Umstellung auf die
+dunkle Level-Mauer verwenden der Kubus und alle H-Gebäude wieder die hellen
+Regierungsmaterialien; nur die eigentliche Levelbegrenzung bleibt aus
+`perimeter`. Die zehn zusätzlichen Wandlampen sind entfernt. Die Texturdateien
+selbst blieben bei dieser Materialkorrektur unverändert. Ein schematischer Südvergleich bestätigt
 den helleren Kubus, unveränderte Tür und Sturz sowie schwarze Fahne links und
-blaue Fahne rechts; die native Wirkung bleibt offen.
+blaue Fahne rechts. Ein weiterer Vergleich zeigt den H-Flügel mit heller
+Fassade, Sockel, Gesims, Fensterreihen und eigenem Dach; die native Wirkung
+bleibt offen.
 
 `government_lawn` verwendet weiterhin die oben dokumentierte SharpNet-
 Grastextur, erhält aber eigene Gruppen für den Rasenalarm und die NPC-Sperre;
