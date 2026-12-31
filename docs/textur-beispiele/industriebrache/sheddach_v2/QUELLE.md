@@ -25,7 +25,7 @@ damit die Ableitung offline reproduzierbar ist.
 ## Ableitung
 
 - `ableiten.py` rendert das Original mit dem Pfad-Parser aus
-  `../beton_v2/ableiten.py` auf 1024x672.
+  `tools/svg_ableitung.py` auf 1024x672.
 - Die Sickenperiode wurde mit etwa 37 Pixeln bestimmt. Der 296x296-Crop
   umfasst damit acht Perioden.
 - **Finale Textur:** Crop `(32,172)` bis `(328,468)` mit der Plattennaht in

@@ -26,7 +26,7 @@ der Download-Link oben ist die Referenz.
 ## Ableitung
 
 - `ableiten.py` rendert das Original mit dem Pfad-Parser aus
-  `../beton_v2/ableiten.py` auf 1024x1024.
+  `tools/svg_ableitung.py` auf 1024x1024.
 - Verwendet wird der mittige 512x512-Crop `(256,256)` bis `(768,768)`.
 - Ein Offset-Blend mit Smoothstep-Maske wird bereits auf 512x512
   angewendet; erst danach folgt die Skalierung auf 64x64 mit LANCZOS.

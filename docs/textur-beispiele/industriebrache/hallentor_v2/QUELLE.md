@@ -27,7 +27,7 @@ reproduzierbar ist.
 ## Ableitung
 
 - `ableiten.py` rendert das Original mit dem Pfad-Parser aus
-  `../beton_v2/ableiten.py` auf 1024x1024. Wie bei den frueheren
+  `tools/svg_ableitung.py` auf 1024x1024. Wie bei den frueheren
   Ableitungen ist der Hintergrund grau; der SVG-eigene Filter wird beim
   Rendering nicht ausgewertet. Alle 10.867 Pfade haben ein
   `fill`-Attribut.
@@ -35,7 +35,7 @@ reproduzierbar ist.
   Der Crop `(39,60)` bis `(947,968)` ist 908x908 gross und umfasst damit
   exakt acht Perioden. Nach der Skalierung auf 64x64 entspricht das acht
   Pixeln pro Rippe.
-- Ein Plateau-Offset-Blend aus `../sheddach_v2/ableiten.py` mit
+- Ein Plateau-Offset-Blend aus `tools/svg_ableitung.py` mit
   `inner=0.50` und `outer=0.90` glaettet nur die aeusseren Uebergaenge.
   Erst danach folgt die Skalierung auf 64x64 mit LANCZOS.
 - **Hauptvariante:** `beispiel_hallentor_v2.png` und `.svg` ergaenzen das

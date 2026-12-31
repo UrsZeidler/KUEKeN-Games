@@ -4,67 +4,38 @@
 Ohne Argumente wird das committed Original verwendet. Optional laedt --download
 die Quelle erneut; HALLENTOR_SOURCE setzt einen anderen lokalen SVG-Pfad.
 Die finale Textur ergaenzt eigene Torelemente; der SVG-Wrapper bettet ihr PNG ein.
+Gemeinsame SVG- und PNG-Helfer kommen aus tools/svg_ableitung.py.
 """
 
 import argparse
-import base64
 import hashlib
-import importlib.util
 import os
 from pathlib import Path
-import urllib.request
-import xml.etree.ElementTree as ET
+import sys
 
-from PIL import Image, ImageDraw
+from PIL import ImageDraw
 
 HERE = Path(__file__).resolve().parent
-INDUSTRIE = HERE.parent
+ROOT = HERE.parents[3]
+sys.path.insert(0, str(ROOT))
+
+from tools.svg_ableitung import (
+    derive_crop,
+    download_source,
+    png_base64,
+    render_svg,
+    save_png,
+    write_wrapper,
+)
+
 SOURCE = HERE / "quelle_ribbed_concrete_original.svg"
 URL = "https://openclipart.org/download/265263/RibbedConcrete.svg"
 CROP = (39, 60, 947, 968)
 SIZE = 64
 
 
-def load_module(name, path):
-    spec = importlib.util.spec_from_file_location(name, path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-beton = load_module("hallentor_beton", INDUSTRIE / "beton_v2" / "ableiten.py")
-sheddach = load_module(
-    "hallentor_sheddach", INDUSTRIE / "sheddach_v2" / "ableiten.py"
-)
-
-
-def render_original(path):
-    root = ET.parse(path).getroot()
-    image = Image.new("RGB", (1024, 1024), (128, 128, 128))
-    draw = ImageDraw.Draw(image)
-    for element in root.iter():
-        if element.tag.rsplit("}", 1)[-1] != "path":
-            continue
-        d = element.get("d", "")
-        if not d:
-            continue
-        fill = element.get("fill", "#000000")
-        if fill == "none":
-            continue
-        try:
-            color = sheddach.color(fill)
-        except ValueError:
-            continue
-        for points in beton.parse_path(d):
-            if len(points) >= 3:
-                draw.polygon(points, fill=color)
-    return image
-
-
 def derive_material(original):
-    crop = original.crop(CROP)
-    blended = sheddach.plateau_blend(crop, inner=0.50, outer=0.90)
-    return blended.resize((SIZE, SIZE), Image.Resampling.LANCZOS)
+    return derive_crop(original, CROP, inner=0.50, outer=0.90, size=SIZE)
 
 
 def add_gate_elements(material):
@@ -91,35 +62,27 @@ def add_gate_elements(material):
     return image
 
 
-def write_wrapper(path, png_path, title, description):
-    encoded = base64.b64encode(png_path.read_bytes()).decode("ascii")
-    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="64" height="64" viewBox="0 0 64 64">
-  <title>{title}</title>
-  <desc>{description} Quelle: Ribbed concrete, Firkin, Openclipart, https://openclipart.org/detail/265263/ribbed-concrete, CC0 1.0. Die Detailseite nennt "From an image on opengameart.org shared by scouser". Abgeleitetes PNG als eingebettetes Bild; keine eigenstaendige Vektorzeichnung.</desc>
-  <image x="0" y="0" width="64" height="64" xlink:href="data:image/png;base64,{encoded}"/>
-</svg>
-'''
-    path.write_text(svg, encoding="ascii")
-
-
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--download", action="store_true")
     args = parser.parse_args()
     source = Path(os.environ.get("HALLENTOR_SOURCE", SOURCE))
     if args.download:
-        urllib.request.urlretrieve(URL, source)
+        download_source(URL, source)
 
-    original = render_original(source)
+    original = render_svg(source, (1024, 1024))
     material = derive_material(original)
     gate = add_gate_elements(material)
-    gate.save(HERE / "beispiel_hallentor_v2.png")
-    write_wrapper(
-        HERE / "beispiel_hallentor_v2.svg",
-        HERE / "beispiel_hallentor_v2.png",
-        "Hallentor v2 mit Tor-Elementen",
-        "RibbedConcrete-Ableitung mit eigenen Rahmen, Schrauben und Paneelfugen ohne Warnstreifen.",
-    )
+    png_path = HERE / "beispiel_hallentor_v2.png"
+    payload = save_png(png_path, gate)
+    encoded = png_base64(payload)
+    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="64" height="64" viewBox="0 0 64 64">
+  <title>Hallentor v2 mit Tor-Elementen</title>
+  <desc>RibbedConcrete-Ableitung mit eigenen Rahmen, Schrauben und Paneelfugen ohne Warnstreifen. Quelle: Ribbed concrete, Firkin, Openclipart, https://openclipart.org/detail/265263/ribbed-concrete, CC0 1.0. Die Detailseite nennt "From an image on opengameart.org shared by scouser". Abgeleitetes PNG als eingebettetes Bild; keine eigenstaendige Vektorzeichnung.</desc>
+  <image x="0" y="0" width="64" height="64" xlink:href="data:image/png;base64,{encoded}"/>
+</svg>
+'''
+    write_wrapper(HERE / "beispiel_hallentor_v2.svg", svg, encoding="ascii")
     for name in ("beispiel_hallentor_v2.png", "beispiel_hallentor_v2.svg"):
         data = (HERE / name).read_bytes()
         print(name, hashlib.sha256(data).hexdigest())

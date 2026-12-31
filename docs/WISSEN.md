@@ -41,7 +41,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install -r tools/requirements-test.txt` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 861/861 Behavior-Checks und 119/119 Unittests grün.
+  Stand: 861/861 Behavior-Checks und 122/122 Unittests grün.
   Der Behavior-Einstieg lädt 51 Domänen aus `tools/ltest/domains/`; Engine-Stub,
   Loader und gemeinsamer Mod-Katalog liegen ebenfalls unter `tools/ltest/`.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
@@ -2493,3 +2493,27 @@ Verifiziert sind 861/861 Behavior-Checks mit unveraenderter PASS-Sequenz,
 119/119 Unittests, 12/12 Detection-Tests, Luacheck mit 0 Warnungen/0 Fehlern
 in 82 Dateien, Pyflakes ohne Befund und saubere Whitespace-Checks. Auf
 ausdruecklichen User-Wunsch wurde fuer #126 kein Coverage-Lauf ausgefuehrt.
+
+Issue #125 extrahiert die bisher mehrfach kopierten SVG-Helfer nach
+`tools/svg_ableitung.py`: Pfad-Tokenizer und Parser inklusive kubischer
+Flattening-Funktion, generischer ET-Rasterizer, Farbparser, Offset-/Plateau-
+Blend, Crop-Ableitung, Download sowie PNG-/Base64-/Wrapper-Schreiber. Das Modul
+hat beim Import keine Datei- oder Netzwerk-Seiteneffekte. Die vier
+`ableiten.py`-Dateien sind jetzt schlanke Rezepte mit ihren spezifischen
+Quellen, Crops, Blend-Parametern, Torelementen und Wrapper-Texten; die
+`importlib`-Ladevorgänge und doppelten Helferdefinitionen sind entfernt.
+
+Vor dem Refactoring reproduzierten alle vier alten Skripte ihre committed
+Ausgaben byteidentisch. Danach reproduzierten alle vier neuen Rezepte jeweils
+PNG und SVG-Wrapper mit exakt denselben acht SHA256-Hashes. Beim Schotter wurde
+das offizielle Original mit 13.258.915 Bytes verwendet; es bleibt wie bisher
+nicht committed. Die vier `QUELLE.md`-Dateien verweisen weiterhin auf die
+Openclipart-Quellen und jetzt auf das gemeinsame Helfermodul.
+
+Drei neue Tests in `tools/test_svg_ableitung.py` pinnen die fehlenden
+Helferdefinitionen in den Rezepten, die Import-Seiteneffektfreiheit und eine
+offline byteidentische Sheddach-Reproduktion. Verifiziert sind 861/861
+Behavior-Checks mit unveraenderter PASS-Sequenz, 122/122 Unittests, 12/12
+Detection-Tests, Luacheck mit 0 Warnungen/0 Fehlern in 82 Dateien, Pyflakes
+ohne Befund und saubere Whitespace-Checks. Auf ausdruecklichen User-Wunsch
+wurde fuer #125 kein Coverage-Lauf ausgefuehrt.

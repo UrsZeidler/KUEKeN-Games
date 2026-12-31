@@ -24,7 +24,8 @@ ins Spiel, z. B. im Rahmen von #103/#104) mitgefuehrt werden.
 
 ## Ableitung
 
-- `ableiten.py` rendert das Original (eigener Python-Rasterizer),
+- `ableiten.py` rendert das Original mit dem gemeinsamen Rasterizer aus
+  `tools/svg_ableitung.py`,
   skaliert einen 512x512-Crop (716,300 — Crop "oben", User-Wahl) auf
   64x64 (LANCZOS) und macht das Ergebnis per Offset-Blend nahtlos
   kachelbar.
