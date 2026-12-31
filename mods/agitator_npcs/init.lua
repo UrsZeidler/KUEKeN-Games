@@ -118,7 +118,7 @@ minetest.register_entity("agitator_npcs:passant", {
 		end
 		-- Geschlecht 50/50, Textur passend dazu
 		self.female = math.random() < 0.5
-		if TagAgitator.config.debug then
+		if TagAgitator.config.get("debug", false) then
 			minetest.log("action", ("[agitator] Passant gespawnt bei %s (heimat=%s, weiblich=%s)")
 				:format(minetest.pos_to_string(self.object:get_pos()),
 					minetest.pos_to_string(self.home_origin),

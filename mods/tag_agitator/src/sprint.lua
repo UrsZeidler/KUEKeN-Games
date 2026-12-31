@@ -15,26 +15,18 @@ local RESTART_FRACTION = 0.2
 local HUD_INTERVAL = 0.1
 
 local function sprint_speed()
-	local value = TagAgitator.config.sprint_speed
-	if not value or value < 1.0 then
-		return SPRINT_SPEED_DEFAULT
-	end
-	return value
+	return TagAgitator.config.get("sprint_speed",
+		SPRINT_SPEED_DEFAULT, { min = 1.0 })
 end
 
 local function stamina_max()
-	local value = TagAgitator.config.sprint_stamina
-	if not value or value <= 0 then
-		return STAMINA_DEFAULT
-	end
-	return value
+	return TagAgitator.config.get("sprint_stamina",
+		STAMINA_DEFAULT, { allow_zero = false })
 end
 
 local function recover_rate()
-	local t = TagAgitator.config.sprint_recover_time
-	if not t or t <= 0 then
-		t = RECOVER_TIME_DEFAULT
-	end
+	local t = TagAgitator.config.get("sprint_recover_time",
+		RECOVER_TIME_DEFAULT, { allow_zero = false })
 	return stamina_max() / t
 end
 

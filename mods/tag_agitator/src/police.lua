@@ -105,12 +105,8 @@ local SEARCH_STAND_DIST = 2.0
 local SEARCH_WANDER_RADIUS = 4.0
 local SEARCH_REPICK_TIME = 3.0
 
-local function cfg(key, default)
-	local value = TagAgitator.config[key]
-	if value == nil then
-		return default
-	end
-	return value
+local function cfg(key, default, opts)
+	return TagAgitator.config.get(key, default, opts)
 end
 
 -- Patrouillen-Tempo am Cop (Issue #91): Das Level-Meta ! polizei_tempo
@@ -183,7 +179,7 @@ local function play_state_sound(setting_key, default, pos, female)
 	end
 	minetest.sound_play(candidates[math.random(#candidates)], {
 		pos = pos,
-		gain = cfg("police_sound_gain", 1.0),
+		gain = cfg("police_sound_gain", 1.0, { allow_zero = true }),
 		max_hear_distance = SOUND_MAX_HEAR_DISTANCE,
 	}, false)
 end
@@ -237,7 +233,7 @@ TagAgitator.police.reload_sounds()
 local function set_state(self, new_state)
 	local old_state = self.state
 	self.state = new_state
-	if old_state ~= new_state and TagAgitator.config.debug then
+	if old_state ~= new_state and TagAgitator.config.get("debug", false) then
 		local pos = self.object:get_pos()
 		minetest.log("action", ("[tag_agitator] Patrouille %s: %s -> %s"):format(
 			pos and minetest.pos_to_string(pos, 1) or "?", tostring(old_state),
@@ -423,7 +419,7 @@ local function chase_step(self, dtime)
 		-- Spieler entkommen (aus den Augen verloren): Verstaerkung rufen.
 		-- Nur wenn kein Cooldown laeuft und eine letzte Position bekannt ist.
 		if not player and (self.call_cd or 0) <= 0 and self.last_known then
-			self.call_cd = cfg("police_call_cooldown", 15)
+			self.call_cd = cfg("police_call_cooldown", 15, { allow_zero = true })
 			play_state_sound("police_call_sound", "ich_rufe_meine_kollegen",
 				pos, self.female)
 			local runner = self.target
@@ -550,7 +546,7 @@ local function on_step(self, dtime)
 		return_step(self, dtime)
 	end
 
-	if TagAgitator.config.debug then
+	if TagAgitator.config.get("debug", false) then
 		debug_step(self, dtime)
 		self.status_timer = (self.status_timer or 0) + dtime
 		if self.status_timer >= STATUS_INTERVAL then
@@ -711,13 +707,13 @@ end
 
 function TagAgitator.police.call_reinforcements(pos, radius, spread, exclude)
 	if radius == nil then
-		radius = cfg("police_reinforce_radius", 30)
+		radius = cfg("police_reinforce_radius", 30, { allow_zero = true })
 	end
 	if radius <= 0 then
 		return 0, false
 	end
 	if spread == nil then
-		spread = cfg("police_reinforce_spread", 10)
+		spread = cfg("police_reinforce_spread", 10, { allow_zero = true })
 	end
 	local candidates = collect_candidates(pos, radius, exclude)
 	if #candidates == 0 and radius < ALARM_RADIUS then
@@ -811,7 +807,7 @@ function TagAgitator.police.arrest_player(player, extra_time)
 	end
 	minetest.chat_send_player(name,
 		minetest.colorize("#ff5555", S("Verhaftet! Du wurdest von einer Patrouille gestellt.")))
-	player:set_pos(TagAgitator.config.spawn_pos)
+	player:set_pos(TagAgitator.config.get("spawn_pos", vector.new(0, 10, 0)))
 	player:set_hp(ARREST_MIN_HP)
 	TagAgitator.hud.npc_alarm(player)
 	if TagAgitator.captured and TagAgitator.captured.start then

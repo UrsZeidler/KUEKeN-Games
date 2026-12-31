@@ -71,6 +71,9 @@ end
 
 local minetest = {
 	log = function() end,
+	settings = {
+		get = function() return nil end,
+	},
 }
 
 -- Standard: freie Sicht; der Wand-Test ueberschreibt das lokal.
@@ -92,6 +95,9 @@ TagAgitator = {
 	},
 }
 
+dofile(modpath .. "/config.lua")
+TagAgitator.config.police_sight_range = 15
+TagAgitator.config.police_fov_deg = 90
 dofile(modpath .. "/detection.lua")
 
 local detection = TagAgitator.detection

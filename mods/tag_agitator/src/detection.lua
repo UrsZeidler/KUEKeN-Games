@@ -42,16 +42,19 @@ end
 -- Sichtweite – geduckte Spieler sind deutlich spaeter zu erkennen.
 function TagAgitator.detection.can_see(observer_pos, observer_yaw, target_pos,
 		target_player)
-	local range = TagAgitator.config.police_sight_range or 15
+	local range = TagAgitator.config.get("police_sight_range", 15,
+		{ allow_zero = false })
 	if target_player and target_player:get_player_control()
 		and target_player:get_player_control().sneak then
-		local factor = TagAgitator.config.police_sneak_range_factor or 0.4
+		local factor = TagAgitator.config.get("police_sneak_range_factor", 0.4,
+			{ allow_zero = false })
 		range = range * factor
 	end
 	if TagAgitator.detection.distance(observer_pos, target_pos) > range then
 		return false
 	end
-	local fov = TagAgitator.config.police_fov_deg or 140
+	local fov = TagAgitator.config.get("police_fov_deg", 140,
+		{ allow_zero = false })
 	if not TagAgitator.detection.in_fov(observer_pos, observer_yaw, target_pos, fov) then
 		return false
 	end

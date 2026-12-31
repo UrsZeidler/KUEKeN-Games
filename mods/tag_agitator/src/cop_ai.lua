@@ -95,8 +95,7 @@ local COP_WAYPOINT_REACH = 1.0
 local COP_SOUND_DIR = minetest.get_modpath("tag_agitator") .. "/sounds"
 
 local function cop_cfg(key, default)
-	local v = TagAgitator.config[key]
-	return (v and v > 0) and v or default
+	return TagAgitator.config.get(key, default, { allow_zero = false })
 end
 
 local function cop_sound(name, pos)

@@ -41,8 +41,8 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install -r tools/requirements-test.txt` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 861/861 Behavior-Checks und 122/122 Unittests grün.
-  Der Behavior-Einstieg lädt 51 Domänen aus `tools/ltest/domains/`; Engine-Stub,
+  Stand: 868/868 Behavior-Checks und 125/125 Unittests grün.
+  Der Behavior-Einstieg lädt 52 Domänen aus `tools/ltest/domains/`; Engine-Stub,
   Loader und gemeinsamer Mod-Katalog liegen ebenfalls unter `tools/ltest/`.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
@@ -63,8 +63,9 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   und freier PATROL-Auswahl beim Schaufensteralarm sowie Regierungsviertel
   als Level 10 mit eigenem Skin, stillem Rasenalarm beim Betreten und Sprühen
   sowie geschlossenen straßenseitigen Haustüren, Minimap-Clamp (#122) sowie
-  Metadaten und Robustheit (#124) und interne Cleanups (#121):
-  Funktionen 311/311 (100 %), Zeilen 5501/5543 (99 %). Der Zeilen-Nenner kommt
+  Metadaten und Robustheit (#124), interne Cleanups (#121) sowie zentralen
+  Config-Zugriff (#119): Funktionen 312/312 (100 %), Zeilen 5499/5541 (99 %).
+  Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -2517,3 +2518,26 @@ Behavior-Checks mit unveraenderter PASS-Sequenz, 122/122 Unittests, 12/12
 Detection-Tests, Luacheck mit 0 Warnungen/0 Fehlern in 82 Dateien, Pyflakes
 ohne Befund und saubere Whitespace-Checks. Auf ausdruecklichen User-Wunsch
 wurde fuer #125 kein Coverage-Lauf ausgefuehrt.
+
+Issue #119 zentralisiert alle lesenden Zugriffe auf `TagAgitator.config` ueber
+`config.get`: `nil` und negative Zahlen verwenden den Default, `0` nur mit
+explizitem `allow_zero = true`; `min` ergaenzt eine Untergrenze. Die sechs
+bisherigen lokalen Fallback-Helper delegieren jetzt dorthin. Direkte
+Feld-Lesezugriffe sind durch einen Architekturtest verboten; direkte
+Zuweisungen bleiben nur fuer Level-Overrides, `reload` und den Debug-Schalter.
+Die acht Settings mit erlaubtem `0` und ihrer Bedeutung sind in
+`settingtypes.txt` und im Mod-README dokumentiert.
+
+Sieben neue Behavior-Checks in jetzt 52 Domaenen decken die Zentralregel,
+Sicht-Defaults, NPC-Tempo, Patrouillen-Rechteck sowie die 0-Ausnahmen bei
+Verstaerkung und Spruehen ab. Drei neue Unittests in `tools/test_config.py`
+pinnen zentrale Lesezugriffe, dokumentierte 0-Bedeutungen und exakt passende
+`allow_zero`-Opt-ins. Der eigenstaendige Detection-Test laedt dazu die echte
+`config.lua` statt einen zweiten Helper zu stubben.
+
+Verifiziert sind 868/868 Behavior-Checks, 125/125 Unittests, 12/12
+Detection-Tests, Luacheck mit 0 Warnungen/0 Fehlern in 83 Dateien, Pyflakes
+ohne Befund und saubere Whitespace-Checks. Der einmalige Abschluss-Coverage-
+Lauf nach 14:27 min erreichte 312/312 Funktionen (100 %) und 5499/5541
+Zeilen (99 %); `config.lua` liegt bei 9/9 Funktionen und 102/102 Zeilen
+(jeweils 100 %).

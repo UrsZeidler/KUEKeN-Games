@@ -650,6 +650,7 @@ STEPS = (
     ('late', 'domains/late_020_graffiti_lifecycle_setzt_genau_ein_symbol_speed_rest.lua'),
     ('late', 'domains/late_021_polizei_patrol_speed_default_und_config_greifen_z105.lua'),
     ('late', 'domains/late_022_config_get_int_floor_17_9_17_get_float_2_75_direkt_z.lua'),
+    ('late', 'domains/late_022b_issue_119_zentraler_config_zugriff.lua'),
     ('late', 'domains/late_023_minimap_issue_122.lua'),
     ('late', 'domains/late_024_capture_bug_verhaftung_setzt_getarnt_alarm.lua'),
     ('late', 'domains/late_025_issue_85_cop_umrundet_lange_wand_und_erreicht_wegpun.lua'),
