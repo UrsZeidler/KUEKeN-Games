@@ -15,11 +15,15 @@ Herzstück des Spiels K-Agitator: verwaltet den Level-Ablauf über allen anderen
   (bei Erstanmeldung erst nach der Charakter-Wahl – der Gender-Dialog hat
   Vorrang). Der Start-Klick prüft das Privileg selbst, beide Dialoge
   schließen nach der Auswahl via `minetest.close_formspec`.
-- **Symbol-Abstand:** Wrapper um `place_graffiti` — ein Symbol zählt nur in den
-  Score, wenn kein gezähltes Symbol im Umkreis des Level-Metas `! abstand`
-  liegt (Level 1–4 und 6: 20 Nodes, Level 5: 24 Nodes, Level 7: 15 Nodes,
-  Level 8 bis 10: je 25 Nodes);
-  zu nah gesprühte Symbole geben eine Chat-Meldung.
+- **Symbol-Zählung:** Wrapper um `place_graffiti` — Symbole auf dem
+  Kartenzeichen `#` bleiben als Decal und Storage-Eintrag erhalten, zählen
+  aber nicht zum Score. `H` und alle anderen bisherigen Zählflächen behalten
+  ihr Verhalten. Ein Symbol zählt außerdem nur, wenn kein gezähltes Symbol im
+  Umkreis des Level-Metas `! abstand` liegt (Level 1–4 und 6: 20 Nodes,
+  Level 5: 24 Nodes, Level 7: 15 Nodes, Level 8 bis 10: je 25 Nodes); zu nah
+  gesprühte Symbole geben eine Chat-Meldung. Der Storage-Eintrag speichert
+  das tatsächliche Ergebnis als `counted = true/false`; Legacy-Einträge ohne
+  Flag werden beim Laden nicht nachträglich gecountet.
 - **HUD:** Info-Zeile unten links (Issue #86) — Dose-/Uhr-Icon plus Zahlen
   (Symbole X/Y, Restzeit M:SS, Level N) in festen Slots ueber der Alarm-Zeile;
   die Zahlen sind sprachneutral, nur das Level-Label wird serverseitig in der
@@ -56,6 +60,7 @@ Herzstück des Spiels K-Agitator: verwaltet den Level-Ablauf über allen anderen
 
 - `agitator.level`, `agitator.current_level`, `agitator.counted_symbols`
 - `agitator_mapgen.symbol_abstand(level)`
+- `agitator_mapgen.is_exterior_wall(level, pos)` (Kartenzeichen `#`)
 - `agitator.check_grass_alarms(dtime)` / `agitator.reset_grass_alarms(name)`
 - Chatcommand `/agitator start <n>` / `/agitator` (Menü), Privileg `server`
 

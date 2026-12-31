@@ -41,8 +41,8 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install -r tools/requirements-test.txt` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 872/872 Behavior-Checks und 127/127 Unittests grün.
-  Der Behavior-Einstieg lädt 53 Domänen aus `tools/ltest/domains/`; Engine-Stub,
+  Stand: 884/884 Behavior-Checks und 127/127 Unittests grün.
+  Der Behavior-Einstieg lädt 54 Domänen aus `tools/ltest/domains/`; Engine-Stub,
   Loader und gemeinsamer Mod-Katalog liegen ebenfalls unter `tools/ltest/`.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
@@ -64,8 +64,9 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   als Level 10 mit eigenem Skin, stillem Rasenalarm beim Betreten und Sprühen
   sowie geschlossenen straßenseitigen Haustüren, Minimap-Clamp (#122) sowie
   Metadaten und Robustheit (#124), interne Cleanups (#121), zentralen
-  Config-Zugriff (#119) sowie Spieler-Cop-Sound (#120): Funktionen 311/311
-  (100 %), Zeilen 5498/5539 (99 %). Der Zeilen-Nenner kommt
+  Config-Zugriff (#119), Spieler-Cop-Sound (#120) sowie scorefreie
+  `#`-Symbole (#127): Funktionen 312/312
+  (100 %), Zeilen 5516/5557 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -687,12 +688,20 @@ und verwenden die Streetpoint-Punkte. Verteilung: Cops/Passanten
 laufen die Punktliste zyklisch durch, mehr Marker als Entities ist
 sinnvoll. Minimap-Palette kennt C/N (Asphalt-Farbe).
 
-## Symbol-Abstand (Level-Meta "! abstand")
+## Symbol-Zaehlung und Symbol-Abstand (Level-Meta "! abstand")
 
-Ein Symbol zaehlt nur in den Score, wenn kein GEZAEHLTES Symbol im
-Umkreis liegt (Level 1–4 und 6: `! abstand: 20`, Level 5: 24, Default 0). Der
-Abstand muss strikt groesser als der Eintrag sein. Nur die Zaehlung ist
-betroffen (Decal/Passanten/Maler/Befreiung unveraendert).
+Nur das Kartenzeichen `#` ist scorefrei (Issue #127); `H` und alle anderen
+bisherigen Zaehlflaechen behalten ihr Verhalten. `is_exterior_wall(level,pos)`
+prueft das Zeichen am levelbezogenen Kartenraster, nicht den Node-Namen.
+`#`-Decals und ihre Storage-Eintraege bleiben erhalten, erzeugen aber weder
+Score noch `counted_symbols`-Eintraege und koennen allein nicht gewinnen.
+Der Storage-Eintrag speichert `counted = true/false`; Legacy-Eintraege ohne
+Flag werden beim Laden nicht nachtraeglich gecountet.
+
+Ein Symbol ausserhalb von `#` zaehlt nur in den Score, wenn kein GEZAEHLTES
+Symbol im Umkreis liegt (Level 1–4 und 6: `! abstand: 20`, Level 5: 24,
+Default 0). Der Abstand muss strikt groesser als der Eintrag sein. Nur die
+Zaehlung ist betroffen (Decal/Passanten/Maler/Befreiung unveraendert).
 Buchhaltung: `agitator.counted_symbols` in agitator_core, gefuellt im
 place_graffiti-Wrapper; `agitator.remove_symbol(pos)` senkt den Score
 nur fuer gezaehlte Positionen (der Maler meldet jetzt die Symbol-Pos,
@@ -2562,3 +2571,33 @@ ohne Befund und saubere Whitespace-Checks. Der einmalige Abschluss-Coverage-
 Lauf nach 14:27 min erreichte 311/311 Funktionen (100 %) und 5498/5539
 Zeilen (99 %); `cop_ai.lua` liegt bei 15/15 Funktionen und 224/224 Zeilen
 (jeweils 100 %).
+
+Issue #127 macht nach ausdruecklicher User-Praezisierung nur das Kartenzeichen
+`#` scorefrei; `H` bleibt bespruehbar und zaehlt weiter. Der neue Helper
+`agitator_mapgen.is_exterior_wall(level,pos)` wertet das Zeichen am
+levelbezogenen Kartenraster aus, unabhaengig vom Node-Namen. Der Core-Wrapper
+bestimmt vor dem Platzieren den tatsaechlichen Zählkandidaten aus Levellauf,
+Levelgebiet, `#`-Regel und Mindestabstand. Erst ein erfolgreiches Decal
+aendert Score und `counted_symbols`; Fehlversuche bleiben ohne Score und ohne
+Abstandswarnung. `#`-Decals bleiben in Storage und Welt erhalten, loesen aber
+weder Score noch Sieg aus und koennen beim Uebermalen keinen Scoreverlust
+verursachen.
+
+`graffiti.place_graffiti` nimmt den Zählstatus als vierten Parameter entgegen
+und persistiert ihn als `counted = true/false`. Alte Storage-Eintraege ohne
+Flag bleiben unverändert und werden beim Laden nicht nachtraeglich gecountet.
+Levelkarten, Node-Definitionen, Texturen und Minimaps bleiben unveraendert.
+
+Zwoelf neue Behavior-Checks in jetzt 54 Domaenen decken `#` und `H` bei
+identischem Node-Namen, Decal/Storage, HUD 0/4 -> 1/4, Mindestabstand,
+Persistenz und Legacy-Eintraege, Maler-Entfernung sowie Sieg nur mit `#` und
+anschliessend mit `H` ab. Verifiziert sind 884/884 Behavior-Checks, 127/127
+Unittests in 22,014 s, 12/12 Detection-Tests, Luacheck mit 0 Warnungen/0
+Fehlern in 85 Dateien, Pyflakes ohne Befund und saubere Whitespace-Checks.
+Der genau einmalige Abschluss-Coverage-Lauf nach 864 s (14:24 min) erreichte
+312/312 Funktionen (100 %) und 5516/5557 Zeilen (99 %). Die neuen Funktionen
+sind vollstaendig aufgerufen: `graffiti.lua` 27/27, `agitator_mapgen/init.lua`
+41/41 und `agitator_core/init.lua` 24/24. Deren Zeilenwerte sind 332/336,
+1316/1321 und 365/366; saemtliche gemeldeten Missing-Zeilen gehoeren zu
+älteren Lade-, Fallback- oder defensiven Pfaden, nicht zum neuen `#`-Code.
+Das ist ein gestubbter Lupa-/Lua-Lauf, keine native Luanti-Spielerfahrung.

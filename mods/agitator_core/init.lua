@@ -94,32 +94,45 @@ function agitator.remove_symbol(pos)
 	end
 end
 
--- Symbole, die zu nah an einem gezaehlten Symbol spruehten, zaehlen
+-- Symbole auf '#' sowie Symbole zu nah an einem gezaehlten Symbol zaehlen
 -- nicht (Meta "! abstand" im Level-File). Decal und alle anderen
 -- Effekte bleiben unberuehrt - nur der Score ignoriert sie.
 local orig_place_graffiti = TagAgitator.graffiti.place_graffiti
 TagAgitator.graffiti.place_graffiti = function(pos, dir, player_name)
-	local ok = orig_place_graffiti(pos, dir, player_name)
-	if ok and agitator.level.running and in_level_area(pos) then
+	local counted = agitator.level.running == true and in_level_area(pos)
+		and not agitator_mapgen.is_exterior_wall(agitator.current_level, pos)
+	local too_close = false
+	if counted then
 		local abstand = agitator_mapgen.symbol_abstand(agitator.current_level)
 		if abstand > 0 then
 			for _, spos in pairs(agitator.counted_symbols) do
 				if vector.distance(spos, pos) <= abstand then
-					log(("Symbol in Level %d zu nah an einem gezaehlten " ..
-						"(< %d Nodes) - nicht gezaehlt (%d/%d)"):format(
-						agitator.current_level, abstand,
-						agitator.level.symbols,
-						agitator_mapgen.LEVELS[agitator.current_level].required_symbols))
-					if player_name then
-						minetest.chat_send_player(player_name,
-							S("Symbol zu nah an einem gezaehlten Symbol " ..
-							"(mindestens @1 Nodes Abstand) - es zaehlt nicht!",
-							abstand))
-					end
-					return ok
+					counted = false
+					too_close = true
+					break
 				end
 			end
 		end
+	end
+	local ok = orig_place_graffiti(pos, dir, player_name, counted)
+	if not ok then
+		return ok
+	end
+	if too_close then
+		local abstand = agitator_mapgen.symbol_abstand(agitator.current_level)
+		log(("Symbol in Level %d zu nah an einem gezaehlten " ..
+			"(< %d Nodes) - nicht gezaehlt (%d/%d)"):format(
+			agitator.current_level, abstand,
+			agitator.level.symbols,
+			agitator_mapgen.LEVELS[agitator.current_level].required_symbols))
+		if player_name then
+			minetest.chat_send_player(player_name,
+				S("Symbol zu nah an einem gezaehlten Symbol " ..
+				"(mindestens @1 Nodes Abstand) - es zaehlt nicht!",
+				abstand))
+		end
+	end
+	if counted then
 		agitator.counted_symbols[minetest.pos_to_string(pos)] =
 			vector.new(pos.x, pos.y, pos.z)
 		agitator.level.symbols = agitator.level.symbols + 1

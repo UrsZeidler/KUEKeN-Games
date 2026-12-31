@@ -1221,8 +1221,10 @@ Kommt ein Polizist an einem gesprühten Symbol vorbei, ruft er den Maler
   `tag_agitator.painter_paint_time` (Default **20 s**), dann entfernt er Decal +
   Storage-Eintrag (`graffiti.remove_entry` + `persist`) **und** den
   Level-Score über `agitator.remove_symbol(pos)` (decrementiert
-  `agitator.level.symbols`, wenn das Symbol im Level lag und das Level
-  läuft). Danach geht er zum ursprünglichen Spawnpunkt zurück und entfernt
+  `agitator.level.symbols` nur, wenn die Position in `counted_symbols`
+  enthalten ist und das Level läuft). Nicht zählende `#`-Symbole und zu nah
+  gesprühte Symbole senken den Score daher nicht. Danach geht er zum
+  ursprünglichen Spawnpunkt zurück und entfernt
   sich dort; nach 60 s (`LEAVE_TIMEOUT`) bricht er den Rückweg ab und
   entfernt sich ebenfalls.
 - **Robustheit:** Wurde das Symbol inzwischen anderweitig entfernt
@@ -1241,12 +1243,22 @@ Die Verhaftung räumt KEINE Symbole mehr weg (früher `remove_nearby` im
 Umkreis 30) – ein Symbol verschwindet nur, wenn der Polizist es sieht und
 den Maler ruft (Abschnitt 16).
 
-## 17. Symbol-Abstand (Mindestabstand für die Zählung)
+## 17. Symbol-Zählung und Mindestabstand
+
+Genau das Kartenzeichen `#` ist scorefrei (Issue #127).
+`agitator_mapgen.is_exterior_wall(level, pos)` rechnet die Position über den
+Level-Origin in das Kartenraster um und prüft dieses Zeichen. Die Regel hängt
+damit von der Kartenposition ab, nicht vom Node-Namen. `#`-Symbole können
+weiterhin gesprüht werden und behalten Decal, Storage, Passanten-Glück,
+Maler-Anruf und Gefangenen-Befreiung; sie erzeugen weder einen Eintrag in
+`agitator.counted_symbols` noch einen Score-Inkrement und können allein kein
+Level gewinnen. `H` bleibt besprühbar und zählt wie bisher. Auch das
+Entfernen oder Übermalen eines `#`-Symbols verändert den Score nicht.
 
 Level-Meta `! abstand: <nodes>` (Default 0 = keine Sperre): Ein neu
-gesprühtes Symbol zählt **nur** in den Level-Score, wenn kein bereits
-GEZAEHLTEN Symbol im Umkreis liegt. Level 1–4 und 6 verwenden 20 Nodes,
-Level 5 (Stadtpark) 24 Nodes, Level 7 (Plattenbau-Siedlung) 15 Nodes und
+gesprühtes Symbol außerhalb von `#` zählt **nur** in den Level-Score, wenn
+kein bereits GEZAEHLTEN Symbol im Umkreis liegt. Level 1–4 und 6 verwenden
+20 Nodes, Level 5 (Stadtpark) 24 Nodes, Level 7 (Plattenbau-Siedlung) 15 Nodes und
 Level 8 (Stadion) 25 Nodes (`! abstand` in der jeweiligen
 `levels/level<N>.txt`). Der Abstand muss strikt größer als der Eintrag sein;
 genau 24, 20, 15 beziehungsweise 25 Nodes werden in den genannten Leveln
@@ -1257,8 +1269,11 @@ abgelehnt.
   nicht gezählte Symbole.
 - Buchhaltung in `agitator_core`: `agitator.counted_symbols` (Key =
   `pos_to_string` → Position). Gesetzt im `place_graffiti`-Wrapper
-  (nach Abstandsprüfung), Spieler bekommt Chat-Feedback „es zählt
-  nicht".
+  (nach `#`- und Abstandsprüfung), Spieler bekommt bei zu geringem Abstand
+  Chat-Feedback „es zählt nicht". Der persistierte Storage-Eintrag enthält
+  das tatsächliche Ergebnis als `counted = true/false`. Alte Einträge ohne
+  Flag bleiben beim Laden unverändert und werden nicht nachträglich
+  hochgezählt.
 - `agitator.remove_symbol(pos)`: senkt den Score **nur**, wenn die
   Position gezählt war (setzt `counted_symbols` zurück). Der Maler
   meldet deshalb die Symbol-Position selbst (nicht den Front-Punkt).

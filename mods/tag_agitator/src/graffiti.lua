@@ -170,7 +170,7 @@ function TagAgitator.graffiti.load()
 	end
 end
 
-function TagAgitator.graffiti.place_graffiti(pos, dir, player_name)
+function TagAgitator.graffiti.place_graffiti(pos, dir, player_name, counted)
 	local node_def = minetest.registered_nodes[minetest.get_node(pos).name]
 	if node_def and node_def.groups and node_def.groups.not_sprayable then
 		if player_name then
@@ -197,6 +197,7 @@ function TagAgitator.graffiti.place_graffiti(pos, dir, player_name)
 		dir = { x = dir.x, y = dir.y, z = dir.z },
 		owner = player_name,
 		time = os.time(),
+		counted = counted,
 	}
 	local decal_pos = vector.add(pos, vector.multiply(dir, DECAL_OFFSET))
 	TagAgitator.graffiti.objects[key] = TagAgitator.graffiti.spawn_decal(decal_pos, dir)

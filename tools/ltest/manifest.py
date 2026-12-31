@@ -673,5 +673,6 @@ STEPS = (
     ('late_level_10_regierung_produktiv_geladen', 'domains/late_042_level_10_regierung_rasenalarm_beim_betreten_naechste.lua'),
     ('late_level_10_regierung_produktiv_geladen', 'domains/late_043_level_10_regierung_produktiv_geladen.lua'),
     ('late', 'domains/late_043b_issue_120_spieler_cop_sound.lua'),
+    ('late', 'domains/late_043c_issue_127_nur_rauten_symbol_scorefrei.lua'),
     ('late', 'domains/late_044_init_einstiegspunkt_laedt_crash_frei.lua'),
 )

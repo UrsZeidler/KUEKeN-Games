@@ -501,6 +501,15 @@ local function grid_char(map, x, z)
 	return c
 end
 
+function agitator_mapgen.is_exterior_wall(level_index, pos)
+	local cfg = agitator_mapgen.LEVELS[level_index]
+	if not cfg then
+		return false
+	end
+	local origin = agitator_mapgen.level_origin(level_index)
+	return grid_char(cfg.map, pos.x - origin.x, pos.z - origin.z) == "#"
+end
+
 local function is_road_char(c)
 	return c == "-" or c == "," or c == "X" or c == "C" or c == "N"
 end
