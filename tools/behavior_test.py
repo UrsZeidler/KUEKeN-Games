@@ -7318,7 +7318,7 @@ do
   agitator_npcs.wander.reset_navigation(98)
   vm_last = saved_vm9
 
-  -- N10: count_graffiti_near bei Storage nil -> 0 (Z109), happy bleibt false
+  -- N10: has_graffiti_near bei Storage nil -> false, happy bleibt false
   local o10, e10 = spawn_passant(650, 1, 650)
   e10.check_timer = 0.05
   e10.stuck_timer = 0
@@ -7327,7 +7327,7 @@ do
   TagAgitator.graffiti.storage = nil
   passant_def.on_step(e10, 0.1)
   TagAgitator.graffiti.storage = saved_storage10
-  check("Passant Graffiti-Zaehlung: Storage nil -> 0, happy false",
+  check("Passant Graffiti-Prädikat: Storage nil -> false, happy false",
     e10.happy == false, tostring(e10.happy))
 
   -- Aufraeumen
@@ -7601,6 +7601,62 @@ do
       and start_message:find("5:00", 1, true) ~= nil,
     string.format("ok=%s err=%s time=%s msg=%s", tostring(start_ok),
       tostring(start_err), tostring(start_time_left), start_message))
+end
+
+do
+  local target = "issue121_chase"
+  local registry
+  local index = 1
+  while true do
+    local upname, value = debug.getupvalue(
+      TagAgitator.police.chase_end, index)
+    if not upname then break end
+    if upname == "chasers" then
+      registry = value
+      break
+    end
+    index = index + 1
+  end
+  local previous = registry and registry[target]
+  local one_left, removed, still_chased = false, false, false
+  if registry then
+    TagAgitator.police.chase_begin(target)
+    TagAgitator.police.chase_begin(target)
+    TagAgitator.police.chase_end(target)
+    one_left = registry[target] == 1
+      and TagAgitator.police.is_chased(target)
+    TagAgitator.police.chase_end(target)
+    removed = registry[target] == nil
+    still_chased = TagAgitator.police.is_chased(target)
+    registry[target] = previous
+  end
+  check("Issue #121: chasers loescht die letzte Verfolgung",
+    registry ~= nil and one_left and removed and not still_chased,
+    string.format("registry=%s one_left=%s removed=%s chased=%s",
+      tostring(registry ~= nil), tostring(one_left), tostring(removed),
+      tostring(still_chased)))
+
+  local leave_player = make_player("issue121_leave", {x=0, y=1, z=0})
+  local leave_name = leave_player:get_player_name()
+  local previous_cooldown = TagAgitator.graffiti.cooldowns[leave_name]
+  local previous_active = TagAgitator.graffiti.active[leave_name]
+  TagAgitator.graffiti.cooldowns[leave_name] = 123.0
+  TagAgitator.graffiti.active[leave_name] = nil
+  local leaves_ok, leave_err = true, nil
+  for _, callback in ipairs(registered_on_leave) do
+    local ok, err = pcall(callback, leave_player)
+    if not ok then
+      leaves_ok = false
+      leave_err = err
+    end
+  end
+  local remaining = TagAgitator.graffiti.cooldowns[leave_name]
+  TagAgitator.graffiti.cooldowns[leave_name] = previous_cooldown
+  TagAgitator.graffiti.active[leave_name] = previous_active
+  check("Issue #121: Logout loescht Cooldown ohne aktiven Spruehjob",
+    leaves_ok and remaining == nil,
+    string.format("ok=%s err=%s remaining=%s", tostring(leaves_ok),
+      tostring(leave_err), tostring(remaining)))
 end
 
 do
@@ -9172,7 +9228,6 @@ do
   -- Cache white-box primaeren (Muster wie andere Cop-Tests): der Cop
   -- hat den Spieler kurz VOR der Verhaftung gesehen.
   copc.perceived_player = vc
-  copc.perceived_dist = 8
   copc.perceive_checked = true
   copc.perceive_acc = 0
   TagAgitator.police.arrest_player(vc)

@@ -23,7 +23,6 @@ dofile(modpath .. "/src/captured.lua")
 dofile(modpath .. "/src/commands.lua")
 
 TagAgitator.graffiti.load()
-TagAgitator.graffiti.respawn_all()
 
 minetest.register_on_shutdown(function()
 	TagAgitator.graffiti.persist()

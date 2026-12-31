@@ -210,6 +210,30 @@ class DocumentationConsistencyTests(unittest.TestCase):
         self.assertIn("[`minor-changes.md`](../minor-changes.md)", knowledge)
         self.assertTrue(os.path.isfile(os.path.join(ROOT, "minor-changes.md")))
 
+    def test_issue_121_init_and_dead_exports_removed(self):
+        init = self.read("mods/tag_agitator/init.lua")
+        self.assertIn("TagAgitator.graffiti.load()", init)
+        self.assertNotIn("TagAgitator.graffiti.respawn_all()", init)
+        graffiti = self.read("mods/tag_agitator/src/graffiti.lua")
+        self.assertIn("minetest.register_globalstep", graffiti)
+        self.assertIn("TagAgitator.graffiti.respawn_all()", graffiti)
+        sprint = self.read("mods/tag_agitator/src/sprint.lua")
+        self.assertNotIn("speed_for", sprint)
+        self.assertIn("sprint_speed()", sprint)
+        perception = self.read("mods/tag_agitator/src/police_perception.lua")
+        self.assertNotIn("perceived_dist", perception)
+        behavior = self.read("tools/behavior_test.py")
+        self.assertNotIn("copc.perceived_dist", behavior)
+
+    def test_graffiti_proximity_is_boolean_predicate(self):
+        code = self.read("mods/agitator_npcs/init.lua")
+        self.assertIn("local function has_graffiti_near(pos, radius)", code)
+        self.assertNotIn("count_graffiti_near", code)
+        self.assertIn("return true", code)
+        self.assertIn("return false", code)
+        self.assertIn("local happy = has_graffiti_near(pos, HAPPY_RADIUS)", code)
+        self.assertIn("if happy ~= self.happy then", code)
+
 
 class LevelGeneratorTests(unittest.TestCase):
     def test_committed_levels_are_reproducible(self):

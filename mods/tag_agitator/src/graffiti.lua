@@ -496,4 +496,5 @@ minetest.register_on_leaveplayer(function(player)
 	-- after-Callbacks des Sprueh-Jobs pruefen job.finished – ohne Flag
 	-- wuerde der Spruehvorgang nach dem Rejoin weiterlaufen.
 	cancel_spray_name(name)
+	TagAgitator.graffiti.cooldowns[name] = nil
 end)
