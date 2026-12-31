@@ -34,6 +34,7 @@ import gen_regierung as regierung
 import gen_regierung_texturen
 import gen_stadion as stadion
 import gen_stadion_texturen
+import gen_spray_mist
 import gen_spray_viewmodel
 import gen_stadtpark as stadtpark
 import gen_textures
@@ -802,6 +803,39 @@ class PlattenbauTextureTests(unittest.TestCase):
         ):
             self.assertIn(term, metadata)
         self.assertLess(os.path.getsize(svg_path), 20000)
+
+
+class SprayMistTests(unittest.TestCase):
+    def test_nebeltextur_ist_reproduzierbar(self):
+        old_dir = gen_spray_mist.TEX_DIR
+        self.addCleanup(setattr, gen_spray_mist, "TEX_DIR", old_dir)
+        with tempfile.TemporaryDirectory() as tmp:
+            gen_spray_mist.TEX_DIR = Path(tmp)
+            with contextlib.redirect_stdout(io.StringIO()):
+                gen_spray_mist.main()
+            self.assertEqual(
+                (Path(tmp) / gen_spray_mist.TEXTURE).read_bytes(),
+                (old_dir / gen_spray_mist.TEXTURE).read_bytes(),
+            )
+
+    def test_nebeltextur_ist_symmetrisch_und_weich_auslaufend(self):
+        image = Image.open(gen_spray_mist.TEX_DIR / gen_spray_mist.TEXTURE)
+        self.assertEqual(image.mode, "RGBA")
+        self.assertEqual(image.size, (gen_spray_mist.SIZE, gen_spray_mist.SIZE))
+        for x, y in ((0, 0), (31, 0), (0, 31), (31, 31)):
+            self.assertEqual(image.getpixel((x, y))[3], 0)
+        for y in range(gen_spray_mist.SIZE):
+            for x in range(gen_spray_mist.SIZE):
+                pixel = image.getpixel((x, y))
+                self.assertLessEqual(pixel[3], gen_spray_mist.MAX_ALPHA)
+                if pixel[3] > 0:
+                    self.assertEqual(pixel[:3], gen_spray_mist.COLOR)
+                self.assertEqual(pixel, image.getpixel((31 - x, y)))
+                self.assertEqual(pixel, image.getpixel((x, 31 - y)))
+        center_alpha = image.getpixel((15, 15))[3]
+        self.assertGreater(center_alpha, 0)
+        row = [image.getpixel((x, 15))[3] for x in range(16)]
+        self.assertEqual(row, sorted(row))
 
 
 class SprayViewmodelTests(unittest.TestCase):

@@ -159,6 +159,54 @@ local function wobble_stop(job, player_name, player)
 	viewmodel_stop(job, player_name, player)
 end
 
+local SPRAY_EFFECT_RATE = 20
+local SPRAY_EFFECT_RADIUS = 0.14
+
+local function spray_effect_stop(job)
+	if not job or not job.spray_effect_id then
+		return
+	end
+	minetest.delete_particlespawner(job.spray_effect_id)
+	job.spray_effect_id = nil
+end
+
+local function spray_effect_start(pos, dir, duration)
+	if duration <= 0 then
+		return nil
+	end
+	local center = vector.add(pos, vector.multiply(dir, DECAL_OFFSET))
+	local minpos = vector.new(center.x, center.y, center.z)
+	local maxpos = vector.new(center.x, center.y, center.z)
+	for _, axis in ipairs({ "x", "y", "z" }) do
+		if math.abs(dir[axis]) < 0.5 then
+			minpos[axis] = center[axis] - SPRAY_EFFECT_RADIUS
+			maxpos[axis] = center[axis] + SPRAY_EFFECT_RADIUS
+		end
+	end
+	local id = minetest.add_particlespawner({
+		amount = math.min(65535,
+			math.max(1, math.floor(duration * SPRAY_EFFECT_RATE + 0.5))),
+		time = duration,
+		pos = { min = minpos, max = maxpos },
+		vel = vector.add(vector.multiply(dir, 0.12), vector.new(0, 0.03, 0)),
+		acc = vector.new(0, 0, 0),
+		exptime = { min = 0.04, max = 0.1 },
+		size = { min = 0.05, max = 0.11 },
+		collisiondetection = false,
+		vertical = true,
+		texture = {
+			name = "spray_mist.png",
+			alpha_tween = { 0.55, 0 },
+			blend = "alpha",
+		},
+		glow = 0,
+	})
+	if id and id >= 0 then
+		return id
+	end
+	return nil
+end
+
 local function pos_key(pos)
 	return minetest.pos_to_string(pos)
 end
@@ -345,6 +393,7 @@ local function cancel_spray_name(name, player)
 	-- damit direkt neu angesetzt werden kann.
 	TagAgitator.graffiti.cooldowns[name] = nil
 	wobble_stop(job, name, p)
+	spray_effect_stop(job)
 	-- Laufende Dosen-Sounds (Schuetteln/Spruehen) sofort stoppen.
 	for _, handle in ipairs({ job.shake_handle, job.spray_handle }) do
 		if handle then
@@ -504,11 +553,13 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing,
 				max_hear_distance = SOUND_MAX_HEAR_DISTANCE,
 			}, false)
 		end
+		job.spray_effect_id = spray_effect_start(node_pos, face_dir, duration)
 		TagAgitator.hud.show_progress(p, duration, S("Spruehen"), 0x00e5ff)
 		minetest.after(duration, function()
 			if job.finished then
 				return
 			end
+			spray_effect_stop(job)
 			job.finished = true
 			TagAgitator.graffiti.active[name] = nil
 			local p2 = minetest.get_player_by_name(name)

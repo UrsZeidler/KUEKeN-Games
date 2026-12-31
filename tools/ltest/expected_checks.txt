@@ -885,6 +885,13 @@ Issue #99: Loslassen bricht ab und restauriert das Originalbild
 Issue #99: Slot-Wechsel restauriert alte Dose ohne neues Item zu ueberschreiben
 Issue #99: Drehen bricht ab und restauriert das Originalbild
 Issue #99: Logout restauriert Wield und Slot auch ohne Spieler-Lookup
+Issue #101: Spruehphase haelt die Dose ruhig und startet genau einen Nebel
+Issue #101: Nebel ist dezent, wandnah und auf die Spruehdauer begrenzt
+Issue #101: Symbolende loescht den Nebel und setzt das Symbol
+Issue #101: Loslassen stoppt die Emission ohne Nachstart oder Symbol
+Issue #101: Slot-Wechsel und Drehen loeschen jeweils den Nebel
+Issue #101: Schaden und Logout loeschen den Nebel zuverlaessig
+Issue #101: Zero-Duration startet keinen endlosen Partikelspawner
 Init: Einstiegspunkt laedt crash-frei
 Init: Start liest Graffiti-Storage ein (graffiti.load)
 Init: on_shutdown zusaetzlich registriert

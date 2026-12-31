@@ -252,6 +252,23 @@ den State-Funktionen definiert → beim ersten Aufruf
 
 - Zwei Phasen über `minetest.after`: Schütteln (Sound, Sprühen nicht bereit) →
   Sprühen (Risikofenster, danach erscheint das Decal).
+- **Ruhige Dose und Sprüh-Nebel (Issue #101):** Der Phasenwechsel ruft
+  weiterhin `wobble_stop` auf und restauriert dadurch die statische
+  Basis-`wield_image` aus #99; nur die Schüttelphase animiert. `spray_effect_start`
+  erzeugt für `duration > 0` genau einen `ParticleSpawner` an `node_pos +
+  face_dir * DECAL_OFFSET`. Die Partikel starten mit 0,14 Nodes Streuung nur in
+  den Tangentialachsen, driftieren mit 0,12 Nodes/s entlang der Flächennormalen
+  und 0,03 Nodes/s nach oben und sind 0,05–0,11 Nodes groß. Die Rate beträgt
+  20 Partikel/s, `time` entspricht der Sprühdauer.
+- `tools/gen_spray_mist.py` erzeugt die symmetrische 32×32-Textur
+  `spray_mist.png`: dunkles RGB mit radialem, quadratischem Alpha-Falloff bis
+  höchstens 80/255. `alpha_tween = {0.55, 0}` blendet jedes Partikel zusätzlich
+  über seine Lebensdauer aus; `exptime = {min = 0.04, max = 0.1}` begrenzt den
+  Auslauf. `spray_effect_stop` löscht die Spawner-ID beim Symbolende und in
+  `cancel_spray_name`, also bei allen Abbruchwegen. Die Engine stoppt damit die
+  Emission sofort, entfernt aber bereits erzeugte Partikel nicht retroaktiv;
+  deren sichtbarer Rest ist bewusst auf höchstens 0,1 s begrenzt. Bei
+  Sprühdauer 0 wird kein Spawner mit potenziell unendlicher Laufzeit erzeugt.
 - **Halten zum Sprühen:** `on_use` (linke Maustaste) bzw. `on_place` (rechte)
   merken sich die Start-Taste am `job.button`; ein Globalstep bricht den
   Vorgang ab, sobald die Taste losgelassen wird – ohne Symbol. Der

@@ -41,8 +41,8 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install -r tools/requirements-test.txt` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 891/891 Behavior-Checks und 129/129 Unittests grün.
-  Der Behavior-Einstieg lädt 55 Domänen aus `tools/ltest/domains/`; Engine-Stub,
+  Stand: 898/898 Behavior-Checks und 131/131 Unittests grün.
+  Der Behavior-Einstieg lädt 56 Domänen aus `tools/ltest/domains/`; Engine-Stub,
   Loader und gemeinsamer Mod-Katalog liegen ebenfalls unter `tools/ltest/`.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
@@ -2641,3 +2641,24 @@ saubere Whitespace-Checks. Auf ausdruecklichen User-Wunsch wurde kein
 Coverage-Lauf ausgefuehrt. Strip und Restore-Logik sind im Stub geprueft;
 native Client-Darstellung und tatsaechliche Bewegungsfluessigkeit bleiben
 ein offener Playtest.
+
+Issue #101 ergaenzt die Spruehphase um einen dezenten Wand-Nebel; die Dose
+bleibt durch die statische Basis-Wield-Textur aus #99 ruhig. Ein einziger
+`ParticleSpawner` läuft mit 20 Partikeln/s genau fuer die Spruehdauer an der
+ueber `node_pos` und `face_dir` bestimmten Zielflaeche. `spray_effect_stop`
+loescht die ID beim Symbolende und bei jedem Abbruch. Die Engine stoppt damit
+die Emission sofort, aber nicht bereits erzeugte Partikel; deren Lebenszeit und
+Alpha-Ausblendung sind deshalb auf hoechstens 0,1 s begrenzt. Bei Spruehdauer
+0 wird kein Spawner erzeugt.
+
+`tools/gen_spray_mist.py` erzeugt die deterministische 32×32-Textur
+`spray_mist.png` mit dunklem RGB, symmetrischem radialem Alpha-Falloff und
+zusätzlichem `alpha_tween`. Sieben neue Behavior-Checks in jetzt 56 Domaenen
+decken ruhiges Wield, Spawner-Parameter und Wandposition, Symbolende,
+Loslassen, Slot-Wechsel, Drehen, Schaden, Logout und Zero-Duration ab. Zwei
+Generator-Tests pruefen Reproduktion, Symmetrie, Transparenz und Alpha-Abfall.
+Verifiziert sind 898/898 Behavior-Checks, 131/131 Unittests in 21,228 s,
+12/12 Detection-Tests, Luacheck mit 0 Warnungen/0 Fehlern in 87 Dateien,
+Pyflakes ohne Befund und saubere Whitespace-Checks. Kein Coverage-Lauf auf
+User-Wunsch. Textur und Abläufe sind im Stub bzw. als Bild geprüft; die
+native Wirkung im Client bleibt ein offener Playtest.

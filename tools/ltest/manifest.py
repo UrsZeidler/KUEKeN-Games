@@ -675,5 +675,6 @@ STEPS = (
     ('late', 'domains/late_043b_issue_120_spieler_cop_sound.lua'),
     ('late', 'domains/late_043c_issue_127_nur_rauten_symbol_scorefrei.lua'),
     ('late', 'domains/late_043d_issue_99_spray_viewmodel.lua'),
+    ('late', 'domains/late_043e_issue_101_spray_mist.lua'),
     ('late', 'domains/late_044_init_einstiegspunkt_laedt_crash_frei.lua'),
 )

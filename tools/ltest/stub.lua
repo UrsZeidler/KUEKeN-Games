@@ -34,6 +34,9 @@ log_lines = {}
 chat_lines = {}
 closed_formspecs = {}
 particles_list = {}
+particlespawners_list = {}
+deleted_particlespawners = {}
+next_particlespawner_id = 1
 pending = {}
 objects_list = {}
 players_list = {}
@@ -154,6 +157,15 @@ minetest = {
     return o
   end,
   add_particle = function(p) particles_list[#particles_list + 1] = p end,
+  add_particlespawner = function(def)
+    local id = next_particlespawner_id
+    next_particlespawner_id = next_particlespawner_id + 1
+    particlespawners_list[#particlespawners_list + 1] = {id = id, def = def}
+    return id
+  end,
+  delete_particlespawner = function(id, player)
+    deleted_particlespawners[#deleted_particlespawners + 1] = {id = id, player = player}
+  end,
   remove_node = function() end,
   get_node = function(p)
     local cid = node_at(math.floor(p.x), math.floor(p.y), math.floor(p.z))
