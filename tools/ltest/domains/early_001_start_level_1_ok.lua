@@ -153,7 +153,7 @@ check("Passant: Fuss-Sonde bei Ruhehoehe y=0.5", low_moves)
 
 -- Levelgeometrie: Perimeter-Mauer vorhanden (Ecke des Levels)
  origin = agitator_mapgen.level_origin(1)
- s = agitator_mapgen.LEVEL_SIZE
+ s = agitator_mapgen.level_size(1)
  perimeter_cid = 0
 for cid, name in pairs(cid_name) do
   if name == "agitator_nodes:perimeter_brick" then perimeter_cid = cid end

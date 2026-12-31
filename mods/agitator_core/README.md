@@ -33,7 +33,7 @@ Herzstück des Spiels K-Agitator: verwaltet den Level-Ablauf über allen anderen
   Stadion als Level 8, nach Level 8 die Shopping Mall als Level 9 und nach
   Level 9 das Regierungsviertel als Level 10. Nach dem finalen Sieg in Level 10
   bleiben sie zum risikofreien Weiterspielen in der Stadt. Der Entity-Cleanup
-  benutzt `level_size()` statt der Legacy-Konstante 128 und erreicht damit auch
+  benutzt `level_size()` statt einer festen 128er-Größe und erreicht damit auch
   die Ecken `(191,191)` der 192×192-Level 7 bis 9 und `(255,255)` in Level 10.
 - **Stiller Rasenalarm:** `agitator.check_grass_alarms(dtime)` wertet den Boden
   unter Spielern aus. Der Wechsel auf `protected_lawn = 1` und ein gültiger

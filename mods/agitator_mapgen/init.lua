@@ -65,9 +65,6 @@ for _, poster in ipairs(MALL_DISPLAYS.posters) do
 	MALL_POSTER_BY_KEY[poster.key] = poster
 end
 
--- Legacy-Groesse der 128er-Bestandslevel; abweichende Karten nutzen
--- level_size(). Level-Origin alle 300 Nodes.
-agitator_mapgen.LEVEL_SIZE = 128
 agitator_mapgen.WALL_HEIGHT = 6
 agitator_mapgen.BUILD_MAX_Y = 21
 agitator_mapgen.GROUND_Y = 0
