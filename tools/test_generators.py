@@ -143,6 +143,30 @@ class DocumentationConsistencyTests(unittest.TestCase):
         self.assertIn("0/1 = Mitternacht, Default 0.5", legend)
         self.assertIn('num("tageszeit", 0.5)', code)
 
+    def test_minimap_settings_and_base_resolution_match_code(self):
+        code = self.read("mods/agitator_core/minimap.lua")
+        settingtypes = self.read("mods/agitator_core/settingtypes.txt")
+        rows = {}
+        for line in settingtypes.splitlines():
+            parts = line.split()
+            if parts and parts[0].startswith("agitator_minimap_"):
+                rows[parts[0]] = parts[-4:]
+        for name, default, minimum, maximum in (
+                ("agitator_minimap_range", 24, 8, 64),
+                ("agitator_minimap_ppn", 3, 1, 8)):
+            with self.subTest(setting=name):
+                self.assertEqual(rows[name], [
+                    "int", str(default), str(minimum), str(maximum)])
+                self.assertIn(
+                    f'setting_int("{name}", {default}, {minimum}, {maximum})',
+                    code)
+        generator = self.read("tools/gen_minimap.py")
+        generator_ppn = re.search(r"^PPN = (\d+)", generator, re.MULTILINE)
+        base_ppn = re.search(r"^local BASE_PPN = (\d+)$", code, re.MULTILINE)
+        self.assertIsNotNone(generator_ppn)
+        self.assertIsNotNone(base_ppn)
+        self.assertEqual(int(base_ppn.group(1)), int(generator_ppn.group(1)))
+
 
 class LevelGeneratorTests(unittest.TestCase):
     def test_committed_levels_are_reproducible(self):
