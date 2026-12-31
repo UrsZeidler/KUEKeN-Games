@@ -47,7 +47,12 @@ function TagAgitator.police.chase_begin(name)
 end
 
 function TagAgitator.police.chase_end(name)
-	chasers[name] = math.max(0, (chasers[name] or 1) - 1)
+	local remaining = (chasers[name] or 1) - 1
+	if remaining > 0 then
+		chasers[name] = remaining
+	else
+		chasers[name] = nil
+	end
 end
 
 function TagAgitator.police.is_chased(name)

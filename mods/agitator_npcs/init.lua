@@ -70,24 +70,20 @@ local function texture_list(self, happy)
 	return happy and happy_textures or sad_textures
 end
 
-local function count_graffiti_near(pos, radius)
+local function has_graffiti_near(pos, radius)
 	local storage = TagAgitator and TagAgitator.graffiti
 		and TagAgitator.graffiti.storage
 	if not storage then
-		return 0
+		return false
 	end
-	local count = 0
 	for _, entry in pairs(storage) do
 		local d = vector.distance(
 			vector.new(entry.pos.x, entry.pos.y, entry.pos.z), pos)
 		if d <= radius then
-			count = count + 1
-			if count >= 1 then
-				break
-			end
+			return true
 		end
 	end
-	return count
+	return false
 end
 
 minetest.register_entity("agitator_npcs:passant", {
@@ -188,9 +184,9 @@ minetest.register_entity("agitator_npcs:passant", {
 		self.check_timer = self.check_timer - dtime
 		if self.check_timer <= 0 then
 			self.check_timer = CHECK_INTERVAL
-			local near = count_graffiti_near(pos, HAPPY_RADIUS)
-			if (near > 0) ~= self.happy then
-				self.happy = near > 0
+			local happy = has_graffiti_near(pos, HAPPY_RADIUS)
+			if happy ~= self.happy then
+				self.happy = happy
 				local list = texture_list(self, self.happy)
 				self._texture = list[math.random(#list)]
 				self.object:set_properties({

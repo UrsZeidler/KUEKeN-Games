@@ -119,7 +119,6 @@ minetest.register_on_leaveplayer(function(player)
 end)
 
 TagAgitator.sprint = {
-	speed_for = sprint_speed,
 	stamina_max = stamina_max,
 	stamina_of = function(name)
 		local st = runners[name]

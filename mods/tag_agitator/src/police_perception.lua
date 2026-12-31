@@ -63,7 +63,7 @@ local function find_visible_player(self)
 			end
 		end
 	end
-	return best, best_dist
+	return best
 end
 
 local function visible_player(self, dtime)
@@ -87,10 +87,10 @@ local function visible_player(self, dtime)
 		or self.perceive_acc >= PERCEPTION_INTERVAL then
 		self.perceive_acc = 0
 		self.perceive_checked = true
-		cached, self.perceived_dist = find_visible_player(self)
+		cached = find_visible_player(self)
 		self.perceived_player = cached
 	end
-	return cached, self.perceived_dist
+	return cached
 end
 
 TagAgitator.police_perception = {

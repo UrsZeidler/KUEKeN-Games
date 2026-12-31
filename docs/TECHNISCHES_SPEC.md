@@ -249,7 +249,8 @@ den State-Funktionen definiert → beim ersten Aufruf
   Timer-Ende auf `job.old_speed` zurückgesetzt. Ist der Spieler inzwischen
   gefangen, unterbleibt das Restore bewusst, damit dessen `speed = 0`
   erhalten bleibt. Der Logout bricht den Job anhand des Spielernamens ab;
-  ein Restore setzt ein vorhandenes Spielerobjekt voraus.
+  ein Restore setzt ein vorhandenes Spielerobjekt voraus. Der Leave-Handler
+  löscht den Cooldown-Eintrag zusätzlich auch dann, wenn kein Job läuft.
 
 ---
 
@@ -305,7 +306,9 @@ Fallstricke:
   Deserialize immer in `pcall` fassen (korrupte Daten → leer starten, Warnung).
 - Entity-Positionen beim Respawn (`respawn_all`) neu aus dem Storage ableiten;
   Decal-Entities sind `static_save = false` und überleben Neustarts nur über
-  den eigenen Storage.
+  den eigenen Storage. Beim Script-Init sind die Mapblöcke noch nicht geladen;
+  der Aufruf unterbleibt dort bewusst, der 2-s-Globalstep spawnt nach, sobald
+  die Blöcke verfügbar sind.
 - `pointed_thing.under/above` → Flächennormale via `vector.direction(under,
   above)`; Länge < 0.01 (exakt gleiche Position) abfangen.
 
@@ -1441,7 +1444,9 @@ HEAR_TURN_TIME) in `police_perception.lua` (PR #70):
   der gemeinsamen `chasers`-Registry alle jagenden Patrouillen — NPCs
   UND Spieler-Cops (Cop-KI, Abschnitt 14.1). Ein Alarm-Reset erfolgt
   erst, wenn die letzte jagende Patrouille aufgegeben hat; die Cop-KI
-  resetet ueber `cop_reset_victim_alarm` nur mit diesem Guard.
+  resetet ueber `cop_reset_victim_alarm` nur mit diesem Guard. `chase_end`
+  löscht den Namen bei null verbleibenden Verfolgern, statt einen
+  Null-Eintrag in der Registry zu behalten.
 - **Atomarer Level-Reset (PR #64):** `reset_chases()` leert die
   Registry, setzt die Alarme zurueck UND ruft
   `captured.reset_cop_chases()` auf — noetig, weil `start_level()`
