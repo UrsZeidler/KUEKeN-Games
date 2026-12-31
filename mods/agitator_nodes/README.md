@@ -24,8 +24,11 @@ Laternen, Bäume, Rasen.
   setzt die Fenster auf y=3 und y=7 seiner zwei Geschosse.
 - **Plattenbaufassade:** `plattenbau` ist eine auf 64×64 reduzierte Ableitung
   der vom User gelieferten RibbedConcrete2-Vorlage mit 16 Farben und dezenten
-  Plattenfugen. Level 7 verwendet den Node für H-Außenwände und
-  S-Sprühflächen; `tools/gen_plattenbau_texturen.py` reproduziert das PNG aus
+  Plattenfugen. Der User hat als externe Quelle **"Ribbed concrete" von
+  Firkin** auf OpenClipart identifiziert (CC0 1.0,
+  https://openclipart.org/detail/265263/ribbed-concrete). Level 7 verwendet
+  den Node für H-Außenwände und S-Sprühflächen;
+  `tools/gen_plattenbau_texturen.py` reproduziert das PNG aus
   dem danebenstehenden SVG-Wrapper.
 - **Laternen:** `lantern_post` (Mast, begehbar, schmale Node-Box gegen Tunneling)
   und `lantern_on` (`light_source = 14` — einzelne Laterne leuchtet weit).
@@ -144,8 +147,13 @@ Details stehen in `../../docs/TEXTURE_SOURCES.md`.
 
 Die Plattenbaufassade ist ebenfalls eine Ableitung einer vom User
 gelieferten Vorlage, aber keine eigene Vektorzeichnung. Der Upload enthielt
-keine Lizenzmetadaten; Herkunft, Hash und Transformationskette stehen in
-`../../docs/textur-beispiele/plattenbau/QUELLE.md`. Es wird keine CC0- oder
-SharpNet-Herkunft angenommen.
+keine Lizenzmetadaten. Der User hat danach **"Ribbed concrete" von Firkin**,
+https://openclipart.org/detail/265263/ribbed-concrete, als externe Quelle
+identifiziert; die Detailseite nennt **CC0 1.0** und den Hinweis auf
+scouser/opengameart.org. Upload und OpenClipart-Download sind nicht
+byteidentisch, daher wird keine vollständige Bearbeitungskette behauptet.
+Herkunft, Hashes, Lizenznachweis und Transformationskette stehen in
+`../../docs/textur-beispiele/plattenbau/QUELLE.md`; eine SharpNet-Herkunft
+wird nicht angenommen.
 
 Beschreibungen sind übersetzt (`locale/*.tr`, Deutsch = Quellsprache).

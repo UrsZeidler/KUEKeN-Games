@@ -1506,10 +1506,20 @@ Die Fassade stammt aus dem User-Upload `RibbedConcrete2.svg` (1024x1024,
 Die finale Ableitung nutzt LANCZOS auf 64x64, UnsharpMask 1.0/60/2, dezente
 16-Pixel-Fugen und 16 Farben ohne Dithering. SVG und PNG sind unter
 `mods/agitator_nodes/textures/` committet; `gen_plattenbau_texturen.py`
-reproduziert das PNG deterministisch aus dem Wrapper. Upload-Hash,
-Transformationskette und der Hinweis auf fehlende Lizenzmetadaten stehen in
+reproduziert das PNG deterministisch aus dem Wrapper.
+
+Nachtrag zu Issue #145: Der User hat **"Ribbed concrete" von Firkin**,
+https://openclipart.org/detail/265263/ribbed-concrete, ausdrücklich als
+externe Quelle des Uploads identifiziert. Die OpenClipart-Detailseite nennt
+**CC0 1.0**, das Datum 29.10.2016 und "From an image on opengameart.org
+shared by scouser". Der Download ist hashidentisch mit dem vorhandenen
+Hallentor-Original, SHA-256
+`a63fe3b9a0927e79a57eb3abed96c4378a8c793a354461c5a8f75fd3356ea0af`,
+aber nicht mit dem Upload. Ohne den nicht im Repo vorhandenen Upload ist
+keine vollständige Bearbeitungskette oder Pixelidentität belegt; die
+Zuordnung beruht auf der Nutzerangabe. Upload-Hash, Lizenznachweis und Transformationskette stehen in
 `docs/textur-beispiele/plattenbau/QUELLE.md` und `docs/TEXTURE_SOURCES.md`;
-es wird keine CC0-/SharpNet-Herkunft erfunden. Texturkachel und Minimap
+eine SharpNet-Herkunft wird nicht angenommen. Texturkachel und Minimap
 wurden bildgeprueft.
 
 Mutationsmatrix mit byteidentischen Restores und jeweils anschliessend

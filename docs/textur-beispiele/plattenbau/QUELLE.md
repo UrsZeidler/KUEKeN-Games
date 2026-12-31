@@ -9,10 +9,36 @@
 - SHA-256: `58d570e07c9873a81714bc0e0edb99ad58ff7c68a4820617fd047cbe88f3dfb0`
 - Lizenzmetadaten oder externe Quellen-URL: im Upload nicht enthalten
 
-Es werden keine nicht belegten Angaben zu CC0, Public Domain, SharpNet oder
-einem externen Urheber gemacht. Das 6,2-MB-Original ist nicht Bestandteil
-dieses Repos. Diese Notiz dokumentiert stattdessen den vorhandenen Upload-
-Hash und die Ableitung der committeten, stark reduzierten Fassung.
+Die fehlenden Lizenzmetadaten wurden nicht aus dem Upload abgeleitet. Der
+User hat anschließend die folgende OpenClipart-Seite ausdrücklich als externe
+Quelle des Uploads identifiziert.
+
+## Externe Quelle und Lizenz
+
+- **Titel:** Ribbed concrete
+- **Künstler:** Firkin — https://openclipart.org/artist/Firkin
+- **Detailseite:** https://openclipart.org/detail/265263/ribbed-concrete
+- **SVG-Download:** https://openclipart.org/download/265263/RibbedConcrete.svg
+- **Datum:** 2016-10-29 (Angabe auf der Detailseite)
+- **Lizenz:** CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+  (Angabe auf der Detailseite)
+- **Weitere Quellenangabe auf der Detailseite:** "From an image on
+  opengameart.org shared by scouser". Dort ist kein konkreter Link angegeben.
+
+Der Download ist 2.521.730 Bytes groß, enthält 10.867 Pfade und hat SHA-256
+`a63fe3b9a0927e79a57eb3abed96c4378a8c793a354461c5a8f75fd3356ea0af`.
+Er ist byteidentisch mit dem bereits vorhandenen Original
+`../industriebrache/hallentor_v2/quelle_ribbed_concrete_original.svg`; eine
+zweite Kopie wird nicht committed.
+
+Upload und OpenClipart-Download sind **nicht byteidentisch**: Dateigröße,
+Pfadzahl und SHA-256 unterscheiden sich. Da der Upload nicht im Repo
+vorliegt, ist keine vollständige Bearbeitungskette oder Pixelidentität
+belegt. Die Zuordnung beruht auf der ausdrücklichen Nutzerangabe; der
+Bildabgleich zeigt ein ähnliches Rippenmotiv, beweist aber keine identische
+Bearbeitungskette.
+CC0 1.0 wird für das so identifizierte OpenClipart-Material dokumentiert,
+keine SharpNet-Herkunft angenommen.
 
 ## Ableitung „Fugen dezent“
 
@@ -31,8 +57,8 @@ Rechteckvarianten sind nicht produktiv.
 ## Produktive Dateien und Reproduktion
 
 - `mods/agitator_nodes/textures/agitator_plattenbau.svg`
-  – 14.210 Bytes, PNG-Wrapper ohne `<path>`-Elemente
-  – SHA-256: `f967048a405bd58768667152dcaa84ac5ae846e20e85bb4bfa0117a4a2b79612`
+  – 14.491 Bytes, PNG-Wrapper ohne `<path>`-Elemente
+  – SHA-256: `237b8be11c2f251819afd3869bb197f773c4ab41e7b795877ec1967070951783`
 - `mods/agitator_nodes/textures/agitator_plattenbau.png`
   – 64×64 Pixel, 16 Farben, 3.423 Bytes
   – SHA-256: `40be26acddc6e0be063651ae5474f1d760dd428d6e4557c209fdb4edb583962e`

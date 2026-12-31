@@ -792,6 +792,12 @@ class PlattenbauTextureTests(unittest.TestCase):
             svg = fh.read()
         self.assertNotIn("<path", svg)
         self.assertIn("16-px-Plattenfugen", svg)
+        metadata = svg.lower()
+        for term in (
+            "firkin", "https://openclipart.org/detail/265263/ribbed-concrete",
+            "cc0 1.0", "scouser", "opengameart.org",
+        ):
+            self.assertIn(term, metadata)
         self.assertLess(os.path.getsize(svg_path), 20000)
 
 

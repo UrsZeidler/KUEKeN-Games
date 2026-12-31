@@ -153,19 +153,28 @@ diesem Projekt hochgeladenen Datei `RibbedConcrete2.svg`. Das Original ist
 1024×1024 groß, 6.216.164 Bytes schwer und enthält 32.402 `<path>`-Elemente;
 sein SHA-256 lautet
 `58d570e07c9873a81714bc0e0edb99ad58ff7c68a4820617fd047cbe88f3dfb0`.
-Im Upload waren keine Lizenzmetadaten oder eine externe Quellen-URL
-enthalten. Es wird daher weder CC0/Public Domain noch eine SharpNet-Herkunft
-behauptet. Das 6,2-MB-Original ist nicht im Repo
-committet; Herkunft und Transformationskette sind in
+Im Upload fehlten Lizenzmetadaten und eine externe Quellen-URL. Der User hat
+anschließend **"Ribbed concrete" von Firkin**, 29.10.2016,
+https://openclipart.org/detail/265263/ribbed-concrete, als Quelle
+identifiziert. Die Detailseite nennt **CC0 1.0** und "From an image on
+opengameart.org shared by scouser". Der Download
+(`https://openclipart.org/download/265263/RibbedConcrete.svg`, SHA-256
+`a63fe3b9a0927e79a57eb3abed96c4378a8c793a354461c5a8f75fd3356ea0af`)
+ist byteidentisch mit dem Original im Hallentor-Ordner. Upload und Download
+sind dagegen nicht byteidentisch; ohne den nicht im Repo vorhandenen Upload
+ist keine vollständige Bearbeitungskette oder Pixelidentität belegt. Die
+Zuordnung beruht auf der ausdrücklichen Nutzerangabe, eine SharpNet-Herkunft
+wird nicht angenommen. Das 6,2-MB-Upload-Original ist nicht im Repo
+committet; Herkunft, Lizenznachweis und Transformationskette sind in
 `docs/textur-beispiele/plattenbau/QUELLE.md` festgehalten.
 
 Die ausgewählte Ableitung „Fugen dezent“ skaliert mit LANCZOS auf 64×64,
 wendet `UnsharpMask(radius=1.0, percent=60, threshold=2)` an, ergänzt dezente
 Plattenfugen alle 16 Pixel (dunkle Fuge Alpha 55, helle Kante Alpha 27) und
 quantisiert auf 16 Farben mit `Image.Quantize.MEDIANCUT` ohne Dithering.
-Die produktive SVG-Datei ist ein 14.210 Bytes großer PNG-Wrapper ohne
+Die produktive SVG-Datei ist ein 14.491 Bytes großer PNG-Wrapper ohne
 Originalpfade; ihr SHA-256 ist
-`f967048a405bd58768667152dcaa84ac5ae846e20e85bb4bfa0117a4a2b79612`.
+`237b8be11c2f251819afd3869bb197f773c4ab41e7b795877ec1967070951783`.
 Das eingebettete beziehungsweise separat erzeugte PNG ist 64×64 groß, hat
 16 Farben und 3.423 Bytes; SHA-256:
 `40be26acddc6e0be063651ae5474f1d760dd428d6e4557c209fdb4edb583962e`.
