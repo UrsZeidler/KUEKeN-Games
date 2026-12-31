@@ -41,8 +41,8 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install -r tools/requirements-test.txt` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 884/884 Behavior-Checks und 127/127 Unittests grün.
-  Der Behavior-Einstieg lädt 54 Domänen aus `tools/ltest/domains/`; Engine-Stub,
+  Stand: 891/891 Behavior-Checks und 129/129 Unittests grün.
+  Der Behavior-Einstieg lädt 55 Domänen aus `tools/ltest/domains/`; Engine-Stub,
   Loader und gemeinsamer Mod-Katalog liegen ebenfalls unter `tools/ltest/`.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
@@ -2614,3 +2614,30 @@ sind vollstaendig aufgerufen: `graffiti.lua` 27/27, `agitator_mapgen/init.lua`
 1316/1321 und 365/366; saemtliche gemeldeten Missing-Zeilen gehoeren zu
 älteren Lade-, Fallback- oder defensiven Pfaden, nicht zum neuen `#`-Code.
 Das ist ein gestubbter Lupa-/Lua-Lauf, keine native Luanti-Spielerfahrung.
+
+Issue #99 ergaenzt die Schuettelphase um eine sichtbare Wield-Animation. Nach
+User-Feedback wurde das zuerst gebaute HUD-Overlay vollstaendig verworfen:
+Die Dose soll wie das normale Held-item aussehen und sich bewegen. Das
+Craftitem besitzt deshalb eine animierte `wield_image` mit acht 128×128-Frames
+und 0,4 s Loopdauer. `tools/gen_spray_viewmodel.py` erzeugt dafuer den
+128×1024-Strip `spray_can_shake.png`; die bestehende relative
+`Arm_Right`-Animation bleibt fuer die Drittperson erhalten.
+
+Nur der ausgewaehlte Itemstack erhaelt waehrend der Phase per Metadatum den
+abweichenden Texturnamen `spray_can_shake.png`. Die Engine uebernimmt dabei
+nur den Namen und behaelt die Animationsdefinition des Craftitems. Die Frames
+laufen dadurch client-seitig ohne frameweise Stack-Updates oder wiederholte
+Item-Wechselanimationen. Start und Stopp schreiben jeweils genau einmal ueber
+Wield-Liste und -Index. Vorheriger Stack und Wield-Metadaten werden bei
+Phasenende, Abbruch, Slot-Wechsel, Drehen und Logout restauriert.
+
+Sieben Behavior-Checks in 55 Domaenen decken Start/Doppelstart, fehlende
+HUD-/Frame-Updates, Phasenwechsel, Loslassen, Slot-Wechsel, Drehen und Logout
+ab. Zwei Generator-Tests pruefen byteidentische Strip-Reproduktion,
+Transparenz, Symmetrie und unbeschnittene Frames. Verifiziert sind 891/891
+Behavior-Checks, 129/129 Unittests in 21,831 s, 12/12 Detection-Tests,
+Luacheck mit 0 Warnungen/0 Fehlern in 86 Dateien, Pyflakes ohne Befund und
+saubere Whitespace-Checks. Auf ausdruecklichen User-Wunsch wurde kein
+Coverage-Lauf ausgefuehrt. Strip und Restore-Logik sind im Stub geprueft;
+native Client-Darstellung und tatsaechliche Bewegungsfluessigkeit bleiben
+ein offener Playtest.

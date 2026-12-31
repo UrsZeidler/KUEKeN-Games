@@ -73,7 +73,7 @@ class TestInfrastructureTests(unittest.TestCase):
         self.assertIn("math.randomseed(12345)", stub)
         self.assertNotIn("math.randomseed", self.read("tools/behavior_test.py"))
         self.assertEqual(
-            len(self.read("tools/ltest/expected_checks.txt").splitlines()), 884
+            len(self.read("tools/ltest/expected_checks.txt").splitlines()), 891
         )
 
     def test_mod_catalog_is_shared_and_complete(self):

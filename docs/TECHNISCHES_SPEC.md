@@ -204,6 +204,31 @@ Graffiti-Decals sind `upright_sprite`-Entities. Fallstricke:
     setzt `hear_sound` nur `look_target`/`look_timer`; `on_step` gibt der
     Blickrichtung für `HEAR_TURN_TIME` (3 s) Vorrang. CHASE wird nicht
     abgelenkt (er folgt bereits einem Spieler).
+- **Animiertes Wield-Item statt HUD (Issue #99):** Nach User-Feedback wurde das
+  erste HUD-Overlay verworfen. Die Dose wird jetzt über denselben
+  `WieldMeshSceneNode` wie das normale Held-item gerendert; Position,
+  Skalierung und Engine-Bewegung bleiben daher erhalten. Das Craftitem besitzt
+  eine `wield_image` mit `vertical_frames`, `aspect_w = 128`,
+  `aspect_h = 128` und `length = 0.4`. `tools/gen_spray_viewmodel.py` erzeugt
+  aus `spray_can.png` den 128×1024-Strip
+  `spray_can_shake.png` mit acht Frames zu je 0,05 s.
+- Nur während der Schüttelphase überschreibt der ausgewählte Itemstack per
+  `ItemStack:get_meta()` den Namen auf `wield_image = "spray_can_shake.png"`.
+  Die Engine übernimmt bei diesem Metadaten-Override nur den Bildnamen und
+  behält die Animationsdefinition des Craftitems (`inventory.cpp`,
+  `ItemStack::getWieldImage`; `itemdef.h`, `ItemImageDef::operator=`). Die
+  Frames laufen deshalb client-seitig, ohne wiederholte Metadaten- oder
+  Inventory-Updates und ohne daraus ausgelöste Item-Wechselanimationen. Start
+  und Stopp schreiben den Stack über `get_wield_list()`/`get_wield_index()`
+  jeweils genau einmal; andere Stacks und Spieler bleiben unverändert.
+- `viewmodel_stop` restauriert Bild und Stack bei Phasenwechsel, Loslassen,
+  Schaden, Slot-Wechsel, Drehen, Verhaftung, Level-Wechsel und Logout.
+  `cancel_spray_name` nimmt dafür optional das Spielerobjekt entgegen. Sieben
+  Behavior-Checks decken Start/Doppelstart, fehlende HUD-/Frame-Updates,
+  Phasenwechsel, Abbruch, Slot-Wechsel, Drehen und Logout ab. Zwei
+  Generator-Tests prüfen byteidentische Reproduktion des Strips, Transparenz,
+  Symmetrie und unbeschnittene Frames. Das ist ein gestubbter Test, kein
+  Nachweis der nativen Client-Darstellung oder Bewegungsflüssigkeit.
 
 ---
 

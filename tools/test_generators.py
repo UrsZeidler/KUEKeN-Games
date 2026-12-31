@@ -2,6 +2,7 @@ import contextlib
 import copy
 import io
 import os
+from pathlib import Path
 import random
 import re
 import struct
@@ -33,6 +34,7 @@ import gen_regierung as regierung
 import gen_regierung_texturen
 import gen_stadion as stadion
 import gen_stadion_texturen
+import gen_spray_viewmodel
 import gen_stadtpark as stadtpark
 import gen_textures
 import make_hud_icons
@@ -800,6 +802,47 @@ class PlattenbauTextureTests(unittest.TestCase):
         ):
             self.assertIn(term, metadata)
         self.assertLess(os.path.getsize(svg_path), 20000)
+
+
+class SprayViewmodelTests(unittest.TestCase):
+    def test_viewmodel_texturen_sind_reproduzierbar(self):
+        old_dir = gen_spray_viewmodel.TEX_DIR
+        self.addCleanup(setattr, gen_spray_viewmodel, "TEX_DIR", old_dir)
+        with tempfile.TemporaryDirectory() as tmp:
+            gen_spray_viewmodel.TEX_DIR = Path(tmp)
+            with contextlib.redirect_stdout(io.StringIO()):
+                gen_spray_viewmodel.main()
+            for name in gen_spray_viewmodel.TEXTURES:
+                with self.subTest(name=name):
+                    self.assertEqual(
+                        (Path(tmp) / name).read_bytes(),
+                        (old_dir / name).read_bytes(),
+                    )
+
+    def test_viewmodel_frames_haben_transparenz_und_bewegung(self):
+        strip = Image.open(
+            gen_spray_viewmodel.TEX_DIR / "spray_can_shake.png"
+        ).convert("RGBA")
+        width, height = gen_spray_viewmodel.FRAME_SIZE
+        self.assertEqual(
+            strip.size, (width, height * len(gen_spray_viewmodel.FRAMES))
+        )
+        images = [
+            strip.crop((0, index * height, width, (index + 1) * height))
+            for index in range(len(gen_spray_viewmodel.FRAMES))
+        ]
+        for image in images:
+            self.assertEqual(image.getpixel((0, 0))[3], 0)
+            bbox = image.getchannel("A").getbbox()
+            self.assertIsNotNone(bbox)
+            self.assertGreater(bbox[0], 0)
+            self.assertGreater(bbox[1], 0)
+            self.assertLess(bbox[2], width)
+            self.assertLess(bbox[3], height)
+        self.assertEqual(images[1].tobytes(), images[7].tobytes())
+        self.assertEqual(images[2].tobytes(), images[6].tobytes())
+        self.assertEqual(images[3].tobytes(), images[5].tobytes())
+        self.assertNotEqual(images[0].tobytes(), images[4].tobytes())
 
 
 class StadionGeneratorTests(CachedGeneratorTestCase):
