@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 851/851 Behavior-Checks und 103/103 Unittests grün.
+  Stand: 856/856 Behavior-Checks und 104/104 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -58,8 +58,8 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Glasscheiben, vier ladengenauen Plakaten, L04 ohne Drogerie-Plakat
   und freier PATROL-Auswahl beim Schaufensteralarm sowie Regierungsviertel
   als Level 10 mit eigenem Skin, stillem Rasenalarm beim Betreten und Sprühen
-  sowie geschlossenen straßenseitigen Haustüren:
-  Funktionen 309/309 (100 %), Zeilen 5489/5531 (99 %). Der Zeilen-Nenner kommt
+  sowie geschlossenen straßenseitigen Haustüren und Minimap-Clamp (#122):
+  Funktionen 311/311 (100 %), Zeilen 5502/5544 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -2332,3 +2332,30 @@ Türkollision, Helligkeit und ABM-Performance mit 30 Cops auf 65.536
 Karten-Zellen bleiben für den User-Playtest offen. #89 ist der fachliche
 Issue-Bezug. #87 wird nicht vor dem Merge und ohne ausdrückliche Freigabe
 geschlossen; #92 und #112 bleiben ebenfalls offen.
+
+Issue #122 korrigiert den Minimap-Fenster-Clamp: `clamp_axis()` zentriert
+Achsen mit `size <= 2 * RANGE` und klemmt nur größere Achsen. `setting_int()`
+begrenzt `RANGE` auf 8–64 und `PPN` auf 1–8; die vorhandenen Grenzen in
+`settingtypes.txt` wurden nicht doppelt eingeführt, sondern durch einen
+Konsistenztest gegen Code und Generatorauflösung gepinnt. Die Basis-PNGs
+bleiben bei 3 px/Node. Nur abweichendes `PPN` erzeugt einen escaped
+`[resize]`-Modifikator; der Default-Pfad und die exakten Edge-Texturerwartungen
+für Level 7–10 bleiben unverändert.
+
+Fünf Behavior-Checks prüfen 175 Texturkombinationen aus sieben Kartenformen
+(16×16, 17×17, 16×64, 64×16, 48×48, 128×128 und 256×256), Mittelposition und
+allen Ecken sowie Default, Minimum, Maximum und überschrittenen Settings. Geprüft
+werden Canvasgröße, achsenweise Basis-Offsets, der vollständige 9×9-Eigenpunkt
+und das escaped Resize. Verifiziert sind 856/856 Behavior-Checks, 104/104
+Unittests in 20,582 s, 12/12 Detection-Tests, Luacheck mit 0 Warnungen/0
+Fehlern in 26 Dateien, Pyflakes ohne Befund und saubere Whitespace-Checks.
+Coverage: 311/311 Funktionen (100 %), 5502/5544 Zeilen (99 %); `minimap.lua`
+8/8 Funktionen und 118/120 Zeilen. Die zwei Restzeilen sind die älteren
+defensiven Marker-Guards in Z82 und Z91.
+
+Drei Mutationsproben waren exakt attribuiert und byteidentisch restauriert:
+alter Clamp 853/856 mit drei FAILs, fehlende Setting-Grenzen 854/856 mit zwei
+FAILs und fehlendes Basis-Resize 852/856 mit vier FAILs. Der Restore-Lauf
+erreichte wieder 856/856. Die tatsächliche Client-Darstellung und das Fehlen
+der Engine-Warnung in einer nativen Luanti-Sitzung bleiben für den User-
+Playtest offen; es gab keine native Ausführung durch den Agenten.

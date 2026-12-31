@@ -56,10 +56,12 @@ das Amenaza-Beispiel aus dem Luanti Game Jam 2026. Es nutzt die Mod
   folgt dem Spieler. Polizisten (rote Punkte) und andere Spieler (blaue
   Punkte) erscheinen nur im Wahrnehmungsradius, die eigene Position ist
   der weiße Punkt. Gesprühte Symbole erscheinen als magentafarbene Punkte
-  im ganzen Kartenfenster — so sieht man, wo man schon war. Radius: `agitator_minimap_range` (Default 24 Nodes),
-  Auflösung: `agitator_minimap_ppn` (Default 3 px/Node), Update-Intervall:
-  `agitator_minimap_update` (Default 0.4 s). Die eingebaute
-  Luanti-Minimap ist ausgeblendet.
+  im ganzen Kartenfenster — so sieht man, wo man schon war. Radius:
+  `agitator_minimap_range` (Default 24 Nodes, begrenzt auf 8–64), Auflösung:
+  `agitator_minimap_ppn` (Default 3 px/Node, begrenzt auf 1–8), Update-Intervall:
+  `agitator_minimap_update` (Default 0.4 s). Achsen, die kleiner als das
+  Kartenfenster sind, werden zentriert statt fehlerhaft geklemmt. Die
+  eingebaute Luanti-Minimap ist ausgeblendet.
 - **Laufen/Springen:** wie üblich; Wände blockieren die Sichtlinie.
 
 ### Wie die Polizei dich bemerkt

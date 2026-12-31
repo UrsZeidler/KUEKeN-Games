@@ -8,8 +8,14 @@
 --   agitator_minimap_ppn     Pixel je Node (Default 3)
 --   agitator_minimap_update  Update-Intervall in Sekunden (Default 0.4)
 
-local RANGE = tonumber(minetest.settings:get("agitator_minimap_range")) or 24
-local PPN = tonumber(minetest.settings:get("agitator_minimap_ppn")) or 3
+local function setting_int(name, default, minimum, maximum)
+	local value = tonumber(minetest.settings:get(name)) or default
+	return math.max(minimum, math.min(maximum, math.floor(value)))
+end
+
+local RANGE = setting_int("agitator_minimap_range", 24, 8, 64)
+local PPN = setting_int("agitator_minimap_ppn", 3, 1, 8)
+local BASE_PPN = 3
 local UPDATE = tonumber(minetest.settings:get("agitator_minimap_update"))
 	or 0.4
 
@@ -18,6 +24,14 @@ local HALF_PX = WINDOW_PX / 2
 
 local hud_ids = {}
 local acc = UPDATE
+
+local function clamp_axis(pos, origin, size)
+	if size <= 2 * RANGE then
+		return origin + size / 2
+	end
+	return math.max(origin + RANGE,
+		math.min(origin + size - RANGE, pos))
+end
 
 -- Baut die HUD-Textur: Fensterausschnitt der Karten-Draufsicht um die
 -- Spielerposition, darueber die Markierungen im Wahrnehmungsradius.
@@ -46,19 +60,21 @@ function agitator.minimap_texture(player)
 	if not base then
 		return nil
 	end
-	-- Fenstermitte: Spielerposition, an die Karte begrenzt. An den
-	-- Kartenraendern greift der Cut-off, damit der Basis-Ausschnitt in
-	-- den Texturgrenzen bleibt – das verhindert die Engine-Warnung
-	-- "out-of-bounds for [combine".
-	local wx = math.max(origin.x + RANGE,
-		math.min(origin.x + map.w - RANGE, pos.x))
-	local wz = math.max(origin.z + RANGE,
-		math.min(origin.z + map.h - RANGE, pos.z))
+	-- Fenstermitte: Spielerposition, an die Karte begrenzt. Kleine Achsen
+	-- werden zentriert, damit der Basis-Ausschnitt in den Texturgrenzen
+	-- bleibt und keine Engine-Warnung "out-of-bounds for [combine" entsteht.
+	local wx = clamp_axis(pos.x, origin.x, map.w)
+	local wz = clamp_axis(pos.z, origin.z, map.h)
 	local center = vector.new(wx, pos.y, wz)
 	local cx = (wx - origin.x) * PPN
 	local cz = (wz - origin.z) * PPN
+	local base_image = base
+	if PPN ~= BASE_PPN then
+		base_image = ("%s\\^[resize\\:%dx%d"):format(base,
+			map.w * PPN, map.h * PPN)
+	end
 	local tex = ("[combine:%dx%d:%d,%d=%s"):format(WINDOW_PX, WINDOW_PX,
-		math.floor(HALF_PX - cx), math.floor(HALF_PX - cz), base)
+		math.floor(HALF_PX - cx), math.floor(HALF_PX - cz), base_image)
 
 	local max_d2 = (RANGE * PPN) * (RANGE * PPN)
 	local function add(texname, mark_pos, half, square)
