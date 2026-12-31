@@ -41,7 +41,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install -r tools/requirements-test.txt` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 861/861 Behavior-Checks und 117/117 Unittests grün.
+  Stand: 861/861 Behavior-Checks und 119/119 Unittests grün.
   Der Behavior-Einstieg lädt 51 Domänen aus `tools/ltest/domains/`; Engine-Stub,
   Loader und gemeinsamer Mod-Katalog liegen ebenfalls unter `tools/ltest/`.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
@@ -2471,3 +2471,25 @@ Whitespace-Checks. Der einmalige Abschluss-Coverage-Lauf nach 15:20 min
 erreichte 311/311 Funktionen (100 %) und 5500/5542 Zeilen (99 %);
 `agitator_mapgen/init.lua` kommt auf 40/40 Funktionen und 1309/1314 Zeilen,
 `agitator_core/init.lua` auf 24/24 Funktionen und 355/356 Zeilen.
+
+Issue #126 bündelt den statischen Doku-Drift-Schutz in `tools/test_docs.py`.
+Fünf Tests prüfen jetzt: Leveldateien gegen die README-Tabelle und die
+zahlfreie `game.conf`-Beschreibung; alle 33 Setting-Aufrufe gegen Typ und
+Default in `settingtypes.txt` und `mods/tag_agitator/README.md`; neun explizit
+gelistete Polizei-/Suchkonstanten gegen `TECHNISCHES_SPEC.md`; sämtliche von
+`load_levels()` gelesenen Meta-Schlüssel gegen die Lua-Kartenlegende; sowie
+Skins-Schlüssel und jeden Lua-`ground`-Buchstaben gegen die Python-Minimap-
+Paletten. Die drei älteren Einzeltests für Levelanzahl, Stuck-Timer und
+`tageszeit` wurden dorthin migriert, damit eine Drift nicht doppelt gemeldet
+wird. Der neue Legendencheck fand zusätzlich das bisher fehlende
+`! house_doors`; der Eintrag ist jetzt im Mapgen-Kopf ergänzt.
+
+Fünf Mutationsläufe gegen die komplette Unit-Suite bestaetigen die
+Definition of Done: veraenderte README-Levelnummer, Setting-Default,
+`SUSPICION_TIME`, entfernte `house_doors`-Legende und ein fehlender
+Mall-Palettenbuchstabe erzeugten bei jeweils 119 Tests genau einen Failure im
+jeweils zustaendigen neuen Test. Alle Mutationen wurden bytegenau restauriert.
+Verifiziert sind 861/861 Behavior-Checks mit unveraenderter PASS-Sequenz,
+119/119 Unittests, 12/12 Detection-Tests, Luacheck mit 0 Warnungen/0 Fehlern
+in 82 Dateien, Pyflakes ohne Befund und saubere Whitespace-Checks. Auf
+ausdruecklichen User-Wunsch wurde fuer #126 kein Coverage-Lauf ausgefuehrt.

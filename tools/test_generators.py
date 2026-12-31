@@ -117,32 +117,6 @@ class DocumentationConsistencyTests(unittest.TestCase):
         with open(os.path.join(ROOT, path), encoding="utf-8") as fh:
             return fh.read()
 
-    def test_game_description_has_no_level_count(self):
-        description = self.read("game.conf")
-        self.assertIn("Mehrere Level, Passanten, Verstecken.", description)
-        self.assertNotRegex(description, r"\b(?:\d+|Drei|Neun|Zehn) Level\b")
-
-    def test_stuck_timer_matches_spec(self):
-        police = self.read("mods/tag_agitator/src/police.lua")
-        match = re.search(r"^local STUCK_SKIP_TIME = ([0-9.]+)$",
-                          police, re.MULTILINE)
-        self.assertIsNotNone(match)
-        seconds = f"{float(match.group(1)):.1f}".replace(".", ",")
-        spec = self.read("docs/TECHNISCHES_SPEC.md")
-        self.assertIn(
-            f"gibt er zusaetzlich auf, wenn er {seconds} s feststeckt", spec)
-        self.assertIn(f"Festhaengen: nach {seconds} s Stuck-Timer", spec)
-
-    def test_tageszeit_is_in_mapgen_legend(self):
-        code = self.read("mods/agitator_mapgen/init.lua")
-        legend = code.split("agitator_mapgen = {}", 1)[0]
-        self.assertRegex(
-            legend,
-            r"--\s*! tageszeit: 0\.5\s+Tageszeit in Engine-Skala "
-            r"0\.\.1 \(0\.5 = Mittag;")
-        self.assertIn("0/1 = Mitternacht, Default 0.5", legend)
-        self.assertIn('num("tageszeit", 0.5)', code)
-
     def test_minimap_settings_and_base_resolution_match_code(self):
         code = self.read("mods/agitator_core/minimap.lua")
         settingtypes = self.read("mods/agitator_core/settingtypes.txt")
