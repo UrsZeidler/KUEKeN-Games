@@ -105,10 +105,12 @@ nativer Playtest.
 
 Während der anschließenden Sprühphase (Issue #101) bleibt die Dose ohne
 Schüttel-Animation ruhig in der normalen Held-Darstellung. Ein dezenter,
-neutralgrauer Partikelnebel entsteht an der Zielfläche und läuft nur für die
-Sprühdauer. Symbolende und jeder Abbruch löschen den Spawner sofort; bereits
-erzeugte Partikel blenden über höchstens 0,2 s aus. Bei `spray_duration = 0`
-wird kein Spawner erzeugt.
+neutralgrauer Partikelnebel entsteht direkt über `minetest.add_particle` an
+der Zielfläche: Alle 0,05 s werden zwei kleine Partikel (40/s) emittiert, die
+sich deterministisch verteilen, 0,07–0,12 Nodes groß sind und 0,22–0,30 s
+leben. Symbolende und jeder Abbruch stoppen die weitere Emission sofort;
+bereits erzeugte Partikel blenden über höchstens etwa 0,3 s aus. Bei
+`spray_duration = 0` findet keine Emission statt.
 
 ## Settings
 
@@ -206,21 +208,22 @@ Der Mod schreibt Diagnose-Ausgaben in die Logdatei (`debug.txt`):
    `tag_agitator.debug = true` in der `minetest.conf` setzen und den Mod neu
    laden. Der Debug-Modus verändert den normalen Nebel nicht.
 2. Direkt beim Beginn der Sprühphase erscheint die Chat-Meldung
-   `Spray-Debug: main=<id> control=<id> pos=<x,y,z> duration=<sekunden>`.
-   Außerdem erscheinen für eine Sekunde ein großer gelber Einzelpunkt und ein
-   gelber Kontroll-Spawner mit 20 Partikeln über der Zielfläche.
+   `Spray-Debug: main=direct control=<id> pos=<x,y,z> duration=<sekunden>`;
+   bei fehlender Emission steht dort `main=off`. Außerdem erscheinen für eine
+   Sekunde ein gelber Einzelpunkt bei `dir * 1.0` und ein gelber
+   Kontroll-Spawner bei `dir * 1.5` mit 20 Partikeln.
 3. Meldung und Sichtbarkeit gemeinsam beurteilen:
    - **Keine Chat-Meldung:** Sprühphase nicht erreicht, Debug nicht aktiv oder
      eine ältere Mod-Fassung geladen.
-   - **`main=nil` bei Duration über 0:** Der Server hat den Haupt-Spawner nicht
-     erzeugt; die ID steht zusammen mit der Position im Log.
+   - **`main=off` bei Duration über 0:** Die direkte Emission wurde nicht
+     gestartet; Position und Duration im Log prüfen.
    - **Gelber Einzelpunkt nicht sichtbar:** Grundlegendes Partikel-Rendering,
-     Client oder Position prüfen; der Nebel-Spawner ist dann nicht die
-     Hauptursache.
+     Client oder Position prüfen.
    - **Einzelpunkt sichtbar, Kontroll-Spawner nicht:** Übertragung oder
      Verarbeitung von ParticleSpawnern auf dem Client prüfen.
    - **Beide gelben Kontrollen sichtbar, grauer Nebel nicht:** Textur und
-     Parameter des Haupt-Spawners gezielt vergleichen.
+     Parameter der direkten Partikel sowie die native Client-Darstellung
+     gezielt prüfen.
 
 Für die weitere Diagnose werden die vollständige `Spray-Debug`-Zeile, die
 sichtbaren Kontrollen und die dazugehörigen Zeilen aus `debug.txt` benötigt.

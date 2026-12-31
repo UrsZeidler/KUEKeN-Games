@@ -891,8 +891,8 @@ Issue #101: Symbolende loescht den Nebel und setzt das Symbol
 Issue #101: Loslassen stoppt die Emission ohne Nachstart oder Symbol
 Issue #101: Slot-Wechsel und Drehen loeschen jeweils den Nebel
 Issue #101: Schaden und Logout loeschen den Nebel zuverlaessig
-Issue #101: Debug meldet IDs und erzeugt Kontrollpartikel
-Issue #101: Zero-Duration startet keinen endlosen Partikelspawner
+Issue #101: Debug meldet Status und erzeugt Kontrollpartikel
+Issue #101: Zero-Duration startet keine Partikelemission
 Init: Einstiegspunkt laedt crash-frei
 Init: Start liest Graffiti-Storage ein (graffiti.load)
 Init: on_shutdown zusaetzlich registriert

@@ -2643,38 +2643,42 @@ native Client-Darstellung und tatsaechliche Bewegungsfluessigkeit bleiben
 ein offener Playtest.
 
 Issue #101 ergaenzt die Spruehphase um einen dezenten Wand-Nebel; die Dose
-bleibt durch die statische Basis-Wield-Textur aus #99 ruhig. Ein einziger
-`ParticleSpawner` läuft mit 80 Partikeln/s genau fuer die Spruehdauer an der
-ueber `node_pos` und `face_dir` bestimmten Zielflaeche. `spray_effect_stop`
-loescht die ID beim Symbolende und bei jedem Abbruch. Die Engine stoppt damit
-die Emission sofort, aber nicht bereits erzeugte Partikel; deren Lebenszeit und
-Alpha-Ausblendung sind deshalb auf hoechstens 0,2 s begrenzt. Bei Spruehdauer
-0 wird kein Spawner erzeugt.
+bleibt durch die statische Basis-Wield-Textur aus #99 ruhig. Die aktuelle
+Fassung emittiert direkt ueber `minetest.add_particle`, ohne Haupt-Spawner:
+Alle 0,05 s entstehen zwei Partikel (40/s) an der ueber `node_pos` und
+`face_dir` bestimmten Zielflaeche. Eine deterministische Golden-Angle-Verteilung
+streut sie mit hoechstens 0,15 Nodes in den Tangentialachsen; Groesse,
+Lebensdauer und Geschwindigkeit variieren ohne neue `math.random`-Aufrufe.
+Die Partikel sind 0,07–0,12 Nodes gross, leben 0,22–0,30 s und verwenden
+`alpha_tween = {0.65, 0}` sowie Glow 2. `spray_effect_stop` deaktiviert die
+Emission beim Symbolende und bei jedem Abbruch; bereits erzeugte Partikel
+koennen hoechstens etwa 0,3 s nachstoppen. Bei Spruehdauer 0 gibt es keine
+Emission.
 
-Die erste Fassung mit 20 sehr kleinen, blassen Partikeln/s war im nativen
-Spiel nicht sichtbar: Der Client verteilt endliche Spawn-Mengen zufaellig, wodurch
-etwa ein Viertel der Frames ganz ohne Partikel blieb. Die korrigierte Fassung
-verwendet 80 Partikel/s, 0,16–0,30 Nodes Groesse, hoehere Deckkraft und Glow 2.
-Eine deterministische Simulation der Engine-Verteilung reduzierte die leeren
-Frames von rund 25 % auf unter 1 % bei etwa elf gleichzeitig lebenden Partikeln.
+Die vorherigen Spawner-Fassungen mit 20 und danach 80 Partikeln/s waren im
+nativen Spiel nicht als grauer Nebel sichtbar. Eine Simulation der Engine-
+Spawn-Verteilung erklaerte die erste Fassung mit rund 25 % leeren Frames, war
+aber kein nativer Wirkungsnachweis. Die Direct-Emission umgeht nun den
+Haupt-Spawner und verwendet viele kleine Partikel statt weniger grosser.
 
 `tools/gen_spray_mist.py` erzeugt die deterministische 32×32-Textur
 `spray_mist.png` mit neutralgrauem RGB, symmetrischem radialem Alpha-Falloff und
-zusätzlichem `alpha_tween`. Acht neue Behavior-Checks in jetzt 56 Domaenen
-decken ruhiges Wield, Spawner-Parameter und Wandposition, Symbolende,
-Loslassen, Slot-Wechsel, Drehen, Schaden, Logout, Debug-Kontrollen und
-Zero-Duration ab. Zwei Generator-Tests pruefen Reproduktion, Symmetrie,
-Transparenz und Alpha-Abfall.
+zusätzlichem `alpha_tween`. Acht Behavior-Checks in 56 Domaenen decken ruhiges
+Wield, direkte Partikelparameter und Wandposition, Symbolende, Loslassen,
+Slot-Wechsel, Drehen, Schaden, Logout, Debug-Kontrollen und Zero-Duration ab.
+Zwei Generator-Tests pruefen Reproduktion, Symmetrie, Transparenz und
+Alpha-Abfall.
 
 Zur nativen Fehlersuche aktiviert `/tag_agitator debug` zusaetzlich einen
-gelben Einzelpunkt und einen einfachen gelben Kontroll-Spawner. Die
-`Spray-Debug`-Chat-/Logzeile enthaelt Haupt-ID, Kontroll-ID, Position und
-Duration; `spray_effect_stop` loescht beide Spawner. Damit lassen sich
-Einzelpartikel-Rendering, Spawner-Uebertragung und Nebel-Parameter getrennt
-eingrenzen. Die Auswertung steht in `mods/tag_agitator/README.md`.
+gelben Einzelpunkt bei `dir * 1.0` und einen gelben Kontroll-Spawner bei
+`dir * 1.5`. Die `Spray-Debug`-Chat-/Logzeile meldet `main=direct` oder
+`main=off`, Kontroll-ID, Position und Duration; `spray_effect_stop` loescht
+den Kontroll-Spawner. Damit lassen sich Einzelpartikel-Rendering,
+Spawner-Uebertragung und Nebel-Parameter getrennt eingrenzen. Die Auswertung
+steht in `mods/tag_agitator/README.md`.
 
-Verifiziert sind 899/899 Behavior-Checks, 131/131 Unittests in 20,544 s,
+Verifiziert sind 899/899 Behavior-Checks, 131/131 Unittests in 21,028 s,
 12/12 Detection-Tests, Luacheck mit 0 Warnungen/0 Fehlern in 87 Dateien,
 Pyflakes ohne Befund und saubere Whitespace-Checks. Kein Coverage-Lauf auf
-User-Wunsch. Textur und Abläufe sind im Stub bzw. als Bild geprüft; die
-native Wirkung im Client bleibt ein offener Playtest.
+User-Wunsch. Textur und Abläufe sind im Stub bzw. als Bild geprueft; die
+native Wirkung der Direct-Emission im Client bleibt ein offener Playtest.

@@ -159,58 +159,76 @@ local function wobble_stop(job, player_name, player)
 	viewmodel_stop(job, player_name, player)
 end
 
-local SPRAY_EFFECT_RATE = 80
-local SPRAY_EFFECT_RADIUS = 0.18
+local SPRAY_EFFECT_INTERVAL = 0.05
+local SPRAY_EFFECT_RADIUS = 0.15
+local SPRAY_EFFECT_ANGLE = 2.399963229728653
+
+local function spray_effect_basis(dir)
+	if math.abs(dir.y) > 0.5 then
+		return vector.new(1, 0, 0), vector.new(0, 0, 1)
+	end
+	return vector.new(dir.z, 0, -dir.x), vector.new(0, 1, 0)
+end
 
 local function spray_effect_stop(job)
 	if not job then
 		return
 	end
-	if job.spray_effect_id then
-		minetest.delete_particlespawner(job.spray_effect_id)
-		job.spray_effect_id = nil
-	end
+	job.spray_effect_active = false
 	if job.spray_debug_spawner_id then
 		minetest.delete_particlespawner(job.spray_debug_spawner_id)
 		job.spray_debug_spawner_id = nil
 	end
 end
 
-local function spray_effect_start(pos, dir, duration)
+local function spray_effect_start(job, pos, dir, duration)
 	if duration <= 0 then
-		return nil
+		return
 	end
+	job.spray_effect_active = true
+	job.spray_effect_tick = 0
+	local ticks_left = math.ceil(duration / SPRAY_EFFECT_INTERVAL)
 	local center = vector.add(pos, vector.multiply(dir, DECAL_OFFSET))
-	local minpos = vector.new(center.x, center.y, center.z)
-	local maxpos = vector.new(center.x, center.y, center.z)
-	for _, axis in ipairs({ "x", "y", "z" }) do
-		if math.abs(dir[axis]) < 0.5 then
-			minpos[axis] = center[axis] - SPRAY_EFFECT_RADIUS
-			maxpos[axis] = center[axis] + SPRAY_EFFECT_RADIUS
+	local tangent_u, tangent_v = spray_effect_basis(dir)
+	local function emit()
+		if job.finished or not job.spray_effect_active or ticks_left <= 0 then
+			job.spray_effect_active = false
+			return
+		end
+		ticks_left = ticks_left - 1
+		for _ = 1, 2 do
+			job.spray_effect_tick = job.spray_effect_tick + 1
+			local tick = job.spray_effect_tick
+			local angle = tick * SPRAY_EFFECT_ANGLE
+			local radius = SPRAY_EFFECT_RADIUS * (((tick * 11) % 9) / 8)
+			local offset = vector.add(
+				vector.multiply(tangent_u, math.cos(angle) * radius),
+				vector.multiply(tangent_v, math.sin(angle) * radius))
+			local speed = 0.18 + 0.08 * (((tick * 5) % 3) / 2)
+			minetest.add_particle({
+				pos = vector.add(center, offset),
+				velocity = vector.add(vector.multiply(dir, speed),
+					vector.new(0, 0.04, 0)),
+				acceleration = vector.new(0, 0, 0),
+				expirationtime = 0.22 + 0.08 * (((tick * 13) % 7) / 6),
+				size = 0.07 + 0.05 * (((tick * 7) % 5) / 4),
+				collisiondetection = false,
+				vertical = true,
+				texture = {
+					name = "spray_mist.png",
+					alpha_tween = { 0.65, 0 },
+					blend = "alpha",
+				},
+				glow = 2,
+			})
+		end
+		if ticks_left > 0 then
+			minetest.after(SPRAY_EFFECT_INTERVAL, emit)
+		else
+			job.spray_effect_active = false
 		end
 	end
-	local id = minetest.add_particlespawner({
-		amount = math.min(65535,
-			math.max(1, math.floor(duration * SPRAY_EFFECT_RATE + 0.5))),
-		time = duration,
-		pos = { min = minpos, max = maxpos },
-		vel = vector.add(vector.multiply(dir, 0.25), vector.new(0, 0.05, 0)),
-		acc = vector.new(0, 0, 0),
-		exptime = { min = 0.08, max = 0.2 },
-		size = { min = 0.16, max = 0.3 },
-		collisiondetection = false,
-		vertical = true,
-		texture = {
-			name = "spray_mist.png",
-			alpha_tween = { 0.75, 0 },
-			blend = "alpha",
-		},
-		glow = 2,
-	})
-	if id and id >= 0 then
-		return id
-	end
-	return nil
+	emit()
 end
 
 local function spray_effect_debug(job, name, pos, dir, duration)
@@ -218,31 +236,36 @@ local function spray_effect_debug(job, name, pos, dir, duration)
 		return
 	end
 	local center = vector.add(pos, vector.multiply(dir, DECAL_OFFSET))
-	local control_pos = vector.add(center, vector.multiply(dir, 0.5))
+	local single_pos = vector.add(center, vector.multiply(dir, 1.0))
 	minetest.add_particle({
-		pos = control_pos,
+		pos = single_pos,
 		velocity = vector.new(0, 0, 0),
 		acceleration = vector.new(0, 0, 0),
 		expirationtime = 1,
-		size = 1,
+		size = 0.35,
 		collisiondetection = false,
 		vertical = true,
 		texture = "debug_particle.png",
 		glow = 14,
 	})
+	local control_center = vector.add(center, vector.multiply(dir, 1.5))
+	local tangent_u, tangent_v = spray_effect_basis(dir)
+	local spread_u = vector.multiply(tangent_u, 0.25)
+	local spread_v = vector.multiply(tangent_v, 0.25)
 	local control_id = minetest.add_particlespawner({
 		amount = 20,
 		time = 1,
-		minpos = control_pos,
-		maxpos = control_pos,
+		minpos = vector.add(control_center,
+			vector.add(vector.multiply(spread_u, -1), vector.multiply(spread_v, -1))),
+		maxpos = vector.add(control_center, vector.add(spread_u, spread_v)),
 		minvel = vector.new(0, 0, 0),
 		maxvel = vector.new(0, 0, 0),
 		minacc = vector.new(0, 0, 0),
 		maxacc = vector.new(0, 0, 0),
 		minexptime = 1,
 		maxexptime = 1,
-		minsize = 0.5,
-		maxsize = 0.5,
+		minsize = 0.18,
+		maxsize = 0.18,
 		collisiondetection = false,
 		vertical = true,
 		texture = "debug_particle.png",
@@ -251,8 +274,9 @@ local function spray_effect_debug(job, name, pos, dir, duration)
 	if control_id and control_id > 0 then
 		job.spray_debug_spawner_id = control_id
 	end
+	local main_state = job.spray_effect_active and "direct" or "off"
 	local message = ("Spray-Debug: main=%s control=%s pos=%s duration=%s"):format(
-		tostring(job.spray_effect_id), tostring(control_id),
+		main_state, tostring(control_id),
 		minetest.pos_to_string(center), tostring(duration))
 	minetest.chat_send_player(name, message)
 	minetest.log("info", "[tag_agitator] " .. message)
@@ -604,7 +628,7 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing,
 				max_hear_distance = SOUND_MAX_HEAR_DISTANCE,
 			}, false)
 		end
-		job.spray_effect_id = spray_effect_start(node_pos, face_dir, duration)
+		spray_effect_start(job, node_pos, face_dir, duration)
 		spray_effect_debug(job, name, node_pos, face_dir, duration)
 		TagAgitator.hud.show_progress(p, duration, S("Spruehen"), 0x00e5ff)
 		minetest.after(duration, function()

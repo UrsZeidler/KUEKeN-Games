@@ -255,31 +255,30 @@ den State-Funktionen definiert → beim ersten Aufruf
 - **Ruhige Dose und Sprüh-Nebel (Issue #101):** Der Phasenwechsel ruft
   weiterhin `wobble_stop` auf und restauriert dadurch die statische
   Basis-`wield_image` aus #99; nur die Schüttelphase animiert. `spray_effect_start`
-  erzeugt für `duration > 0` genau einen `ParticleSpawner` an `node_pos +
-  face_dir * DECAL_OFFSET`. Die Partikel starten mit 0,18 Nodes Streuung nur in
-  den Tangentialachsen, driftieren mit 0,25 Nodes/s entlang der Flächennormalen
-  und 0,05 Nodes/s nach oben und sind 0,16–0,30 Nodes groß. Die Rate beträgt
-  80 Partikel/s, `time` entspricht der Sprühdauer. Da der Client die endliche
-  Menge zufällig über diesen Zeitraum verteilt, reduziert die höhere Rate
-  Frames ohne lebende Partikel deutlich.
+  emittiert für `duration > 0` direkt über `minetest.add_particle`, ohne
+  Haupt-`ParticleSpawner`. Alle 0,05 s entstehen zwei Partikel (40/s) an
+  `node_pos + face_dir * DECAL_OFFSET`; eine deterministische Golden-Angle-
+  Verteilung streut sie mit höchstens 0,15 Nodes in den Tangentialachsen.
+  Sie driftieren mit 0,18–0,26 Nodes/s entlang der Flächennormalen und
+  0,04 Nodes/s nach oben, sind 0,07–0,12 Nodes groß und leben 0,22–0,30 s.
 - `tools/gen_spray_mist.py` erzeugt die symmetrische 32×32-Textur
   `spray_mist.png`: neutralgraues RGB mit radialem, quadratischem Alpha-Falloff
-  bis höchstens 160/255. `alpha_tween = {0.75, 0}` blendet jedes Partikel
-  zusätzlich über seine Lebensdauer aus; `exptime = {min = 0.08, max = 0.2}`
-  begrenzt den Auslauf. `glow = 2` hält den Nebel auch in dunklen Leveln
-  sichtbar. `spray_effect_stop` löscht die Spawner-ID beim Symbolende und in
-  `cancel_spray_name`, also bei allen Abbruchwegen. Die Engine stoppt damit die
-  Emission sofort, entfernt aber bereits erzeugte Partikel nicht retroaktiv;
-  deren sichtbarer Rest ist bewusst auf höchstens 0,2 s begrenzt. Bei
-  Sprühdauer 0 wird kein Spawner mit potenziell unendlicher Laufzeit erzeugt.
+  bis höchstens 160/255. `alpha_tween = {0.65, 0}` blendet jedes Partikel
+  zusätzlich über seine Lebensdauer aus; `glow = 2` hält den Nebel auch in
+  dunklen Leveln sichtbar. `spray_effect_stop` deaktiviert die Emission beim
+  Symbolende und in `cancel_spray_name`, also bei allen Abbruchwegen. Bereits
+  erzeugte Partikel werden nicht retroaktiv entfernt, ihr sichtbarer Rest ist
+  auf höchstens 0,3 s begrenzt. Bei Sprühdauer 0 findet keine Emission statt.
 - **Native Partikel-Diagnose:** Mit `tag_agitator.debug` erzeugt
   `spray_effect_debug` zusätzlich einen eine Sekunde lebenden gelben
-  Einzelpunkt über `add_particle` und einen einfachen gelben Kontroll-Spawner
-  über die Legacy-Felder von `add_particlespawner`. Eine Chat- und Log-Zeile
-  enthält Haupt-ID, Kontroll-ID, Zentrum und Duration. `spray_effect_stop`
-  löscht beide Spawner-IDs. Damit lassen sich Einzelpartikel-Rendering,
-  Spawner-Übertragung und der eigentliche Nebel getrennt eingrenzen; ohne
-  Debug-Setting läuft keiner der Kontrollpfade.
+  Einzelpunkt bei `dir * 1.0` über `add_particle` und einen gelben
+  Kontroll-Spawner bei `dir * 1.5` mit 20 Partikeln über die Legacy-Felder von
+  `add_particlespawner`. Eine Chat- und Log-Zeile enthält `main=direct` oder
+  `main=off`, die Kontroll-ID, das Zentrum und die Duration. `spray_effect_stop`
+  löscht den Kontroll-Spawner; die direkten Partikel laufen höchstens 0,3 s
+  aus. Damit lassen sich Einzelpartikel-Rendering, Spawner-Übertragung und der
+  eigentliche Nebel getrennt eingrenzen; ohne Debug-Setting läuft keiner der
+  Kontrollpfade.
 - **Halten zum Sprühen:** `on_use` (linke Maustaste) bzw. `on_place` (rechte)
   merken sich die Start-Taste am `job.button`; ein Globalstep bricht den
   Vorgang ab, sobald die Taste losgelassen wird – ohne Symbol. Der
