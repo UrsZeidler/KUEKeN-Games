@@ -2296,6 +2296,19 @@ check("Warnung bei zu vielen Spielern",
 -- Level-Menue: /agitator (ohne Sub) oeffnet Formspec mit Meta + Minimap
 local cmd = registered_chatcommands["agitator"]
 check("Chatcommand agitator da", cmd ~= nil)
+do
+  local level_range = "1-" .. #agitator_mapgen.LEVELS
+  local start_ok, start_msg = cmd.func("urs", "start keine_zahl")
+  local usage_ok, usage_msg = cmd.func("urs", "unbekannt")
+  check("Chatcommand-Hilfe nutzt aktuelle Level-Anzahl",
+    cmd.params:find("start <" .. level_range .. ">", 1, true) ~= nil
+    and start_ok == false
+    and tostring(start_msg):find("<" .. level_range .. ">", 1, true) ~= nil
+    and usage_ok == false
+    and tostring(usage_msg):find("start <" .. level_range .. ">", 1, true) ~= nil,
+    string.format("params=%s start=%s usage=%s",
+      cmd.params, tostring(start_msg), tostring(usage_msg)))
+end
 chat_lines = {}
 translated_strings = {}
 local cmd_ok = cmd.func("urs", "")

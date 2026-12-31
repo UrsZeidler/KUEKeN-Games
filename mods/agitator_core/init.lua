@@ -467,7 +467,7 @@ end
 dofile(modpath .. "/menu.lua")
 
 -- ---------------------------------------------------------------------------
--- Chatcommands: /agitator menu | start <1-3> | restart | status
+-- Chatcommands: /agitator menu | start <1-n> | restart | status
 -- ---------------------------------------------------------------------------
 
 -- Grundstellung erst, wenn alle Mods geladen sind.
@@ -475,8 +475,10 @@ minetest.register_on_mods_loaded(function()
 	minetest.set_timeofday(agitator.DAY_TIME)
 end)
 
+local level_range = "1-" .. #agitator_mapgen.LEVELS
+
 minetest.register_chatcommand("agitator", {
-	params = "menu | start <1-3> | restart | status | lightdebug",
+	params = "menu | start <" .. level_range .. "> | restart | status | lightdebug",
 	description = S("K-Agitator-Level steuern"),
 	privs = { server = true },
 
@@ -491,7 +493,7 @@ minetest.register_chatcommand("agitator", {
 		elseif sub == "start" then
 			local n = tonumber(args)
 			if not n then
-				return false, S("Benutzung: /agitator start <1-3>")
+				return false, S("Benutzung: /agitator start <@1>", level_range)
 			end
 			local ok, err = agitator.start_level(n)
 			return ok, ok and S("Level @1 wird gebaut ...", n) or err
@@ -553,7 +555,8 @@ minetest.register_chatcommand("agitator", {
 				string.format("%.0f", agitator.level.time_left))
 				.. "\n" .. S("Client-Sprache: @1", lang)
 		end
-		return false, S("Benutzung: /agitator menu | start <1-3> | restart | status | lightdebug")
+		return false, S("Benutzung: /agitator menu | start <@1> | restart | status | lightdebug",
+			level_range)
 	end,
 })
 
