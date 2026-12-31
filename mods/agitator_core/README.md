@@ -47,7 +47,10 @@ Herzstück des Spiels K-Agitator: verwaltet den Level-Ablauf über allen anderen
   setzen den Zustand zurück.
 - **Spieler-Modell:** eigenes B3D-Modell (`models/agitator_player.b3d`, Hoodie).
 - **Minimap:** Level-Übersicht + Punkte für Spieler/Polizei/Symbole
-  (`minimap.lua`, Texturen aus `agitator_mapgen`).
+  (`minimap.lua`, Texturen aus `agitator_mapgen`). `RANGE` und `PPN` werden
+  beim Lesen auf die Grenzen aus `settingtypes.txt` geklemmt (8–64 Nodes,
+  1–8 px/Node). Kleine Kartenachsen werden zentriert; bei `PPN` ungleich der
+  generierten Basisauflösung von 3 skaliert ein escaped `[resize]` die Basis.
 
 ## Schnittstellen
 

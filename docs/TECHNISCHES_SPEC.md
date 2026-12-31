@@ -483,10 +483,23 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
 ### 12.5 HUD-Übersichtskarte
 
 - Fenster-Ausschnitt einer großen Karte: `[combine:WxH:dx,dy=bild.png` mit
-  **negativen** Offzenswerten croppt zuverlässig; die Karte folgt dem Spieler.
-  An Kartenrändern wird die Fenstermitte geklemmt und der weiße Eigen-Punkt
-  (als letzter Combine) entsprechend zum Fensterrand verschoben. Das verhindert
-  Out-of-bounds-Warnungen bei `[combine`.
+  **negativen** Offsets croppt zuverlässig; die Karte folgt dem Spieler.
+  `clamp_axis()` klemmt nur Achsen mit `size > 2 * RANGE`; kürzere Achsen
+  werden auf `origin + size / 2` zentriert. So deckt die Basis bei großen
+  Achsen das Fenster vollständig ab und liegt bei kleinen Achsen zentriert
+  im Canvas. Der weiße Eigen-Punkt wird als letzter Combine zum Fensterrand
+  verschoben.
+- Die Basis-PNGs aus `tools/gen_minimap.py` haben fest 3 px/Node. Nur bei
+  abweichendem `agitator_minimap_ppn` skaliert ein escaped
+  `\^[resize\:<Breite>x<Hoehe>]` die Basis auf `map.w * PPN` beziehungsweise
+  `map.h * PPN`; der Default-Pfad bleibt ohne zusätzlichen Resize-Modifikator.
+- `RANGE` und `PPN` werden beim Lesen als Ganzzahlen auf 8–64 beziehungsweise
+  1–8 begrenzt. `DocumentationConsistencyTests` spiegelt diese Werte gegen
+  `settingtypes.txt` und die Basisauflösung gegen `gen_minimap.py`.
+- Issue #122: Fünf Behavior-Checks kombinieren sieben Kartenformen von 16×16
+  bis 256×256, Mittelposition und alle Ecken mit Default, Minimum, Maximum
+  und manuell überschrittenen Settings. Sie prüfen Canvas, achsenweise
+  Basis-Offsets, vollständig sichtbaren Eigen-Punkt und escaped Resize.
 - Eingebaute Minimap ausblenden: `player:hud_set_flags({ minimap = false })`.
 - Bild-HUDs: `size` (neuere Engine) plus `scale` (ältere) beide setzen ist
   harmlos und kompatibel.
