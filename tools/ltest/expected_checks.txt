@@ -1,0 +1,861 @@
+start_level(1) ok
+vm_written >= 1
+running
+time_left = 480
+symbols = 0
+Spieler teleportiert
+Dose im Inventar
+Karten-Spielerinfo beim Levelstart
+Keine Spielerzahl-Warnung bei passender Zahl
+spawn_pos auf Platte
+Cops gespawnt
+Passanten gespawnt
+Polizist steigt Stufen (stepheight >= 1)
+Laterne: Mast begehbar (Spieler kollidieren)
+Laterne: explizite Kollisionsbox ~0.6 breit
+Laterne: schmale Pfosten-Optik
+Passant: Schwerkraft gesetzt
+Festhaengen: Wegpunkt wird uebersprungen
+Passant: Festhaengen fuehrt zu neuem Ziel
+Passanten: Spawnpunkte frei
+Passant: Fuss-Sonde bei Ruhehoehe y=0.5
+Perimeter-Mauer vorhanden
+Patrouillenroute vorhanden
+Route nur auf Strassen
+Route ohne Diagonalen (inkl. Rueckweg zum Start)
+Industrie: Beton und Schotter vorhanden
+Industrie: Fabrikfassaden und Sheddach vorhanden
+Industrie: Hallentor-Rahmen beidseitig vier Nodes hoch
+Industrie: Backstein-Perimeter vorhanden
+Industrie: Acht Laternen vorhanden
+Industrie: Gruenflaechen ohne Baeume
+Bordsteine vorhanden
+Pflaster vorhanden
+Fenster vorhanden
+Laternen vorhanden
+Baeume vorhanden
+Fassaden-Palette genutzt
+Sockel vorhanden
+Gesims vorhanden
+place_graffiti innen ok
+Symbol gezaehlt
+place_graffiti ausserhalb ok
+ausserhalb nicht gezaehlt
+Passant gluecklich nahe Graffiti
+Textur gewechselt
+Timer zaehlt runter
+win_level ausgeloest
+Auto-Next geplant
+Sieg-Jingle gespielt
+Level 2 gestartet
+Level 2 laeuft
+Auto-Advance nach Sieg geplant
+Manueller Levelstart im Sieg-Fenster ok
+Auto-Advance ueberschreibt manuellen Start nicht
+Level 2 wieder aktiv
+lose_level bei Zeit 0
+Verloren-Nachricht
+Sneak: nah sichtbar
+Sneak: weit unsichtbar
+Sneak-Faktor wirkt (weit > 4*range geprueft)
+Sprint: E beschleunigt
+Sprint: Loslassen setzt zurueck
+Spieler-Figur: Mesh gesetzt
+Spieler-Figur: Hoodie-Textur
+Spieler-Figur: lokale Animation
+Hoodie-Textur vorhanden
+Spieler-Modell vorhanden
+Hauptmenü-Musik vorhanden (menu/theme.ogg)
+Karten-Grundriss-Texturen vorhanden (Level 1-10)
+Standard-Minimap ausgeblendet
+Karten-HUD-Element angelegt
+Karte zeigt Grundriss des Levels
+Polizist im Radius sichtbar
+Anderer Spieler im Radius sichtbar
+Eigene Position mittig
+Gespruehtes Symbol auf der Karte
+Karte aktualisiert per Globalstep
+Spruehen: Abbruch bei losgelassener Taste
+Spruehen: Cooldown nach Abbruch frei
+Spruehen: Sound beim Abbruch gestoppt
+Spruehen: Abbruch ohne Spieler-Objekt crash-frei
+Spruehen: Vorgang gestartet
+Spruehen: Symbol bei gehaltener Taste gesprueht
+Spruehen: Abbruch bei Waffenwechsel
+Spruehen: Abbruch beim Drehen
+Abstand: zu nah gespruehtes Symbol zaehlt nicht
+Sprint: Erschoepfung nach Rennweg
+Sprint: gesperrt bei Erschoepfung (speed 1.0)
+Sprint: Rennbalken sichtbar
+Sprint: Prozentanzeige im Rennbalken
+Sprint: Erholung gibt Sprint wieder frei
+Verhaftung startet Gefangenenzustand
+Gefangen: Physik eingefroren
+Gefangen: Passanten-Optik
+Gefangen: Meta gesetzt
+Gefangen: keine erneute Verhaftung
+Gefangen: Verhaftung sofort am Spieler-Anker
+Gefangen: Sprint ignoriert Gefangene
+Gefangen: Spruehen blockiert
+Gefangen: Passant wandert
+Gefangen: set_pos-Wandern als Laufen animiert (Issue #32)
+Gefangen: schwebende Tarn-Figur wird auf den Boden gezogen
+Gefangen: 3,2-Nodes-Schweben wird ebenfalls korrigiert
+Gefangen: Balken sichtbar
+Gefangen: Symbol befreit
+Gefangen: Optik restauriert
+Gefangen: Physik wieder frei
+Gefangen: Meta geloescht
+Gefangen: Zustand abfragbar
+Gefangen: Absitzzeit befreit
+Gefangen: verlaengerte Dauer gemessen
+Gefangen: Rejoin stellt Tarnung wieder her
+Gefangen: release_all befreit
+Weibliche Skins vorhanden
+Passant: weibliche Skins (sad + happy)
+Polizist: Geschlecht gesetzt
+Polizist: Textur passend zum Geschlecht
+Geschlecht: Auswahl beim ersten Join
+Geschlecht: Wahl in Meta
+Geschlecht: weiblicher Spieler-Skin
+Gefangen: weibliche Tarnung
+Gefangen: Freilassung beachtet Geschlecht
+Maler: Symbol gezaehlt
+Maler: gerufen
+Maler: Route ueber Strassen berechnet
+Maler: kein Weg ins Leere
+Maler: Route wird abgelaufen
+Maler: spawnt 18-22 Bloecke entfernt
+Maler: Polizist ruft per Sound
+Maler: kein zweiter Maler
+Maler: steht nie in der Wand
+Maler: Symbol entfernt
+Maler: Score reduziert
+Maler: verschwindet nach Arbeit nicht sofort
+Maler: geht den Rueckweg
+Maler: verschwindet am Spawnpunkt oder nach Timeout
+Spawn-Marker: 6 Cops-Punkte in Level 3
+Spawn-Marker: 20 Passanten-Punkte in Level 3
+Spawn-Marker: Fallback Level 2
+Spawn-Marker: Passanten an N-Punkten
+Abstand: Test-Punkte gefunden
+Abstand: erstes Symbol gezaehlt
+Abstand: zu nah gezaehlt nicht mitgezaehlt
+Abstand: entferntes Symbol gezaehlt
+Abstand: Maler-Entfernung senkt Score
+Abstand: Verhaftungs-Entfernung senkt Score nicht
+Abstand: neu gesprueht an freier Stelle zaehlt
+Passant: kollidiert mit Objekten
+Verhaftung: Symbole bleiben bestehen
+Verhaftung: Score unveraendert
+Wegfindung: setzt seitlichen Umgehungspunkt
+Weiblich: Verdacht-Sounds registriert
+Weiblich: Verfolgungs-Sounds registriert
+Weiblich: Maler- und Widerstands-Sound registriert
+Weiblich: Widerstands-Sound als _w-Variante
+Diagnose: keine Zustands-Logs ohne Debug
+Diagnose: Zustands-Log mit Debug
+Lobby: Bau beim Mods-geladen-Hook eingereiht
+Lobby: after(0) haelt den Bau bereit
+Lobby: Boden gebaut (Teppichornament in der Mitte, Issue #28)
+Lobby: Rand aus Pflasterring
+Lobby: Randwand ueber dem Rand
+Lobby: Neuer Spieler startet auf der Lobby
+Lobby: Fall-Netz holt den Spieler zurueck
+Lobby: Neuling im laufenden Level kommt zum Spawn
+Maler schlagen: Polizei gerufen
+Maler schlagen: Cop A jagt zur Quelle
+Maler schlagen: Cop B jagt zur Quelle
+Maler schlagen: Verfolgungs-Sound
+Alarm: Text bei Verfolgung aktualisiert
+Alarm: Wechsel zurueck auf GRUEN
+Alarm: alt entfernt, nur ein Element
+Alarm: gleicher Wert legt nicht neu an
+Alarm-Icon: Verfolgung unten links angelegt
+Alarm-Icon: Wechsel auf Sicher, altes Icon entfernt
+Alarm-Puls: zwei Frames im Wechsel und zurueck
+Alarm-Puls: unter dem Intervall kein Wechsel
+Alarm-Puls: sicher-Icon pulsiert nicht
+Alarm: unbekannter Key ist No-op
+Alarm-Icon: gleicher Key legt Icon nicht neu an (Review PR #93)
+Alarm-Puls: bei deaktiviertem HUD kein Frame-Wechsel (Review PR #93)
+Festnahme: Alarm zeigt blauen NPC-Status
+Freilassung: Alarm zurueck auf GRUEN
+Polizist geschlagen: Cop-Modus aktiv (#16)
+Polizist geschlagen: Dauer +60 s (#16)
+Polizist geschlagen: steht am Schlagort (#16)
+Polizist geschlagen: Polizei-Optik (#16)
+captured.lua: Texturen vorhanden
+captured.lua: genuegend Passanten-Skins
+Werbetafel registriert: agitator_nodes:billboard_wall_zn_regierung
+Werbetafel registriert: agitator_nodes:billboard_wall_zn_melden
+Werbetafel registriert: agitator_nodes:billboard_wall_zn_spray
+Werbetafel registriert: agitator_nodes:billboard_wall_zp_regierung
+Werbetafel registriert: agitator_nodes:billboard_wall_zp_melden
+Werbetafel registriert: agitator_nodes:billboard_wall_zp_spray
+Werbetafel registriert: agitator_nodes:billboard_wall_xn_regierung
+Werbetafel registriert: agitator_nodes:billboard_wall_xn_melden
+Werbetafel registriert: agitator_nodes:billboard_wall_xn_spray
+Werbetafel registriert: agitator_nodes:billboard_wall_xp_regierung
+Werbetafel registriert: agitator_nodes:billboard_wall_xp_melden
+Werbetafel registriert: agitator_nodes:billboard_wall_xp_spray
+Werbetafeln an Hauswaenden platziert
+Werbetafel: voller Block, Poster auf Strassenseite (Node-Def)
+Werbetafeln: Block in der Wand, Strasse davor frei
+Werbetafeln gefunden
+Werbetafeln nicht unter Fenstern
+Werbetafel: Spruehen landet auf der Poster-Flaeche
+Level-Meta spieler_min/max gelesen
+Spielerinfo Level 4
+Warnung bei zu wenigen Spielern
+Warnung bei zu vielen Spielern
+Chatcommand agitator da
+Chatcommand-Hilfe nutzt aktuelle Level-Anzahl
+Level-Menue geoeffnet
+Menue zeigt Minimap
+Menue zeigt Meta-Zeit
+Menue zeigt Spielerzahl
+Menue-Texte serverseitig uebersetzt
+Uebersetzung nutzt Client-Sprache
+Dropdown-Auswahl uebernommen
+Menue zeigt Level-2-Zeit
+Menue zeigt Level-2-Tageszeit (Tag)
+lightdebug antwortet
+lightdebug ohne Spieler: Fehler
+Menue-Start-Button startet Level 2
+Menue-Start-Meldung
+Start trotz mitgesendetem Dropdown
+Esc schliesst Menue ohne Neu-Anzeige
+Esc vergisst Dropdown-Auswahl (menu_sel aufgeraeumt)
+Verstaerkung: Ruf-Sound gespielt
+Verstaerkung: Hinweis an den Fluechtling
+Verstaerkung: Kollege im Radius bricht auf
+Verstaerkung: Suchpunkte im Umkreis verteilt
+Verstaerkung: Rufer behaelt echte letzte Position
+Verstaerkung: Rufer sucht selbst weiter
+Verstaerkung: Entfernter Polizist unberuehrt
+Verstaerkung: Cooldown verhindert Doppelruf
+Verstaerkung: Eskalation holt Patrouille aus 50 Nodes
+Suche: Anreise zum Suchpunkt
+Suche: um den Suchpunkt herumlaufen (kein Standbild)
+Suche: wechselt die Suchziele
+Suche: Suchziele nahe am Suchpunkt
+Suche: gibt am Suchpunkt nicht vorzeitig auf
+Suche: nach CHASE_LOST_TIME zurueck zur Patrouille
+i18n: textdomain-Zeile: agitator_core
+i18n: .en.tr vorhanden: agitator_core
+i18n: .de.tr vorhanden: agitator_core
+i18n: textdomain-Zeile (de): agitator_core
+i18n: textdomain-Zeile: agitator_nodes
+i18n: .en.tr vorhanden: agitator_nodes
+i18n: .de.tr vorhanden: agitator_nodes
+i18n: textdomain-Zeile (de): agitator_nodes
+i18n: textdomain-Zeile: tag_agitator
+i18n: .en.tr vorhanden: tag_agitator
+i18n: .de.tr vorhanden: tag_agitator
+i18n: textdomain-Zeile (de): tag_agitator
+Gefangen: Spruehen blockiert
+Gefangen: nach Freilassung sprueht es wieder
+Abstand Level 1: Test-Punkte gefunden
+Abstand Level 1: zu nah nicht gezaehlt
+Abstand Level 1: entfernt gezaehlt
+Abstand Level 3: Test-Punkte gefunden
+Abstand Level 3: zu nah nicht gezaehlt
+Abstand Level 3: entfernt gezaehlt
+Abstand Level 4: Test-Punkte gefunden
+Abstand Level 4: zu nah nicht gezaehlt
+Abstand Level 4: entfernt gezaehlt
+Hoeren: Test-Patrouillen da
+Hoeren: PATROL-Patrouille dreht zur Quelle
+Hoeren: CHASE-Patrouille nicht abgelenkt
+Hoeren: Rueckgabewert zaehlt gedrehte Patrouillen
+Eskalation: Test-Patrouille da
+Eskalation: Sichtung macht SUSPICIOUS
+Eskalation: unter 1,5 s noch SUSPICIOUS
+Eskalation: nach 1,5 s CHASE
+Eskalation: ROT-Alarm im HUD
+Alarm: Start GRUEN
+Alarm: Test-Patrouille da
+Alarm: GELB bei Verdacht
+Alarm: kein doppeltes Element bei GELB
+Alarm: ROT bei Verfolgung
+Alarm: kein doppeltes Element bei ROT
+Alarm: Patrouille nach Verlust zurueck in PATROL
+Alarm: GRUEN nach Entkommen
+Alarm: kein doppeltes Element nach Entkommen
+Alarm: ruhiges PATROL ohne Neuanlage
+Alarm: beide Patrouillen in CHASE
+Alarm: ROT bei zwei Verfolgern
+Alarm: zweite Patrouille in PATROL
+Alarm: ROT bleibt solange die erste jagt
+Alarm: GRUEN nachdem die letzte aufgibt
+Alarm: NPC-Status gefangen
+Alarm: Gefangener hat NPC statt GRUEN
+Alarm: nach Rejoin wieder GRUEN angelegt
+Persistenz: Symbol im Storage
+Persistenz: clear_all leert Storage
+Finaler Sieg: running aus
+Finaler Sieg: Patrouille entfernt
+Finaler Sieg: Passant entfernt
+Finaler Sieg: Maler entfernt
+Finaler Sieg: Maler-Summon frei
+Finaler Sieg: Gefangene frei
+Menue: Join oeffnet Level-Menue (server-Priv)
+Menue: Join oeffnet kein Gender-Dialog
+Menue: ohne server-Priv kein Auto-Menue
+Menue: kein Auto-Menue waehrend ein Level laeuft
+Menue: Charakter-Wahl setzt Gender
+Menue: nach Charakter-Wahl oeffnet das Level-Menue
+Menue: ohne Priv kein Levelstart
+Menue: ohne Priv kein Neustart-Formspec
+Sounds: alle Default-Sounds vorhanden
+Assets: alle referenzierten agitator_*-Texturen/Modelle vorhanden
+Dependencies: alle aufloesbar
+Sounds: Maler-Setting und Reload-Registrierung
+Sounds: Reload stellt Default-Soundlisten wieder her
+Config: parse_pos existiert (fuer Tests exportiert)
+Config: parse_pos gueltig
+Config: parse_pos float + whitespace
+Config: parse_pos fuehrende/abschliessende Punkte
+Config: parse_pos Teil-Number faellt auf Default
+Config: parse_pos Fallback-Parameter wird geparst
+Config: parse_pos ungueltiger Fallback -> Notfall
+Config: reload mit ungueltiger spawn_pos faellt auf Default
+Config: reload danach wieder Default
+Mapgen: parse_level_file existiert (fuer Tests exportiert)
+Mapgen: Levelgroessen (1-6=128, 7-9=192, 10=256)
+Mapgen: Innen-Leerzeile zaehlt als Kartenzeile
+Mapgen: Warning zur Innen-Leerzeile geloggt
+Mapgen: Trenn-Leerzeilen vor Karte werden uebersprungen
+Mapgen: keine Warning fuer Trenn-Leerzeilen
+Mapgen: End-Leerzeilen abgeschnitten
+Mapgen: keine Warning fuer End-Leerzeilen
+Mapgen: innen zaehlt + Ende abgeschnitten (kombiniert)
+Mapgen: genau eine Warning im Kombinationsfall
+Mapgen: '!'-Zeile in der Karte zaehlt als Kartenzeile
+Mapgen: '!'-Zeile in der Karte ueberschreibt kein Meta
+Mapgen: Warning zur '!'-Zeile in der Karte geloggt
+Mapgen: Meta im Kopf wird weiter eingelesen
+Mapgen: keine Warning fuer Meta im Kopf
+Mapgen: '!'-Zeile am Dateiende zaehlt nicht als Kartenzeile
+Mapgen: '!'-Zeile am Dateiende ueberschreibt kein Meta
+Mapgen: Warning fuer '!'-Zeile am Dateiende
+Polizei: ARREST-Zustand entfernt (#43)
+Polizei: Verhaftung ueber CHASE-Pfad greift (#43)
+Polizei: nach Verhaftung direkt RETURN (#43)
+Score: Setup - drei Symbole gezaehlt (#37)
+Score: clear_all setzt den Zaehler zurueck (#37)
+Score: clear_all leert counted_symbols (#37)
+Score: neues Symbol zaehlt nach clear_all einzeln (#37)
+Score: kein vorzeitiger Sieg nach clear_all (#37)
+Join: Dose wird nachgereicht (#45)
+Join: Rejoin mit Dose bleibt konsistent (#45)
+Join: Rejoiner von der Lobby kommt zum Level-Spawn (#39)
+Join: Rejoiner im Level bleibt an seiner Position (#39)
+Join: Rejoiner im Voids kommt zum Level-Spawn (#39)
+Fall-Netz: Sturz im laufenden Level endet am Level-Spawn (#39)
+Ghost: Setup - Spieler gefangen (#44)
+Ghost: abgelaufener Offline-Eintrag wird entfernt (#44)
+Ghost: Rejoin nach Ghost-Abbau ist frei (#44)
+Ghost: laufende Absitzzeit bleibt offline bestehen (#44)
+Ghost: Aufraeumen ueber Online-Pfad (#44)
+RNG: rng_for existiert (fuer Tests exportiert) (#47)
+RNG: exakte LCG-Folge (1,0,0) (#47)
+RNG: exakte LCG-Folge (2,5,7) (#47)
+RNG: exakte LCG-Folge (3,123,7) (#47)
+RNG: Float-Rueckgaben exakt (#47)
+RNG: deterministisch pro Seed (#47)
+Sounds: vorhandenener Custom-Spray-Sound wird abgespielt
+Sounds: fehlender Custom-Spray-Sound bleibt stumm
+Graffiti: clear_all liefert die Anzahl entfernter Symbole
+Mapgen: zweiter Dachring liegt innen und nicht in der Mitte
+Levelstart: fehlende Polizei-Spawns sind crash-frei
+Levelende: Niederlage räumt auf und kehrt in Lobby zurück
+Levelende: normaler Sieg räumt auf und kehrt in Lobby zurück
+Alarm: SUSPICIOUS-Ende ueberschreibt fremdes ROT nicht
+Alarm: im CHASE erworbenes Ziel wird registriert
+Alarm: registrierter Verfolger wird beim Aufgeben abgezogen
+Spruehen: Verhaftung bricht laufenden Job ab
+Spruehen: Levelrestart bricht laufenden Job ab
+Tageszeit: Mod-Start stellt Mittag
+Tageszeit: Join im laufenden Level laesst Zeit unberuehrt
+Tageszeit: Niederlage (Lobby) stellt Mittag
+Tageszeit: Join in der Lobby stellt Mittag
+Tageszeit: Level-Meta geparst
+Tageszeit: Level 4 ist Nacht (0.95)
+Tageszeit: Levelstart setzt Level-Zeit
+Tageszeit: finaler Sieg laesst Level-Zeit stehen
+Tageszeit: Rejoin nach finalem Sieg laesst Zeit stehen
+Bau-Fenster: running false, Zeit gebunden
+Tageszeit: Join im Levelbau ueberschreibt Zeit nicht
+Bau-Fenster: Level laeuft nach Bauabschluss
+Spieler-Anim: Stand ohne Bewegung
+Spieler-Anim: Laufen bei Bewegung
+Spieler-Anim: reset setzt Stand
+Spieler-Anim: Stoppen kehrt zu Stand zurueck
+Race: beide Starts im Bau-Fenster angenommen (#40)
+Race: waehrend des Baus laeuft kein Level (#40)
+Race: zwei Bau-Callbacks gehalten (#40)
+Race: nur das neueste Level laeuft (#40)
+Race: Spawn zeigt auf das neueste Level (#40)
+Race: Spieler am Spawn des neuesten Levels (#40)
+Race: Cops nur im neuesten Level (#40)
+Registry-Test: Karten-HUD angelegt (#49)
+Polizei-Registry: Spawn traegt ein (#49)
+Minimap: Polizist aus Registry sichtbar (#49)
+Polizei-Registry: on_deactivate vorhanden (#49)
+Polizei-Registry: on_deactivate traegt aus (#49)
+Minimap: ausgetragener Polizist nicht mehr sichtbar (#49)
+Minimap: auf der Lobby keine Textur (#49)
+Minimap: Globalstep leert HUD auf der Lobby (#49)
+Minimap: zurueck im Level wieder Textur (#49)
+in_level_area: fuer Tests exportiert (#49)
+in_level_area: 128er-Karte wie bisher (#49)
+in_level_area: Kartenbreite statt Konstante (#49)
+in_level_area: Kartenhoehe statt Konstante (#49)
+in_level_area: ohne Level false (#49)
+HUD-Text: Helper set_text exportiert (#38)
+HUD-Text: Info-Zeile angelegt (#38, Issue #86)
+HUD-Text: Info-Zeile bei gleichem Text unveraendert (#38)
+HUD-Text: Zeit neu angelegt, Level bleibt (#38, Issue #86)
+HUD-Info: Dose-/Uhr-Icon angelegt (Review PR #93)
+HUD-Info: clear_hud entfernt alle fuenf Elemente (Review PR #93)
+HUD-Text: Gefangen-Label angelegt (#38)
+HUD-Text: Gefangen-Label bei Aenderung neu angelegt (#38)
+HUD-Text: Gefangen-Label bei gleichem Text unveraendert (#38)
+HUD-Text: Label nach hide/Show trotz gleichem Text da (#38)
+HUD-Text: hide_captured entfernt das Label (#38)
+HUD-Text: Sprueh-Label angelegt (#38)
+HUD-Text: Sprueh-Label bei Fortschritt neu angelegt (#38)
+HUD-Text: Sprueh-Label am Ende bei 100 % (#38)
+HUD-Text: hide_progress entfernt das Label (#38)
+Decal: Platzieren erzeugt Objekt (#41)
+Decal: respawn_all spawnt fehlendes Decal nach (#41)
+Decal: respawn_all dupliziert nicht (#41)
+Decal: ungeladener Block wird nicht bespawnt (#41)
+Decal: periodischer Abgleich holt Decal nach (#41)
+Decal: Spawn-Textur via on_activate (#41)
+Decal: get_staticdata entfernt (#41)
+Lobby: Teppichfeld um den Spawn (#28)
+Lobby: Ornament nur in der Mitte (#28)
+Lobby: Goldband als Aussenring (#28)
+Lobby: 8 Laternen im Ring (#28)
+Lobby: Laternenmast unter der Laterne (#28)
+Lobby: Spawnmitte bleibt frei (#28)
+Passant: on_punch-Hook vorhanden (#15)
+Passant: Schlag durch Nicht-Spieler ohne Alarm (#15)
+Passant: Schlag alarmiert die Polizei (#15)
+Passant: Ruf-Sound ohne .ogg stumm, crash-frei (#15)
+Passant: Gefangener Schlager ohne Alarm (#15, Review P1)
+Passant: Tarn-Spieler loest keinen Alarm aus (#15)
+Cop: Modus aktiv (#16)
+Cop: Polizei-Optik (#16)
+Cop: eigene Bewegung gesperrt (#16)
+Cop: Alarm zeigt Cop-Text (#16)
+Cop: Symbol befreit nicht (#16)
+Cop: Countdown als Dienst (#16)
+Cop: Rejoin behaelt Modus und Optik (#16)
+Cop: Zeitablauf befreit (#16)
+Cop-KI: patrolliert ohne Opfer (#16)
+Cop-KI: Verdacht wird Verfolgung (#16)
+Cop-KI: Opfer-Alarm zeigt ROT (#16)
+Cop-KI: verhaftet bei Kontakt (#16)
+Cop-KI: Cop bleibt im Dienst (#16)
+Cop-KI: gibt Verfolgung auf (#16)
+Cop-KI: ruft Verstaerkung bei Flucht (#16)
+Cop-KI: Verdacht auf Opfer A (#16, Review P1)
+Cop-KI: A traegt GELB (#16, Review P1)
+Cop-KI: Wechsel auf naehereres Opfer B (#16, Review P1)
+Cop-KI: kein verwaister Alarm bei A (#16, Review P1)
+Cop-KI: B traegt GELB nach Wechsel (#16, Review P1)
+Cop-KI: Verfolgung gegen B nach Wechsel (#16, Review P1)
+Cop-KI: B traegt ROT, A weiter sauber (#16, Review P1)
+Cop-KI: Sprung wird nicht weggesnappt (#16, Review P2)
+Cop-KI: Boden-Snap bleibt aktiv (#16, Review P2)
+Cop-KI: Sprungabbruch verhindert (#16, Review P1)
+Cop-KI: Release raeumt Opfer-Alarm auf (#16, Review P1)
+Cop-KI: Offline-Expiry raeumt Opfer-Alarm auf (#16, Review P1)
+Cop-KI: Rejoin raeumt Opfer-Alarm auf (#16, Review P1)
+Cop-KI: Release_all raeumt Opfer-Alarm auf (#16, Review P1)
+Cop-KI: Aufgeben respektiert NPC-Verfolgung (#16, Review P2)
+Cop-KI: Wechsel respektiert NPC-Verfolgung (#16, Review P2)
+Cop-KI: Level-Reset synchronisiert Chase (#16, Review P2)
+Maler: Gefangener Schlager ohne Alarm (Review #64)
+Maler: Cop-Schlager ohne Alarm (Review #64)
+Maler: Normaler Schlager alarmiert weiter (Review #64)
+Cmd: /tag_agitator registriert
+Cmd: spawn legt Patrouille an
+Cmd: spawn mit ungueltigen Koordinaten abgelehnt
+Cmd: cleargraffiti raeumt alle Symbole
+Cmd: reload laedt Konfiguration neu
+Cmd: debug schaltet Debug-Modus um
+Cmd: unbekannter Subcommand abgelehnt
+Cmd: leerer Parameter zeigt Benutzung
+Cmd: malformed Koordinate abgelehnt: 1.2.3 1 200
+Cmd: malformed Koordinate abgelehnt: 1 2.3.4 200
+Cmd: malformed Koordinate abgelehnt: 1 2 3.4.5
+Cmd: malformed Koordinate abgelehnt: 1..2 3 4
+Cmd: gueltige Float-Koordinaten weiterhin akzeptiert
+Spray: Craftitem mit on_use/on_place registriert
+Spray: on_use startet Vorgang mit LMB
+Spray: on_place startet Vorgang mit RMB
+Spray: Cooldown meldet 'Noch nicht bereit' und blockiert
+Spray: geschuetztes Gebiet meldet und blockiert
+Spray: Nicht-Node-Ziel ist stummer No-op
+Spray: Richtungsvektor 0 ist No-op
+Spray: Nicht-Spieler-Benutzer crash-frei
+Spray: Wobble startet mit Vorgang
+Spray: Wobble-Tick setzt Bone-Override
+Spray: Abbruch raeumt Wobble-Override auf
+Spray: HPChange-Handler registriert
+Spray: Schaden bricht Vorgang ab
+Spray: Heilung bricht Vorgang nicht ab
+Spray: kompletter Ablauf setzt Symbol und Speed restauriert
+Spray: Cooldown nach Erfolg blockiert Sofort-Wiederholung
+Spray: Gefangennahme waehrend Spruehen bricht ab und immobilisiert
+Persist: place schreibt sofort in den Mod-Storage
+Persist: load stellt Eintrag mit Werten wieder her
+Persist: korrupte Daten warnen und starten leer
+Persist: load ohne Storage ist No-op
+Avoidance: avoid_side left laeuft nach links (rotate_left)
+Avoidance: allseitig versperrt steht der Cop still
+Return: Verhaftung im Chase schaltet auf RETURN
+Return: return_step laeuft mit Patrouillen-Tempo zum Wegpunkt
+Return: Wegpunkt erreicht -> zurueck zu PATROL
+NPC: on_activate stellt home_origin aus Staticdata wieder her
+NPC: on_activate ohne Staticdata nutzt Spawn-Position als Heimat
+Police check_path: 1-Node-Stufe gilt als frei (Step-up)
+Police check_path: Wasser auf Fuss-Zelle blockiert (Ausweichen)
+Police check_path: Wasser unter dem Loch blockiert (Ausweichen)
+Police check_path: Wand auf Kopfhoehe blockiert (Ausweichen)
+Police move_towards: blockierte Seite wechselt bei Cooldown
+Police Suche: CHASE ohne Sicht sucht mit Patrouillen-Tempo
+Police move_towards: Ziel erreicht (<0.1) nullt die Geschwindigkeit
+Police Suche: Suchziel erreicht -> neues Ziel wird gewaehlt
+Police RETURN: ohne Wegpunkte zurueck zu PATROL
+Police CHASE: ohne Ziel und Last-known zurueck zu PATROL
+Police gehoert: Geraeusch im Radius setzt Look-Ziel und Timer
+Police Look-Vorrang: Blick dreht zum Geraeusch, Lauf geht weiter
+Police face_towards: Winkel-Wrap nimmt den kurzen Weg ueber ±π
+Police cfg: fehlender Hör-Radius nutzt Default 12
+Police hear_sound: Radius 0 hoert niemanden
+Police Ruf: Radius 0 ruft niemanden
+Police Ruf: Escalation auf Alarm-Radius erreicht entfernte Patrouille
+Police Verhaftung: Guards fuer nil und Nicht-Spieler
+Police Verhaftung: Guard bei HP 0
+Police Verhaftung: Guard bei bereits Gefangenem
+Police spawn: warnt ohne Wegpunkte
+Police spawn: loggt Fehler wenn Entity-Erzeugung versagt
+Police Debug: Sichtkegel-Particles und Status-Log erscheinen
+Police Sounds: fehlender Sound warnt und wird deaktiviert
+Config get_int: ungueltiger Wert warnt und nutzt Default
+Config get_float: ungueltiger Wert warnt und nutzt Default
+Config get_bool: true/1 ist wahr, alles andere falsch
+Config parse_pos: Nicht-String-Eingabe warnt und nutzt Fallback
+Config parse_pos: doppelt ungueltig faellt auf (0,10,0) zurueck
+Sprint Config: ungueltiger Speed-Wert nutzt Default 1.6
+Sprint Config: ungueltiger Ausdauer-Wert nutzt Default 50
+Sprint Config: ungueltige Erholungszeit nutzt Default 15 s
+Graffiti Decal: Boden-Rotation kippt um +90 Grad
+Graffiti Decal: Decken-Rotation kippt um -90 Grad
+Graffiti place: Duplikat warnt und wird abgelehnt
+Graffiti place: Schutzgebiet meldet Violation und lehnt ab
+Captured Cop-KI: laufendes Level liefert Patrouillenroute
+Captured Passant: blockierter Schritt verwirft das Wanderziel
+Core start_level: unbekanntes Level wird abgelehnt
+Core player_gender: ohne Spieler Default m
+Core Gender-Dialog: male setzt Meta, chatet und schliesst Formspec
+Core Gender-Dialog: female setzt Meta f und chatet
+Core Formulare: fremder Formname wird nicht behandelt
+Core Level-Menue: Level 4 zeigt Nacht-Label (tageszeit 0.95)
+Maler find_path: Box > 80x80 liefert nil, kleine Box Route
+Maler find_path: ummauertes Ziel nicht erreichbar (nil)
+Maler summon_near: ohne Symbol im Radius false
+Maler summon_near: Spawn-Fehler raeumt Beauftragung ab
+Maler summon_near: keine Route -> Log, route nil, summoned
+Maler ohne Route: walk_step laeuft direkt aufs Ziel zu
+Maler TIMEOUT: uebertuencht aus der Entfernung, geht zurueck
+Maler Rueckweg: ohne Heimat entfernt er sich
+Maler: Symbol weg -> summoned aufgeloest, Entity entfernt
+Maler summon_near: Route bei Beauftragung vorausberechnet
+Maler blockiert >= 3 s: Route neu berechnet
+Maler Route erschoepft: walk_step direkt aufs Ziel
+Maler walk_step beidseitig blockiert: Stand, Position hält
+Maler Config: paint_time 0 -> Default 20 s
+Maler Config: speed 0 -> Default 1.6 (Schritt 0.16)
+Maler Config: call_radius 0 -> Default 3.0 (Summon bei 2.5)
+Maler summon_near: kein Spawnpunkt (Luft) -> false
+Maler summon_near: Storage nil -> false
+Passant Wander-Fallback: verbaut -> Log + Heimat-Ziel
+Passant Ecke: Front und Seite zu -> Wanderziel Heimat
+Passant Wand: Block-Log + 90-Grad-Drehung + neues Seitenziel
+Passant Ziel erreicht: neues ganzzahliges Wanderziel
+Passant Stuck: Diagnose-Log 'bewegt sich nicht'
+Passant Animation: stehend -> anim 'stand'
+Passant Spawn: Debug-Log 'Passant gespawnt bei'
+Passant spawn_civilians: keine Punkte -> 0 + Warnung
+Passant spawn_civilians: Kandidaten zu -> Spawn auf Basis
+Passant Graffiti-Prädikat: Storage nil -> false, happy false
+Core Chatcommand: start ohne Zahl -> Benutzung
+Core Chatcommand: start 2 ruft start_level(2) + Baumeldung
+Core Chatcommand: restart baut aktuelles Level neu
+Core Chatcommand: status ohne Level + Client-Sprache
+Core Chatcommand: status mit Level (Symbole/Zeit/Sprache)
+Core Chatcommand: unbekannter Sub -> Benutzung
+Core Level-Menue: ohne Level false
+Core Level-Menue: sel ausserhalb Range -> Level 1
+Core Level-Menue: Daemmerung-Label (tageszeit 0.25)
+Core Level-Menue: players_max 0 -> Mindestspieler-Label
+Core Gender-Dialog: ohne Geschlecht frueher Return, kein Meta
+Core Level-Menue: leere Felder -> Fallthrough return true
+Core reset_player_anim: Guard ohne Spieler
+Issue #124: leeres Level-Menue meldet erklaerenden Text
+Issue #124: Menue formatiert Bruchsekunden ohne Fehler
+Issue #124: Levelstart formatiert Bruchsekunden ohne Fehler
+Issue #121: chasers loescht die letzte Verfolgung
+Issue #121: Logout loescht Cooldown ohne aktiven Spruehjob
+Captured start/release: Guards (nil, doppelt, release nil)
+Captured Config: captured_time 0 -> Default 180 s
+Captured reapply: Guard nil + Meta-Clear ohne Zustand
+Captured near_symbol: Storage nil -> kein Release, kein Fehler
+Captured Config: symbol_radius 0 -> Default 3.0 (Symbol bei 2.5 befreit)
+Captured Config: captured_speed 0 -> Default 1.2 (Schritt 0.12)
+Cop-KI: Verdacht verloren -> Patrol, Ziel aufgeloest (Z506-514)
+Cop-KI: Chase ohne Ziel -> end_chase (Z538-539)
+Cop-KI: airborne + Wand im Schritt -> Position haelt (Z334)
+HUD set_alarm: Guards enable_hud/aus + Nicht-Spieler
+HUD show_progress: Guards enable_hud/aus + Nicht-Spieler
+HUD show_progress: Spieler-Lookup nil -> kein hud_add (Z258)
+HUD show_progress: Debug-Log (Z266-267)
+HUD Progress-Callback: Lookup weg -> Abbruch, Scale unveraendert (Z277)
+HUD show_stamina: Guards enable_hud/aus + Nicht-Spieler
+HUD hide_stamina: Nicht-Spieler-Guard (Z367)
+HUD show_captured: Guards enable_hud/aus + Nicht-Spieler
+HUD hide_captured: Nicht-Spieler-Guard (Z417)
+HUD clear: ohne State frueher Return (Z445)
+HUD clear: entfernt alle gesetzten IDs (Z448-466)
+Mapgen: ungueltiger Index liefert ueberall nil/leer
+Mapgen: patrol_route snappt abseitigen Start auf Strasse (Z846-860)
+Mapgen: patrol_route ohne Strasse bricht ab (Z261/Z265/Z857-858)
+Mapgen: build_level baut Spruehwand S (Z463-466)
+Graffiti: Lifecycle setzt genau ein Symbol, Speed restauriert
+Graffiti: Doppelaufruf ueberschreibt laufenden Job nicht (Z355)
+Graffiti: Spieler weg bricht ab, Cooldown frei, kein Symbol
+Graffiti: Dreh-Abbruch mit Winkel-Normalisierung (Z324-326)
+Graffiti: Speed-Restore hebelt Gefangenschaft nicht aus (Z264)
+Graffiti: leerer Sound-Name bleibt stumm (Z37-38)
+Graffiti: Wobble ohne Spieler-Lookup startet nicht (Z70-72)
+Polizei: patrol_speed-Default und Config greifen (Z105)
+Polizei: State-Sound ohne Kandidaten bleibt stumm (Z168-169)
+Passant on_activate: Start-Animation ueber wander.ANIM_STAND verdrahtet
+Passant Spawn: Kandidaten und Basis blockiert -> kein Spawn
+Passant check_timer: 25-%-Retargeting ueber wander.wander_target verdrahtet
+Passant Wander-Fallback: Log-Throttle-Decay ueber on_step verdrahtet
+Config: get_int floor(17.9)=17, get_float 2.75 direkt (Z13/Z26)
+Detection: has_line_of_sight(p, p) -> false (Z17)
+Detection: in_fov(p, 0, p, 140) -> true (Z29)
+Police_move: face_towards(Ziel==Pos) laesst Yaw unveraendert (Z39)
+Police_perception: Cache-Invalidierung bei pos-nil (Z73-74)
+Police: on_step ohne Position crash-frei (Z491)
+Npcs: on_punch ohne Position loest keinen Alarm aus (Z160)
+Npcs: on_step ohne Position crash-frei (Z179)
+Painter: on_step ohne Position crash-frei (Z170)
+Core: spawn_cops-Fallback-Quadrat bei unberechenbarer Route (Z239-245)
+Cmd: spawn meldet Fehler bei fehlgeschlagener Entity-Erzeugung (Z35)
+Minimap: ohne current_level -> nil (Z27)
+Minimap: ohne Spielerposition -> nil (Z31)
+Minimap: ohne Basis-Textur -> nil (Z47)
+Minimap: Geist-Patrouille wird aus active entfernt (Z96)
+Minimap Issue #122: Default 24/3
+Minimap Issue #122: Maximum 64/8
+Minimap Issue #122: Settings 100/16 werden auf 64/8 geklemmt
+Minimap Issue #122: Minimum 8/1
+Minimap Issue #122: Settings 0/0 werden auf 8/1 geklemmt
+Cop-KI: gefangene Spieler werden nicht als Opfer gesehen
+Cop-KI: Alarm eines gefangenen Opfers bleibt beim Chase-Ende erhalten
+Capture-Bug: Verhaftung setzt Getarnt-Alarm
+Capture-Bug: Cache liefert Verhafteten nicht mehr an Cops
+Capture-Bug: frische Wahrnehmung filtert Gefangene (NPC-Pfad)
+Capture-Bug: Test-Voraussetzung Fremdeintrag steht
+Capture-Bug: Globalstep stellt Capture-Alarm wieder her
+Zustandswechsel: Join zeigt Sicher
+Zustandswechsel: Sichtkontakt zeigt Verdacht
+Zustandswechsel: Eskalation zeigt Verfolgung (pulsierend)
+Zustandswechsel: Verhaftung zeigt Getarnt
+Zustandswechsel: Getarnt bleibt ueber viele Steps stabil
+Zustandswechsel: Freilassung zeigt wieder Sicher
+Zustandswechsel: Schlag auf Cop zeigt Cop-Modus
+Zustandswechsel: Cop-Modus bleibt stabil
+Zustandswechsel: Dienst-Ende zeigt wieder Sicher
+Issue #85: Cop umrundet lange Wand und erreicht Wegpunkt (F1+F2)
+Issue #85: 90-Grad-Ausweichen schlaegt 180-Grad-Umkehren (F1)
+Issue #85: Wandfolgen setzt Detour fort statt zu loeschen (F2)
+Issue #85: Festhaengen loest aktive Richtungswahl aus (F3)
+Issue #85: Wegpunkt-Skip schon nach 1.0 s (F3)
+Issue #85: Richtungswahl allseitig versperrt -> false (F3)
+Issue #85: RETURN-Festhaengen -> Richtungswahl + Patrol (F3)
+Issue #85 Review P2: Anflug-Matrix erreicht Ziel (42 Laeufe)
+Review #95 P2: Rebuild raeumt Legacy-Nodes aus dem Bau-Volumen
+Issue #84: Schlag auf Spieler-Cop macht Schlager zum Cop
+Issue #84: Dauer wie NPC-Regel (+60 s)
+Issue #84: Opfer-Cop bleibt unveraendert
+Issue #84: Widerstands-Sound ertoent
+Issue #84: Passanten-Opfer loest nichts aus
+Issue #84: Normalos-Opfer loest nichts aus
+Issue #84: Gefangener Schlager bleibt ausgeschlossen
+Issue #84: Cop-Schlager ohne Refresh
+Issue #84: Nicht-Spieler ignoriert
+Issue #84 Review P3: Weibliches Opfer hoert _w-Sound
+Issue #91: Level-Meta polizei_tempo geparst (Level 4 = 2.6)
+Issue #91: Level ohne Tempo ohne Override (Level 2 = nil)
+Issue #91: Cop-Feld schlaegt Config, Config schlaegt Default
+Issue #91: Level-Tempo gilt auch im RETURN-Zweig
+Issue #91: police.spawn setzt patrol_speed am Cop
+Issue #91: Levelstart gibt Tempo an Cop durch (Feld 3.0, v~3.0)
+Issue #104: resolve_skin nil/leer -> default
+Issue #104: resolve_skin industrie bleibt industrie
+Issue #104: resolve_skin unbekannt -> default
+Issue #104: ! skin: industrie landet im Meta
+Issue #104: Default-Palette = Bestands-Mapping
+Issue #104: Industrie-Skin baut Fabrik-Materialien
+Issue #103: Industrie-Perimeter nutzt Backsteinmauer
+Issue #104: Ohne Skin bleibt Bestands-Mapping (Regression)
+Issue #103: F baut Fabrikmaterialien und Sheddach
+Issue #103: F Default bleibt im Bestands-Material
+Issue #103: F Geometrie mit Fensterband und Dachstaffel
+Issue #103: R baut runden Industrieschornstein
+Issue #103: R Default nutzt Bestands-Material
+Issue #103: R Kreisform und Hoehenlimit
+Issue #103: Levelreihenfolge und Tutorial-Meta
+Issue #103: Streetpoint-Fallback und Marker am echten Level
+Issue #103: Grosse Fabrikhalle ist 10 Nodes hoch und hohl
+Issue #103: Schornstein am echten Level bis Node 18
+Issue #103: Hallentor-Rahmen beidseitig ab Boden mit finaler Textur
+Issue #103: Haus-Tuer und Pflasterweg am Marktviertel
+Issue #103: Maler weicht seitlich aus
+Issue #103: Cop-Wegpunktwechsel bei Nulldistanz
+Review PR #106 P2: Kartenseeds fuer Bestandslevel
+Review PR #106 P2: Shift erhaelt Voxel-Geometrie und Routen
+Review PR #106 P2: Hallentor Sued ist 3x4 begehbar und beidseitig 4 hoch
+Review PR #106 P2: Hallentor West ist 3x4 begehbar und beidseitig 4 hoch
+Review PR #106 P2: Hallentor Nord ist 3x4 begehbar und beidseitig 4 hoch
+Industrie: Vier Schotterhuegel maximal sechs Nodes hoch
+Industrie: Zwei kleine Schotterhuegel maximal vier Nodes hoch
+Level 5 Stadtpark: produktiv geladen
+Level 5 Stadtpark: Marker und Patrouillenroute
+Level 5 Stadtpark: Spawn und acht Spruehwaende gebaut
+Level 5 Stadtpark: drei Gebaeude und Gartenhausweg
+Level 5 Stadtpark: Tueren und Innenraeume im Voxelgitter erreichbar
+Level 5 Stadtpark: Gesamtes freies Voxelgitter zusammenhaengend
+Level 5 Stadtpark: Menue mit Meta und Minimap
+Level 5 Stadtpark: Auto-Advance von Level 4
+Level 6 Altstadt: produktiv geladen
+Level 6 Altstadt: Marker und alle Patrouillenrouten
+Level 6 Altstadt: Spawn und 28 Spruehwaende gebaut
+Level 6 Altstadt: 10060 H-Zellen ohne Ein-Zellen-Luecken
+Level 6 Altstadt: 11 Hofbaeume in sicheren H-Regionen
+Level 6 Altstadt: 14 Laternen gebaut
+Level 6 Altstadt: genau zwei Fachwerk-Geschosse
+Level 6 Altstadt: vier Fensterarten in beiden Geschossen
+Level 6 Altstadt: 16 geschlossene Tueren mit Textur
+Level 6 Altstadt: H-Innenraeume sind geschlossen
+Level 6 Altstadt: Aussenwege zusammenhaengend und Innenraeume zu
+Level 6 Passanten: Aussen- und Innenzellen werden unterschieden
+Level 6 Passanten: Versiegelte Basis wird nicht als Fallback gespawnt
+Level 6 Passanten: Kartenrand wird abgelehnt
+Level 6 Passanten: Fehlender Boden wird abgelehnt
+Level 6 Passanten: Ausweichziele verwenden die Reachability
+Level 6 Passanten: 250 deterministische Spawns erreichen die Aussenflaeche
+Level 6 Passanten: 1000 Wanderziele bleiben auf der Aussenflaeche
+Level 6 Maler: Review-Spawn ist freier H-Innenraum ohne Lokalroute
+Level 6 Maler: summon_near wechselt nach fehlender Route den Spawn
+Level 6 Maler: Anfahrt uebertuencht nah am Symbol statt per Timeout
+Level 6 Altstadt: Menue mit Meta und Minimap
+Level 6 Altstadt: Auto-Advance von Level 5
+Level 6 Altstadt: Auto-Advance zu Level 7
+Level 7 Plattenbau: produktiv geladen
+Level 7 Plattenbau: Marker und alle Patrouillenrouten
+Level 7 Plattenbau: 25 Bloecke, Fassade, 32 S und 20 L
+Level 7 Plattenbau: offene Tueren und zusammenhaengende Fluchtwege
+Level 7 Plattenbau: 35 NPC-Spawns auf erreichbaren Zellen
+Level 7 Plattenbau: 700 Wanderziele bleiben im 192er-Level
+Level 7 Plattenbau: Bereich und HUD nutzen 192er-Grenzen
+Level 7 Plattenbau: Menue mit Meta und 576er-Minimap
+Level 7 Plattenbau: Auto-Advance zu Level 8
+Level 7 Plattenbau: Cleanup erreicht die 192er-Ecke
+Level 8 Stadion: produktiv geladen
+Level 8 Stadion: 15 Cops außen verteilt, 50 Passanten und positive Routen
+Level 8 Stadion: Stufen 1-6/7-12 aus Plattenbau/Beton ohne Fenster/Tueren
+Level 8 Stadion: Aeusserer Rang mit 628 Gitter-Zellen gesichert
+Level 8 Stadion: Tunnel begehbar, ueberdacht und mit 16 Laternen
+Level 8 Stadion: Zaun ist voll kollisionsaktiv und nicht kletterbar
+Level 8 Stadion: Origins ohne Ueberlappung
+Level 8 Stadion: Aussen- und Tunnelwege frei, Rasen unerreichbar
+Level 8 Stadion: Nullspawn ohne Fallback bei 50 Passanten
+Level 8 Stadion: 50 NPC-Spawns auf erreichbaren Zellen
+Level 8 Stadion: 1000 Wanderziele bleiben auf Stadion-Wegen
+Level 8 Stadion: Bereich und HUD nutzen 192er-Grenzen
+Level 8 Stadion: Menue mit Meta und 576er-Minimap
+Level 8 Stadion: Symbolabstand 25, genau 25 nicht und 26 gezaehlt
+Level 8 Stadion: Auto-Advance zu Level 9
+Level 8 Stadion: Cleanup erreicht Ecke und alle 50 Passanten
+Level 9 Mall: produktiv geladen
+Level 9 Mall: 10 Cops, 60 Passanten und Routen auf beiden Wasserseiten
+Level 9 Mall: 20 Shops, 822 Glasfronten, 32 S, 422 Zaun- und 180 Brueckenzellen
+Level 9 Mall: Shops, Wasser, Bruecken, Zaune und Lights zellgenau
+Level 9 Mall: 6576 Auslagen, 4 zugeordnete Plakate unten auf y=2, L04 ohne Plakat und sechs Produktsorten
+Level 9 Mall: 21 Leuchtreklamen mit 492 korrekt orientierten Basis-Nodes
+Level 9 Mall: Schilder-UV folgt +X mit z und -X entgegen z
+Level 9 Mall: 582 Schilder-Varianten mit Atlas, Licht und Kollision
+Level 9 Mall: Vier Schilder-ABMs schalten deterministisch ohne Zufall
+Level 9 Mall: Durchgehende Wasser-Zaune und Bruecken-Gelaender auf y=1..2
+Level 9 Mall: Glas, Wasser, Bruecken und Stadionzaun mit korrekten Node-Eigenschaften
+Level 9 Mall: Wasser und Restlicht auf 6, helle Deckenlampen maximal 14
+Level 9 Mall: 13248 Wege erreicht, Wasser und Zaune versiegelt, Bruecken begehbar
+Level 9 Mall: 3393 prozedurale Lights im 2er-Raster mit maximal 2 Nodes Abstand
+Level 9 Mall: 60 NPC-Spawns auf erreichbaren Zellen
+Level 9 Mall: 1200 Wanderziele bleiben auf Mall-Wegen und Bruecken
+Level 9 Mall: Flacker-ABM schaltet deterministisch hell und gedimmt
+Level 9 Mall: Zaun startet keinen Spruehvorgang
+Level 9 Mall: Zaun nimmt auch kein direktes Graffiti an
+Level 9 Mall: Schaufenster alarmiert beim Start nur den naechsten Cop stumm
+Level 9 Mall: Alarmierter Cop sucht um das Schaufenster
+Level 9 Mall: Zweiter Schaufensteralarm nimmt den naechsten freien Cop
+Level 9 Mall: Schaufensteralarm laesst Verdacht und HUD unangetastet
+Level 9 Mall: Bereich und HUD nutzen 192er-Grenzen
+Level 9 Mall: Menue mit Meta und 576er-Minimap
+Level 9 Mall: Symbolabstand 25, genau 25 nicht und 26 gezaehlt
+Level 9 Mall: Sieg plant Auto-Advance zu Level 10 mit 60 Passanten
+Level 9 Mall: Cleanup erreicht Ecke und alle 60 Passanten
+Level 10 Regierung: produktiv geladen
+Level 10 Regierung: saemtliche Level-Origins ueberlappen nicht
+Level 10 Regierung: 256er-Raster mit elf Rasenbereichen, acht Baeumen und Brunnenring
+Level 10 Regierung: Mittlerer Laengsweg und restliche Wegedurchgaenge frei
+Level 10 Regierung: 30 verteilte Cops, 40 Passanten und positive Routen
+Level 10 Regierung: Regierungsmaterialien, H-Huellen, Nische, Fahnen, Grossbaeume, Brunnen und Schilder zellgenau
+Level 10 Regierung: 22 geschlossene Haustueren an den Strassenseiten
+Level 10 Regierung: Rasen-, Wasser- und vier Warnschild-Nodes mit korrekten Eigenschaften
+Level 10 Regierung: Glas blockiert und sechzehn Fahnenkacheln sind unbespruehbar
+Level 10 Regierung: Keine zusaetzlichen Wandlampen
+Level 10 Regierung: Warnschild nimmt kein Graffiti an
+Level 10 Regierung: 52633 Spielerzellen erreicht, Rasen betretbar und H-/K-Innenraeume versiegelt
+Level 10 Regierung: NPC-Navigation sperrt geschuetzten Rasen
+Level 10 Regierung: 40 NPC-Spawns auf erreichbaren Nicht-Rasen-Zellen
+Level 10 Regierung: 800 Wanderziele bleiben auf Wegen und verlassen den Rasen nicht
+Level 10 Regierung: Echte NPC-Bewegung und Ausweichen betreten keinen Rasen
+Level 10 Regierung: Rasenalarm beim Betreten, naechster freier Cop und stumm
+Level 10 Regierung: Acht Sekunden Cooldown und zweiter Alarm nimmt naechsten freien Cop
+Level 10 Regierung: Alarmierter Cop sucht um die Rasenposition
+Level 10 Regierung: Spruehstart auf Rasen alarmiert naechsten Cop stumm
+Level 10 Regierung: Spruehalarm teilt Cooldown und nimmt spaeter naechsten freien Cop
+Level 10 Regierung: Gewöhnliches Gras und Gefangene loesen keinen Spruehalarm aus
+Level 10 Regierung: Gewöhnliches Gras und gefangene Spieler loesen keinen Rasenalarm aus
+Level 10 Regierung: Bereich und HUD nutzen 256er-Grenzen und 768er-Minimap
+Level 10 Regierung: Menue mit Meta, Daemmerung und 768er-Minimap
+Level 10 Regierung: Symbolabstand 25, genau 25 nicht und 26 gezaehlt
+Level 10 Regierung: Auto-Advance aus Level 9 spawnt 30 Cops und 40 Passanten
+Level 10 Regierung: Finaler Sieg ohne Auto-Advance und Cleanup bis zur 256er-Ecke
+Init: Einstiegspunkt laedt crash-frei
+Init: Start liest Graffiti-Storage ein (graffiti.load)
+Init: on_shutdown zusaetzlich registriert
+Init: Shutdown-Handler persistiert den Storage

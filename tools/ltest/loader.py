@@ -69,6 +69,32 @@ class BehaviorLoader:
         self.lua.globals()["captured_tex_missing"] = self.lua.table(*missing)
         self.lua.globals()["captured_tex_count"] = len(names)
 
+    def read_golden(self, filename):
+        with open(os.path.join(self.root, filename), encoding="utf-8") as handle:
+            return handle.read().splitlines()
+
+    def verify_sequence(self, label, golden_file, actual):
+        expected = self.read_golden(golden_file)
+        if actual == expected:
+            print(f"{label} OK: {len(actual)}")
+            return
+        for index, (expected_item, actual_item) in enumerate(
+                zip(expected, actual), 1):
+            if expected_item != actual_item:
+                raise RuntimeError(
+                    f"{label} abweichend bei Eintrag {index}: "
+                    f"erwartet {expected_item!r}, erhalten {actual_item!r}"
+                )
+        raise RuntimeError(
+            f"{label}: erwartet {len(expected)} Einträge, "
+            f"erhalten {len(actual)}"
+        )
+
+    def verify_check_sequence(self):
+        results = self.lua.globals()["results"]
+        checks = [results[index].name for index in range(1, len(results) + 1)]
+        self.verify_sequence("CHECK-SEQUENCE", "expected_checks.txt", checks)
+
     def run(self):
         if self.coverage:
             self.lua.globals()["__cov_mask"] = os.environ.get(
@@ -81,6 +107,7 @@ class BehaviorLoader:
         self.set_captured_texture_metadata()
         for environment_name, relative_path in STEPS:
             self.load_ltest_file(relative_path, self.environment(environment_name))
+        self.verify_check_sequence()
         if self.coverage:
             self.lua.globals()["cov_out_path"] = os.environ.get(
                 "KUEKEN_COVERAGE_OUT", "coverage_calls.txt"

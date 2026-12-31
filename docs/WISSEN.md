@@ -2434,3 +2434,18 @@ in ihrer Reihenfolge mit der Issue-#121-Baseline überein. Verifiziert sind
 1.2.0 mit 0 Warnungen/0 Fehlern in 82 Dateien, Pyflakes ohne Befund und
 saubere Whitespace-Checks. Auf ausdrücklichen User-Wunsch wurde für #123
 kein Coverage-Lauf ausgeführt.
+
+Review PR #134 (P2) bemängelte, dass die Strukturtests die Domänen nur als
+Mengen verglichen und eine Vertauschung trotz grüner Checks akzeptierten.
+`tools/ltest/expected_steps.txt` pinnt jetzt alle 51 Umgebung-/Domänenpaare in
+exakter Reihenfolge. `tools/ltest/expected_checks.txt` enthält die 861
+PASS-Namen aus der Base; `BehaviorLoader.verify_check_sequence()` vergleicht
+sie nach jedem Lauf eintragsweise und meldet die erste Abweichung. Die
+Review-Mutation `late_026` ↔ `late_027` ließ weiterhin alle 861 Einzel-Checks
+bestehen, scheiterte aber jetzt sowohl im Strukturtest als auch im
+Behavior-Lauf mit Exitcode 1 (PASS-Eintrag 698, erwarteter und tatsaechlicher
+Name im Fehler). Das Manifest wurde bytegenau restauriert. Eine zusaetzliche
+nicht-invasive Random-Call-Hook-Probe bestaetigte die 4.304 Aufrufe aus dem
+Review, wurde wegen ihrer gemessenen 105-s-Laufzeit aber nicht in den
+Standardlauf uebernommen; die Domänen- und PASS-Sequenz bleibt dadurch ohne
+nennenswerte zusaetzliche Laufzeit gepinnt.

@@ -36,6 +36,11 @@ class TestInfrastructureTests(unittest.TestCase):
 
     def test_manifest_covers_every_domain_exactly_once(self):
         paths = [path for _, path in STEPS]
+        expected_steps = self.read("tools/ltest/expected_steps.txt").splitlines()
+        self.assertEqual(
+            [f"{environment} {path}" for environment, path in STEPS],
+            expected_steps,
+        )
         self.assertEqual(len(paths), len(set(paths)))
         self.assertGreaterEqual(len(paths), 40)
         domain_root = os.path.join(TOOLS, "ltest", "domains")
@@ -60,12 +65,16 @@ class TestInfrastructureTests(unittest.TestCase):
         self.assertIn("check", ENVIRONMENTS["late"]["locals"])
         loader = self.read("tools/ltest/loader.py")
         ordered = ["coverage_hook.lua", "stub.lua", "self.load_mods()",
-                   "helpers.lua", "set_captured_texture_metadata()", "for environment_name"]
+                   "helpers.lua", "set_captured_texture_metadata()",
+                   "for environment_name", "self.verify_check_sequence()"]
         positions = [loader.index(token) for token in ordered]
         self.assertEqual(positions, sorted(positions))
         stub = self.read("tools/ltest/stub.lua")
         self.assertIn("math.randomseed(12345)", stub)
         self.assertNotIn("math.randomseed", self.read("tools/behavior_test.py"))
+        self.assertEqual(
+            len(self.read("tools/ltest/expected_checks.txt").splitlines()), 861
+        )
 
     def test_mod_catalog_is_shared_and_complete(self):
         self.assertEqual(len(MOD_FILES), 23)
