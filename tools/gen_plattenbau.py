@@ -58,13 +58,18 @@ def select_farthest(candidates, count, initial=()):
         first = remaining.pop(0)
         chosen.append(first)
         reference.add(first)
+    nearest = {}
+    if remaining and len(chosen) < count:
+        nearest = {
+            cell: min(distance_squared(cell, other) for other in reference)
+            for cell in remaining
+        }
     while remaining and len(chosen) < count:
-        cell = max(remaining, key=lambda p: (
-            min(distance_squared(p, other) for other in reference),
-            -p[0], -p[1]))
+        cell = max(remaining, key=lambda p: (nearest[p], -p[0], -p[1]))
         chosen.append(cell)
-        reference.add(cell)
         remaining.remove(cell)
+        for other in remaining:
+            nearest[other] = min(nearest[other], distance_squared(other, cell))
     assert len(chosen) == count, ("Zu wenige Kandidaten", count, len(chosen))
     return chosen
 
@@ -109,8 +114,10 @@ def make_grid():
     return grid
 
 
-def make_map():
-    rows = ["".join(row) for row in make_grid()]
+def make_map(grid=None):
+    if grid is None:
+        grid = make_grid()
+    rows = ["".join(row) for row in grid]
     headers = [f"! {key}: {META[key]}" for key in META_ORDER]
     return "\n".join(headers + [""] + rows) + "\n"
 

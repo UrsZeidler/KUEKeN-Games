@@ -107,13 +107,18 @@ def select_farthest(candidates, count, initial=()):
     remaining = sorted(set(candidates) - set(initial))
     reference = set(initial)
     chosen = []
+    nearest = {}
+    if remaining and len(chosen) < count:
+        nearest = {
+            cell: min(distance_squared(cell, other) for other in reference)
+            for cell in remaining
+        }
     while remaining and len(chosen) < count:
-        cell = max(remaining, key=lambda p: (
-            min(distance_squared(p, other) for other in reference),
-            -p[0], -p[1]))
+        cell = max(remaining, key=lambda p: (nearest[p], -p[0], -p[1]))
         chosen.append(cell)
-        reference.add(cell)
         remaining.remove(cell)
+        for other in remaining:
+            nearest[other] = min(nearest[other], distance_squared(other, cell))
     assert len(chosen) == count, ("Zu wenige Kandidaten", count, len(chosen))
     return chosen
 
