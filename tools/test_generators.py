@@ -222,7 +222,11 @@ class DocumentationConsistencyTests(unittest.TestCase):
         self.assertIn("sprint_speed()", sprint)
         perception = self.read("mods/tag_agitator/src/police_perception.lua")
         self.assertNotIn("perceived_dist", perception)
-        behavior = self.read("tools/behavior_test.py")
+        domain_root = os.path.join(ROOT, "tools", "ltest", "domains")
+        behavior = "\n".join(
+            self.read(os.path.join("tools", "ltest", "domains", filename))
+            for filename in os.listdir(domain_root) if filename.endswith(".lua")
+        )
         self.assertNotIn("copc.perceived_dist", behavior)
 
     def test_graffiti_proximity_is_boolean_predicate(self):

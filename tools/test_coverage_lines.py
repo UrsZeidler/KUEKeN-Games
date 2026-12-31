@@ -1,8 +1,8 @@
 """Probe-Tests fuer die Zeilen-Coverage-Metrik (Review PR #67 P1).
 
 Der Zeilen-Nenner in tools/coverage.py kommt aus Luas activelines
-(debug.getinfo "L"), die der Debug-Hook aus tools/behavior_test.py am
-Call-Event jeder aufgerufenen Funktion einsammelt. Diese Tests pinned
+(debug.getinfo "L"), die der Debug-Hook aus tools/ltest/coverage_hook.lua am
+Call-Event jeder aufgerufenen Funktion einsammelt. Diese Tests pinnen
 deren Semantik an einer Sonde fest:
 
 - Strukturelle Zeilen (else, end, schliessende Klammern, allein
@@ -15,7 +15,7 @@ deren Semantik an einer Sonde fest:
 - Mehrzeilige Konstrukte (Bedingungen, Call-Argumente, Tabellen) muessen
   korrekt attributed werden.
 
-Der Hook hier spiegelt den Hook in tools/behavior_test.py (gleicher
+Der Hook hier spiegelt den Hook in tools/ltest/coverage_hook.lua (gleicher
 Event-Filter, gleiche activelines-Merge-Logik); bei Aenderungen dort
 diesen Test mit anpassen.
 """
