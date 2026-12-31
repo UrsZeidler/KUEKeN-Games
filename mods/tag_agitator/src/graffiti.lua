@@ -163,11 +163,17 @@ local SPRAY_EFFECT_RATE = 80
 local SPRAY_EFFECT_RADIUS = 0.18
 
 local function spray_effect_stop(job)
-	if not job or not job.spray_effect_id then
+	if not job then
 		return
 	end
-	minetest.delete_particlespawner(job.spray_effect_id)
-	job.spray_effect_id = nil
+	if job.spray_effect_id then
+		minetest.delete_particlespawner(job.spray_effect_id)
+		job.spray_effect_id = nil
+	end
+	if job.spray_debug_spawner_id then
+		minetest.delete_particlespawner(job.spray_debug_spawner_id)
+		job.spray_debug_spawner_id = nil
+	end
 end
 
 local function spray_effect_start(pos, dir, duration)
@@ -205,6 +211,51 @@ local function spray_effect_start(pos, dir, duration)
 		return id
 	end
 	return nil
+end
+
+local function spray_effect_debug(job, name, pos, dir, duration)
+	if not TagAgitator.config.get("debug", false) then
+		return
+	end
+	local center = vector.add(pos, vector.multiply(dir, DECAL_OFFSET))
+	local control_pos = vector.add(center, vector.multiply(dir, 0.5))
+	minetest.add_particle({
+		pos = control_pos,
+		velocity = vector.new(0, 0, 0),
+		acceleration = vector.new(0, 0, 0),
+		expirationtime = 1,
+		size = 1,
+		collisiondetection = false,
+		vertical = true,
+		texture = "debug_particle.png",
+		glow = 14,
+	})
+	local control_id = minetest.add_particlespawner({
+		amount = 20,
+		time = 1,
+		minpos = control_pos,
+		maxpos = control_pos,
+		minvel = vector.new(0, 0, 0),
+		maxvel = vector.new(0, 0, 0),
+		minacc = vector.new(0, 0, 0),
+		maxacc = vector.new(0, 0, 0),
+		minexptime = 1,
+		maxexptime = 1,
+		minsize = 0.5,
+		maxsize = 0.5,
+		collisiondetection = false,
+		vertical = true,
+		texture = "debug_particle.png",
+		glow = 14,
+	})
+	if control_id and control_id > 0 then
+		job.spray_debug_spawner_id = control_id
+	end
+	local message = ("Spray-Debug: main=%s control=%s pos=%s duration=%s"):format(
+		tostring(job.spray_effect_id), tostring(control_id),
+		minetest.pos_to_string(center), tostring(duration))
+	minetest.chat_send_player(name, message)
+	minetest.log("info", "[tag_agitator] " .. message)
 end
 
 local function pos_key(pos)
@@ -554,6 +605,7 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing,
 			}, false)
 		end
 		job.spray_effect_id = spray_effect_start(node_pos, face_dir, duration)
+		spray_effect_debug(job, name, node_pos, face_dir, duration)
 		TagAgitator.hud.show_progress(p, duration, S("Spruehen"), 0x00e5ff)
 		minetest.after(duration, function()
 			if job.finished then

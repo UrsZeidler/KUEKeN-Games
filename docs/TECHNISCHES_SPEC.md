@@ -272,6 +272,14 @@ den State-Funktionen definiert → beim ersten Aufruf
   Emission sofort, entfernt aber bereits erzeugte Partikel nicht retroaktiv;
   deren sichtbarer Rest ist bewusst auf höchstens 0,2 s begrenzt. Bei
   Sprühdauer 0 wird kein Spawner mit potenziell unendlicher Laufzeit erzeugt.
+- **Native Partikel-Diagnose:** Mit `tag_agitator.debug` erzeugt
+  `spray_effect_debug` zusätzlich einen eine Sekunde lebenden gelben
+  Einzelpunkt über `add_particle` und einen einfachen gelben Kontroll-Spawner
+  über die Legacy-Felder von `add_particlespawner`. Eine Chat- und Log-Zeile
+  enthält Haupt-ID, Kontroll-ID, Zentrum und Duration. `spray_effect_stop`
+  löscht beide Spawner-IDs. Damit lassen sich Einzelpartikel-Rendering,
+  Spawner-Übertragung und der eigentliche Nebel getrennt eingrenzen; ohne
+  Debug-Setting läuft keiner der Kontrollpfade.
 - **Halten zum Sprühen:** `on_use` (linke Maustaste) bzw. `on_place` (rechte)
   merken sich die Start-Taste am `job.button`; ein Globalstep bricht den
   Vorgang ab, sobald die Taste losgelassen wird – ohne Symbol. Der

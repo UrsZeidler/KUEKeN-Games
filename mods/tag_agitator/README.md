@@ -134,7 +134,7 @@ den Debug-Schalter reserviert.
 | `tag_agitator.spray_sound` | string | "spray_hiss" | Sound beim Sprühen (Name ohne `.ogg`, leer = aus) |
 | `tag_agitator.spray_cooldown` | float | 1.0 | Abklingzeit zwischen Sprühvorgängen, 0 = keine zusätzliche Wartezeit |
 | `tag_agitator.enable_hud` | bool | true | HUD-Anzeige (Alarm-Level, Fortschritt) |
-| `tag_agitator.debug` | bool | false | Zeichnet Sichtkegel-Ränder als Partikel und schaltet die Bewegungs-Diagnose-Logs ein |
+| `tag_agitator.debug` | bool | false | Zeichnet Sichtkegel- und Sprüh-Kontrollpartikel und schaltet die Diagnose-Logs ein |
 | `tag_agitator.spawn_pos` | string | "0,10,0" | Teleport-Ziel nach Verhaftung, `"x,y,z"` |
 | `tag_agitator.police_suspicion_sound` | string | "was_ist_da,sie_da_stehen_bleiben" | Sounds bei SUSPICIOUS, kommagetrennt – einer wird zufällig gespielt |
 | `tag_agitator.police_chase_sound` | string | "halt_stehen_bleiben,wir_kriegen_dich,ich_rufe_meine_kollegen" | Sounds bei CHASE, kommagetrennt |
@@ -199,6 +199,31 @@ Der Mod schreibt Diagnose-Ausgaben in die Logdatei (`debug.txt`):
   Maler) und Warnungen – die Bewegungs-Diagnose ist abgeschaltet.
 - Mit aktiviertem Debug-Modus (`/tag_agitator debug`) zusätzlich alle 5 Sekunden:
   `[tag_agitator] Status: state=... pos=... ziel=... distanz=...`.
+
+### Sprühpartikel diagnostizieren
+
+1. `/tag_agitator debug` ausführen und danach eine Wand besprühen. Alternativ
+   `tag_agitator.debug = true` in der `minetest.conf` setzen und den Mod neu
+   laden. Der Debug-Modus verändert den normalen Nebel nicht.
+2. Direkt beim Beginn der Sprühphase erscheint die Chat-Meldung
+   `Spray-Debug: main=<id> control=<id> pos=<x,y,z> duration=<sekunden>`.
+   Außerdem erscheinen für eine Sekunde ein großer gelber Einzelpunkt und ein
+   gelber Kontroll-Spawner mit 20 Partikeln über der Zielfläche.
+3. Meldung und Sichtbarkeit gemeinsam beurteilen:
+   - **Keine Chat-Meldung:** Sprühphase nicht erreicht, Debug nicht aktiv oder
+     eine ältere Mod-Fassung geladen.
+   - **`main=nil` bei Duration über 0:** Der Server hat den Haupt-Spawner nicht
+     erzeugt; die ID steht zusammen mit der Position im Log.
+   - **Gelber Einzelpunkt nicht sichtbar:** Grundlegendes Partikel-Rendering,
+     Client oder Position prüfen; der Nebel-Spawner ist dann nicht die
+     Hauptursache.
+   - **Einzelpunkt sichtbar, Kontroll-Spawner nicht:** Übertragung oder
+     Verarbeitung von ParticleSpawnern auf dem Client prüfen.
+   - **Beide gelben Kontrollen sichtbar, grauer Nebel nicht:** Textur und
+     Parameter des Haupt-Spawners gezielt vergleichen.
+
+Für die weitere Diagnose werden die vollständige `Spray-Debug`-Zeile, die
+sichtbaren Kontrollen und die dazugehörigen Zeilen aus `debug.txt` benötigt.
 
 Bleibt der Polizist unsichtbar, obwohl der Server ihn aktiviert hat, im
 Client-Log nach `Could not load mesh` oder `Invalid vertex index` suchen –

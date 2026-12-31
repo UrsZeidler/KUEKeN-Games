@@ -15,12 +15,14 @@ do
   local saved_cooldown = TagAgitator.config.spray_cooldown
   local saved_shake_sound = TagAgitator.config.spray_shake_sound
   local saved_spray_sound = TagAgitator.config.spray_sound
+  local saved_debug = TagAgitator.config.debug
+  local saved_particles = particles_list
   local saved_spawners = particlespawners_list
   local saved_deleted = deleted_particlespawners
   local saved_next_id = next_particlespawner_id
 
   local serial = 0
-  local function start_spray(prefix, duration)
+  local function start_spray(prefix, duration, debug)
     serial = serial + 1
     local name = prefix .. serial
     local player = make_player(name, {x = 100, y = 1, z = 100})
@@ -36,6 +38,7 @@ do
     g.objects = {}
     objects_list = {}
     storage_data["graffiti"] = nil
+    particles_list = {}
     particlespawners_list = {}
     deleted_particlespawners = {}
     next_particlespawner_id = 1
@@ -49,6 +52,7 @@ do
     TagAgitator.config.spray_cooldown = 0
     TagAgitator.config.spray_shake_sound = ""
     TagAgitator.config.spray_sound = ""
+    TagAgitator.config.debug = debug or false
     g.on_use_spray(nil, player, pointed, "LMB")
     local job = g.active[name]
     local phase = table.remove(pending, #pending)
@@ -220,6 +224,32 @@ do
   check("Issue #101: Schaden und Logout loeschen den Nebel zuverlaessig",
     exit_ok, table.concat(exit_details, " "))
 
+  player, job, stack, pointed, name = start_spray("issue101debug", 2, true)
+  local main_id = job.spray_effect_id
+  local control_id = job.spray_debug_spawner_id
+  local control = particlespawners_list[2]
+  local single = particles_list[1]
+  local message = chat_lines[#chat_lines]
+  local debug_ok = main_id ~= nil and control_id ~= nil and main_id ~= control_id
+    and #particlespawners_list == 2 and control ~= nil and control.id == control_id
+    and control.def.texture == "debug_particle.png" and control.def.amount == 20
+    and control.def.time == 1 and single ~= nil
+    and single.texture == "debug_particle.png" and single.size == 1
+    and single.expirationtime == 1 and message ~= nil
+    and message:find("main=" .. tostring(main_id), 1, true) ~= nil
+    and message:find("control=" .. tostring(control_id), 1, true) ~= nil
+  g.cancel_spray(player)
+  debug_ok = debug_ok and job.spray_effect_id == nil
+    and job.spray_debug_spawner_id == nil and #deleted_particlespawners == 2
+    and deleted_particlespawners[1].id == main_id
+    and deleted_particlespawners[2].id == control_id
+  check("Issue #101: Debug meldet IDs und erzeugt Kontrollpartikel",
+    debug_ok,
+    string.format("main=%s control=%s single=%s spawner=%d deleted=%d",
+      tostring(main_id), tostring(control_id), tostring(single ~= nil),
+      #particlespawners_list, #deleted_particlespawners))
+  cleanup(player)
+
   player, job, stack, pointed, name = start_spray("issue101zero", 0)
   local zero_ok = job.spray_effect_id == nil and #particlespawners_list == 0
   complete_spray()
@@ -246,6 +276,8 @@ do
   TagAgitator.config.spray_cooldown = saved_cooldown
   TagAgitator.config.spray_shake_sound = saved_shake_sound
   TagAgitator.config.spray_sound = saved_spray_sound
+  TagAgitator.config.debug = saved_debug
+  particles_list = saved_particles
   particlespawners_list = saved_spawners
   deleted_particlespawners = saved_deleted
   next_particlespawner_id = saved_next_id
