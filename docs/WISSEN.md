@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 850/850 Behavior-Checks und 100/100 Unittests grün.
+  Stand: 851/851 Behavior-Checks und 103/103 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -2268,7 +2268,14 @@ nur bei diesen fünf teuren Generatoren; Stadtpark und Industriebrache behalten
 ihre parameterlose Variante. Standardaufrufe und alle committed Karten bleiben
 byteidentisch.
 
-Verifiziert: 850/850 Behavior-Checks, 100/100 Unittests in 19,652 s, 12/12
+Issues #116 und #118 sind ebenfalls konsistenzgesichert: Die Chatcommand-Hilfe
+bildet ihren Wertebereich aus `#agitator_mapgen.LEVELS`, `game.conf` nennt nur
+"Mehrere Level", die Spec verwendet wie `STUCK_SKIP_TIME` 1,0 s und die
+Mapgen-Legende erklärt `! tageszeit`. Ein Behavior-Check prüft die tatsächliche
+Command-Ausgabe; `DocumentationConsistencyTests` pinnen Beschreibung,
+Spec-Konstante und Legende gegen den Code.
+
+Verifiziert: 851/851 Behavior-Checks, 103/103 Unittests in 19,958 s, 12/12
 Detection-Tests, Luacheck 1.2.0 mit 0 Warnungen/0 Fehlern in 26 Dateien,
 Pyflakes ohne Befund und saubere Whitespace-Checks. Der Coverage-Lauf endete
 nach 781 s mit Exit 0 bei 309/309 Funktionen (100 %) und 5489/5531 Zeilen

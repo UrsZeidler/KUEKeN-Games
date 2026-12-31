@@ -1342,7 +1342,7 @@ HEAR_TURN_TIME) in `police_perception.lua` (PR #70):
   auf einen seitlichen Umgehungspunkt (Tangente, 4 Nodes, max. 3 s
   `DETOUR_MAX_TIME`) statt jeden Schritt neu aufs Original-Ziel –
   das verhindert Pendeln an laengeren Waenden. In der Verfolgung
-  gibt er zusaetzlich auf, wenn er 1,5 s feststeckt und den Spieler
+  gibt er zusaetzlich auf, wenn er 1,0 s feststeckt und den Spieler
   nicht sieht.
 
 - **PATROL** (Tempo `current_patrol_speed(self)` — Level-Meta `! polizei_tempo`
@@ -1350,7 +1350,7 @@ HEAR_TURN_TIME) in `police_perception.lua` (PR #70):
   Wegpunkte der
   BFS-Patrouillenroute (`agitator_mapgen.patrol_route`). Spieler
   gesehen -> SUSPICIOUS (HUD-Alarm gelb "Verdacht", Verdachts-Ruf).
-  Festhaengen: nach 1,5 s Stuck-Timer wird der Wegpunkt uebersprungen
+  Festhaengen: nach 1,0 s Stuck-Timer wird der Wegpunkt uebersprungen
   (z. B. an Laternen).
 - **SUSPICIOUS** (steht, dreht sich zum Spieler): sieht er den Spieler
   zusammenhaengend **1,5 s** (`SUSPICION_TIME`) -> CHASE (HUD rot
