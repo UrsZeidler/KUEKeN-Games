@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 850/850 Behavior-Checks und 99/99 Unittests grün.
+  Stand: 850/850 Behavior-Checks und 100/100 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -2258,14 +2258,17 @@ Hash-Diff von 0; TXT und Minimaps der Level 1–9 haben null Diff gegen
 `origin/main`. Das ist eine Generator-Messung, keine native Performanceaussage.
 
 Issue #128 reduzierte die Unit-Suite im isolierten Vergleich von 252,770 s auf
-20,789 s. Vier `select_farthest`-Implementationen aktualisieren ihre
-Mindestabstände jetzt inkrementell; 150 deterministische Zufallsfälle je
-Generator stimmten mit der bisherigen Auswahl überein. Fünf Testklassen teilen
-ein Basisgitter über `CachedGeneratorTestCase` und mutieren tiefe Kopien.
-`make_map(grid)` verhindert dabei eine erneute Generierung, während der
-Standardaufruf ohne Argument und alle committed Karten byteidentisch bleiben.
+20,789 s; nach den Review-Nachträgen zu PR #129 sind es 19,652 s. Alle fünf
+Generatoren nutzen jetzt `generator_sampling.select_farthest` mit inkrementellen
+Mindestabständen und einheitlichem Guard für leeres `initial`. `SamplingTests`
+vergleicht 55 feste und deterministische Zufallsfälle je Generator mit einer
+naïven Referenz. Fünf Testklassen teilen ein Basisgitter über
+`CachedGeneratorTestCase` und mutieren tiefe Kopien. `make_map(grid)` existiert
+nur bei diesen fünf teuren Generatoren; Stadtpark und Industriebrache behalten
+ihre parameterlose Variante. Standardaufrufe und alle committed Karten bleiben
+byteidentisch.
 
-Verifiziert: 850/850 Behavior-Checks, 99/99 Unittests in 21,374 s, 12/12
+Verifiziert: 850/850 Behavior-Checks, 100/100 Unittests in 19,652 s, 12/12
 Detection-Tests, Luacheck 1.2.0 mit 0 Warnungen/0 Fehlern in 26 Dateien,
 Pyflakes ohne Befund und saubere Whitespace-Checks. Der Coverage-Lauf endete
 nach 781 s mit Exit 0 bei 309/309 Funktionen (100 %) und 5489/5531 Zeilen
