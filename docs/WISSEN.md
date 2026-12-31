@@ -2602,23 +2602,29 @@ sind vollstaendig aufgerufen: `graffiti.lua` 27/27, `agitator_mapgen/init.lua`
 älteren Lade-, Fallback- oder defensiven Pfaden, nicht zum neuen `#`-Code.
 Das ist ein gestubbter Lupa-/Lua-Lauf, keine native Luanti-Spielerfahrung.
 
-Issue #99 ergaenzt die Schuettelphase um ein sichtbares First-Person-Viewmodel.
-Acht deterministische Frames aus `tools/gen_spray_viewmodel.py` wechseln alle
-0,05 s in einem HUD-Bild; die bestehende relative `Arm_Right`-Animation bleibt
-fuer die Drittperson erhalten. Nur der ausgewaehlte Itemstack erhaelt waehrend
-der Phase `wield_image = "spray_can_hidden.png"`. Vorheriger Stack und
-Wield-Metadaten werden ueber Wield-Liste und -Index gesichert und bei
-Phasenende, Abbruch, Slot-Wechsel, Drehen und Logout restauriert. Eine
-dauerhaft animierte Wield-Textur oder ein globales `override_item` wird
-bewusst nicht verwendet.
+Issue #99 ergaenzt die Schuettelphase um eine sichtbare Wield-Animation. Nach
+User-Feedback wurde das zuerst gebaute HUD-Overlay vollstaendig verworfen:
+Die Dose soll wie das normale Held-item aussehen und sich bewegen. Das
+Craftitem besitzt deshalb eine animierte `wield_image` mit acht 128×128-Frames
+und 0,4 s Loopdauer. `tools/gen_spray_viewmodel.py` erzeugt dafuer den
+128×1024-Strip `spray_can_shake.png`; die bestehende relative
+`Arm_Right`-Animation bleibt fuer die Drittperson erhalten.
 
-Sieben neue Behavior-Checks in jetzt 55 Domaenen decken Start/Doppelstart,
-Frame-Folge, Phasenwechsel, Loslassen, Slot-Wechsel, Drehen und Logout ab.
-Zwei Generator-Tests pruefen byteidentische Reproduktion aller neun PNGs,
+Nur der ausgewaehlte Itemstack erhaelt waehrend der Phase per Metadatum den
+abweichenden Texturnamen `spray_can_shake.png`. Die Engine uebernimmt dabei
+nur den Namen und behaelt die Animationsdefinition des Craftitems. Die Frames
+laufen dadurch client-seitig ohne frameweise Stack-Updates oder wiederholte
+Item-Wechselanimationen. Start und Stopp schreiben jeweils genau einmal ueber
+Wield-Liste und -Index. Vorheriger Stack und Wield-Metadaten werden bei
+Phasenende, Abbruch, Slot-Wechsel, Drehen und Logout restauriert.
+
+Sieben Behavior-Checks in 55 Domaenen decken Start/Doppelstart, fehlende
+HUD-/Frame-Updates, Phasenwechsel, Loslassen, Slot-Wechsel, Drehen und Logout
+ab. Zwei Generator-Tests pruefen byteidentische Strip-Reproduktion,
 Transparenz, Symmetrie und unbeschnittene Frames. Verifiziert sind 891/891
-Behavior-Checks, 129/129 Unittests in 21,409 s, 12/12 Detection-Tests,
+Behavior-Checks, 129/129 Unittests in 21,831 s, 12/12 Detection-Tests,
 Luacheck mit 0 Warnungen/0 Fehlern in 86 Dateien, Pyflakes ohne Befund und
 saubere Whitespace-Checks. Auf ausdruecklichen User-Wunsch wurde kein
-Coverage-Lauf ausgefuehrt. Frame-Dateien und Restore-Logik sind im Stub
-geprueft; native Client-Darstellung und tatsaechliche Bewegungsfluessigkeit
-bleiben ein offener Playtest.
+Coverage-Lauf ausgefuehrt. Strip und Restore-Logik sind im Stub geprueft;
+native Client-Darstellung und tatsaechliche Bewegungsfluessigkeit bleiben
+ein offener Playtest.

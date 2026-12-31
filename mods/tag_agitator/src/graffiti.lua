@@ -96,34 +96,10 @@ local function wobble_start(job, player_name)
 	minetest.after(WOBBLE_INTERVAL, tick)
 end
 
-local VIEWMODEL_INTERVAL = 0.05
-local VIEWMODEL_FRAME_COUNT = 8
-local VIEWMODEL_HIDDEN_TEXTURE = "spray_can_hidden.png"
-
-local function viewmodel_frame(index)
-	return ("spray_can_shake_%d.png"):format(index)
-end
-
-local function viewmodel_tick(job, player_name)
-	if not job.viewmodel_active then
-		return
-	end
-	local player = minetest.get_player_by_name(player_name)
-	if not player then
-		job.viewmodel_active = false
-		return
-	end
-	job.viewmodel_tick = job.viewmodel_tick + 1
-	local frame = (job.viewmodel_tick % VIEWMODEL_FRAME_COUNT) + 1
-	player:hud_change(job.viewmodel_id, "text", viewmodel_frame(frame))
-	minetest.after(VIEWMODEL_INTERVAL, function()
-		viewmodel_tick(job, player_name)
-	end)
-end
+local VIEWMODEL_TEXTURE = "spray_can_shake.png"
 
 local function viewmodel_start(job, user, itemstack)
 	if not job or job.viewmodel_active or not user or not user:is_player()
-			or not user.hud_add or not user.hud_change
 			or not user.get_wield_list or not user.get_wield_index then
 		return
 	end
@@ -143,40 +119,21 @@ local function viewmodel_start(job, user, itemstack)
 	end
 	local meta = stack:get_meta()
 	local previous_image = meta:get_string("wield_image")
-	meta:set_string("wield_image", VIEWMODEL_HIDDEN_TEXTURE)
+	meta:set_string("wield_image", VIEWMODEL_TEXTURE)
 	inventory:set_stack(list, index, stack)
 	job.viewmodel_active = true
-	job.viewmodel_id = user:hud_add({
-		type = "image",
-		name = "tag_agitator_spray_viewmodel",
-		position = { x = 1, y = 1 },
-		offset = { x = -16, y = -16 },
-		alignment = { x = -1, y = -1 },
-		scale = { x = 1, y = 1 },
-		text = viewmodel_frame(1),
-		z_index = 20,
-	})
 	job.viewmodel_stack = stack
 	job.viewmodel_list = list
 	job.viewmodel_index = index
 	job.viewmodel_previous_image = previous_image
-	job.viewmodel_tick = 0
-	local player_name = user:get_player_name()
-	minetest.after(VIEWMODEL_INTERVAL, function()
-		viewmodel_tick(job, player_name)
-	end)
 end
 
 local function viewmodel_stop(job, player_name, player)
-	if not job or (not job.viewmodel_active and not job.viewmodel_id
-			and not job.viewmodel_stack) then
+	if not job or (not job.viewmodel_active and not job.viewmodel_stack) then
 		return
 	end
 	job.viewmodel_active = false
 	local p = player or minetest.get_player_by_name(player_name)
-	if job.viewmodel_id and p then
-		p:hud_remove(job.viewmodel_id)
-	end
 	if job.viewmodel_stack then
 		job.viewmodel_stack:get_meta():set_string("wield_image",
 			job.viewmodel_previous_image or "")
@@ -188,12 +145,10 @@ local function viewmodel_stop(job, player_name, player)
 			end
 		end
 	end
-	job.viewmodel_id = nil
 	job.viewmodel_stack = nil
 	job.viewmodel_list = nil
 	job.viewmodel_index = nil
 	job.viewmodel_previous_image = nil
-	job.viewmodel_tick = nil
 end
 
 local function wobble_stop(job, player_name, player)
@@ -572,6 +527,15 @@ end
 minetest.register_craftitem("tag_agitator:spray_can", {
 	description = S("Spruehdose (Symbol)"),
 	inventory_image = "spray_can.png",
+	wield_image = {
+		name = "spray_can.png",
+		animation = {
+			type = "vertical_frames",
+			aspect_w = 128,
+			aspect_h = 128,
+			length = 0.4,
+		},
+	},
 	stack_max = 1,
 	on_use = function(itemstack, user, pointed_thing)
 		return TagAgitator.graffiti.on_use_spray(itemstack, user,

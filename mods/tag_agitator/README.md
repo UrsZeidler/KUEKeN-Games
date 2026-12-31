@@ -17,8 +17,8 @@ Formspecs, i18n): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.m
 
 - **Sprühdose** auf Wand, Boden oder Decke anwenden: Zuerst wird die Dose
   geschüttelt (`shake_can.ogg`, Standard 3 s – sprühen ist vorher nicht bereit,
-  die Hand wackelt mit und ein achteiliges First-Person-HUD-Viewmodel schwenkt
-  die Dose sichtbar hin und her), dann steht der Spieler 3 Sekunden (Standard)
+  die Hand wackelt mit und das animierte Wield-Item schwenkt in der üblichen
+  Held-Darstellung hin und her), dann steht der Spieler 3 Sekunden (Standard)
   still und sprüht (`spray_hiss.ogg`) – Aufenthaltsdauer ist Risiko. Schaden,
   Waffenwechsel, Drehen um mehr als 30°, losgelassene Maustaste, Ausloggen,
   Verhaftung sowie Levelstart, -neustart und -ende brechen den Sprühvorgang ab.
@@ -92,14 +92,16 @@ Formspecs, i18n): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.m
   (keine Symbol-Befreiung).
 - Graffiti bleiben über Serverneustarts erhalten (`mod_storage`).
 
-Das Schüttel-Viewmodel (Issue #99) wechselt acht von
-`tools/gen_spray_viewmodel.py` erzeugte Frames alle 0,05 s. Während der Phase
-überdeckt eine transparente `wield_image`-Metadatenangabe nur am ausgewählten
-Itemstack das Standard-Wield-Item; die bestehende Drittperson-Animation auf
-`Arm_Right` bleibt zusätzlich aktiv. Phasenende und jeder Abbruch – einschließlich
-Slot-Wechsel, Drehen und Logout – entfernen das HUD und stellen das vorherige
-Wield-Bild sowie den ursprünglichen Stack wieder her. Die tatsächliche Darstellung
-und Bewegungsflüssigkeit im Client bleibt ein nativer Playtest.
+Die Schüttel-Animation (Issue #99) verwendet das echte Wield-Item statt eines
+HUD-Overlays. `tools/gen_spray_viewmodel.py` erzeugt acht Frames als vertikalen
+Strip `spray_can_shake.png`; die Client-Animation läuft mit 0,05 s pro Frame.
+Nur während der Phase überschreibt der ausgewählte Itemstack den Texturnamen
+per `wield_image`-Metadatum. Position, Skalierung und Rendering entsprechen
+damit dem normalen Held-item; die Drittperson-Animation auf `Arm_Right` bleibt
+zusätzlich aktiv. Phasenende und jeder Abbruch – einschließlich Slot-Wechsel,
+Drehen und Logout – stellen das vorherige Wield-Bild und den Stack wieder her.
+Die tatsächliche Darstellung und Bewegungsflüssigkeit im Client bleibt ein
+nativer Playtest.
 
 ## Settings
 

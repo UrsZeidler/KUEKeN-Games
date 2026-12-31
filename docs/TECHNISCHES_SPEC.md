@@ -204,30 +204,31 @@ Graffiti-Decals sind `upright_sprite`-Entities. Fallstricke:
     setzt `hear_sound` nur `look_target`/`look_timer`; `on_step` gibt der
     Blickrichtung für `HEAR_TURN_TIME` (3 s) Vorrang. CHASE wird nicht
     abgelenkt (er folgt bereits einem Spieler).
-- **First-Person-Schüttel-Viewmodel (Issue #99):** Zusätzlich zum
-  Drittperson-Wackeln zeigt die Schüttelphase ein HUD-Bild namens
-  `tag_agitator_spray_viewmodel` unten rechts. Acht deterministisch aus
-  `spray_can.png` erzeugte Frames (`tools/gen_spray_viewmodel.py`,
-  `spray_can_shake_1.png` bis `spray_can_shake_8.png`) wechseln alle 0,05 s;
-  die Bewegung ist in den Frames eingebacken, weil HUD-Images nicht rotieren.
-  Eine dauerhaft animierte `wield_image` wurde verworfen, weil sich ihr Start
-  und Stopp nicht sauber an die Spray-Phase binden lässt.
-- Während des Viewmodels erhält ausschließlich der ausgewählte Itemstack per
-  `ItemStack:get_meta()` ein `wield_image = "spray_can_hidden.png"`. Der Stack
-  wird über `get_wield_list()`/`get_wield_index()` in seinem Inventory-Slot
-  zurückgeschrieben; andere Stacks und Spieler bleiben unverändert. Gesichert
-  werden vorheriger Stack und Wield-Metadaten. `viewmodel_stop` entfernt das
-  HUD und restauriert beides bei Phasenwechsel, Loslassen, Schaden, Slot-
-  Wechsel, Drehen, Verhaftung, Level-Wechsel und Logout. `cancel_spray_name`
-  nimmt dafür optional das Spielerobjekt entgegen, damit der Logout nicht von
-  einem erfolgreichen Namens-Lookup abhängt. Die Reihenfolge beim Start ist
-  `wobble_start` vor `viewmodel_start`, damit die bisherigen Timer- und
-  Bone-Reihenfolgen erhalten bleiben.
-- Sieben Behavior-Checks decken Start/Doppelstart, Frame-Folge, Phasenwechsel,
-  Abbruch, Slot-Wechsel, Drehen und Logout ab. Zwei Generator-Tests prüfen
-  byteidentische Reproduktion, Transparenz, Symmetrie und unbeschnittene
-  Frames. Das ist ein gestubbter Test, kein Nachweis der nativen Client-
-  Darstellung oder Bewegungsflüssigkeit.
+- **Animiertes Wield-Item statt HUD (Issue #99):** Nach User-Feedback wurde das
+  erste HUD-Overlay verworfen. Die Dose wird jetzt über denselben
+  `WieldMeshSceneNode` wie das normale Held-item gerendert; Position,
+  Skalierung und Engine-Bewegung bleiben daher erhalten. Das Craftitem besitzt
+  eine `wield_image` mit `vertical_frames`, `aspect_w = 128`,
+  `aspect_h = 128` und `length = 0.4`. `tools/gen_spray_viewmodel.py` erzeugt
+  aus `spray_can.png` den 128×1024-Strip
+  `spray_can_shake.png` mit acht Frames zu je 0,05 s.
+- Nur während der Schüttelphase überschreibt der ausgewählte Itemstack per
+  `ItemStack:get_meta()` den Namen auf `wield_image = "spray_can_shake.png"`.
+  Die Engine übernimmt bei diesem Metadaten-Override nur den Bildnamen und
+  behält die Animationsdefinition des Craftitems (`inventory.cpp`,
+  `ItemStack::getWieldImage`; `itemdef.h`, `ItemImageDef::operator=`). Die
+  Frames laufen deshalb client-seitig, ohne wiederholte Metadaten- oder
+  Inventory-Updates und ohne daraus ausgelöste Item-Wechselanimationen. Start
+  und Stopp schreiben den Stack über `get_wield_list()`/`get_wield_index()`
+  jeweils genau einmal; andere Stacks und Spieler bleiben unverändert.
+- `viewmodel_stop` restauriert Bild und Stack bei Phasenwechsel, Loslassen,
+  Schaden, Slot-Wechsel, Drehen, Verhaftung, Level-Wechsel und Logout.
+  `cancel_spray_name` nimmt dafür optional das Spielerobjekt entgegen. Sieben
+  Behavior-Checks decken Start/Doppelstart, fehlende HUD-/Frame-Updates,
+  Phasenwechsel, Abbruch, Slot-Wechsel, Drehen und Logout ab. Zwei
+  Generator-Tests prüfen byteidentische Reproduktion des Strips, Transparenz,
+  Symmetrie und unbeschnittene Frames. Das ist ein gestubbter Test, kein
+  Nachweis der nativen Client-Darstellung oder Bewegungsflüssigkeit.
 
 ---
 

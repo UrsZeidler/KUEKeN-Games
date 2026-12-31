@@ -1,4 +1,4 @@
-"""Erzeugt die First-Person-Frames fuer die Schuettelphase aus spray_can.png."""
+"""Erzeugt den animierten Wield-Textur-Strip aus spray_can.png."""
 
 import hashlib
 from pathlib import Path
@@ -18,9 +18,8 @@ FRAMES = (
     (0, 0, -4),
     (-12, -3, -2),
 )
-TEXTURES = tuple(
-    f"spray_can_shake_{index}.png" for index in range(1, len(FRAMES) + 1)
-) + ("spray_can_hidden.png",)
+FRAME_SIZE = (128, 128)
+TEXTURES = ("spray_can_shake.png",)
 
 
 def generate_frames():
@@ -42,11 +41,13 @@ def generate_frames():
 
 def main():
     TEX_DIR.mkdir(parents=True, exist_ok=True)
-    for name, image in zip(TEXTURES, generate_frames()):
-        image.save(TEX_DIR / name)
-    Image.new("RGBA", (1, 1), (255, 255, 255, 0)).save(
-        TEX_DIR / "spray_can_hidden.png"
+    frames = list(generate_frames())
+    strip = Image.new(
+        "RGBA", (FRAME_SIZE[0], FRAME_SIZE[1] * len(frames)), (255, 255, 255, 0)
     )
+    for index, frame in enumerate(frames):
+        strip.paste(frame, (0, index * FRAME_SIZE[1]))
+    strip.save(TEX_DIR / TEXTURES[0])
     for name in TEXTURES:
         payload = (TEX_DIR / name).read_bytes()
         print(name, hashlib.sha256(payload).hexdigest())

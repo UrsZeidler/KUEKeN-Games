@@ -309,6 +309,7 @@ end
 
 function make_player(name, pos)
   local p = {name = name, pos = vnew(pos.x, pos.y, pos.z), hp = 20}
+  p.inventory_log = {}
   local meta = {}
   function meta:set_string(k, v) self[k] = tostring(v or "") end
   function meta:get_string(k) return self[k] or "" end
@@ -319,6 +320,7 @@ function make_player(name, pos)
     add_item = function(_, list, item) inv_main[item] = true; return item end,
     remove_item = function(_, list, item) inv_main[item] = nil end,
     set_stack = function(_, list, index, stack)
+      p.inventory_log[#p.inventory_log + 1] = {list = list, index = index, stack = stack}
       inv_slots[index] = stack
       if stack and stack.get_name then inv_main[stack:get_name()] = true end
       if index == (p.wield_index or 1) and p.wielded == nil then

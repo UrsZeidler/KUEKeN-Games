@@ -813,28 +813,29 @@ class SprayViewmodelTests(unittest.TestCase):
                     )
 
     def test_viewmodel_frames_haben_transparenz_und_bewegung(self):
+        strip = Image.open(
+            gen_spray_viewmodel.TEX_DIR / "spray_can_shake.png"
+        ).convert("RGBA")
+        width, height = gen_spray_viewmodel.FRAME_SIZE
+        self.assertEqual(
+            strip.size, (width, height * len(gen_spray_viewmodel.FRAMES))
+        )
         images = [
-            Image.open(gen_spray_viewmodel.TEX_DIR / name).convert("RGBA")
-            for name in gen_spray_viewmodel.TEXTURES[:-1]
+            strip.crop((0, index * height, width, (index + 1) * height))
+            for index in range(len(gen_spray_viewmodel.FRAMES))
         ]
         for image in images:
-            self.assertEqual(image.size, (128, 128))
             self.assertEqual(image.getpixel((0, 0))[3], 0)
             bbox = image.getchannel("A").getbbox()
             self.assertIsNotNone(bbox)
             self.assertGreater(bbox[0], 0)
             self.assertGreater(bbox[1], 0)
-            self.assertLess(bbox[2], 128)
-            self.assertLess(bbox[3], 128)
+            self.assertLess(bbox[2], width)
+            self.assertLess(bbox[3], height)
         self.assertEqual(images[1].tobytes(), images[7].tobytes())
         self.assertEqual(images[2].tobytes(), images[6].tobytes())
         self.assertEqual(images[3].tobytes(), images[5].tobytes())
         self.assertNotEqual(images[0].tobytes(), images[4].tobytes())
-        hidden = Image.open(
-            gen_spray_viewmodel.TEX_DIR / "spray_can_hidden.png"
-        ).convert("RGBA")
-        self.assertEqual(hidden.size, (1, 1))
-        self.assertEqual(hidden.getchannel("A").getextrema(), (0, 0))
 
 
 class StadionGeneratorTests(CachedGeneratorTestCase):

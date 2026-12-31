@@ -53,16 +53,15 @@ do
     pending = {}
   end
 
-  local function find_viewmodel(player)
-    local found_id, found_def, count = nil, nil, 0
+  local function hud_viewmodel_count(player)
+    local count = 0
     for index = 1, player.hud_n or 0 do
       local def = player["hud" .. index]
       if def and def.name == "tag_agitator_spray_viewmodel" then
-        found_id, found_def = index, def
         count = count + 1
       end
     end
-    return found_id, found_def, count
+    return count
   end
 
   local function wield_image(stack)
@@ -90,34 +89,35 @@ do
   end
 
   local player, job, stack, pointed, name = start("issue99start", "original_can.png")
-  local id, def, count = find_viewmodel(player)
   local first_ok = job ~= nil and job.viewmodel_active == true
-    and job.wobble_active == true and id ~= nil and count == 1
-    and def.text == "spray_can_shake_1.png"
-    and wield_image(stack) == "spray_can_hidden.png"
+    and job.wobble_active == true
+    and job.viewmodel_previous_image == "original_can.png"
+    and wield_image(stack) == "spray_can_shake.png"
     and wield_image(player:get_inventory():get_stack("main", 1))
-      == "spray_can_hidden.png"
+      == "spray_can_shake.png"
+    and #player.inventory_log == 1 and hud_viewmodel_count(player) == 0
   g.on_use_spray(nil, player, pointed, "LMB")
-  local _, _, count_after = find_viewmodel(player)
-  check("Issue #99: Schuettelstart zeigt genau ein Viewmodel und blendet Standard-Wield aus",
-    first_ok and g.active[name] == job and count_after == 1,
-    string.format("job=%s active=%s id=%s count=%d/%d frame=%s meta=%s",
+  check("Issue #99: Schuettelstart animiert das echte Wield-Item ohne HUD",
+    first_ok and g.active[name] == job and #player.inventory_log == 1
+      and hud_viewmodel_count(player) == 0,
+    string.format("job=%s active=%s writes=%d hud=%d meta=%s",
       tostring(job ~= nil), tostring(job and job.viewmodel_active),
-      tostring(id), count, count_after, tostring(def and def.text),
-      wield_image(stack)))
+      #player.inventory_log, hud_viewmodel_count(player), wield_image(stack)))
 
-  run_short_timers(1)
-  local _, second = find_viewmodel(player)
-  local second_text = second and second.text
-  run_short_timers(7)
-  local _, looped = find_viewmodel(player)
-  local looped_text = looped and looped.text
-  check("Issue #99: Viewmodel-Frames laufen und springen nach acht Ticks zum Start",
-    second_text == "spray_can_shake_2.png"
-      and looped_text == "spray_can_shake_1.png"
-      and g.active[name] == job,
-    string.format("second=%s loop=%s",
-      tostring(second_text), tostring(looped_text)))
+  run_short_timers(8)
+  local can = registered_craftitems["tag_agitator:spray_can"]
+  local image = can and can.wield_image
+  local animation = image and image.animation
+  local animation_ok = image ~= nil and image.name == "spray_can.png"
+    and animation ~= nil and animation.type == "vertical_frames"
+    and animation.aspect_w == 128 and animation.aspect_h == 128
+    and animation.length == 0.4
+  check("Issue #99: Client-Animation ohne HUD oder frameweise Stack-Updates",
+    animation_ok and job.viewmodel_tick == nil and #player.inventory_log == 1
+      and hud_viewmodel_count(player) == 0,
+    string.format("animation=%s tick=%s writes=%d hud=%d",
+      tostring(animation_ok), tostring(job.viewmodel_tick),
+      #player.inventory_log, hud_viewmodel_count(player)))
   cleanup(player)
 
   TagAgitator.config.spray_shake_duration = 0
@@ -126,58 +126,55 @@ do
   if phase then
     phase.f()
   end
-  id, def = find_viewmodel(player)
-  check("Issue #99: Phasenwechsel entfernt Viewmodel und stellt leere Wield-Metadaten her",
-    phase ~= nil and id == nil and job.viewmodel_active == false
-      and wield_image(stack) == ""
+  check("Issue #99: Phasenwechsel entfernt die Animation und stellt leere Wield-Metadaten her",
+    phase ~= nil and job.viewmodel_active == false and wield_image(stack) == ""
       and wield_image(player:get_inventory():get_stack("main", 1)) == ""
+      and #player.inventory_log == 2 and hud_viewmodel_count(player) == 0
       and g.active[name] == job,
-    string.format("phase=%s id=%s active=%s meta=%s",
-      tostring(phase ~= nil), tostring(id),
-      tostring(job.viewmodel_active), wield_image(stack)))
+    string.format("phase=%s active=%s writes=%d meta=%s",
+      tostring(phase ~= nil), tostring(job.viewmodel_active),
+      #player.inventory_log, wield_image(stack)))
   cleanup(player)
   TagAgitator.config.spray_shake_duration = 10
 
   player, job, stack, pointed, name = start("issue99release", "original_can.png")
   player:set_controls({LMB = false})
   run_globalsteps()
-  id = find_viewmodel(player)
-  check("Issue #99: Loslassen bricht ab und restauriert Viewmodel und Originalbild",
-    g.active[name] == nil and id == nil
-      and wield_image(stack) == "original_can.png"
+  check("Issue #99: Loslassen bricht ab und restauriert das Originalbild",
+    g.active[name] == nil and wield_image(stack) == "original_can.png"
       and wield_image(player:get_inventory():get_stack("main", 1))
-        == "original_can.png",
-    string.format("active=%s id=%s meta=%s",
-      tostring(g.active[name] ~= nil), tostring(id), wield_image(stack)))
+        == "original_can.png"
+      and #player.inventory_log == 2 and hud_viewmodel_count(player) == 0,
+    string.format("active=%s writes=%d meta=%s",
+      tostring(g.active[name] ~= nil), #player.inventory_log, wield_image(stack)))
   cleanup(player)
 
   player, job, stack, pointed, name = start("issue99slot", "original_can.png")
   local other = make_item_stack("default:dirt")
   player:set_wielded_item(other)
   run_globalsteps()
-  id = find_viewmodel(player)
   check("Issue #99: Slot-Wechsel restauriert alte Dose ohne neues Item zu ueberschreiben",
-    g.active[name] == nil and id == nil and player:get_wielded_item() == other
+    g.active[name] == nil and player:get_wielded_item() == other
       and player:get_inventory():get_stack("main", 1) == stack
-      and wield_image(stack) == "original_can.png",
-    string.format("active=%s id=%s current=%s slot=%s meta=%s",
-      tostring(g.active[name] ~= nil), tostring(id),
+      and wield_image(stack) == "original_can.png"
+      and #player.inventory_log == 2 and hud_viewmodel_count(player) == 0,
+    string.format("active=%s current=%s slot=%s writes=%d meta=%s",
+      tostring(g.active[name] ~= nil),
       tostring(player:get_wielded_item():get_name()),
       tostring(player:get_inventory():get_stack("main", 1) == stack),
-      wield_image(stack)))
+      #player.inventory_log, wield_image(stack)))
   cleanup(player)
 
   player, job, stack, pointed, name = start("issue99turn", "original_can.png")
   player.look_yaw = 1.0
   run_globalsteps()
-  id = find_viewmodel(player)
-  check("Issue #99: Drehen bricht ab und restauriert Viewmodel und Originalbild",
-    g.active[name] == nil and id == nil
-      and wield_image(stack) == "original_can.png"
+  check("Issue #99: Drehen bricht ab und restauriert das Originalbild",
+    g.active[name] == nil and wield_image(stack) == "original_can.png"
       and wield_image(player:get_inventory():get_stack("main", 1))
-        == "original_can.png",
-    string.format("active=%s id=%s meta=%s",
-      tostring(g.active[name] ~= nil), tostring(id), wield_image(stack)))
+        == "original_can.png"
+      and #player.inventory_log == 2 and hud_viewmodel_count(player) == 0,
+    string.format("active=%s writes=%d meta=%s",
+      tostring(g.active[name] ~= nil), #player.inventory_log, wield_image(stack)))
   cleanup(player)
 
   player, job, stack, pointed, name = start("issue99leave", "original_can.png")
@@ -190,14 +187,13 @@ do
       callback(player)
     end
   end
-  id = find_viewmodel(player)
-  check("Issue #99: Logout restauriert Viewmodel und Slot auch ohne Spieler-Lookup",
-    g.active[name] == nil and id == nil
-      and wield_image(stack) == "original_can.png"
+  check("Issue #99: Logout restauriert Wield und Slot auch ohne Spieler-Lookup",
+    g.active[name] == nil and wield_image(stack) == "original_can.png"
       and wield_image(player:get_inventory():get_stack("main", 1))
-        == "original_can.png",
-    string.format("active=%s id=%s meta=%s",
-      tostring(g.active[name] ~= nil), tostring(id), wield_image(stack)))
+        == "original_can.png"
+      and #player.inventory_log == 2 and hud_viewmodel_count(player) == 0,
+    string.format("active=%s writes=%d meta=%s",
+      tostring(g.active[name] ~= nil), #player.inventory_log, wield_image(stack)))
   cleanup(player)
 
   g.active = saved_active
