@@ -3,6 +3,8 @@
 from collections import deque
 from pathlib import Path
 
+from generator_sampling import distance_squared, select_farthest
+
 HERE = Path(__file__).resolve().parent
 GAME = HERE.parent
 LEVELS_DIR = GAME / "mods" / "agitator_mapgen" / "levels"
@@ -55,34 +57,6 @@ BENCH_CELLS = tuple(
 )
 COP_SPAWN_MIN_DISTANCE = 25
 COP_PAIR_MIN_DISTANCE = 15
-
-
-def distance_squared(a, b):
-    return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2
-
-
-def select_farthest(candidates, count, initial=()):
-    remaining = set(candidates) - set(initial)
-    reference = set(initial)
-    chosen = []
-    if not reference and remaining:
-        first = min(remaining)
-        chosen.append(first)
-        reference.add(first)
-        remaining.remove(first)
-    nearest = {
-        cell: min(distance_squared(cell, other) for other in reference)
-        for cell in remaining
-    }
-    while remaining and len(chosen) < count:
-        cell = max(remaining, key=lambda p: (nearest[p], -p[0], -p[1]))
-        chosen.append(cell)
-        reference.add(cell)
-        remaining.remove(cell)
-        for other in remaining:
-            nearest[other] = min(nearest[other], distance_squared(other, cell))
-    assert len(chosen) == count, ("Zu wenige Kandidaten", count, len(chosen))
-    return chosen
 
 
 def base_grid():

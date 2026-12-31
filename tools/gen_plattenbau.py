@@ -5,6 +5,8 @@ from collections import deque
 from pathlib import Path
 import math
 
+from generator_sampling import distance_squared, select_farthest
+
 HERE = Path(__file__).resolve().parent
 GAME = HERE.parent
 LEVELS_DIR = GAME / "mods" / "agitator_mapgen" / "levels"
@@ -44,34 +46,6 @@ def fill_rect(grid, rect, char):
     for x, z in rect_cells(rect):
         assert 0 <= x < SIZE and 0 <= z < SIZE, ("Ausserhalb", rect, (x, z))
         grid[z][x] = char
-
-
-def distance_squared(a, b):
-    return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2
-
-
-def select_farthest(candidates, count, initial=()):
-    remaining = sorted(set(candidates) - set(initial))
-    reference = set(initial)
-    chosen = []
-    if not reference and remaining:
-        first = remaining.pop(0)
-        chosen.append(first)
-        reference.add(first)
-    nearest = {}
-    if remaining and len(chosen) < count:
-        nearest = {
-            cell: min(distance_squared(cell, other) for other in reference)
-            for cell in remaining
-        }
-    while remaining and len(chosen) < count:
-        cell = max(remaining, key=lambda p: (nearest[p], -p[0], -p[1]))
-        chosen.append(cell)
-        remaining.remove(cell)
-        for other in remaining:
-            nearest[other] = min(nearest[other], distance_squared(other, cell))
-    assert len(chosen) == count, ("Zu wenige Kandidaten", count, len(chosen))
-    return chosen
 
 
 def block_intervals():

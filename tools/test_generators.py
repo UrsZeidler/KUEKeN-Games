@@ -2,6 +2,7 @@ import contextlib
 import copy
 import io
 import os
+import random
 import re
 import struct
 import subprocess
@@ -14,6 +15,7 @@ from PIL import Image, ImageDraw, ImageStat
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import generator_sampling
 import gen_altstadt as altstadt
 import gen_altstadt_texturen
 import gen_industrie_texturen
@@ -45,10 +47,69 @@ class CachedGeneratorTestCase(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        assert cls.generator is not None, f"generator fehlt in {cls.__name__}"
         cls._base_grid = cls.generator.make_grid()
 
     def base_grid(self):
         return copy.deepcopy(self._base_grid)
+
+
+class SamplingTests(unittest.TestCase):
+    modules = (altstadt, plattenbau, stadion, mall, regierung)
+
+    @staticmethod
+    def naive_select(candidates, count, initial):
+        remaining = sorted(set(candidates) - set(initial))
+        reference = set(initial)
+        chosen = []
+        if not reference and remaining:
+            first = remaining.pop(0)
+            chosen.append(first)
+            reference.add(first)
+        while remaining and len(chosen) < count:
+            cell = max(remaining, key=lambda p: (
+                min((p[0] - other[0]) ** 2 + (p[1] - other[1]) ** 2
+                    for other in reference),
+                -p[0], -p[1]))
+            chosen.append(cell)
+            reference.add(cell)
+            remaining.remove(cell)
+        assert len(chosen) == count, ("Zu wenige Kandidaten", count, len(chosen))
+        return chosen
+
+    @staticmethod
+    def outcome(function, candidates, count, initial):
+        try:
+            return "ok", function(candidates, count, initial)
+        except AssertionError as error:
+            return "assert", error.args
+
+    def test_select_farthest_matches_naive_reference(self):
+        rng = random.Random(128)
+        cells = [(x, z) for x in range(7) for z in range(7)]
+        cases = [
+            (set(), 0, set()),
+            ({(0, 0), (1, 1)}, 0, set()),
+            ({(0, 0), (1, 1)}, 1, set()),
+            ({(0, 0), (1, 1)}, 3, set()),
+            ({(0, 0), (1, 1)}, 1, {(1, 1)}),
+        ]
+        for _ in range(50):
+            candidates = set(rng.sample(cells, rng.randrange(len(cells) + 1)))
+            initial = set(rng.sample(cells, rng.randrange(6)))
+            remaining = candidates - initial
+            count = rng.randrange(len(remaining) + 3)
+            cases.append((candidates, count, initial))
+        for module in self.modules:
+            self.assertIs(module.select_farthest,
+                          generator_sampling.select_farthest)
+            for case, (candidates, count, initial) in enumerate(cases):
+                with self.subTest(module=module.__name__, case=case):
+                    expected = self.outcome(
+                        self.naive_select, candidates, count, initial)
+                    actual = self.outcome(
+                        module.select_farthest, candidates, count, initial)
+                    self.assertEqual(actual, expected)
 
 
 class LevelGeneratorTests(unittest.TestCase):
