@@ -38,10 +38,12 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `tag_agitator:`); niemals `tools/__pycache__/` committen, immer gezielt
   per Pfad adden.
 - **Tests (jeweils aus dem Repo-Root):** Abhängigkeiten mit
-  `pip install lupa pillow` installieren, danach
+  `pip install -r tools/requirements-test.txt` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 861/861 Behavior-Checks und 110/110 Unittests grün.
+  Stand: 861/861 Behavior-Checks und 116/116 Unittests grün.
+  Der Behavior-Einstieg lädt 51 Domänen aus `tools/ltest/domains/`; Engine-Stub,
+  Loader und gemeinsamer Mod-Katalog liegen ebenfalls unter `tools/ltest/`.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -2406,3 +2408,44 @@ Luacheck 1.2.0 mit 0 Warnungen/0 Fehlern in 26 Dateien, Pyflakes ohne Befund
 und saubere Whitespace-Checks. Der einmalige Abschluss-Coverage-Lauf nach
 14:08 min erreichte 311/311 Funktionen (100 %) und 5501/5543 Zeilen (99 %);
 alle neuen Cleanup-Pfade wurden ausgeführt.
+
+Issue #123 teilt die Testinfrastruktur ohne Änderung an produktivem Spielcode:
+`behavior_test.py` ist nur noch der Lupa-Einstieg. Der Engine-Stub liegt in
+`tools/ltest/stub.lua`, Coverage-Hook und -Dump sind ebenfalls separat. 51
+fachlich benannte Domänen unter `tools/ltest/domains/` ersetzen die beiden
+großen Inline-Chunks; keine Lua-Datei überschreitet 400 Zeilen. `loader.lua`
+und `loader.py` erhalten die ursprüngliche Lade- und Side-Effect-Reihenfolge.
+Sechs Scope-Umgebungen bilden die früheren Chunk- und Level-`do`-Locals ab;
+`manifest.py` pinnt ihre Elternbeziehung und die Domänenreihenfolge.
+
+`tools/ltest/mod_files.py` ist jetzt die gemeinsame Quelle für die direkten
+Behavior-Mods und die zusätzlichen indirekten Coverage-Dateien. Die CI
+installiert `lupa==2.9`, `pillow==13.0.0` und `pyflakes==4.1.0` ausschließlich
+aus `tools/requirements-test.txt`. `tools/README.md` dokumentiert die
+Lua-Abweichung: produktiv LuaJIT/Lua 5.1, CI/Detection Lua 5.4 mit `lua54c`,
+Behavior über Lupa 2.9 (bisherige Laufzeit Lua 5.5) mit `math.atan2`-Shim.
+Ein LuaJIT-Lauf wird nicht behauptet.
+
+Sechs neue Strukturtests pinnen Dateigrößen, Manifest und Scopes, Loader- und
+Random-Seed-Reihenfolge, Mod-Katalog, Dependency-Pins und Versionsdoku. Der
+Split-Lauf erreichte 861/861 Behavior-Checks; alle 861 PASS-Namen stimmten exakt
+in ihrer Reihenfolge mit der Issue-#121-Baseline überein. Verifiziert sind
+861/861 Behavior-Checks, 116/116 Unittests, 12/12 Detection-Tests, Luacheck
+1.2.0 mit 0 Warnungen/0 Fehlern in 82 Dateien, Pyflakes ohne Befund und
+saubere Whitespace-Checks. Auf ausdrücklichen User-Wunsch wurde für #123
+kein Coverage-Lauf ausgeführt.
+
+Review PR #134 (P2) bemängelte, dass die Strukturtests die Domänen nur als
+Mengen verglichen und eine Vertauschung trotz grüner Checks akzeptierten.
+`tools/ltest/expected_steps.txt` pinnt jetzt alle 51 Umgebung-/Domänenpaare in
+exakter Reihenfolge. `tools/ltest/expected_checks.txt` enthält die 861
+PASS-Namen aus der Base; `BehaviorLoader.verify_check_sequence()` vergleicht
+sie nach jedem Lauf eintragsweise und meldet die erste Abweichung. Die
+Review-Mutation `late_026` ↔ `late_027` ließ weiterhin alle 861 Einzel-Checks
+bestehen, scheiterte aber jetzt sowohl im Strukturtest als auch im
+Behavior-Lauf mit Exitcode 1 (PASS-Eintrag 698, erwarteter und tatsaechlicher
+Name im Fehler). Das Manifest wurde bytegenau restauriert. Eine zusaetzliche
+nicht-invasive Random-Call-Hook-Probe bestaetigte die 4.304 Aufrufe aus dem
+Review, wurde wegen ihrer gemessenen 105-s-Laufzeit aber nicht in den
+Standardlauf uebernommen; die Domänen- und PASS-Sequenz bleibt dadurch ohne
+nennenswerte zusaetzliche Laufzeit gepinnt.

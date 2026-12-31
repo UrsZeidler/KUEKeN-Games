@@ -19,7 +19,7 @@ jobs:
           python-version: "3.12"
 
       - name: Abhaengigkeiten installieren
-        run: pip install lupa pillow pyflakes==4.1.0
+        run: pip install -r tools/requirements-test.txt
 
       - name: Lua und Luacheck einrichten
         run: |

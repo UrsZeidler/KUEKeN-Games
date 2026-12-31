@@ -29,7 +29,7 @@ Text-Heuristik executable_lines() bleibt als Fallback, falls der
 Active-Dump fehlt.
 
 Ausfuehren (Repo-Root):  python3 tools/coverage.py
-Benötigt:   pip install lupa (wie tools/behavior_test.py)
+Benötigt:   pip install -r tools/requirements-test.txt
 """
 import io
 import os
@@ -41,34 +41,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 GAME_ROOT = os.path.dirname(HERE)
 
-# Wie behavior_test.py geladene Dateien, plus indirekt geladene
-# (minimap.lua via dofile in agitator_core/init.lua) und der Mod-
-# Einstiegspunkt (tag_agitator/init.lua).
-MOD_FILES = [
-    'mods/tag_agitator/src/config.lua',
-    'mods/tag_agitator/src/detection.lua',
-    'mods/tag_agitator/src/police_move.lua',
-    'mods/tag_agitator/src/police_perception.lua',
-    'mods/tag_agitator/src/police.lua',
-    'mods/tag_agitator/src/graffiti.lua',
-    'mods/tag_agitator/src/painter_path.lua',
-    'mods/tag_agitator/src/painter.lua',
-    'mods/tag_agitator/src/hud.lua',
-    'mods/tag_agitator/src/sprint.lua',
-    'mods/tag_agitator/src/cop_ai.lua',
-    'mods/tag_agitator/src/captured.lua',
-    'mods/tag_agitator/src/commands.lua',
-    'mods/tag_agitator/init.lua',
-    'mods/agitator_nodes/init.lua',
-    'mods/agitator_mapgen/init.lua',
-    'mods/agitator_npcs/init.lua',
-    'mods/agitator_npcs/wander.lua',
-    'mods/agitator_core/init.lua',
-    'mods/agitator_core/hud.lua',
-    'mods/agitator_core/players.lua',
-    'mods/agitator_core/menu.lua',
-    'mods/agitator_core/minimap.lua',
-]
+from ltest.mod_files import MOD_FILES
 
 
 def extract_functions(path):

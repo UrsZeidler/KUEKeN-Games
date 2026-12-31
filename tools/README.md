@@ -5,10 +5,12 @@ Mechaniken getestet werden. Alle Pfade relativ zum Repo-Root.
 
 | Skript | Aufgabe |
 |---|---|
-| `behavior_test.py` | Lupa-Smoke- und Verhaltenstests (861 Checks in mehreren Lua-Chunks: Mechaniken + statische Asset-/Meta-Checks): lädt alle Mods in einer gestubbten Minetest-Umgebung; produktive Stadion-, Mall- und Regierungs-Seeds prüfen eindeutige Wegpunkte und positive Routenlänge; die Mall prüft zusätzlich Glas, 6.576 Auslagen mit vier ladengenauen Plakaten unten auf y=2, L04 ohne Plakat und sechs Produktsorten, Shops, Wasser, zweistöckige Zäune, das prozedurale 2er-Lichtraster mit 3.393 Nodes und maximal zwei Nodes Abstand, emissives Wasser und Restlicht mit 6 bei maximal 14, 60 Passanten, Decke auf y=11, Flacker-ABM sowie 21 Leuchtreklamen mit 492 Basis-Nodes, 582 Varianten, vier deterministischen Schilder-ABMs und UV-Eckkacheln, Zaun-Sprühschutz sowie stillem Schaufensteralarm ausschließlich mit freier `PATROL`-Patrouille, Fenstersuche, zweitem Alarm ohne Umleitung des ersten Cops und unverändertem Verdacht inklusive HUD-Rücksetzung. Level 10 prüft 256er-Meta und Origins, 30 Cops, 40 Passanten, Kanzleramt mit halb hoher kollisionsaktiver Doppelglastür, offener Nische dahinter und vier Nodes langen, korrekt seitigen Fahnen, helle Regierungsmaterialien an Kubus und H-Häusern, durchgehende Hüllen, keine zusätzlichen Wandlampen, 22 geschlossene Haustüren an Straßenseiten, vier Säulen, acht Großbäume, freie Mittelachse und Wegeschneisen, Brunnenring, korrigierte Warnschildkacheln, 52.633 erreichte Spielerzellen, versiegelte H- und K-Innenräume, NPC-Rasensperre, 800 Wanderziele und 200 integrierte Bewegungsschritte ohne Raseneintritt, stillen Rasenalarm bei Betreten und Sprühstart mit gemeinsamem Acht-Sekunden-Cooldown, Menü, Symbolabstand, Auto-Advance und finalen Sieg. Issue #122 prüft fünf Settings-Fälle gegen sieben Kartenformen von 16×16 bis 256×256 an Mittelposition und allen Ecken, einschließlich achsenweiser Zentrierung, Setting-Clamps, Basis-Offsets, Eigen-Punkt und escaped Resize. Issue #124 prüft den erklaerenden leeren Menuefall sowie Bruchsekunden in Menue und Levelstart. Issue #121 prüft das Löschen letzter Chase-Einträge und den Cooldown-Logout ohne aktiven Job. `pip install lupa && python3 tools/behavior_test.py` — auch als CI-Workflow (`.github/workflows/tests.yml`) |
-| `coverage.py` | Coverage-Messung: startet `behavior_test.py` im Coverage-Modus (`KUEKEN_COVERAGE=1`, Debug-Hook) und listet pro Mod-Datei die nie aufgerufenen Funktionen UND nie ausgefuehrten Zeilen. Zeilen-Nenner = Lua-Activelines am Call-Event (strukturelle Zeilen per Konstruktion ausgeschlossen, Review PR #67 P1; Mask per `KUEKEN_COVERAGE_MASK`, Default `cl`) — Gap-Indikator fuer Refactorings, kein Verhaltensbeweis. `python3 tools/coverage.py` (Laufzeit ca. 13 min; Source/Activelines werden pro Funktion gecacht, Alt-/Neu-Dumps sind identisch) |
+| `behavior_test.py` | Lupa-Smoke- und Verhaltenstests (861 Checks in 51 Domänen unter `tools/ltest/domains/`: Mechaniken + statische Asset-/Meta-Checks): lädt alle Mods in einer gestubbten Minetest-Umgebung; produktive Stadion-, Mall- und Regierungs-Seeds prüfen eindeutige Wegpunkte und positive Routenlänge; die Mall prüft zusätzlich Glas, 6.576 Auslagen mit vier ladengenauen Plakaten unten auf y=2, L04 ohne Plakat und sechs Produktsorten, Shops, Wasser, zweistöckige Zäune, das prozedurale 2er-Lichtraster mit 3.393 Nodes und maximal zwei Nodes Abstand, emissives Wasser und Restlicht mit 6 bei maximal 14, 60 Passanten, Decke auf y=11, Flacker-ABM sowie 21 Leuchtreklamen mit 492 Basis-Nodes, 582 Varianten, vier deterministischen Schilder-ABMs und UV-Eckkacheln, Zaun-Sprühschutz sowie stillem Schaufensteralarm ausschließlich mit freier `PATROL`-Patrouille, Fenstersuche, zweitem Alarm ohne Umleitung des ersten Cops und unverändertem Verdacht inklusive HUD-Rücksetzung. Level 10 prüft 256er-Meta und Origins, 30 Cops, 40 Passanten, Kanzleramt mit halb hoher kollisionsaktiver Doppelglastür, offener Nische dahinter und vier Nodes langen, korrekt seitigen Fahnen, helle Regierungsmaterialien an Kubus und H-Häusern, durchgehende Hüllen, keine zusätzlichen Wandlampen, 22 geschlossene Haustüren an Straßenseiten, vier Säulen, acht Großbäume, freie Mittelachse und Wegeschneisen, Brunnenring, korrigierte Warnschildkacheln, 52.633 erreichte Spielerzellen, versiegelte H- und K-Innenräume, NPC-Rasensperre, 800 Wanderziele und 200 integrierte Bewegungsschritte ohne Raseneintritt, stillen Rasenalarm bei Betreten und Sprühstart mit gemeinsamem Acht-Sekunden-Cooldown, Menü, Symbolabstand, Auto-Advance und finalen Sieg. Issue #122 prüft fünf Settings-Fälle gegen sieben Kartenformen von 16×16 bis 256×256 an Mittelposition und allen Ecken, einschließlich achsenweiser Zentrierung, Setting-Clamps, Basis-Offsets, Eigen-Punkt und escaped Resize. Issue #124 prüft den erklaerenden leeren Menuefall sowie Bruchsekunden in Menue und Levelstart. Issue #121 prüft das Löschen letzter Chase-Einträge und den Cooldown-Logout ohne aktiven Job. `pip install -r tools/requirements-test.txt && python3 tools/behavior_test.py` — auch als CI-Workflow (`.github/workflows/tests.yml`) |
+| `coverage.py` | Coverage-Messung auf Basis desselben `ltest/mod_files.py`-Katalogs: startet `behavior_test.py` im Coverage-Modus (`KUEKEN_COVERAGE=1`, Debug-Hook) und listet pro Mod-Datei die nie aufgerufenen Funktionen UND nie ausgefuehrten Zeilen. Zeilen-Nenner = Lua-Activelines am Call-Event (strukturelle Zeilen per Konstruktion ausgeschlossen, Review PR #67 P1; Mask per `KUEKEN_COVERAGE_MASK`, Default `cl`) — Gap-Indikator fuer Refactorings, kein Verhaltensbeweis. `python3 tools/coverage.py` (Laufzeit ca. 13 min; Source/Activelines werden pro Funktion gecacht, Alt-/Neu-Dumps sind identisch) |
+| `ltest/` | Getrennter Engine-Stub (`stub.lua`), gemeinsame Loader (`loader.lua`, `loader.py`), Scope-/Reihenfolge-Manifest und 51 fachlich benannte Behavior-Domänen; `mod_files.py` speist direkt ladende Mods und indirekte Coverage-Dateien aus einer Quelle. `expected_steps.txt` pinnt die exakte Domänenreihenfolge, `expected_checks.txt` alle 861 PASS-Namen; der Loader meldet die erste Abweichung. Keine Lua-Datei überschreitet 400 Zeilen. |
 | `test_coverage_lines.py` | Probe-Unittests fuer die Zeilen-Coverage-Metrik (Activelines-Nenner): strukturelle Zeilen raus, echte Zweig-Luecken rein, Mehrzeilen-Attribution. `python3 -m unittest discover -s tools -p "test_*.py"` |
-| `test_generators.py` | Generator-, PNG-Decoder-, Determinismus- und Doku-Konsistenz-Tests einschließlich rahmen-/kreuzfreiem Glas, vier Plakat-Zuordnungen und L04 ohne Plakat (104 Tests; mit `test_coverage_lines.py` aktuell 110/110 im Gesamtlauf): `pip install pillow && python3 -m unittest discover -s tools -p "test_*.py"` — ebenfalls als CI-Workflow |
+| `test_ltest.py` | Struktur-Tests für Domänengröße und -reihenfolge, getrennte Original-Chunk-Scopes, festen Random-Seed, gemeinsamen Mod-Katalog, Dependency-Pins und dokumentierte Lua-Versionen (Issue #123). |
+| `test_generators.py` | Generator-, PNG-Decoder-, Determinismus- und Doku-Konsistenz-Tests einschließlich rahmen-/kreuzfreiem Glas, vier Plakat-Zuordnungen und L04 ohne Plakat (104 Tests; mit `test_coverage_lines.py` und `test_ltest.py` aktuell 116/116 im Gesamtlauf): `pip install -r tools/requirements-test.txt && python3 -m unittest discover -s tools -p "test_*.py"` — ebenfalls als CI-Workflow |
 | `generator_sampling.py` | gemeinsame deterministische Farthest-Point-Auswahl und Distanzfunktion für Altstadt, Plattenbau, Stadion, Mall und Regierung; inkrementelle Mindestabstände, Guard für leeres `initial` und Property-Test gegen eine naïve Referenz |
 | `gen_industriebrache.py` | erzeugt `level1.txt` („Industriebrache": Fabrikhallen, runder Schornstein, drei Spruehziele; Issue #103) |
 | `gen_level_maps.py` | erzeugt `level2.txt` („Stadtviertel") und `level4.txt` („Nachtlevel") |
@@ -43,14 +45,33 @@ Mechaniken getestet werden. Alle Pfade relativ zum Repo-Root.
   `agitator_npcs`.
 - Python: `pyflakes $(git ls-files '*.py')`.
 - Beide Checks laufen in `.github/workflows/tests.yml`. Getestet sind Luacheck
-  1.2.0 und Pyflakes 4.1.0; die CI installiert diese Versionen.
+  1.2.0 und Pyflakes 4.1.0; die CI installiert diese Versionen. Die ausgelagerten
+  Testdomänen tragen `-- luacheck: ignore`, weil ihre früheren Chunk-Locals über
+  Loader-Umgebungen aufgelöst werden; sie waren zuvor als Python-Strings ohnehin
+  nicht von Luacheck erfasst. Produktive Mods bleiben unverändert vollständig
+  einer Luacheck-Prüfung unterzogen, Syntax und Verhalten der Domänen prüft die
+  Behavior-Suite.
 
 ## Laufzeit und CI
 
-Die Behavior-Suite dauert mit Level 10 in der Sandbox etwa 20 s. Der Lauf der
-vollständigen 110 Unittests dauerte zuletzt 21,161 s. Der
+Die Behavior-Suite dauert mit Level 10 in der Sandbox etwa 20 s. Vor dem
+Refactoring dauerten 110 Unittests 21,161 s; nach Issue #123 sind es 116. Der
 ursprüngliche isolierte Vorher/nachher-Vergleich zu Issue #128 maß 252,770 s
 gegenüber 20,789 s.
+
+### Lua-Versionen und Dependency-Pins
+
+- Produktiv läuft Luanti mit **LuaJIT / Lua 5.1**. Dort ist `math.atan2`
+  vorhanden; der Produktivcode nutzt es an sieben Stellen in sechs Dateien.
+- CI und Detection-Test verwenden **Lua 5.4**, `.luacheckrc` den Standard
+  `lua54c` mit Luacheck 1.2.0.
+- Die Behavior-Suite läuft über **Lupa 2.9**; die bisher verwendete
+  Lupa-Laufzeit bettet **Lua 5.5** ein. `stub.lua` enthält den bisherigen
+  `math.atan2`-Shim. Das ist kein LuaJIT-Lauf: Lua-5.4-only-Syntax und
+  Lua-5.1-Fallstricke sind durch diese Suite nicht vollständig abgedeckt.
+- `tools/requirements-test.txt` pinnt sämtliche direkten Python-Testabhängigkeiten:
+  `lupa==2.9`, `pillow==13.0.0` und `pyflakes==4.1.0`. Die CI installiert
+  ausschließlich diese Datei.
 
 `generator_sampling.select_farthest` wird von Altstadt, Plattenbau, Stadion,
 Mall und Regierung gemeinsam genutzt. Die Funktion hält den Mindestabstand je
@@ -78,6 +99,12 @@ Job. Eine Parallelisierung der Jobs bleibt optional, ist für das Laufziel aus
 - Deterministisch halten: Karten/Texturen werden committet, aber jede Änderung
   läuft über den Generator (nie von Hand in generierte Dateien).
 - `__pycache__/` bleibt untracked.
-- Tests erweitern heißt: Spielmechanik in `behavior_test.py`, Generator- und
-  Decoder-Logik in `test_generators.py` ergänzen; Lua-Blöcke mit vielen Locals
-  in `do ... end` kapseln (Chunk-Limit).
+- Tests erweitern heißt: Spielmechanik in der passenden Datei unter
+  `tools/ltest/domains/` ergänzen und bei neuen Domänen oder Scopes auch
+  `tools/ltest/manifest.py` anpassen; Generator- und Decoder-Logik bleibt in
+  `test_generators.py`. Keine neuen Monolith-Chunks in `behavior_test.py`.
+  Die Reihenfolge der `math.random`-Züge ist eine Invariante; der feste Seed
+  steht ausschließlich in `tools/ltest/stub.lua`. Bei bewussten Domänen- oder
+  Check-Änderungen sind `expected_steps.txt` und `expected_checks.txt`
+  entsprechend zu aktualisieren; der Behavior-Lauf vergleicht die PASS-Namen
+  eintragsweise und bricht bei der ersten Abweichung ab.
