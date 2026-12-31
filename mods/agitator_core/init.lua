@@ -58,7 +58,7 @@ local function in_level_area(pos)
 		return false
 	end
 	local origin = agitator_mapgen.level_origin(agitator.current_level)
-	-- Tatsaechliche Kartenmasse statt der LEVEL_SIZE-Konstante
+	-- Tatsaechliche Kartenmasse statt fester 128er-Groesse
 	-- (Issue #49): bei abweichenden Kartenformaten waere die Pruefung
 	-- gegen 128 sonst falsch.
 	local w, h = agitator_mapgen.level_size(agitator.current_level)

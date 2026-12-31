@@ -41,7 +41,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install -r tools/requirements-test.txt` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 861/861 Behavior-Checks und 116/116 Unittests grün.
+  Stand: 861/861 Behavior-Checks und 117/117 Unittests grün.
   Der Behavior-Einstieg lädt 51 Domänen aus `tools/ltest/domains/`; Engine-Stub,
   Loader und gemeinsamer Mod-Katalog liegen ebenfalls unter `tools/ltest/`.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
@@ -2449,3 +2449,25 @@ nicht-invasive Random-Call-Hook-Probe bestaetigte die 4.304 Aufrufe aus dem
 Review, wurde wegen ihrer gemessenen 105-s-Laufzeit aber nicht in den
 Standardlauf uebernommen; die Domänen- und PASS-Sequenz bleibt dadurch ohne
 nennenswerte zusaetzliche Laufzeit gepinnt.
+
+Issue #112 wird nur im Teilbereich LEVEL_SIZE bereinigt; die uebrigen Punkte
+bleiben offen. Der Perimeter-Test in `early_001_start_level_1_ok.lua` nutzt
+jetzt `agitator_mapgen.level_size(1)` statt der festen Legacy-Konstante. Die
+ungenutzte Konstante `agitator_mapgen.LEVEL_SIZE = 128` ist entfernt; zwei
+aktive Kommentare und die Core-Doku beschreiben die Kartenmasse nur noch als
+Alternative zu einer festen 128er-Groesse. Ein neuer Konsistenztest prueft alle
+produktiven Mods und Behavior-Domaenen auf verbleibende `LEVEL_SIZE`-Verweise
+und pinnt den `level_size(1)`-Zugriff. Vor dem Fix scheiterte er an genau den
+vier alten Verweisen und am Perimeter-Zugriff, danach ist er gruen.
+
+Der bereits vorhandene Load-Zeit-Assert gegen Level-Ueberlappung und die
+Origin-Tests bleiben unveraendert. Die Parametrisierung der fest auf 192 oder
+256 ausgelegten Generatoren sowie die native Menue-Lesbarkeit sind weiterhin
+offene, groessere Restpunkte aus #112; der zugehoerige PR referenziert das Issue
+deshalb nur und schliesst es nicht. Verifiziert sind 861/861 Behavior-Checks,
+117/117 Unittests in 20,230 s, 12/12 Detection-Tests, Luacheck mit 0
+Warnungen/0 Fehlern in 82 Dateien, Pyflakes ohne Befund und saubere
+Whitespace-Checks. Der einmalige Abschluss-Coverage-Lauf nach 15:20 min
+erreichte 311/311 Funktionen (100 %) und 5500/5542 Zeilen (99 %);
+`agitator_mapgen/init.lua` kommt auf 40/40 Funktionen und 1309/1314 Zeilen,
+`agitator_core/init.lua` auf 24/24 Funktionen und 355/356 Zeilen.

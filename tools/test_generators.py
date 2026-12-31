@@ -210,6 +210,30 @@ class DocumentationConsistencyTests(unittest.TestCase):
         self.assertIn("[`minor-changes.md`](../minor-changes.md)", knowledge)
         self.assertTrue(os.path.isfile(os.path.join(ROOT, "minor-changes.md")))
 
+    def test_level_size_legacy_constant_is_removed(self):
+        active_paths = [
+            "mods/agitator_mapgen/init.lua",
+            "mods/agitator_core/init.lua",
+            "mods/agitator_core/README.md",
+        ]
+        domain_root = os.path.join(ROOT, "tools", "ltest", "domains")
+        active_paths.extend(
+            os.path.join("tools", "ltest", "domains", filename)
+            for filename in os.listdir(domain_root) if filename.endswith(".lua")
+        )
+        for path in active_paths:
+            with self.subTest(path=path):
+                self.assertFalse(
+                    "LEVEL_SIZE" in self.read(path), f"LEVEL_SIZE in {path}"
+                )
+        perimeter = self.read(
+            "tools/ltest/domains/early_001_start_level_1_ok.lua"
+        )
+        self.assertTrue(
+            "s = agitator_mapgen.level_size(1)" in perimeter,
+            "Perimeter nutzt nicht level_size(1)",
+        )
+
     def test_issue_121_init_and_dead_exports_removed(self):
         init = self.read("mods/tag_agitator/init.lua")
         self.assertIn("TagAgitator.graffiti.load()", init)

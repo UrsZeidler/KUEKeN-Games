@@ -75,8 +75,8 @@ do
     reg_hud.text ~= nil and reg_hud.text:sub(1, 9) == "[combine:",
     tostring(reg_hud.text and reg_hud.text:sub(1, 20)))
 
-  -- Punkt 2: in_level_area nutzt die Kartenmasse (w/h) statt der
-  -- LEVEL_SIZE-Konstante 128. Die Dimensions-Checks laufen hinter
+  -- Punkt 2: in_level_area nutzt die Kartenmasse (w/h) statt einer
+  -- festen 128er-Groesse. Die Dimensions-Checks laufen hinter
   -- einem Export-Guard (Muster wie bei rng_for/parse_level_file).
   check("in_level_area: fuer Tests exportiert (#49)",
     agitator.in_level_area ~= nil)
