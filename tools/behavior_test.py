@@ -13178,6 +13178,18 @@ do
     { 8, 42, 37, 84 }, { 218, 42, 247, 84 },
     { 8, 125, 22, 228 }, { 233, 125, 247, 228 },
   }
+  local h_door_list10 = {
+    { 82, 46, 0, 1 }, { 82, 8, 0, -1 }, { 62, 27, -1, 0 },
+    { 172, 46, 0, 1 }, { 172, 8, 0, -1 }, { 191, 27, 1, 0 },
+    { 22, 84, 0, 1 }, { 22, 42, 0, -1 }, { 8, 63, -1, 0 }, { 37, 63, 1, 0 },
+    { 232, 84, 0, 1 }, { 232, 42, 0, -1 }, { 218, 63, -1, 0 }, { 247, 63, 1, 0 },
+    { 15, 228, 0, 1 }, { 15, 125, 0, -1 }, { 8, 176, -1, 0 }, { 22, 176, 1, 0 },
+    { 240, 228, 0, 1 }, { 240, 125, 0, -1 }, { 233, 176, -1, 0 }, { 247, 176, 1, 0 },
+  }
+  local h_door_at10 = {}
+  for _, door in ipairs(h_door_list10) do
+    h_door_at10[door[1] .. "," .. door[2]] = true
+  end
   local function h_material10(x, z, y)
     for _, region in ipairs(h_regions10) do
       if x >= region[1] and x <= region[3]
@@ -13194,7 +13206,7 @@ do
     end
     return "air"
   end
-  local lamp_count10 = 0
+  local lamp_count10, door_pairs10 = 0, 0
   for z = 0, 255 do
     for x = 0, 255 do
       local c = map_char10(x, z)
@@ -13222,9 +13234,18 @@ do
         if boundary then
           for y = 1, 12 do
             local expected = h_material10(x, z, y)
+            if h_door_at10[x .. "," .. z] and y == 1 then
+              expected = "agitator_nodes:government_door_lower"
+            elseif h_door_at10[x .. "," .. z] and y == 2 then
+              expected = "agitator_nodes:government_door_upper"
+            end
             geometry_expect10(nm10(x, y, z) == expected,
               string.format("H-Wand %d,%d y=%d %s", x, z, y, expected))
           end
+        end
+        if nm10(x, 1, z) == "agitator_nodes:government_door_lower"
+            and nm10(x, 2, z) == "agitator_nodes:government_door_upper" then
+          door_pairs10 = door_pairs10 + 1
         end
         geometry_expect10(nm10(x, 13, z) == "agitator_nodes:government_roof", "H-Dach")
         local second_ring = not boundary and (h_shell10(x - 1, z)
@@ -13334,6 +13355,25 @@ do
   geometry_expect10(nm10(128, 12, 20) == "air", "Kubus innen nicht hohl")
   check("Level 10 Regierung: Regierungsmaterialien, H-Huellen, Nische, Fahnen, Grossbaeume, Brunnen und Schilder zellgenau",
     geometry10, geometry_bad10)
+
+  local doors_ok10 = door_pairs10 == 22 and #h_door_list10 == 22
+  for _, door in ipairs(h_door_list10) do
+    local x, z, ox, oz = door[1], door[2], door[3], door[4]
+    doors_ok10 = doors_ok10
+      and nm10(x, 1, z) == "agitator_nodes:government_door_lower"
+      and nm10(x, 2, z) == "agitator_nodes:government_door_upper"
+      and road10(map_char10(x + ox, z + oz))
+      and nm10(x + ox, 1, z + oz) == "air"
+      and nm10(x + ox, 2, z + oz) == "air"
+  end
+  for _, part in ipairs({ "lower", "upper" }) do
+    local def = registered_nodes["agitator_nodes:government_door_" .. part]
+    doors_ok10 = doors_ok10 and def ~= nil and def.walkable == true
+      and def.groups ~= nil and def.groups.unbreakable == 1
+      and def.tiles[1] == "agitator_door_" .. part .. ".png"
+  end
+  check("Level 10 Regierung: 22 geschlossene Haustueren an den Strassenseiten",
+    doors_ok10, string.format("pairs=%d", door_pairs10))
 
   local lawn_def10 = registered_nodes["agitator_nodes:government_lawn"]
   local water_def10 = registered_nodes["agitator_nodes:government_water"]
@@ -13604,7 +13644,7 @@ do
       and vector.distance(near10.last_known, target10) < 0.01
     agitator.check_grass_alarms(1.0)
     local standing_ok10 = near10.state == "CHASE" and far10.state == "PATROL"
-    check("Level 10 Regierung: Rasenalarm nur beim Betreten, naechster freier Cop und stumm",
+    check("Level 10 Regierung: Rasenalarm beim Betreten, naechster freier Cop und stumm",
       entry_ok10 and standing_ok10 and #played_sounds == alarm_sounds10,
       string.format("outside=%s entry=%s standing=%s near=%s far=%s sounds=+%d",
         tostring(outside_ok10), tostring(entry_ok10), tostring(standing_ok10),
@@ -13638,6 +13678,108 @@ do
       search_ok10,
       string.format("searching=%s target=%s",
         tostring(near10.searching), tostring(near10.search_target ~= nil)))
+
+    do
+      local saved_spray_active10 = TagAgitator.graffiti.active
+      local saved_spray_cooldowns10 = TagAgitator.graffiti.cooldowns
+      local saved_shake10 = TagAgitator.config.spray_shake_sound
+      TagAgitator.graffiti.active = {}
+      TagAgitator.graffiti.cooldowns = {}
+      TagAgitator.config.spray_shake_sound = ""
+      near10.state, far10.state = "PATROL", "PATROL"
+      near10.target, far10.target = nil, nil
+      near10.last_known, far10.last_known = nil, nil
+      near10.searching, far10.searching = false, false
+      agitator.reset_grass_alarms()
+      players_list = { player10 }
+      player10:set_pos(outside10)
+      local spray_under10 = vector.new(target10.x, 0, target10.z)
+      local spray_point10 = {
+        type = "node", under = spray_under10,
+        above = vector.new(target10.x, 1, target10.z),
+      }
+      local spray_can10 = registered_craftitems["tag_agitator:spray_can"]
+      local function start_spray10(point)
+        spray_can10.on_use(nil, player10, point)
+        return TagAgitator.graffiti.active["regierung_grass"]
+      end
+      local spray_sounds10 = #played_sounds
+      local first_job10 = start_spray10(spray_point10)
+      local first_ok10 = first_job10 ~= nil and near10.state == "CHASE"
+        and far10.state == "PATROL" and near10.target == nil
+        and near10.searching == false and near10.last_known ~= nil
+        and vector.distance(near10.last_known, target10) < 0.01
+      local first_target10 = near10.last_known and vector.new(
+        near10.last_known.x, near10.last_known.y, near10.last_known.z)
+      local duplicate_job10 = start_spray10(spray_point10)
+      local duplicate_ok10 = duplicate_job10 == first_job10
+        and near10.state == "CHASE" and far10.state == "PATROL"
+      TagAgitator.graffiti.cancel_spray(player10)
+      local second_job10 = start_spray10(spray_point10)
+      local cooldown_ok10 = second_job10 ~= nil and second_job10 ~= first_job10
+        and near10.state == "CHASE" and far10.state == "PATROL"
+      TagAgitator.graffiti.cancel_spray(player10)
+      agitator.check_grass_alarms(8.2)
+      local third_job10 = start_spray10(spray_point10)
+      local second_ok10 = third_job10 ~= nil and near10.state == "CHASE"
+        and far10.state == "CHASE" and far10.last_known ~= nil
+        and vector.distance(far10.last_known, target10) < 0.01
+        and first_target10 ~= nil and near10.last_known ~= nil
+        and vector.distance(near10.last_known, first_target10) < 0.01
+      TagAgitator.graffiti.cancel_spray(player10)
+      check("Level 10 Regierung: Spruehstart auf Rasen alarmiert naechsten Cop stumm",
+        first_ok10 and duplicate_ok10 and #played_sounds == spray_sounds10,
+        string.format("first=%s duplicate=%s near=%s far=%s sounds=+%d",
+          tostring(first_ok10), tostring(duplicate_ok10),
+          near10.state, far10.state, #played_sounds - spray_sounds10))
+      check("Level 10 Regierung: Spruehalarm teilt Cooldown und nimmt spaeter naechsten freien Cop",
+        cooldown_ok10 and second_ok10 and #played_sounds == spray_sounds10,
+        string.format("cooldown=%s second=%s near=%s far=%s sounds=+%d",
+          tostring(cooldown_ok10), tostring(second_ok10),
+          near10.state, far10.state, #played_sounds - spray_sounds10))
+
+      local ordinary_under10 = nil
+      local ordinary_z10 = 1
+      while ordinary_z10 <= 254 and not ordinary_under10 do
+        for x = 1, 254 do
+          if map_char10(x, ordinary_z10) == "H"
+              and nm10(x, 0, ordinary_z10) == "agitator_nodes:grass" then
+            ordinary_under10 = vector.new(origin10.x + x, 0, origin10.z + ordinary_z10)
+            break
+          end
+        end
+        ordinary_z10 = ordinary_z10 + 1
+      end
+      near10.state, far10.state = "PATROL", "PATROL"
+      near10.target, far10.target = nil, nil
+      near10.last_known, far10.last_known = nil, nil
+      near10.searching, far10.searching = false, false
+      agitator.reset_grass_alarms()
+      player10:set_pos(outside10)
+      local ordinary_job10 = ordinary_under10 and start_spray10({
+        type = "node", under = ordinary_under10,
+        above = vector.new(ordinary_under10.x, 1, ordinary_under10.z),
+      })
+      local ordinary_spray_ok10 = ordinary_job10 ~= nil
+        and near10.state == "PATROL" and far10.state == "PATROL"
+      if ordinary_job10 then TagAgitator.graffiti.cancel_spray(player10) end
+      TagAgitator.captured.is_captured = function() return true end
+      agitator.reset_grass_alarms()
+      local captured_job10 = start_spray10(spray_point10)
+      local captured_spray_ok10 = captured_job10 == nil
+        and near10.state == "PATROL" and far10.state == "PATROL"
+      TagAgitator.captured.is_captured = saved_captured10
+      check("Level 10 Regierung: Gewöhnliches Gras und Gefangene loesen keinen Spruehalarm aus",
+        ordinary_spray_ok10 and captured_spray_ok10
+          and #played_sounds == spray_sounds10,
+        string.format("ordinary=%s captured=%s sounds=+%d",
+          tostring(ordinary_spray_ok10), tostring(captured_spray_ok10),
+          #played_sounds - spray_sounds10))
+      TagAgitator.graffiti.active = saved_spray_active10
+      TagAgitator.graffiti.cooldowns = saved_spray_cooldowns10
+      TagAgitator.config.spray_shake_sound = saved_shake10
+      agitator.reset_grass_alarms()
+    end
 
     local ordinary10 = nil
     local ordinary_z10 = 1

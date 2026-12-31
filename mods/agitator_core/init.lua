@@ -447,6 +447,20 @@ end)
 -- das dofile laedt nach hud.lua (oben) und vor dem Level-Menue.
 dofile(modpath .. "/players.lua")
 
+local orig_on_use_spray = TagAgitator.graffiti.on_use_spray
+TagAgitator.graffiti.on_use_spray = function(itemstack, user, pointed_thing, button)
+	local name = user and user:is_player() and user:get_player_name() or nil
+	local previous_job = name and TagAgitator.graffiti.active[name] or nil
+	local result = orig_on_use_spray(itemstack, user, pointed_thing, button)
+	if name and pointed_thing and pointed_thing.type == "node" then
+		local job = TagAgitator.graffiti.active[name]
+		if job and job ~= previous_job then
+			agitator.grass_alarm_at(pointed_thing.under, name)
+		end
+	end
+	return result
+end
+
 -- Level-Menue ausgelagert nach menu.lua (Refactoring, Stufe 3 der
 -- Core-Aufteilung); menu.lua holt fs_text ueber
 -- agitator.core_players.fs_text (players.lua laedt direkt davor).

@@ -129,12 +129,47 @@ end)
 local GRASS_ALARM_COOLDOWN = 8
 local grass_alarm_state = {}
 
+local function grass_state(name)
+	local state = grass_alarm_state[name]
+	if not state then
+		state = { cooldown = 0, inside = false }
+		grass_alarm_state[name] = state
+	end
+	return state
+end
+
 function agitator.reset_grass_alarms(name)
 	if name then
 		grass_alarm_state[name] = nil
 	else
 		grass_alarm_state = {}
 	end
+end
+
+function agitator.grass_alarm_at(pos, name)
+	if not agitator.level.running or not pos or not name then
+		return 0
+	end
+	if TagAgitator.captured and TagAgitator.captured.is_captured(name) then
+		return 0
+	end
+	local state = grass_state(name)
+	if state.cooldown > 0 then
+		return 0
+	end
+	local def = minetest.registered_nodes[minetest.get_node(pos).name]
+	if not (def and def.groups and def.groups.protected_lawn == 1) then
+		return 0
+	end
+	if not (TagAgitator.police and TagAgitator.police.nearest_patrol_alarm_at) then
+		return 0
+	end
+	local target = vector.new(pos.x, pos.y + 1, pos.z)
+	local alerted = TagAgitator.police.nearest_patrol_alarm_at(target) or 0
+	if alerted > 0 then
+		state.cooldown = GRASS_ALARM_COOLDOWN
+	end
+	return alerted
 end
 
 function agitator.check_grass_alarms(dtime)
@@ -144,7 +179,7 @@ function agitator.check_grass_alarms(dtime)
 	end
 	for _, player in ipairs(minetest.get_connected_players()) do
 		local name = player:get_player_name()
-		local state = grass_alarm_state[name] or { cooldown = 0, inside = false }
+		local state = grass_state(name)
 		state.cooldown = math.max(0, state.cooldown - dtime)
 		local pos = player:get_pos()
 		local inside = false
@@ -154,18 +189,11 @@ function agitator.check_grass_alarms(dtime)
 				math.floor(pos.z + 0.5))
 			local def = minetest.registered_nodes[minetest.get_node(ground_pos).name]
 			inside = not not (def and def.groups and def.groups.protected_lawn == 1)
-			if inside and not state.inside and state.cooldown <= 0
-				and not (TagAgitator.captured
-					and TagAgitator.captured.is_captured(name))
-				and TagAgitator.police and TagAgitator.police.nearest_patrol_alarm_at then
-				local target = vector.new(ground_pos.x, ground_pos.y + 1, ground_pos.z)
-				if TagAgitator.police.nearest_patrol_alarm_at(target) > 0 then
-					state.cooldown = GRASS_ALARM_COOLDOWN
-				end
+			if inside and not state.inside then
+				agitator.grass_alarm_at(ground_pos, name)
 			end
 		end
 		state.inside = inside
-		grass_alarm_state[name] = state
 	end
 end
 

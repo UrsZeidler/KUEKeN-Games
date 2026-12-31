@@ -602,6 +602,8 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 			government_stone = N .. "government_stone",
 			government_column = N .. "government_column",
 			government_roof = N .. "government_roof",
+			government_door_lower = N .. "government_door_lower",
+			government_door_upper = N .. "government_door_upper",
 			government_lawn = N .. "government_lawn",
 			government_glass = N .. "government_glass",
 			government_flag_blue_0 = N .. "government_flag_blue_0",
@@ -1220,10 +1222,23 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 				end
 				return best
 			end
-			local door = find_door(minx, maxz, maxx, maxz, 0, 1)
-				or find_door(minx, minz, maxx, minz, 0, -1)
-				or find_door(minx, minz, minx, maxz, -1, 0)
-				or find_door(maxx, minz, maxx, maxz, 1, 0)
+			local door
+			local government_doors = {}
+			if cfg.skin == "regierung" then
+				government_doors = {
+					find_door(minx, maxz, maxx, maxz, 0, 1) or false,
+					find_door(minx, minz, maxx, minz, 0, -1) or false,
+					find_door(minx, minz, minx, maxz, -1, 0) or false,
+					find_door(maxx, minz, maxx, maxz, 1, 0) or false,
+				}
+				door = government_doors[1] or government_doors[2]
+					or government_doors[3] or government_doors[4]
+			else
+				door = find_door(minx, maxz, maxx, maxz, 0, 1)
+					or find_door(minx, minz, maxx, minz, 0, -1)
+					or find_door(minx, minz, minx, maxz, -1, 0)
+					or find_door(maxx, minz, maxx, maxz, 1, 0)
+			end
 			if door and cfg.house_doors ~= "closed" then
 				local dx, dz = door[1], door[2]
 				for hh = 1, 2 do
@@ -1320,9 +1335,21 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 					end
 				end
 			end
-			if door and cfg.house_doors == "closed" and cfg.skin ~= "regierung" then
-				set(lx(door[1]), ground_y + 1, lz(door[2]), cid.door_lower)
-				set(lx(door[1]), ground_y + 2, lz(door[2]), cid.door_upper)
+			if cfg.house_doors == "closed" then
+				if cfg.skin == "regierung" then
+					for index = 1, 4 do
+						local government_door = government_doors[index]
+						if government_door then
+							set(lx(government_door[1]), ground_y + 1, lz(government_door[2]),
+								cid.government_door_lower)
+							set(lx(government_door[1]), ground_y + 2, lz(government_door[2]),
+								cid.government_door_upper)
+						end
+					end
+				elseif door then
+					set(lx(door[1]), ground_y + 1, lz(door[2]), cid.door_lower)
+					set(lx(door[1]), ground_y + 2, lz(door[2]), cid.door_upper)
+				end
 			end
 		end
 

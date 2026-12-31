@@ -283,6 +283,10 @@ city_node("agitator_nodes:government_column", S("Betonsäule"),
 	"agitator_regierung_column.png", { groups = GOVERNMENT_SOLID })
 city_node("agitator_nodes:government_roof", S("Regierungsdach"),
 	"agitator_regierung_roof.png", { groups = GOVERNMENT_SOLID })
+city_node("agitator_nodes:government_door_lower", S("Geschlossene Haustür (unten)"),
+	"agitator_door_lower.png", { groups = GOVERNMENT_SOLID })
+city_node("agitator_nodes:government_door_upper", S("Geschlossene Haustür (oben)"),
+	"agitator_door_upper.png", { groups = GOVERNMENT_SOLID })
 city_node("agitator_nodes:government_lawn", S("Geschützter Rasen"),
 	"agitator_grass.png", {
 		groups = {
