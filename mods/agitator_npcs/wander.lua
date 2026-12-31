@@ -260,7 +260,12 @@ local function move_step(self, pos)
 	local feet_def = minetest.registered_nodes[feet.name]
 	local head = minetest.get_node(vector.new(front.x, base_y + 1, front.z))
 	local head_def = minetest.registered_nodes[head.name]
-	if (feet_def and feet_def.walkable) or (head_def and head_def.walkable) then
+	local ground = minetest.get_node(vector.new(front.x, base_y - 1, front.z))
+	local ground_def = minetest.registered_nodes[ground.name]
+	local ground_blocked = ground_def and ground_def.groups
+		and ground_def.groups.npc_blocked
+	if (feet_def and feet_def.walkable) or (head_def and head_def.walkable)
+		or ground_blocked then
 		if self.block_log_timer <= 0 and TagAgitator.config.debug then
 			self.block_log_timer = LOG_THROTTLE
 			minetest.log("action", ("[agitator] Passant blockiert bei %s (fuss=%s, kopf=%s, ziel_dist=%.1f)")

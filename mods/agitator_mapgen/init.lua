@@ -1168,9 +1168,7 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 					for hh = 1, height do
 						local y = ground_y + hh
 						local node = wall
-						if cfg.skin == "regierung" then
-							node = cid[pal.perimeter]
-						elseif hh == 1 then
+						if hh == 1 then
 							node = cid[pal.sockel]
 						elseif hh == height then
 							node = cid[pal.cornice]
@@ -1187,18 +1185,16 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 						end
 						set(wx, y, wz, node)
 					end
-					set(wx, ground_y + height + 1, wz,
-						cfg.skin == "regierung" and cid[pal.perimeter] or cid[pal.roof])
+					set(wx, ground_y + height + 1, wz, cid[pal.roof])
 				elseif is_wall[key(x - 1, z)]
 					or is_wall[key(x + 1, z)]
 					or is_wall[key(x, z - 1)]
 					or is_wall[key(x, z + 1)] then
 					-- zweite Stufe des Mansard-Dachrands
-					set(wx, ground_y + height + 2, wz,
-						cfg.skin == "regierung" and cid[pal.perimeter] or cid[pal.roof])
+					set(wx, ground_y + height + 2, wz, cid[pal.roof])
 				end
 				if cfg.skin == "regierung" and not is_wall[key(x, z)] then
-					set(wx, ground_y + height + 1, wz, cid[pal.perimeter])
+					set(wx, ground_y + height + 1, wz, cid[pal.roof])
 				end
 			end
 

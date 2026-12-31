@@ -13173,6 +13173,27 @@ do
     end
     return "agitator_nodes:government_wall"
   end
+  local h_regions10 = {
+    { 62, 8, 103, 46 }, { 154, 8, 191, 46 },
+    { 8, 42, 37, 84 }, { 218, 42, 247, 84 },
+    { 8, 125, 22, 228 }, { 233, 125, 247, 228 },
+  }
+  local function h_material10(x, z, y)
+    for _, region in ipairs(h_regions10) do
+      if x >= region[1] and x <= region[3]
+          and z >= region[2] and z <= region[4] then
+        local along = (z == region[2] or z == region[4]) and x or z
+        if y == 1 or y == 12 then return "agitator_nodes:government_stone" end
+        if along % 3 == 1 and y >= 3 and y < 12 and y % 4 == 3 then
+          return ((along + y) % 7 == 0)
+            and "agitator_nodes:government_window_lit"
+            or "agitator_nodes:government_window"
+        end
+        return "agitator_nodes:government_wall"
+      end
+    end
+    return "air"
+  end
   local lamp_count10 = 0
   for z = 0, 255 do
     for x = 0, 255 do
@@ -13200,15 +13221,16 @@ do
         local boundary = h_shell10(x, z)
         if boundary then
           for y = 1, 12 do
-            geometry_expect10(nm10(x, y, z) == "agitator_nodes:perimeter",
-              string.format("H-Wand %d,%d y=%d", x, z, y))
+            local expected = h_material10(x, z, y)
+            geometry_expect10(nm10(x, y, z) == expected,
+              string.format("H-Wand %d,%d y=%d %s", x, z, y, expected))
           end
         end
-        geometry_expect10(nm10(x, 13, z) == "agitator_nodes:perimeter", "H-Dach")
+        geometry_expect10(nm10(x, 13, z) == "agitator_nodes:government_roof", "H-Dach")
         local second_ring = not boundary and (h_shell10(x - 1, z)
           or h_shell10(x + 1, z) or h_shell10(x, z - 1) or h_shell10(x, z + 1))
         if second_ring then
-          geometry_expect10(nm10(x, 14, z) == "agitator_nodes:perimeter", "H-Dachrand")
+          geometry_expect10(nm10(x, 14, z) == "agitator_nodes:government_roof", "H-Dachrand")
         end
       elseif c == "I" then
         for y = 1, 16 do
@@ -13310,7 +13332,7 @@ do
     end
   end
   geometry_expect10(nm10(128, 12, 20) == "air", "Kubus innen nicht hohl")
-  check("Level 10 Regierung: Kubusmaterial, H-Huellen, Nische, Fahnen, Grossbaeume, Brunnen und Schilder zellgenau",
+  check("Level 10 Regierung: Regierungsmaterialien, H-Huellen, Nische, Fahnen, Grossbaeume, Brunnen und Schilder zellgenau",
     geometry10, geometry_bad10)
 
   local lawn_def10 = registered_nodes["agitator_nodes:government_lawn"]
@@ -13479,6 +13501,69 @@ do
     wander_total10 == 800 and wander_bad10 == 0 and wander_moved10 > 40,
     string.format("total=%d bad=%d moved=%d",
       wander_total10, wander_bad10, wander_moved10))
+
+  do
+    local passant_def10 = registered_entities["agitator_npcs:passant"]
+    local saved_objects10_move = #objects_list
+    local saved_random10_move = math.random
+    random_state10_npc = 6
+    math.random = random10_npc
+    local move_start10 = vector.new(origin10.x + 147, 1, origin10.z + 172)
+    local move_obj10 = minetest.add_entity(move_start10, "agitator_npcs:passant",
+      string.format("%d,%d,%d", move_start10.x, move_start10.y, move_start10.z))
+    local move_ent10 = move_obj10 and move_obj10:get_luaentity()
+    local move_setup_ok10 = move_ent10 ~= nil
+    local lawn_entries10, first_lawn_entry10, target_changes10 = 0, nil, 0
+    if move_ent10 then
+      move_ent10.level_index = 10
+      move_ent10.home_origin = move_start10
+      move_ent10.check_timer = 999
+      move_ent10.stuck_timer = 0
+      move_ent10.block_log_timer = 999
+      move_ent10.still_log_timer = 999
+      move_ent10.target = vector.new(origin10.x + 161, 1, origin10.z + 172)
+      local initial_ground10 = minetest.get_node(
+        vector.new(origin10.x + 148, 0, origin10.z + 172))
+      local initial_def10 = registered_nodes[initial_ground10.name]
+      move_setup_ok10 = initial_def10 ~= nil and initial_def10.groups ~= nil
+        and initial_def10.groups.npc_blocked == 1
+      local previous_target10 = move_ent10.target
+      for step = 1, 200 do
+        passant_def10.on_step(move_ent10, 0.2)
+        if move_ent10.target ~= previous_target10 then
+          target_changes10 = target_changes10 + 1
+          previous_target10 = move_ent10.target
+        end
+        local velocity10 = move_obj10:get_velocity()
+        local pos10 = move_obj10:get_pos()
+        move_obj10:set_pos(vector.new(pos10.x + velocity10.x * 0.2,
+          pos10.y, pos10.z + velocity10.z * 0.2))
+        local new_pos10 = move_obj10:get_pos()
+        local ground_y10 = math.floor(new_pos10.y + 0.6) - 1
+        local ground10 = minetest.get_node(vector.new(
+          math.floor(new_pos10.x), ground_y10, math.floor(new_pos10.z)))
+        local ground_def10 = registered_nodes[ground10.name]
+        if ground_def10 and ground_def10.groups
+            and ground_def10.groups.npc_blocked == 1 then
+          lawn_entries10 = lawn_entries10 + 1
+          if not first_lawn_entry10 then first_lawn_entry10 = step end
+        end
+      end
+    end
+    local move_final10 = move_obj10
+      and minetest.pos_to_string(move_obj10:get_pos()) or "nil"
+    math.random = saved_random10_move
+    for index = #objects_list, saved_objects10_move + 1, -1 do
+      objects_list[index]:remove()
+      objects_list[index] = nil
+    end
+    agitator_npcs.wander.reset_navigation()
+    check("Level 10 Regierung: Echte NPC-Bewegung und Ausweichen betreten keinen Rasen",
+      move_setup_ok10 and lawn_entries10 == 0 and target_changes10 > 0,
+      string.format("setup=%s entries=%d first=%s changes=%d final=%s",
+        tostring(move_setup_ok10), lawn_entries10, tostring(first_lawn_entry10),
+        target_changes10, move_final10))
+  end
 
   do
     local saved_active10 = TagAgitator.police.active
