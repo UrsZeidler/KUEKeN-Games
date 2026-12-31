@@ -3,6 +3,8 @@
 from collections import deque
 from pathlib import Path
 
+from generator_sampling import distance_squared, select_farthest
+
 HERE = Path(__file__).resolve().parent
 GAME = HERE.parent
 LEVELS_DIR = GAME / "mods" / "agitator_mapgen" / "levels"
@@ -97,25 +99,6 @@ def rect_cells(rect):
 def fill(grid, rect, char):
     for x, z in rect_cells(rect):
         grid[z][x] = char
-
-
-def distance_squared(a, b):
-    return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2
-
-
-def select_farthest(candidates, count, initial=()):
-    remaining = sorted(set(candidates) - set(initial))
-    reference = set(initial)
-    chosen = []
-    while remaining and len(chosen) < count:
-        cell = max(remaining, key=lambda p: (
-            min(distance_squared(p, other) for other in reference),
-            -p[0], -p[1]))
-        chosen.append(cell)
-        reference.add(cell)
-        remaining.remove(cell)
-    assert len(chosen) == count, ("Zu wenige Kandidaten", count, len(chosen))
-    return chosen
 
 
 def fountain_cells():

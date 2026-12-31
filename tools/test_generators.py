@@ -2,6 +2,7 @@ import contextlib
 import copy
 import io
 import os
+import random
 import re
 import struct
 import subprocess
@@ -14,6 +15,7 @@ from PIL import Image, ImageDraw, ImageStat
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import generator_sampling
 import gen_altstadt as altstadt
 import gen_altstadt_texturen
 import gen_industrie_texturen
@@ -38,6 +40,76 @@ import shutil
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LEVELS = os.path.join(ROOT, "mods", "agitator_mapgen", "levels")
+
+
+class CachedGeneratorTestCase(unittest.TestCase):
+    generator = None
+
+    @classmethod
+    def setUpClass(cls):
+        assert cls.generator is not None, f"generator fehlt in {cls.__name__}"
+        cls._base_grid = cls.generator.make_grid()
+
+    def base_grid(self):
+        return copy.deepcopy(self._base_grid)
+
+
+class SamplingTests(unittest.TestCase):
+    modules = (altstadt, plattenbau, stadion, mall, regierung)
+
+    @staticmethod
+    def naive_select(candidates, count, initial):
+        remaining = sorted(set(candidates) - set(initial))
+        reference = set(initial)
+        chosen = []
+        if not reference and remaining:
+            first = remaining.pop(0)
+            chosen.append(first)
+            reference.add(first)
+        while remaining and len(chosen) < count:
+            cell = max(remaining, key=lambda p: (
+                min((p[0] - other[0]) ** 2 + (p[1] - other[1]) ** 2
+                    for other in reference),
+                -p[0], -p[1]))
+            chosen.append(cell)
+            reference.add(cell)
+            remaining.remove(cell)
+        assert len(chosen) == count, ("Zu wenige Kandidaten", count, len(chosen))
+        return chosen
+
+    @staticmethod
+    def outcome(function, candidates, count, initial):
+        try:
+            return "ok", function(candidates, count, initial)
+        except AssertionError as error:
+            return "assert", error.args
+
+    def test_select_farthest_matches_naive_reference(self):
+        rng = random.Random(128)
+        cells = [(x, z) for x in range(7) for z in range(7)]
+        cases = [
+            (set(), 0, set()),
+            ({(0, 0), (1, 1)}, 0, set()),
+            ({(0, 0), (1, 1)}, 1, set()),
+            ({(0, 0), (1, 1)}, 3, set()),
+            ({(0, 0), (1, 1)}, 1, {(1, 1)}),
+        ]
+        for _ in range(50):
+            candidates = set(rng.sample(cells, rng.randrange(len(cells) + 1)))
+            initial = set(rng.sample(cells, rng.randrange(6)))
+            remaining = candidates - initial
+            count = rng.randrange(len(remaining) + 3)
+            cases.append((candidates, count, initial))
+        for module in self.modules:
+            self.assertIs(module.select_farthest,
+                          generator_sampling.select_farthest)
+            for case, (candidates, count, initial) in enumerate(cases):
+                with self.subTest(module=module.__name__, case=case):
+                    expected = self.outcome(
+                        self.naive_select, candidates, count, initial)
+                    actual = self.outcome(
+                        module.select_farthest, candidates, count, initial)
+                    self.assertEqual(actual, expected)
 
 
 class LevelGeneratorTests(unittest.TestCase):
@@ -124,12 +196,14 @@ class StadtparkGeneratorTests(unittest.TestCase):
         self.assertEqual(pixels[0][0][:3], gen_minimap.PALETTE["#"])
 
 
-class AltstadtGeneratorTests(unittest.TestCase):
+class AltstadtGeneratorTests(CachedGeneratorTestCase):
+    generator = altstadt
+
     def test_karte_ist_reproduzierbar_und_valide(self):
-        grid = altstadt.make_grid()
+        grid = self.base_grid()
         altstadt.validate(grid)
         with open(os.path.join(LEVELS, "level6.txt"), encoding="ascii") as fh:
-            self.assertEqual(altstadt.make_map(), fh.read())
+            self.assertEqual(altstadt.make_map(grid), fh.read())
         self.assertEqual(sum(row.count("H") for row in grid), 10060)
         self.assertEqual(altstadt.META["skin"], "altstadt")
         self.assertEqual(altstadt.META["house_floors"], 2)
@@ -139,7 +213,7 @@ class AltstadtGeneratorTests(unittest.TestCase):
             self.assertEqual(sum(row.count(char) for row in grid), count, char)
 
     def test_h_regionen_und_hofbaeume_sind_geometrisch_sicher(self):
-        grid = altstadt.make_grid()
+        grid = self.base_grid()
         regions = altstadt.regions(grid, "H")
         self.assertEqual(len(regions), 16)
         rectangular = 0
@@ -159,7 +233,7 @@ class AltstadtGeneratorTests(unittest.TestCase):
         self.assertEqual(sum(altstadt.tree_safe(region) for region in regions), 11)
 
     def test_tuerkandidaten_haben_keine_x_anfluege(self):
-        grid = altstadt.make_grid()
+        grid = self.base_grid()
         self.assertEqual(sum(row.count("X") for row in grid), 0)
         doors = []
         for region in altstadt.regions(grid, "H"):
@@ -173,7 +247,7 @@ class AltstadtGeneratorTests(unittest.TestCase):
         self.assertEqual(len(set(doors)), 16)
 
     def test_spruehflaeche_hat_abstand_und_reserve(self):
-        grid = altstadt.make_grid()
+        grid = self.base_grid()
         seen = altstadt.reachable(grid, altstadt.SPAWN, altstadt.WALKABLE)
         witness = altstadt.spray_capacity_witness(grid, seen)
         self.assertEqual(len(witness), 24)
@@ -185,7 +259,7 @@ class AltstadtGeneratorTests(unittest.TestCase):
                 self.assertGreater(distance_squared, altstadt.META["abstand"] ** 2)
 
     def test_marker_haben_freie_5x5_zonen_und_zusammenhaengende_gassen(self):
-        grid = altstadt.make_grid()
+        grid = self.base_grid()
         markers = set()
         for char in "PCN":
             markers |= altstadt.cells_with_char(grid, char)
@@ -430,17 +504,19 @@ class IndustriebracheGeneratorTests(unittest.TestCase):
             gen_industriebrache.validate(grid)
 
 
-class PlattenbauGeneratorTests(unittest.TestCase):
+class PlattenbauGeneratorTests(CachedGeneratorTestCase):
+    generator = plattenbau
+
     def assert_validation_error(self, grid, message):
         with self.assertRaises(AssertionError) as caught:
             plattenbau.validate(grid)
         self.assertIn(message, str(caught.exception))
 
     def test_karte_ist_reproduzierbar_und_valide(self):
-        grid = plattenbau.make_grid()
+        grid = self.base_grid()
         plattenbau.validate(grid)
         with open(os.path.join(LEVELS, "level7.txt"), encoding="ascii") as fh:
-            self.assertEqual(plattenbau.make_map(), fh.read())
+            self.assertEqual(plattenbau.make_map(grid), fh.read())
         self.assertEqual((len(grid), len(grid[0])), (192, 192))
         self.assertEqual(sum(row.count("H") for row in grid), 12009)
         self.assertEqual(sum(row.count(",") for row in grid), 13539)
@@ -450,7 +526,7 @@ class PlattenbauGeneratorTests(unittest.TestCase):
             self.assertEqual(sum(row.count(char) for row in grid), count, char)
 
     def test_bloecke_und_tueren_sind_klein_und_rechteckig(self):
-        grid = plattenbau.make_grid()
+        grid = self.base_grid()
         doors = []
         for region in plattenbau.regions(grid, "H"):
             width = max(x for x, z in region) - min(x for x, z in region) + 1
@@ -469,7 +545,7 @@ class PlattenbauGeneratorTests(unittest.TestCase):
         self.assertEqual(len(set(doors)), 25)
 
     def test_spruehflaeche_und_wege_haben_reserve(self):
-        grid = plattenbau.make_grid()
+        grid = self.base_grid()
         seen = plattenbau.reachable(grid, plattenbau.SPAWN, plattenbau.WALKABLE)
         self.assertEqual(len(seen), 24039)
         witness = plattenbau.spray_capacity_witness(grid, seen)
@@ -486,18 +562,18 @@ class PlattenbauGeneratorTests(unittest.TestCase):
             grid, plattenbau.SPAWN, plattenbau.ROAD), road_cells)
 
     def test_validator_erkennt_fehlenden_block_und_markerzone(self):
-        grid = plattenbau.make_grid()
+        grid = self.base_grid()
         region = plattenbau.regions(grid, "H")[0]
         for x, z in region:
             grid[z][x] = ","
         self.assert_validation_error(grid, "H-Blockzahl")
-        grid = plattenbau.make_grid()
+        grid = self.base_grid()
         x, z = next(iter(plattenbau.cells_with_char(grid, "C")))
         grid[z][x + 1] = ","
         self.assert_validation_error(grid, "Spawn-5x5")
 
     def test_validator_erkennt_unerreichbares_spruehziel(self):
-        grid = plattenbau.make_grid()
+        grid = self.base_grid()
         x, z = next(iter(plattenbau.cells_with_char(grid, "S")))
         for dx, dz in plattenbau.DIRECTIONS:
             if grid[z + dz][x + dx] in plattenbau.WALKABLE:
@@ -505,7 +581,7 @@ class PlattenbauGeneratorTests(unittest.TestCase):
         self.assert_validation_error(grid, "Spruehziel nicht erreichbar")
 
     def test_validator_erkennt_fehlende_haustuer(self):
-        grid = plattenbau.make_grid()
+        grid = self.base_grid()
         for region in plattenbau.regions(grid, "H"):
             outside = {(x + dx, z + dz) for x, z in region
                        for dx, dz in plattenbau.DIRECTIONS
@@ -520,7 +596,7 @@ class PlattenbauGeneratorTests(unittest.TestCase):
         self.assert_validation_error(grid, "Gebaeude ohne")
 
     def test_validator_erkennt_getrenntes_strassennetz(self):
-        grid = plattenbau.make_grid()
+        grid = self.base_grid()
         markers = (plattenbau.cells_with_char(grid, "P")
                    | plattenbau.cells_with_char(grid, "C")
                    | plattenbau.cells_with_char(grid, "N"))
@@ -546,7 +622,7 @@ class PlattenbauGeneratorTests(unittest.TestCase):
         self.assert_validation_error(grid, "Strassennetz nicht zusammenhaengend")
 
     def test_validator_erkennt_zu_wenig_spruehflaechenreserve(self):
-        grid = plattenbau.make_grid()
+        grid = self.base_grid()
         old_abstand = plattenbau.META["abstand"]
         self.addCleanup(plattenbau.META.__setitem__, "abstand", old_abstand)
         plattenbau.META["abstand"] = 1000
@@ -594,17 +670,19 @@ class PlattenbauTextureTests(unittest.TestCase):
         self.assertLess(os.path.getsize(svg_path), 20000)
 
 
-class StadionGeneratorTests(unittest.TestCase):
+class StadionGeneratorTests(CachedGeneratorTestCase):
+    generator = stadion
+
     def assert_validation_error(self, grid, message):
         with self.assertRaises(AssertionError) as caught:
             stadion.validate(grid)
         self.assertIn(message, str(caught.exception))
 
     def test_karte_ist_reproduzierbar_und_valide(self):
-        grid = stadion.make_grid()
+        grid = self.base_grid()
         stadion.validate(grid)
         with open(os.path.join(LEVELS, "level8.txt"), encoding="ascii") as fh:
-            self.assertEqual(stadion.make_map(), fh.read())
+            self.assertEqual(stadion.make_map(grid), fh.read())
         self.assertEqual((len(grid), len(grid[0])), (192, 192))
         expected = {
             "P": 1, "C": 15, "N": 38, "n": 12, "S": 32,
@@ -619,7 +697,7 @@ class StadionGeneratorTests(unittest.TestCase):
             self.assertEqual(sum(row.count(char) for row in grid), count, char)
 
     def test_stufen_tunnel_zaun_aussen_spawn_und_wege(self):
-        grid = stadion.make_grid()
+        grid = self.base_grid()
         guard = stadion.outer_guard_cells()
         solid_guard = {cell for cell in guard if not stadion.is_radial_gap(*cell)}
         covered_guard = guard - solid_guard
@@ -702,7 +780,7 @@ class StadionGeneratorTests(unittest.TestCase):
             self.assertFalse(stadion.inside_ellipse(*cell, 88, 70))
 
     def test_spruehflaeche_hat_abstand_und_reserve(self):
-        grid = stadion.make_grid()
+        grid = self.base_grid()
         seen = stadion.reachable(grid, stadion.SPAWN, stadion.WALKABLE)
         witness = stadion.spray_capacity_witness(grid, seen)
         self.assertEqual(len(witness), 16)
@@ -713,35 +791,35 @@ class StadionGeneratorTests(unittest.TestCase):
                                    stadion.META["abstand"] ** 2)
 
     def test_validator_erkennt_stufe_zaun_und_markerzone(self):
-        grid = stadion.make_grid()
+        grid = self.base_grid()
         x, z = min(stadion.cells_with_char(grid, "1"))
         grid[z][x] = ","
         self.assert_validation_error(grid, "Stufe")
-        grid = stadion.make_grid()
+        grid = self.base_grid()
         x, z = min(stadion.cells_with_char(grid, "Z"))
         grid[z][x] = ","
         self.assert_validation_error(grid, "Zaun nicht durchgehend")
-        grid = stadion.make_grid()
+        grid = self.base_grid()
         x, z = min(stadion.cells_with_char(grid, "Q"))
         grid[z][x] = ","
         self.assert_validation_error(grid, "Aeusserer Rangschutz Q")
-        grid = stadion.make_grid()
+        grid = self.base_grid()
         x, z = min(stadion.cells_with_char(grid, "q"))
         grid[z][x] = ","
         self.assert_validation_error(grid, "Aeusserer Rangschutz q")
-        grid = stadion.make_grid()
+        grid = self.base_grid()
         x, z = min(stadion.cells_with_char(grid, "d"))
         grid[z][x] = ","
         self.assert_validation_error(grid, "Tunnelstufe")
-        grid = stadion.make_grid()
+        grid = self.base_grid()
         x, z = min(stadion.cells_with_char(grid, "U"))
         grid[z][x] = ","
         self.assert_validation_error(grid, "Tunnelweg nicht durchgehend")
-        grid = stadion.make_grid()
+        grid = self.base_grid()
         x, z = min(stadion.cells_with_char(grid, "l"))
         grid[z][x] = "U"
         self.assert_validation_error(grid, "Tunnel-Laternen Anzahl")
-        grid = stadion.make_grid()
+        grid = self.base_grid()
         x, z = min(stadion.cells_with_char(grid, "l"))
         grid[z][x] = "U"
         ix, iz = min(cell for cell in stadion.path_cells()
@@ -751,17 +829,17 @@ class StadionGeneratorTests(unittest.TestCase):
                          for dx, dz in stadion.DIRECTIONS))
         grid[iz][ix] = "l"
         self.assert_validation_error(grid, "Tunnel-Laterne nicht wandnah")
-        grid = stadion.make_grid()
+        grid = self.base_grid()
         x, z = min(stadion.cells_with_char(grid, "N"))
         grid[z][x] = ","
         self.assert_validation_error(grid, "Passanten Anzahl")
-        grid = stadion.make_grid()
+        grid = self.base_grid()
         x, z = min(stadion.cells_with_char(grid, "C"))
         grid[z][x + 1] = "#"
         self.assert_validation_error(grid, "Cop-Zone nicht frei")
 
     def test_validator_erkennt_meta_und_fehlende_reserve(self):
-        grid = stadion.make_grid()
+        grid = self.base_grid()
         old_skin = stadion.META["skin"]
         old_passants = stadion.META["passanten"]
         old_abstand = stadion.META["abstand"]
@@ -785,7 +863,7 @@ class StadionGeneratorTests(unittest.TestCase):
                     os.path.join(LEVELS, "level8.txt"), output)
             width, height, pixels = gen_textures.read_png(output)
         self.assertEqual((width, height), (576, 576))
-        grid = stadion.make_grid()
+        grid = self.base_grid()
         for char in ("P", "G", "Z", "Q", "q", "N", "n", "L", "l",
                      "1", "6", "7", "c", "U", "d", "j"):
             x, z = min(stadion.cells_with_char(grid, char))
@@ -831,14 +909,16 @@ class StadionTextureTests(unittest.TestCase):
         self.assertLess(os.path.getsize(svg_path), 2000)
 
 
-class MallGeneratorTests(unittest.TestCase):
+class MallGeneratorTests(CachedGeneratorTestCase):
+    generator = mall
+
     def assert_validation_error(self, grid, message):
         with self.assertRaises(AssertionError) as caught:
             mall.validate(grid)
         self.assertIn(message, str(caught.exception))
 
     def test_karte_ist_reproduzierbar_und_valide(self):
-        grid = mall.make_grid()
+        grid = self.base_grid()
         mall.validate(grid)
         with open(os.path.join(LEVELS, "level9.txt"), encoding="ascii") as fh:
             self.assertEqual(mall.make_map(grid), fh.read())
@@ -869,7 +949,7 @@ class MallGeneratorTests(unittest.TestCase):
         self.assertEqual(len(fences), 422)
 
     def test_shops_glas_produkte_und_gaenge(self):
-        grid = mall.make_grid()
+        grid = self.base_grid()
         self.assertEqual(len(mall.SHOP_SEGMENTS), 20)
         for row_index, z0, z1 in mall.SHOP_SEGMENTS:
             start, end = mall.SHOP_ROWS[row_index]
@@ -920,45 +1000,45 @@ class MallGeneratorTests(unittest.TestCase):
         self.assertEqual(set(mall.BENCH_CELLS), mall.cells_with_char(grid, "B"))
 
     def test_validator_erkennt_geometrie_und_marker(self):
-        grid = mall.make_grid()
+        grid = self.base_grid()
         spec = next(spec for spec in mall.front_specs()
                     if any(grid[z][x] in "WV" for x, z in spec["front"]))
         cell = next(cell for cell in spec["front"] if grid[cell[1]][cell[0]] in "WV")
         px, pz = spec["behind"][cell][0]
         grid[pz][px] = "M"
         self.assert_validation_error(grid, "Produkte fehlen")
-        grid = mall.make_grid()
+        grid = self.base_grid()
         x, z = min(mall.cells_with_char(grid, "B"))
         grid[z][x] = "-"
         self.assert_validation_error(grid, "'B', 29, 30")
-        grid = mall.make_grid()
+        grid = self.base_grid()
         x, z = min(mall.cells_with_char(grid, "u"))
         grid[z][x] = "A"
         self.assert_validation_error(grid, "'Bruecken', 179, 180")
-        grid = mall.make_grid()
+        grid = self.base_grid()
         x, z = min(mall.cells_with_char(grid, "A"))
         grid[z][x] = "-"
         self.assert_validation_error(grid, "'Wasser', 2099, 2100")
-        grid = mall.make_grid()
+        grid = self.base_grid()
         x, z = min(mall.cells_with_char(grid, "E"))
         grid[z][x] = "A"
         self.assert_validation_error(grid, "Wasserzaun")
-        grid = mall.make_grid()
+        grid = self.base_grid()
         x, z = min(mall.cells_with_char(grid, "G"))
         grid[z][x] = "u"
         self.assert_validation_error(grid, "'Bruecken begehbar', 109, 108")
-        grid = mall.make_grid()
+        grid = self.base_grid()
         x, z = min(mall.cells_with_char(grid, "S"))
         grid[z][x] = "M"
         self.assert_validation_error(grid, "'S', 31, 32")
-        grid = mall.make_grid()
+        grid = self.base_grid()
         x, z = min(mall.cells_with_char(grid, "-"))
         grid[z][x] = "I"
         self.assert_validation_error(grid, "Unbekanntes Zeichen")
-        grid = mall.make_grid()
+        grid = self.base_grid()
         grid[32][4] = "M"
         self.assert_validation_error(grid, "Cop-Zone nicht frei")
-        grid = mall.make_grid()
+        grid = self.base_grid()
         block_z = next(z for z in range(1, 191)
                        if all(grid[z][x] == "-" for start, end in mall.VERTICAL
                               for x in range(start, end + 1)))
@@ -977,7 +1057,7 @@ class MallGeneratorTests(unittest.TestCase):
         self.assertEqual((width, height), (576, 576))
         self.assertNotIn("I", gen_minimap.MALL_PALETTE)
         self.assertNotIn("J", gen_minimap.MALL_PALETTE)
-        grid = mall.make_grid()
+        grid = self.base_grid()
         for z, row in enumerate(grid):
             for x, char in enumerate(row):
                 self.assertEqual(pixels[z * 3][x * 3][:3],
@@ -1257,9 +1337,11 @@ class MallSignTests(unittest.TestCase):
         self.assert_validation_error(signs, "Nur ASCII und ÄÖÜäöü")
 
 
-class RegierungGeneratorTests(unittest.TestCase):
+class RegierungGeneratorTests(CachedGeneratorTestCase):
+    generator = regierung
+
     def test_karte_ist_reproduzierbar_und_valide(self):
-        grid = regierung.make_grid()
+        grid = self.base_grid()
         regierung.validate(grid)
         with open(os.path.join(LEVELS, "level10.txt"), encoding="ascii") as fh:
             self.assertEqual(regierung.make_map(grid), fh.read())
@@ -1279,7 +1361,7 @@ class RegierungGeneratorTests(unittest.TestCase):
         self.assertEqual(len(regierung.regions(grid, "Z")), 1)
 
     def test_wege_cops_warnschilder_und_spruehziele(self):
-        grid = regierung.make_grid()
+        grid = self.base_grid()
         seen = regierung.reachable(grid, regierung.SPAWN, regierung.OPEN)
         self.assertEqual(len(seen), 46402)
         player_seen = regierung.reachable(grid, regierung.SPAWN, regierung.PLAYER)
@@ -1318,7 +1400,7 @@ class RegierungGeneratorTests(unittest.TestCase):
                 self.assertIn((x, z + 1), seen)
 
     def test_validator_erkennt_geometrie_und_kapazitaetsfehler(self):
-        original = regierung.make_grid()
+        original = self.base_grid()
         mutations = []
         bad = copy.deepcopy(original)
         bad[20][128] = "-"

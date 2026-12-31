@@ -8,7 +8,8 @@ Mechaniken getestet werden. Alle Pfade relativ zum Repo-Root.
 | `behavior_test.py` | Lupa-Smoke- und Verhaltenstests (850 Checks in mehreren Lua-Chunks: Mechaniken + statische Asset-/Meta-Checks): lädt alle Mods in einer gestubbten Minetest-Umgebung; produktive Stadion-, Mall- und Regierungs-Seeds prüfen eindeutige Wegpunkte und positive Routenlänge; die Mall prüft zusätzlich Glas, 6.576 Auslagen mit vier ladengenauen Plakaten unten auf y=2, L04 ohne Plakat und sechs Produktsorten, Shops, Wasser, zweistöckige Zäune, das prozedurale 2er-Lichtraster mit 3.393 Nodes und maximal zwei Nodes Abstand, emissives Wasser und Restlicht mit 6 bei maximal 14, 60 Passanten, Decke auf y=11, Flacker-ABM sowie 21 Leuchtreklamen mit 492 Basis-Nodes, 582 Varianten, vier deterministischen Schilder-ABMs und UV-Eckkacheln, Zaun-Sprühschutz sowie stillem Schaufensteralarm ausschließlich mit freier `PATROL`-Patrouille, Fenstersuche, zweitem Alarm ohne Umleitung des ersten Cops und unverändertem Verdacht inklusive HUD-Rücksetzung. Level 10 prüft 256er-Meta und Origins, 30 Cops, 40 Passanten, Kanzleramt mit halb hoher kollisionsaktiver Doppelglastür, offener Nische dahinter und vier Nodes langen, korrekt seitigen Fahnen, helle Regierungsmaterialien an Kubus und H-Häusern, durchgehende Hüllen, keine zusätzlichen Wandlampen, 22 geschlossene Haustüren an Straßenseiten, vier Säulen, acht Großbäume, freie Mittelachse und Wegeschneisen, Brunnenring, korrigierte Warnschildkacheln, 52.633 erreichte Spielerzellen, versiegelte H- und K-Innenräume, NPC-Rasensperre, 800 Wanderziele und 200 integrierte Bewegungsschritte ohne Raseneintritt, stillen Rasenalarm bei Betreten und Sprühstart mit gemeinsamem Acht-Sekunden-Cooldown, Menü, Symbolabstand, Auto-Advance und finalen Sieg. `pip install lupa && python3 tools/behavior_test.py` — auch als CI-Workflow (`.github/workflows/tests.yml`) |
 | `coverage.py` | Coverage-Messung: startet `behavior_test.py` im Coverage-Modus (`KUEKEN_COVERAGE=1`, Debug-Hook) und listet pro Mod-Datei die nie aufgerufenen Funktionen UND nie ausgefuehrten Zeilen. Zeilen-Nenner = Lua-Activelines am Call-Event (strukturelle Zeilen per Konstruktion ausgeschlossen, Review PR #67 P1; Mask per `KUEKEN_COVERAGE_MASK`, Default `cl`) — Gap-Indikator fuer Refactorings, kein Verhaltensbeweis. `python3 tools/coverage.py` (Laufzeit ca. 13 min; Source/Activelines werden pro Funktion gecacht, Alt-/Neu-Dumps sind identisch) |
 | `test_coverage_lines.py` | Probe-Unittests fuer die Zeilen-Coverage-Metrik (Activelines-Nenner): strukturelle Zeilen raus, echte Zweig-Luecken rein, Mehrzeilen-Attribution. `python3 -m unittest discover -s tools -p "test_*.py"` |
-| `test_generators.py` | Generator-, PNG-Decoder- und Determinismus-Tests einschließlich rahmen-/kreuzfreiem Glas, vier Plakat-Zuordnungen und L04 ohne Plakat (93 Tests; mit `test_coverage_lines.py` aktuell 99/99 im Gesamtlauf): `pip install pillow && python3 -m unittest discover -s tools -p "test_*.py"` — ebenfalls als CI-Workflow |
+| `test_generators.py` | Generator-, PNG-Decoder- und Determinismus-Tests einschließlich rahmen-/kreuzfreiem Glas, vier Plakat-Zuordnungen und L04 ohne Plakat (94 Tests; mit `test_coverage_lines.py` aktuell 100/100 im Gesamtlauf): `pip install pillow && python3 -m unittest discover -s tools -p "test_*.py"` — ebenfalls als CI-Workflow |
+| `generator_sampling.py` | gemeinsame deterministische Farthest-Point-Auswahl und Distanzfunktion für Altstadt, Plattenbau, Stadion, Mall und Regierung; inkrementelle Mindestabstände, Guard für leeres `initial` und Property-Test gegen eine naïve Referenz |
 | `gen_industriebrache.py` | erzeugt `level1.txt` („Industriebrache": Fabrikhallen, runder Schornstein, drei Spruehziele; Issue #103) |
 | `gen_level_maps.py` | erzeugt `level2.txt` („Stadtviertel") und `level4.txt` („Nachtlevel") |
 | `gen_level3.py` | erzeugt `level3.txt` („Marktviertel": Platz, Ring, Radialgassen, Laternen) |
@@ -46,14 +47,31 @@ Mechaniken getestet werden. Alle Pfade relativ zum Repo-Root.
 
 ## Laufzeit und CI
 
-Die Behavior-Suite dauert mit Level 10 in der Sandbox etwa 20 s. Die
-vollständigen 99 Unittests liefen zuletzt in 262,817 s, weil sie alle Level
-und Minimaps reproduzieren und zahlreiche Validator-Mutationen ausführen.
-Der zeilenweise PNG-Writer rendert die neue 768×768-Minimap allein in etwa
-0,1 s; die Gesamtlaufzeit wird weiter von den Generator- und Voxelvalidatoren
-dominiert. Behavior und Generator-Tests laufen in der CI derzeit nacheinander
-in einem Job. Eine Parallelisierung der Jobs ist möglich, ohne die
-vollständige Regressionsabdeckung zu reduzieren.
+Die Behavior-Suite dauert mit Level 10 in der Sandbox etwa 20 s. Der Lauf der
+vollständigen 100 Unittests dauerte nach den Review-Nachträgen 19,652 s. Der
+ursprüngliche isolierte Vorher/nachher-Vergleich zu Issue #128 maß 252,770 s
+gegenüber 20,789 s.
+
+`generator_sampling.select_farthest` wird von Altstadt, Plattenbau, Stadion,
+Mall und Regierung gemeinsam genutzt. Die Funktion hält den Mindestabstand je
+Kandidat inkrementell, behandelt leeres `initial` einheitlich und aktualisiert
+die Abstände mit einer lokalen Distanzfunktion ohne wiederholte
+`min()`-Aufrufe.
+Tie-Break und Ausgabe bleiben byteidentisch. `SamplingTests` vergleicht 55
+feste und deterministische Zufallsfälle je Generator mit einer naïven Referenz,
+einschließlich `count=0`, zu großer Anzahl und leerem `initial`.
+
+`CachedGeneratorTestCase` erzeugt das Basisgitter in fünf Testklassen nur einmal
+pro Klasse, meldet einen fehlenden `generator` eindeutig und gibt tiefe Kopien
+für Mutationen aus. `make_map(grid)` existiert bei diesen fünf teuren
+Generatoren und vermeidet eine zweite Generierung; Stadtpark und Industriebrache
+behalten ihre parameterlose Variante, weil ihre Gitter in wenigen Millisekunden
+entstehen. Der Aufruf ohne Argument bleibt überall kompatibel. Der PNG-Writer
+war bereits zeilenweise implementiert. Es gibt keine neue externe Abhängigkeit.
+
+Behavior und Generator-Tests laufen in der CI derzeit nacheinander in einem
+Job. Eine Parallelisierung der Jobs bleibt optional, ist für das Laufziel aus
+#128 aber nicht mehr erforderlich.
 
 ## Konventionen
 

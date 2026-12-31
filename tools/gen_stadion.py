@@ -5,6 +5,8 @@ from collections import deque
 from pathlib import Path
 import math
 
+from generator_sampling import distance_squared, select_farthest
+
 HERE = Path(__file__).resolve().parent
 GAME = HERE.parent
 LEVELS_DIR = GAME / "mods" / "agitator_mapgen" / "levels"
@@ -104,29 +106,6 @@ def outer_guard_cells():
                    for dz in (-1, 0, 1) for dx in (-1, 0, 1) if dx or dz)}
 
 
-def distance_squared(a, b):
-    return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2
-
-
-def select_farthest(candidates, count, initial=()):
-    remaining = sorted(set(candidates) - set(initial))
-    reference = set(initial)
-    chosen = []
-    if not reference and remaining:
-        first = remaining.pop(0)
-        chosen.append(first)
-        reference.add(first)
-    while remaining and len(chosen) < count:
-        cell = max(remaining, key=lambda p: (
-            min(distance_squared(p, other) for other in reference),
-            -p[0], -p[1]))
-        chosen.append(cell)
-        reference.add(cell)
-        remaining.remove(cell)
-    assert len(chosen) == count, ("Zu wenige Kandidaten", count, len(chosen))
-    return chosen
-
-
 def base_grid():
     grid = [["," for _ in range(SIZE)] for _ in range(SIZE)]
     for i in range(SIZE):
@@ -204,8 +183,10 @@ def make_grid():
     return grid
 
 
-def make_map():
-    rows = ["".join(row) for row in make_grid()]
+def make_map(grid=None):
+    if grid is None:
+        grid = make_grid()
+    rows = ["".join(row) for row in grid]
     headers = [f"! {key}: {META[key]}" for key in META_ORDER]
     return "\n".join(headers + [""] + rows) + "\n"
 
