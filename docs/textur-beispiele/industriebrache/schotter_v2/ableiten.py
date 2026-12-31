@@ -23,68 +23,46 @@ Smoothstep-Maske fuer nahtlose Kanten, danach LANCZOS auf 64x64.
 Der SVG-Filter des Originals wird beim Rendering nicht
 ausgewertet. Neun Pfade ohne fill-Attribut werden SVG-konform schwarz
 gerendert. Benoetigt wird Pillow; die Pfad- und Blend-Funktionen kommen
-aus ../beton_v2/ableiten.py.
+aus tools/svg_ableitung.py.
 """
 
-import base64
 import hashlib
-import importlib.util
 import os
-import shutil
 import sys
-import urllib.request
-import xml.etree.ElementTree as ET
-
-from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
+sys.path.insert(0, ROOT)
+
+from tools.svg_ableitung import (
+    derive_crop,
+    download_source,
+    png_base64,
+    render_svg,
+    save_png,
+    write_wrapper,
+)
+
 SOURCE_URL = "https://openclipart.org/download/264715/Stones.svg"
 SRC = os.environ.get("STONES_SOURCE",
                      os.path.join(HERE, "quelle_steine_original.svg"))
 CROP = (256, 256, 768, 768)
 
-spec = importlib.util.spec_from_file_location(
-    "beton_ableiten", os.path.join(HERE, "..", "beton_v2", "ableiten.py"))
-beton = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(beton)
 
-
-def color(value):
-    value = value.lstrip("#")
-    if len(value) == 3:
-        value = "".join(c * 2 for c in value)
-    return tuple(int(value[i:i + 2], 16) for i in (0, 2, 4))
-
-
-def download_source():
-    request = urllib.request.Request(
-        SOURCE_URL, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(request, timeout=120) as response:
-        with open(SRC, "wb") as fh:
-            shutil.copyfileobj(response, fh)
-    print("Original geladen:", SRC)
-
-
-def render_original():
-    root = ET.parse(SRC).getroot()
-    img = Image.new("RGB", (1024, 1024), (128, 128, 128))
-    draw = ImageDraw.Draw(img)
-    for el in root.iter():
-        if el.tag.rsplit("}", 1)[-1] != "path":
-            continue
-        col = color(el.attrib.get("fill", "#000000"))
-        for sub in beton.parse_path(el.attrib["d"]):
-            if len(sub) > 2:
-                draw.polygon(sub, fill=col)
-    return img
-
-
-def write_wrapper(tile):
+def main():
+    if not os.path.exists(SRC):
+        if "--download" in sys.argv:
+            download_source(SOURCE_URL, SRC)
+            print("Original geladen:", SRC)
+        else:
+            raise SystemExit(
+                "Original fehlt. Mit --download laden oder STONES_SOURCE "
+                "auf eine vorhandene Stones.svg setzen.")
+    original = render_svg(SRC, (1024, 1024))
+    tile = derive_crop(original, CROP, inner=0.0, outer=1.0)
     png_path = os.path.join(HERE, "beispiel_boden_schotter_v2.png")
-    tile.save(png_path)
-    with open(png_path, "rb") as fh:
-        payload = fh.read()
-    encoded = base64.b64encode(payload).decode("ascii")
+    payload = save_png(png_path, tile)
+    encoded = png_base64(payload)
     svg = (
         '<svg xmlns="http://www.w3.org/2000/svg" '
         'xmlns:xlink="http://www.w3.org/1999/xlink" width="64" height="64" '
@@ -103,25 +81,10 @@ def write_wrapper(tile):
         "</svg>\n" % encoded
     )
     svg_path = os.path.join(HERE, "beispiel_boden_schotter_v2.svg")
-    with open(svg_path, "w", encoding="utf-8") as fh:
-        fh.write(svg)
-    return png_path, svg_path, payload, svg.encode("utf-8")
-
-
-def main():
-    if not os.path.exists(SRC):
-        if "--download" in sys.argv:
-            download_source()
-        else:
-            raise SystemExit(
-                "Original fehlt. Mit --download laden oder STONES_SOURCE "
-                "auf eine vorhandene Stones.svg setzen.")
-    original = render_original()
-    tile = beton.make_seamless(original.crop(CROP)).resize(
-        (64, 64), Image.Resampling.LANCZOS)
-    png_path, svg_path, png_bytes, svg_bytes = write_wrapper(tile)
+    write_wrapper(svg_path, svg)
+    svg_bytes = svg.encode("utf-8")
     print("geschrieben:", os.path.basename(png_path), os.path.basename(svg_path))
-    print("PNG SHA256:", hashlib.sha256(png_bytes).hexdigest())
+    print("PNG SHA256:", hashlib.sha256(payload).hexdigest())
     print("SVG SHA256:", hashlib.sha256(svg_bytes).hexdigest())
 
 

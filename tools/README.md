@@ -11,8 +11,10 @@ Mechaniken getestet werden. Alle Pfade relativ zum Repo-Root.
 | `test_coverage_lines.py` | Probe-Unittests fuer die Zeilen-Coverage-Metrik (Activelines-Nenner): strukturelle Zeilen raus, echte Zweig-Luecken rein, Mehrzeilen-Attribution. `python3 -m unittest discover -s tools -p "test_*.py"` |
 | `test_ltest.py` | Struktur-Tests für Domänengröße und -reihenfolge, getrennte Original-Chunk-Scopes, festen Random-Seed, gemeinsamen Mod-Katalog, Dependency-Pins und dokumentierte Lua-Versionen (Issue #123). |
 | `test_docs.py` | Fünf statische Drift-Tests aus Issue #126: Levelanzahl in Dateien/README/`game.conf`, 33 Setting-Defaults in Config/`settingtypes.txt`/Mod-README, neun Spec-Konstanten, vollständige Mapgen-Meta-Legende sowie Skin-Schlüssel und `ground`-Zeichen gegen die Minimap-Paletten. |
-| `test_generators.py` | Generator-, PNG-Decoder-, Determinismus- und Doku-Konsistenz-Tests einschließlich rahmen-/kreuzfreiem Glas, vier Plakat-Zuordnungen und L04 ohne Plakat (102 Tests; mit `test_coverage_lines.py`, `test_ltest.py` und `test_docs.py` aktuell 119/119 im Gesamtlauf): `pip install -r tools/requirements-test.txt && python3 -m unittest discover -s tools -p "test_*.py"` — ebenfalls als CI-Workflow |
+| `test_svg_ableitung.py` | Drei Tests aus Issue #125: keine doppelten Helfer in den vier Rezepten, keine Datei-/Netzwerk-Seiteneffekte beim Import von `svg_ableitung.py` und offline byteidentische Sheddach-Reproduktion inklusive PNG und SVG-Wrapper. |
+| `test_generators.py` | Generator-, PNG-Decoder-, Determinismus- und Doku-Konsistenz-Tests einschließlich rahmen-/kreuzfreiem Glas, vier Plakat-Zuordnungen und L04 ohne Plakat (102 Tests; mit `test_coverage_lines.py`, `test_ltest.py`, `test_docs.py` und `test_svg_ableitung.py` aktuell 122/122 im Gesamtlauf): `pip install -r tools/requirements-test.txt && python3 -m unittest discover -s tools -p "test_*.py"` — ebenfalls als CI-Workflow |
 | `generator_sampling.py` | gemeinsame deterministische Farthest-Point-Auswahl und Distanzfunktion für Altstadt, Plattenbau, Stadion, Mall und Regierung; inkrementelle Mindestabstände, Guard für leeres `initial` und Property-Test gegen eine naïve Referenz |
+| `svg_ableitung.py` | Reine, import-seiteneffektfreie Helfer für die vier Industriebrache-Ableitungen: SVG-Pfadparser und Rasterizer, Farbparser, Offset-/Plateau-Blend, Crop-Ableitung, Original-Download sowie PNG-/Base64-/Wrapper-Schreiber. Die Rezepte unter `docs/textur-beispiele/industriebrache/` enthalten nur noch ihre spezifischen Parameter und Ausgabe-Templates. |
 | `gen_industriebrache.py` | erzeugt `level1.txt` („Industriebrache": Fabrikhallen, runder Schornstein, drei Spruehziele; Issue #103) |
 | `gen_level_maps.py` | erzeugt `level2.txt` („Stadtviertel") und `level4.txt` („Nachtlevel") |
 | `gen_level3.py` | erzeugt `level3.txt` („Marktviertel": Platz, Ring, Radialgassen, Laternen) |
@@ -56,7 +58,7 @@ Mechaniken getestet werden. Alle Pfade relativ zum Repo-Root.
 ## Laufzeit und CI
 
 Die Behavior-Suite dauert mit Level 10 in der Sandbox etwa 20 s. Vor dem
-Refactoring dauerten 110 Unittests 21,161 s; aktuell sind es 119. Der
+Refactoring dauerten 110 Unittests 21,161 s; aktuell sind es 122. Der
 ursprüngliche isolierte Vorher/nachher-Vergleich zu Issue #128 maß 252,770 s
 gegenüber 20,789 s.
 
