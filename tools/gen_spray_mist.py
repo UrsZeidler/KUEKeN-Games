@@ -10,8 +10,8 @@ ROOT = Path(__file__).resolve().parent.parent
 TEX_DIR = ROOT / "mods" / "tag_agitator" / "textures"
 TEXTURE = "spray_mist.png"
 SIZE = 32
-COLOR = (32, 32, 32)
-MAX_ALPHA = 80
+COLOR = (96, 96, 96)
+MAX_ALPHA = 160
 
 
 def generate_texture():

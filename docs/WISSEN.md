@@ -2644,20 +2644,27 @@ ein offener Playtest.
 
 Issue #101 ergaenzt die Spruehphase um einen dezenten Wand-Nebel; die Dose
 bleibt durch die statische Basis-Wield-Textur aus #99 ruhig. Ein einziger
-`ParticleSpawner` läuft mit 20 Partikeln/s genau fuer die Spruehdauer an der
+`ParticleSpawner` läuft mit 80 Partikeln/s genau fuer die Spruehdauer an der
 ueber `node_pos` und `face_dir` bestimmten Zielflaeche. `spray_effect_stop`
 loescht die ID beim Symbolende und bei jedem Abbruch. Die Engine stoppt damit
 die Emission sofort, aber nicht bereits erzeugte Partikel; deren Lebenszeit und
-Alpha-Ausblendung sind deshalb auf hoechstens 0,1 s begrenzt. Bei Spruehdauer
+Alpha-Ausblendung sind deshalb auf hoechstens 0,2 s begrenzt. Bei Spruehdauer
 0 wird kein Spawner erzeugt.
 
+Die erste Fassung mit 20 sehr kleinen, blassen Partikeln/s war im nativen
+Spiel nicht sichtbar: Der Client verteilt endliche Spawn-Mengen zufaellig, wodurch
+etwa ein Viertel der Frames ganz ohne Partikel blieb. Die korrigierte Fassung
+verwendet 80 Partikel/s, 0,16–0,30 Nodes Groesse, hoehere Deckkraft und Glow 2.
+Eine deterministische Simulation der Engine-Verteilung reduzierte die leeren
+Frames von rund 25 % auf unter 1 % bei etwa elf gleichzeitig lebenden Partikeln.
+
 `tools/gen_spray_mist.py` erzeugt die deterministische 32×32-Textur
-`spray_mist.png` mit dunklem RGB, symmetrischem radialem Alpha-Falloff und
+`spray_mist.png` mit neutralgrauem RGB, symmetrischem radialem Alpha-Falloff und
 zusätzlichem `alpha_tween`. Sieben neue Behavior-Checks in jetzt 56 Domaenen
 decken ruhiges Wield, Spawner-Parameter und Wandposition, Symbolende,
 Loslassen, Slot-Wechsel, Drehen, Schaden, Logout und Zero-Duration ab. Zwei
 Generator-Tests pruefen Reproduktion, Symmetrie, Transparenz und Alpha-Abfall.
-Verifiziert sind 898/898 Behavior-Checks, 131/131 Unittests in 21,228 s,
+Verifiziert sind 898/898 Behavior-Checks, 131/131 Unittests in 21,557 s,
 12/12 Detection-Tests, Luacheck mit 0 Warnungen/0 Fehlern in 87 Dateien,
 Pyflakes ohne Befund und saubere Whitespace-Checks. Kein Coverage-Lauf auf
 User-Wunsch. Textur und Abläufe sind im Stub bzw. als Bild geprüft; die

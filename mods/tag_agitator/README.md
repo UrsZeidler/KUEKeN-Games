@@ -105,9 +105,9 @@ nativer Playtest.
 
 Während der anschließenden Sprühphase (Issue #101) bleibt die Dose ohne
 Schüttel-Animation ruhig in der normalen Held-Darstellung. Ein dezenter,
-dunkler Partikelnebel entsteht an der Zielfläche und läuft nur für die
+neutralgrauer Partikelnebel entsteht an der Zielfläche und läuft nur für die
 Sprühdauer. Symbolende und jeder Abbruch löschen den Spawner sofort; bereits
-erzeugte Partikel blenden über höchstens 0,1 s aus. Bei `spray_duration = 0`
+erzeugte Partikel blenden über höchstens 0,2 s aus. Bei `spray_duration = 0`
 wird kein Spawner erzeugt.
 
 ## Settings

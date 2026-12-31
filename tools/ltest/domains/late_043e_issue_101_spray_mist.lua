@@ -115,18 +115,19 @@ do
   local def = entry and entry.def
   local texture = def and def.texture
   local center = vector.add(pointed.under, vector.new(0, 0, 0.51))
-  local definition_ok = def ~= nil and def.time == 2 and def.amount == 40
-    and def.pos ~= nil and near(def.pos.min.x, center.x - 0.14)
-    and near(def.pos.max.x, center.x + 0.14)
-    and near(def.pos.min.y, center.y - 0.14)
-    and near(def.pos.max.y, center.y + 0.14)
+  local definition_ok = def ~= nil and def.time == 2 and def.amount == 160
+    and def.pos ~= nil and near(def.pos.min.x, center.x - 0.18)
+    and near(def.pos.max.x, center.x + 0.18)
+    and near(def.pos.min.y, center.y - 0.18)
+    and near(def.pos.max.y, center.y + 0.18)
     and near(def.pos.min.z, center.z) and near(def.pos.max.z, center.z)
-    and near(def.vel.x, 0) and near(def.vel.y, 0.03) and near(def.vel.z, 0.12)
-    and def.exptime ~= nil and def.exptime.min > 0 and def.exptime.max <= 0.1
-    and def.size ~= nil and def.size.min > 0 and def.size.max <= 0.11
-    and def.collisiondetection == false and def.vertical == true
+    and near(def.vel.x, 0) and near(def.vel.y, 0.05) and near(def.vel.z, 0.25)
+    and def.exptime ~= nil and near(def.exptime.min, 0.08)
+    and near(def.exptime.max, 0.2)
+    and def.size ~= nil and near(def.size.min, 0.16) and near(def.size.max, 0.3)
+    and def.collisiondetection == false and def.vertical == true and def.glow == 2
     and texture ~= nil and texture.name == "spray_mist.png"
-    and texture.alpha_tween ~= nil and texture.alpha_tween[1] == 0.55
+    and texture.alpha_tween ~= nil and texture.alpha_tween[1] == 0.75
     and texture.alpha_tween[2] == 0 and texture.blend == "alpha"
   check("Issue #101: Nebel ist dezent, wandnah und auf die Spruehdauer begrenzt",
     definition_ok,

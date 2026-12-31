@@ -159,8 +159,8 @@ local function wobble_stop(job, player_name, player)
 	viewmodel_stop(job, player_name, player)
 end
 
-local SPRAY_EFFECT_RATE = 20
-local SPRAY_EFFECT_RADIUS = 0.14
+local SPRAY_EFFECT_RATE = 80
+local SPRAY_EFFECT_RADIUS = 0.18
 
 local function spray_effect_stop(job)
 	if not job or not job.spray_effect_id then
@@ -188,18 +188,18 @@ local function spray_effect_start(pos, dir, duration)
 			math.max(1, math.floor(duration * SPRAY_EFFECT_RATE + 0.5))),
 		time = duration,
 		pos = { min = minpos, max = maxpos },
-		vel = vector.add(vector.multiply(dir, 0.12), vector.new(0, 0.03, 0)),
+		vel = vector.add(vector.multiply(dir, 0.25), vector.new(0, 0.05, 0)),
 		acc = vector.new(0, 0, 0),
-		exptime = { min = 0.04, max = 0.1 },
-		size = { min = 0.05, max = 0.11 },
+		exptime = { min = 0.08, max = 0.2 },
+		size = { min = 0.16, max = 0.3 },
 		collisiondetection = false,
 		vertical = true,
 		texture = {
 			name = "spray_mist.png",
-			alpha_tween = { 0.55, 0 },
+			alpha_tween = { 0.75, 0 },
 			blend = "alpha",
 		},
-		glow = 0,
+		glow = 2,
 	})
 	if id and id >= 0 then
 		return id
