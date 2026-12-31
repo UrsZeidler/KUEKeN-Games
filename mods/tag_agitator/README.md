@@ -140,7 +140,10 @@ den Debug-Schalter reserviert.
 ## Sounds
 
 Patrouillen spielen bei Zustandswechseln einen Spruch; die Varianten mit `_w`
-sind die weiblichen Stimmen. Luanti unterstützt **nur Ogg Vorbis**
+sind die weiblichen Stimmen. Spieler-Cops verwenden seit Issue #120 dieselbe
+`play_state_sound`-Maschinerie: Die Sound-Listen und `police_sound_gain` gelten
+auch dort, und das Geschlecht kommt aus `agitator.player_gender(player)`.
+Luanti unterstützt **nur Ogg Vorbis**
 (`sounds/*.ogg`), MP3 wird ignoriert – Fehlt die `.ogg`-Datei, schreibt der
 Mod beim Start eine Warnung und überspringt den Sound. Umwandlung:
 

@@ -862,6 +862,10 @@ Level 10 Regierung: Menue mit Meta, Daemmerung und 768er-Minimap
 Level 10 Regierung: Symbolabstand 25, genau 25 nicht und 26 gezaehlt
 Level 10 Regierung: Auto-Advance aus Level 9 spawnt 30 Cops und 40 Passanten
 Level 10 Regierung: Finaler Sieg ohne Auto-Advance und Cleanup bis zur 256er-Ecke
+Issue #120: Weiblicher Spieler-Cop nutzt Setting, _w-Stimme und Gain
+Issue #120: Männlicher Spieler-Cop nutzt die Basis-Stimme
+Issue #120: Spieler-Cop-Verfolgung nutzt Chase-Setting und _w-Stimme
+Issue #120: Spieler-Cop-Ruf nutzt Call-Setting und _w-Stimme
 Init: Einstiegspunkt laedt crash-frei
 Init: Start liest Graffiti-Storage ein (graffiti.load)
 Init: on_shutdown zusaetzlich registriert

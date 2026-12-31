@@ -92,21 +92,9 @@ local COP_SUSPICION_LOST = 2.0
 local COP_CHASE_LOST = 5.0
 local COP_GIVE_UP_DIST = 20
 local COP_WAYPOINT_REACH = 1.0
-local COP_SOUND_DIR = minetest.get_modpath("tag_agitator") .. "/sounds"
 
 local function cop_cfg(key, default)
 	return TagAgitator.config.get(key, default, { allow_zero = false })
-end
-
-local function cop_sound(name, pos)
-	local f = io.open(COP_SOUND_DIR .. "/" .. name .. ".ogg", "rb")
-	if not f then
-		return
-	end
-	f:close()
-	minetest.sound_play(name, {
-		pos = pos, gain = 1.0, max_hear_distance = 25,
-	}, false)
 end
 
 -- Sichtbares Opfer wie bei den NPC-Cops: naechster lebender, nicht
@@ -267,6 +255,8 @@ local function cop_ai_step(player, st, dtime)
 		end
 	end
 	local pos = player:get_pos()
+	local female = agitator and agitator.player_gender
+		and agitator.player_gender(player) == "f"
 	local victim = cop_visible_victim(player, ai)
 
 	if ai.state == "patrol" then
@@ -274,7 +264,8 @@ local function cop_ai_step(player, st, dtime)
 			ai.state = "suspicious"
 			cop_set_target(ai, victim)
 			TagAgitator.hud.set_alarm(victim, "verdacht")
-			cop_sound("was_ist_da", pos)
+			TagAgitator.police.play_state_sound("police_suspicion_sound",
+				"was_ist_da", pos, female)
 			return
 		end
 		if ai.waypoints and #ai.waypoints > 0 then
@@ -317,7 +308,8 @@ local function cop_ai_step(player, st, dtime)
 				ai.lost_timer = 0
 				TagAgitator.hud.set_alarm(victim, "verfolgung")
 				cop_chase_register(ai, ai.target_name)
-				cop_sound("halt_stehen_bleiben", pos)
+				TagAgitator.police.play_state_sound("police_chase_sound",
+					"halt_stehen_bleiben", pos, female)
 			end
 		else
 			ai.lost_timer = ai.lost_timer + dtime
@@ -357,7 +349,8 @@ local function cop_ai_step(player, st, dtime)
 		local dist = vector.distance(pos, target_pos)
 		if target_player and dist < COP_ARREST_DIST then
 			TagAgitator.police.arrest_player(target_player)
-			cop_sound("wir_kriegen_dich", pos)
+			TagAgitator.police.play_state_sound("police_chase_sound",
+				"wir_kriegen_dich", pos, female)
 			cop_end_chase(ai)
 			return
 		end
@@ -367,7 +360,8 @@ local function cop_ai_step(player, st, dtime)
 			-- den Augen verloren wurde (nicht bei sichtbarer Distanz).
 			if not target_player and ai.last_known and TagAgitator.police
 					and TagAgitator.police.call_reinforcements then
-				cop_sound("ich_rufe_meine_kollegen", pos)
+				TagAgitator.police.play_state_sound("police_call_sound",
+					"ich_rufe_meine_kollegen", pos, female)
 				TagAgitator.police.call_reinforcements(ai.last_known)
 			end
 			cop_end_chase(ai)

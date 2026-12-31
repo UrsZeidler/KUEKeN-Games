@@ -11,7 +11,6 @@ do
   -- fuer die Dauer des Blocks isoliert; alles wird restauriert.
   -- Nicht abgedeckt (dokumentiert im PR): wander_step dir<0.01 (Z221,
   -- unerreichbar: Ziel <0.6 wird ersetzt, pick_target >= 3 entfernt),
-  -- cop_sound ohne Datei (Z269, alle vier Sounddateien vorhanden),
   -- cop_set_target gleicher Name (Z398, alle drei Aufrufstellen
   -- pruefen die Ungleichheit vorab).
   local cap = TagAgitator.captured

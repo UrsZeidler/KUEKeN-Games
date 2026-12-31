@@ -184,6 +184,8 @@ local function play_state_sound(setting_key, default, pos, female)
 	}, false)
 end
 
+TagAgitator.police.play_state_sound = play_state_sound
+
 local model_file = io.open(minetest.get_modpath("tag_agitator") .. "/models/police.b3d", "r")
 local has_model = model_file ~= nil
 if model_file then

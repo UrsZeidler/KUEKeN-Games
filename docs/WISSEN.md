@@ -41,8 +41,8 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install -r tools/requirements-test.txt` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 868/868 Behavior-Checks und 125/125 Unittests grün.
-  Der Behavior-Einstieg lädt 52 Domänen aus `tools/ltest/domains/`; Engine-Stub,
+  Stand: 872/872 Behavior-Checks und 127/127 Unittests grün.
+  Der Behavior-Einstieg lädt 53 Domänen aus `tools/ltest/domains/`; Engine-Stub,
   Loader und gemeinsamer Mod-Katalog liegen ebenfalls unter `tools/ltest/`.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
@@ -63,9 +63,9 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   und freier PATROL-Auswahl beim Schaufensteralarm sowie Regierungsviertel
   als Level 10 mit eigenem Skin, stillem Rasenalarm beim Betreten und Sprühen
   sowie geschlossenen straßenseitigen Haustüren, Minimap-Clamp (#122) sowie
-  Metadaten und Robustheit (#124), interne Cleanups (#121) sowie zentralen
-  Config-Zugriff (#119): Funktionen 312/312 (100 %), Zeilen 5499/5541 (99 %).
-  Der Zeilen-Nenner kommt
+  Metadaten und Robustheit (#124), interne Cleanups (#121), zentralen
+  Config-Zugriff (#119) sowie Spieler-Cop-Sound (#120): Funktionen 311/311
+  (100 %), Zeilen 5498/5539 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -2540,4 +2540,25 @@ Detection-Tests, Luacheck mit 0 Warnungen/0 Fehlern in 83 Dateien, Pyflakes
 ohne Befund und saubere Whitespace-Checks. Der einmalige Abschluss-Coverage-
 Lauf nach 14:27 min erreichte 312/312 Funktionen (100 %) und 5499/5541
 Zeilen (99 %); `config.lua` liegt bei 9/9 Funktionen und 102/102 Zeilen
+(jeweils 100 %).
+
+Issue #120 exportiert `play_state_sound` als
+`TagAgitator.police.play_state_sound`. `cop_ai.lua` verwendet den Helper fuer
+Verdacht, Verfolgung, Verhaftung und Verstaerkung mit den jeweiligen Settings,
+den bisherigen Default-Sounds und `agitator.player_gender(player)`. Der eigene
+`cop_sound`-Pfad mit `COP_SOUND_DIR`, wiederholtem `io.open`, festem Gain und
+ohne `_w`-Auswahl ist entfernt.
+
+Vier neue Behavior-Checks in jetzt 53 Domaenen belegen weibliche und
+maennliche Spieler-Cop-Stimmen, konfigurierte Sound-Listen, Gain 0,35 sowie
+Chase- und Call-Setting. Zwei Unittests in `tools/test_cop_sound.py` pinnen
+die gemeinsame API ohne eigenen Soundpfad und die vier unveraenderten
+Default-Namen. Mod-README und technische Spec beschreiben die gemeinsame
+Maschinerie.
+
+Verifiziert sind 872/872 Behavior-Checks, 127/127 Unittests, 12/12
+Detection-Tests, Luacheck mit 0 Warnungen/0 Fehlern in 84 Dateien, Pyflakes
+ohne Befund und saubere Whitespace-Checks. Der einmalige Abschluss-Coverage-
+Lauf nach 14:27 min erreichte 311/311 Funktionen (100 %) und 5498/5539
+Zeilen (99 %); `cop_ai.lua` liegt bei 15/15 Funktionen und 224/224 Zeilen
 (jeweils 100 %).
