@@ -186,6 +186,7 @@ nach jedem Schritt liefen die Verhaltenstests
 
 1. Aufgelöster `TODO(spec)`-Kommentar (Serialisierung) ersetzt.
 2. `game.conf` auf `min_minetest_version = 5.17` angehoben (Doku und
-   Entwicklung zielen auf 5.17+; Mod-Kopie bleibt 5.8+ mit Fallbacks).
+   Entwicklung zielen auf 5.17+; Issue #124 hat `mod.conf` angeglichen,
+   die eigenständige Mod-Kopie ist entfallen).
 3. WISSEN: Test-Bugs 2026-12-18 als gefixt kennzeichnet;
    out-of-bounds-Punkt als behoben gestrichen.

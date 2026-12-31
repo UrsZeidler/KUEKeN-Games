@@ -1,16 +1,14 @@
 # tag_agitator
 
-Luanti-Mod (5.8+) und Kern des Spiels **K-Agitator**: Du bist ein
+Luanti-Spielmod (5.17+) und Kern des Spiels **K-Agitator**: Du bist ein
 Untergrund-Agitator. Sprühe regimekritische Symbole an Wände – während
 Polizei-Patrouillen mit Sichtkegeln durch das Gebiet streifen und dich bei
 Entdeckung jagen.
 
 Die Mod läuft als Spielmod unter `mods/tag_agitator/` im Spiel K-Agitator
-(dort ist sie die einzige gepflegte Fassung). Eigenständig geht sie auch:
-Ordner ins `mods`-Verzeichnis (bzw. `worldmods`) kopieren – `default` ist nur
-optional (`optional_depends = default`), die Sprühdose gibt es per
-`/giveme tag_agitator:spray_can`. Fehlt `textures/symbol_100mm.png`, stürzt
-der Mod nicht ab: Warnung im Log und einfarbige Fallback-Textur.
+(dort ist sie die einzige gepflegte Fassung); eine eigenständige Kopie wird
+nicht mehr angeboten. Fehlt `textures/symbol_100mm.png`, stürzt der Mod nicht
+ab: Warnung im Log und einfarbige Fallback-Textur.
 
 Technische Details und gesammelte Fallstricke (B3D-Format, Rotationen, Sounds,
 Formspecs, i18n): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.md).
@@ -98,7 +96,7 @@ Formspecs, i18n): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.m
 |---|---|---|---|
 | `tag_agitator.police_sight_range` | int | 15 | Max. Sichtweite in Nodes |
 | `tag_agitator.police_sneak_range_factor` | float | 0.4 | Sichtweite gegen geduckte Spieler (Faktor) |
-| `tag_agitator.police_fov_deg` | int | 140 | Voller Sichtkegel-Winkel in Grad |
+| `tag_agitator.police_fov_deg` | int | 140 | Voller Sichtkegel-Winkel in Grad (10–180) |
 | `tag_agitator.police_patrol_speed` | float | 2.0 | Nodes/s beim Patrouillieren; pro Level via `! polizei_tempo` in der Level-Datei ueberschreibbar (Issue #91) |
 | `tag_agitator.police_chase_speed` | float | 3.5 | Nodes/s beim Verfolgen |
 | `tag_agitator.spray_duration` | float | 3.0 | Sekunden Sprühzeit (Risiko) |

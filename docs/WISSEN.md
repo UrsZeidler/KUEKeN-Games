@@ -31,6 +31,8 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
 
 ## Verfahren
 
+- Historische Kleinkram-Liste mit Commit-Hashes:
+  [`minor-changes.md`](../minor-changes.md).
 - **Commit-Stil:** deutsch; Praxis auf `main` ist `Issue #N: ...` bzw.
   `Review PR #N ...: ...` (ältere Commits teils mit Präfix `agitator:`/
   `tag_agitator:`); niemals `tools/__pycache__/` committen, immer gezielt
@@ -39,7 +41,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 856/856 Behavior-Checks und 104/104 Unittests grün.
+  Stand: 859/859 Behavior-Checks und 108/108 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -58,7 +60,8 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Glasscheiben, vier ladengenauen Plakaten, L04 ohne Drogerie-Plakat
   und freier PATROL-Auswahl beim Schaufensteralarm sowie Regierungsviertel
   als Level 10 mit eigenem Skin, stillem Rasenalarm beim Betreten und Sprühen
-  sowie geschlossenen straßenseitigen Haustüren und Minimap-Clamp (#122):
+  sowie geschlossenen straßenseitigen Haustüren, Minimap-Clamp (#122) sowie
+  Metadaten und Robustheit (#124):
   Funktionen 311/311 (100 %), Zeilen 5502/5544 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
@@ -2359,3 +2362,29 @@ FAILs und fehlendes Basis-Resize 852/856 mit vier FAILs. Der Restore-Lauf
 erreichte wieder 856/856. Die tatsächliche Client-Darstellung und das Fehlen
 der Engine-Warnung in einer nativen Luanti-Sitzung bleiben für den User-
 Playtest offen; es gab keine native Ausführung durch den Agenten.
+
+Issue #124 bereinigt sechs Metadaten- und Robustheitskanten ohne Änderung am
+Gameplay der Node-Gruppen: Der `agitator_nodes`-Header beschreibt die
+Standardgruppe jetzt als mit Spitzhacken abbaubar und verweist auf
+überschreibende Spezial-Nodes. `tag_agitator/mod.conf` nutzt wie `game.conf`
+Luanti 5.17 und entfernt die ungenutzte `default`-Dependency; die Mod-Doku
+beschreibt nur noch die gepflegte Spielmod-Fassung. Das FOV-Setting ist auf
+10–180 Grad begrenzt. Ein leeres Level-Menü liefert einen erklaerenden
+Fehlertext an Funktion und Chatcommand. Levelstart und Menü formatieren
+Bruchsekunden mit `math.floor`, ohne `time_left` zu veraendern. Die historische
+`minor-changes.md` ist aus WISSEN verlinkt.
+
+Drei Behavior-Checks decken leeren Menuefall, Menue-Zeit und Levelstart-Zeit
+mit `300.5` ab; vier Konsistenztests pinnen Node-Header, Mod-Metadaten,
+FOV-Grenzen und den Minor-Changes-Link. Verifiziert sind 859/859
+Behavior-Checks, 108/108 Unittests in 21,588 s, 12/12 Detection-Tests,
+Luacheck 1.2.0 mit 0 Warnungen/0 Fehlern in 26 Dateien, Pyflakes ohne Befund
+und saubere Whitespace-Checks. Coverage nach 13:43 min: 311/311 Funktionen
+(100 %) und 5502/5544 Zeilen (99 %); `menu.lua` 73/73 Zeilen.
+
+Sieben Mutationsproben waren exakt attribuiert und byteidentisch restauriert:
+alte leere Menue-Rueckgabe 858/860 mit zwei FAILs (Issue-Check und i18n),
+fehlendes Floor im Menue 858/859 und im Levelstart 858/859 mit je einem FAIL;
+alter Node-Header, alte Mod-Metadaten, FOV 360 und fehlender Minor-Changes-Link
+erzeugten je genau einen passenden Unittest-FAIL. Der Restore-Lauf erreichte
+wieder 859/859.
