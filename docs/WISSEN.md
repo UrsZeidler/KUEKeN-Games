@@ -41,7 +41,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 859/859 Behavior-Checks und 108/108 Unittests grün.
+  Stand: 861/861 Behavior-Checks und 110/110 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -61,8 +61,8 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   und freier PATROL-Auswahl beim Schaufensteralarm sowie Regierungsviertel
   als Level 10 mit eigenem Skin, stillem Rasenalarm beim Betreten und Sprühen
   sowie geschlossenen straßenseitigen Haustüren, Minimap-Clamp (#122) sowie
-  Metadaten und Robustheit (#124):
-  Funktionen 311/311 (100 %), Zeilen 5502/5544 (99 %). Der Zeilen-Nenner kommt
+  Metadaten und Robustheit (#124) und interne Cleanups (#121):
+  Funktionen 311/311 (100 %), Zeilen 5501/5543 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -2388,3 +2388,21 @@ fehlendes Floor im Menue 858/859 und im Levelstart 858/859 mit je einem FAIL;
 alter Node-Header, alte Mod-Metadaten, FOV 360 und fehlender Minor-Changes-Link
 erzeugten je genau einen passenden Unittest-FAIL. Der Restore-Lauf erreichte
 wieder 859/859.
+
+Issue #121 räumt fünf interne Altlasten auf, ohne die beabsichtigte Spiellogik
+zu ändern: `chase_end` löscht den Registry-Eintrag nach der letzten
+Verfolgung statt eine Null zu behalten. Der Graffiti-Leave-Handler löscht
+den Cooldown auch ohne aktiven Spruehjob. Der wirkungslose `respawn_all()`-
+Aufruf beim Script-Init ist entfernt; der 2-s-Globalstep für geladene
+Mapblöcke bleibt. Die ungenutzten Exporte `speed_for` und `perceived_dist`
+sind gestrichen. `count_graffiti_near` heißt jetzt `has_graffiti_near` und
+liefert entsprechend seines Namens echte Boolesche Werte.
+
+Zwei Behavior-Checks prüfen die Chase-Registry direkt über ihren Upvalue und
+den Logout ohne aktiven Job; zwei Konsistenztests pinnen Init-/Export-
+Cleanup und das boolesche Näherungsprädikat. Verifiziert sind 861/861
+Behavior-Checks, 110/110 Unittests in 21,161 s, 12/12 Detection-Tests,
+Luacheck 1.2.0 mit 0 Warnungen/0 Fehlern in 26 Dateien, Pyflakes ohne Befund
+und saubere Whitespace-Checks. Der einmalige Abschluss-Coverage-Lauf nach
+14:08 min erreichte 311/311 Funktionen (100 %) und 5501/5543 Zeilen (99 %);
+alle neuen Cleanup-Pfade wurden ausgeführt.
