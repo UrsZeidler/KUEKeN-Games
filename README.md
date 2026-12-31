@@ -191,7 +191,9 @@ weitere Gebäude bleiben geschlossen. Der Kanzleramtskubus und die übrigen
 H-Gebäude verwenden helle `government_*`-Materialien mit Sockel, Fenstern und
 eigenem Dach; ihre Außenhüllen bleiben durchgehend und kollisionsaktiv. Nur
 die eigentliche Levelbegrenzung verwendet `perimeter` (Level-Mauer). Alle
-Innenräume bleiben hohl, aber unbetretbar. Die Südseite bei z=46 enthält eine
+Innenräume bleiben hohl und durch geschlossene Hüllen und Türen unbetretbar.
+An jeder Straßenseite der sechs H-Gebäude sitzt ein geschlossenes,
+unzerstörbares Türpaar, insgesamt 22. Die Südseite bei z=46 enthält eine
 doppelte Glasfront auf y=1..7 mit Steinsturz auf y=8. Das Glas bleibt kollisionsaktiv und
 unzerstörbar, direkt dahinter ist Luft statt Wand. Von Süden aus gesehen
 hängen links eine schwarze und rechts eine blaue vier Nodes lange 2×4-Fahne
@@ -203,11 +205,11 @@ unterbrechen die sieben verbleibenden Rasenrechtecke in elf Bereiche mit
 6.231 `G`-Zellen. Acht `T`-Marker bauen auf ebenfalls geschütztem Rasen je
 einen 13 Nodes hohen Großbaum mit zehn Nodes Stamm und sieben Nodes breiter
 Krone auf y=7..13.
-Beim Betreten eines geschützten Rasens alarmiert
-`agitator.check_grass_alarms()` stumm nur die nächste freie Patrouille; ein
-erneuter Alarm desselben Spielers ist erst nach acht Sekunden und erneutem
-Betreten möglich. Gewöhnliches Gras und gefangene Spieler lösen keinen Alarm
-aus. Vier je zwei Nodes breite und hohe Warnschilder stehen bei z=233 vor den
+Beim Betreten oder gültigen Sprühstart auf geschütztem Rasen alarmiert
+`agitator.grass_alarm_at()` stumm nur die nächste freie Patrouille. Beide
+Auslöser teilen denselben Acht-Sekunden-Cooldown pro Spieler; ein erneuter
+Alarm ist erst danach und bei erneutem Betreten oder Sprühstart möglich.
+Gewöhnliches Gras und gefangene Spieler lösen keinen Alarm aus. Vier je zwei Nodes breite und hohe Warnschilder stehen bei z=233 vor den
 verbleibenden Längsrasen und tragen „RASEN BETRETEN, STRENGSTENS VERBOTEN“;
 die +Z-Kachelfolge läuft entgegen der Welt-X-Achse, die Schilder leuchten
 mit 4 und sind unbesprühbar. Der Spawn `(128,244)` liegt südlich davor.

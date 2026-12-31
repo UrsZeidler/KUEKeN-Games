@@ -140,11 +140,13 @@ Warnschildvarianten aus einem 2×2-Atlas auf y=1..2; weil die U-Achse der
 `npc_blocked = 1`: Spieler dürfen auf freie Rasenzellen eintreten, Passanten-
 Navigation nicht. `T` baut zusätzlich einen 13 Nodes hohen Großbaum mit Stamm
 auf y=1..10 und sieben Nodes breiter Krone auf y=7..13.
-Level 10 enthält den Kubus `(104..153,8..46)`, zwei Kanzleramtsflügel und vier
-weitere H-Regionen mit `house_floors: 3` und `house_doors: closed`. Anders als
-Level 6 ersetzt der Regierungsskin die geschlossenen H-Türzellen nicht durch
-Holztüren und setzt keine Werbetafeln. Automatische Bordsteine sind in diesem
-Skin aus, damit sie keine Rasenkanten übermalen. Der Build-Bereich wächst nur
+Level 10 enthält den Kubus `(104..153,8..46)`, zwei Kanzleramtsflügel und sechs
+weitere H-Regionen mit `house_floors: 3` und `house_doors: closed`. An jeder
+Straßenseite setzt der Regierungsskin ein geschlossenes Paar aus
+`government_door_lower` und `government_door_upper`, insgesamt 22 Türen; die
+Innenräume bleiben versiegelt. Werbetafeln werden weiterhin unterdrückt.
+Automatische Bordsteine sind in diesem Skin aus, damit sie keine Rasenkanten
+übermalen. Der Build-Bereich wächst nur
 für Level 10 bis y=32; Bestandslevel behalten y=21. Der mittlere Längsrasen
 ist entfernt; kreuzende Wege unterbrechen die übrigen sieben Rechtecke in elf
 Bereiche mit 6.231 `G`-Zellen, acht `T`-Bäume stehen auf geschütztem Rasen.

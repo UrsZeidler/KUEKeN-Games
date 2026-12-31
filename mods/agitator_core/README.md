@@ -35,13 +35,16 @@ Herzstück des Spiels K-Agitator: verwaltet den Level-Ablauf über allen anderen
   bleiben sie zum risikofreien Weiterspielen in der Stadt. Der Entity-Cleanup
   benutzt `level_size()` statt der Legacy-Konstante 128 und erreicht damit auch
   die Ecken `(191,191)` der 192×192-Level 7 bis 9 und `(255,255)` in Level 10.
-- **Stiller Rasenalarm:** `agitator.check_grass_alarms(dtime)` in `players.lua`
-  wertet den Boden unter Spielern aus. Nur der Wechsel auf einen Node mit
-  `protected_lawn = 1` alarmiert über `nearest_patrol_alarm_at()` die nächste
-  freie `PATROL`-Patrouille ohne Sound. Stehen bleiben löst keinen weiteren
-  Alarm aus; nach dem Verlassen sind acht Sekunden Cooldown pro Spieler aktiv.
-  Gefangene sind ausgenommen. Levelstart, -ende und Verlassen setzen den
-  Zustand zurück; gewöhnliches Gras bleibt wirkungslos.
+- **Stiller Rasenalarm:** `agitator.check_grass_alarms(dtime)` wertet den Boden
+  unter Spielern aus. Der Wechsel auf `protected_lawn = 1` und ein gültiger
+  Sprühstart auf demselben Node rufen gemeinsam `agitator.grass_alarm_at()` auf.
+  Die Funktion alarmiert über `nearest_patrol_alarm_at()` die nächste freie
+  `PATROL`-Patrouille ohne Sound und teilt ihren Acht-Sekunden-Cooldown zwischen
+  beiden Auslösern. Der Core-Wrapper um `on_use_spray` reagiert nur auf einen
+  tatsächlich neu angelegten Sprühjob; abgelehnte Starts und Doppelaufrufe
+  lösen nichts aus. Stehen bleiben löst keinen weiteren Alarm aus, Gefangene
+  und gewöhnliches Gras bleiben wirkungslos. Levelstart, -ende und Verlassen
+  setzen den Zustand zurück.
 - **Spieler-Modell:** eigenes B3D-Modell (`models/agitator_player.b3d`, Hoodie).
 - **Minimap:** Level-Übersicht + Punkte für Spieler/Polizei/Symbole
   (`minimap.lua`, Texturen aus `agitator_mapgen`).

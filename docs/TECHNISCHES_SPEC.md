@@ -552,9 +552,9 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   hohen Haustür-Öffnungen samt Pflasterweg frei. `closed` lässt die Wand
   geschlossen und setzt erst nach den Werbetafeln die soliden Nodes
   `door_lower` und `door_upper` mit eigener zweiteiliger Textur. Level 6
-  verwendet `closed`; Level 10 ebenfalls, ersetzt die Türzellen im Skin
-  `regierung` aber nicht durch Holz, sondern lässt die Level-Wand-Hülle
-  stehen und unterdrückt Werbetafeln. Level 8 enthält keine H-Regionen und
+  verwendet `closed`; Level 10 ebenfalls, setzt im Skin `regierung` aber
+  `government_door_lower` und `government_door_upper` einmal pro Straßenseite
+  ein und unterdrückt Werbetafeln. Level 8 enthält keine H-Regionen und
   daher keine Türen. Level 7 setzt zusätzlich die
   Palette-Option `keep_doors_clear`: Werbetafeln dürfen die
   freien Türzellen auf y=2 nicht wieder verschließen. Andere Skins behalten
@@ -799,10 +799,11 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Materialien; nur die eigentliche Levelbegrenzung bleibt aus `perimeter`
   (Level-Mauer). Die K-Hülle reicht auf y=1..24 mit
   durchgehendem Dach auf y=25; H-Wände reichen auf y=1..12 mit durchgehendem
-  Dach auf y=13 und zweitem Dachrand auf y=14. Alle Innenräume bleiben hohl,
-  sind aber durch die kollisionsaktiven Hüllen und die geschlossene Glastür
-  unbetretbar. Vier
-  `I`-Regionen mit je 4×4 Zellen bauen Betonsäulen auf y=1..16 mit Kappe auf
+  Dach auf y=13 und zweitem Dachrand auf y=14. Alle Innenräume bleiben hohl
+  und versiegelt. An jeder Straßenseite der sechs H-Regionen setzt der Mapgen
+  nahe der Regionsmitte ein geschlossenes, unzerstörbares Paar aus
+  `government_door_lower` und `government_door_upper`, insgesamt 22 Türen.
+  Vier `I`-Regionen mit je 4×4 Zellen bauen Betonsäulen auf y=1..16 mit Kappe auf
   y=17. Nur dieses Level emergiert bis y=32; die Bestandslevel behalten ihr
   Bau-Maximum y=21.
   Die Südseite bei z=46 enthält eine doppelte Glasfront: Rahmen und
@@ -833,18 +834,18 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Welt-X-Achse, deshalb ist die Spaltenzuordnung gegenüber +X umgekehrt. Die
   Nodes leuchten mit 4 und sind unbesprühbar; der Text lautet exakt „RASEN
   BETRETEN, STRENGSTENS VERBOTEN“.
-  `agitator.check_grass_alarms(dtime)` in `agitator_core/players.lua` wertet
-  den Boden unter jedem Spieler aus. Nur der Übergang von Nicht-Rasen zu
-  `protected_lawn` ruft `TagAgitator.police.nearest_patrol_alarm_at()` auf.
-  Diese gemeinsame Funktion wählt ausschließlich die nächstgelegene aktive
+  `agitator.check_grass_alarms(dtime)` wertet den Boden unter jedem Spieler
+  aus. Der Übergang auf `protected_lawn` und ein gültiger Sprühstart auf
+  demselben Node rufen gemeinsam `agitator.grass_alarm_at()` auf. Ein Core-
+  Wrapper um `on_use_spray` reagiert nur auf einen tatsächlich neu angelegten
+  Sprühjob. Die Alarmfunktion wählt ausschließlich die nächstgelegene aktive
   Patrouille im Zustand `PATROL`, setzt `last_known` in Spielerfußhöhe und
   verwendet die vorhandene Anfahrts- und Suchlogik ohne Telefon- oder
   Alarmsound. `shop_alarm_at()` bleibt als Alias für die Mall erhalten.
-  Stehen bleiben löst nichts erneut aus. Nach dem Verlassen sperrt ein
-  achtsekündiger Cooldown pro Spieler den nächsten Eintritt; ein späterer Alarm
-  wählt gegebenenfalls einen anderen freien Cop. Gefangene und gewöhnliches
-  Gras sind ausgenommen. Levelstart, -ende und Spielerverlassen setzen den
-  Alarmzustand zurück.
+  Stehen bleiben löst nichts erneut aus. Betreten und Sprühen teilen einen
+  achtsekündigen Cooldown pro Spieler; ein späterer Alarm wählt gegebenenfalls
+  einen anderen freien Cop. Gefangene und gewöhnliches Gras sind ausgenommen.
+  Levelstart, -ende und Spielerverlassen setzen den Alarmzustand zurück.
   Die Karte enthält 1.950 K-, 8.820 H-, 64 I-, 24 S-, 30 C-, 40 N-, 6.231 G-
   und acht T-Zellen. Alle 24 S-Positionen haben paarweise strikt mehr als 25
   Nodes Abstand. Der Python-Validator bestätigt 46.402 zusammenhängende
@@ -852,12 +853,12 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Post-Build-BFS erreicht exakt diese 52.633 Zellen; Baumstämme sowie freie H-
   und Kanzleramtsinnenräume bleiben versiegelt. Alle 40 NPC-Spawns und 800
   Wanderziele bleiben auf Nicht-Rasen-Wegen. Behavior-Tests prüfen außerdem
-  die Regierungsmaterialien von Kubus und H-Häusern sowie Lampenfreiheit,
-  die Nische hinter der Tür, Glas-, Fahnen-, Baum-, Haus-, Säulen-, Brunnen-
-  und Schildgeometrie zellgenau,
-  Warnschild-Direktplatzierung, stummen Ersteintritt, Cooldown,
-  zweiten freien Cop, Suche, gewöhnliches Gras, Gefangene, 256er-HUD-Grenzen,
-  Menü, Symbolabstand und Cleanup bis `(255,255)`.
+  die Regierungsmaterialien von Kubus und H-Häusern, 22 geschlossene Türen an
+  den Straßenseiten sowie Lampenfreiheit, die Nische hinter der Tür, Glas-,
+  Fahnen-, Baum-, Säulen-, Brunnen- und Schildgeometrie zellgenau,
+  Warnschild-Direktplatzierung, stummen Ersteintritt und Sprühstart, gemeinsamen
+  Cooldown, zweiten freien Cop, Suche, gewöhnliches Gras, Gefangene,
+  256er-HUD-Grenzen, Menü, Symbolabstand und Cleanup bis `(255,255)`.
   Level 10 beginnt bei Origin x=2700 und endet bei x=2955. Beim Mod-Laden
   assertet ein neuer SPACING-Check für alle Level `origin(i-1) + Breite(i-1)
   <= origin(i)`; bis zum nächsten 300er-Raster bleiben 44 Nodes frei. Nach

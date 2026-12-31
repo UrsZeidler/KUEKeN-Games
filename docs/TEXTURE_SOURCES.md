@@ -125,7 +125,9 @@ für Reproduktion und Lizenznachweis erhalten.
 64x64-Vektorzeichnungen ohne externe Bildquelle. Die untere Hälfte enthält
 Holzfelder und einen Messinggriff, die obere ein Vierfachfenster; Steinrahmen
 und Holzplanken sind aufeinander abgestimmt. Level 6 setzt die beiden soliden
-Nodes mit `house_doors: closed` nach den Werbetafeln ein.
+Nodes mit `house_doors: closed` nach den Werbetafeln ein. Level 10 verwendet
+dieselben PNGs unverändert in den unzerstörbaren `government_door_*`-Nodes an
+22 Straßenseiten; es entstehen keine neuen Texturdateien.
 
 `agitator_fachwerk.png` sowie `agitator_window_altstadt.png`,
 `agitator_window_altstadt_curtain.png`, `agitator_window_altstadt_dark.png`

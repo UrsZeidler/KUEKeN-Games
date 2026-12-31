@@ -39,7 +39,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install lupa pillow` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 846/846 Behavior-Checks und 99/99 Unittests grün.
+  Stand: 850/850 Behavior-Checks und 99/99 Unittests grün.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
   Mod-Datei die nie aufgerufenen Funktionen bzw. nie ausgefuehrten
@@ -57,8 +57,9 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Mall-Helligkeit, gelbem R11, neuen Schaufensterauslagen, klaren
   Glasscheiben, vier ladengenauen Plakaten, L04 ohne Drogerie-Plakat
   und freier PATROL-Auswahl beim Schaufensteralarm sowie Regierungsviertel
-  als Level 10 mit eigenem Skin und stillem Rasenalarm:
-  Funktionen 306/306 (100 %), Zeilen 5435/5475 (99 %). Der Zeilen-Nenner kommt
+  als Level 10 mit eigenem Skin, stillem Rasenalarm beim Betreten und Sprühen
+  sowie geschlossenen straßenseitigen Haustüren:
+  Funktionen 309/309 (100 %), Zeilen 5489/5531 (99 %). Der Zeilen-Nenner kommt
   aus Luas activelines (debug.getinfo "L"), die der Hook am
   Call-Event jeder aufgerufenen Funktion einsammelt — strukturelle
   Zeilen (else, end, Klammern, Fortsetzungen) sind so per
@@ -2175,8 +2176,10 @@ Außenhüllen des Kubus `(104..153,8..46)` und aller sechs H-Regionen verwenden
 `government_window_lit` und `government_roof`; nur die eigentliche
 Levelbegrenzung bleibt aus `perimeter`. Die K-Hülle reicht auf y=1..24 mit
 Dach auf y=25, H-Wände auf y=1..12 mit durchgehendem Dach auf y=13 und zweitem
-Dachrand auf y=14. Alle Innenräume bleiben hohl und versiegelt. Vier 4×4-Säulen erreichen y=16 plus
-Kappe auf y=17. Nur Level 10 emergiert bis y=32, Bestandslevel behalten y=21.
+Dachrand auf y=14. Alle Innenräume bleiben hohl und versiegelt. An jeder
+Straßenseite der sechs H-Regionen sitzt nahe der Regionsmitte ein geschlossenes,
+unzerstörbares Paar aus `government_door_lower` und `government_door_upper`,
+insgesamt 22 Türen. Vier 4×4-Säulen erreichen y=16 plus Kappe auf y=17. Nur Level 10 emergiert bis y=32, Bestandslevel behalten y=21.
 An z=46 bauen Glas auf x=123..127 und 130..134 sowie Rahmen auf
 x=122,128,129,135 eine Doppeltür auf y=1..7 mit Sturz auf y=8. `government_glass`
 ist kollisionsaktiv, unzerstörbar und unbesprühbar; direkt dahinter ist Luft.
@@ -2196,13 +2199,14 @@ auf y=1..2. Ihr Text lautet exakt `RASEN BETRETEN, STRENGSTENS VERBOTEN`.
 Der Spawn `(128,244)` liegt südlich davor. 24 S-Ziele haben paarweise strikt
 mehr als 25 Nodes Abstand.
 
-`agitator.check_grass_alarms()` in `agitator_core/players.lua` reagiert nur
-beim Übergang auf `protected_lawn = 1`. Die gemeinsame Polizei-Funktion
-`nearest_patrol_alarm_at()` wählt ausschließlich die nächste aktive Patrouille
-im Zustand `PATROL`, ohne Sound; `shop_alarm_at()` bleibt als Alias für die
-Mall erhalten. Stehen bleiben löst nichts erneut aus. Nach dem Verlassen gilt
-ein achtsekündiger Cooldown pro Spieler. Gefangene und gewöhnliches Gras sind
-ausgenommen. `npc_blocked = 1` hält Passanten-Spawns, Wanderziele und
+`agitator.check_grass_alarms()` und der Core-Wrapper um `on_use_spray` rufen
+bei Betreten beziehungsweise einem tatsächlich neu angelegten Sprühjob auf
+`protected_lawn = 1` gemeinsam `agitator.grass_alarm_at()` auf. Die Funktion
+wählt über `nearest_patrol_alarm_at()` ausschließlich die nächste aktive
+Patrouille im Zustand `PATROL`, ohne Sound; `shop_alarm_at()` bleibt als Alias
+für die Mall erhalten. Stehen bleiben und abgelehnte oder doppelte Sprühstarts
+lösen nichts erneut aus. Betreten und Sprühen teilen einen achtsekündigen
+Cooldown pro Spieler. Gefangene und gewöhnliches Gras sind ausgenommen. `npc_blocked = 1` hält Passanten-Spawns, Wanderziele und
 Bewegungen vom Rasen fern, ohne Spieler zu sperren. Levelstart, -ende und
 Spielerverlassen setzen den Alarmzustand zurück.
 
@@ -2216,13 +2220,15 @@ Schritte von `(147,172)` zum validierten Ziel `(161,172)` und prüft jeden
 betretenen Bodennode einschließlich Ausweichen und Zielwechseln; vor der
 Korrektur erfolgte der erste Raseneintritt bei Schritt 5.
 Behavior-Tests prüfen zusätzlich die Voxelgeometrie der Regierungsmaterialien
-an Kubus und H-Häusern, der Hüllen und Lampenfreiheit, der Nische hinter der
-Tür, von Glas, Fahnen, Bäumen, Säulen, Brunnen und Schildern,
-Warnschildkacheln und Direktplatzierung, stummen Ersteintritt, Cooldown,
-zweiten freien Cop, Suche,
+an Kubus und H-Häusern, 22 geschlossene Türen an den Straßenseiten, die Hüllen
+und Lampenfreiheit, die Nische hinter der Tür, Glas, Fahnen, Bäume, Säulen,
+Brunnen und Schilder, Warnschildkacheln und Direktplatzierung, stummen
+Ersteintritt und Sprühstart, gemeinsamen Cooldown, zweiten freien Cop, Suche,
 gewöhnliches Gras, Gefangene, 256er-HUD-Grenzen, Menü, Symbolabstand,
 Auto-Advance aus Level 9 und finalen Sieg mit Cleanup bis `(255,255)`.
-Level 10 beginnt bei x=2700 und endet bei x=2955. Der Ladezeit-Assert
+Der Sprühstart läuft dabei über den registrierten Craftitem-`on_use`-Callback,
+nicht nur über einen Direktaufruf der Lua-Funktion. Level 10 beginnt bei
+x=2700 und endet bei x=2955. Der Ladezeit-Assert
 verhindert überlappende Origins; bis zum nächsten 300er-Raster bleiben 44
 Nodes frei.
 
@@ -2239,8 +2245,10 @@ sowie schwarz links und blau rechts. Ein weiterer Südvergleich zeigt den
 H-Flügel mit heller Fassade, Sockel, Gesims, Fensterreihen und eigenem Dach;
 beide sind keine nativen Luanti-Nachweise.
 Die Materialkorrekturen änderten keine PNG-Dateien, sondern nur die Zuweisungen
-an Kubus und H-Häusern. Hashes und Lizenzabgrenzung stehen in
-`docs/textur-beispiele/regierung/QUELLE.md`. Das CC0-Kanzleramtspanorama und
+an Kubus und H-Häusern. Die 22 Haustüren verwenden unverändert die vorhandenen
+Altstadt-Türtexturen in neuen unzerstörbaren Regierungs-Nodes. Hashes und
+Lizenzabgrenzung stehen in `docs/textur-beispiele/regierung/QUELLE.md`.
+Das CC0-Kanzleramtspanorama und
 das CC-BY-SA-Brunnenfoto wurden nur als Referenzen geprüft, nicht heruntergeladen
 oder abgeleitet.
 
@@ -2249,12 +2257,12 @@ Achtzehn Generatorläufe erzeugten über alle 406 erfassten Projektdateien einen
 Hash-Diff von 0; TXT und Minimaps der Level 1–9 haben null Diff gegen
 `origin/main`. Das ist eine Generator-Messung, keine native Performanceaussage.
 
-Verifiziert: 846/846 Behavior-Checks, 99/99 Unittests in 258,313 s, 12/12
-Detection-Tests, Luacheck mit 0 Warnungen/0 Fehlern in 26 Dateien, Pyflakes
-ohne Befund und saubere Whitespace-Checks. Der Coverage-Lauf endete nach 764 s
-mit Exit 0 bei 306/306 Funktionen (100 %) und 5434/5474 Zeilen (99 %);
-`players.lua` 206/206, Nodes 344/344, Mapgen 1288/1292, Wander 215/215 und
-Police 567/580 Zeilen.
+Verifiziert: 850/850 Behavior-Checks, 99/99 Unittests in 262,817 s, 12/12
+Detection-Tests, Luacheck 1.2.0 mit 0 Warnungen/0 Fehlern in 26 Dateien,
+Pyflakes ohne Befund und saubere Whitespace-Checks. Der Coverage-Lauf endete
+nach 781 s mit Exit 0 bei 309/309 Funktionen (100 %) und 5489/5531 Zeilen
+(99 %); `players.lua` 224/225, Core 353/354, Nodes 348/348, Mapgen 1310/1315,
+Wander 215/215 und Police 567/580 Zeilen.
 
 Die ursprünglichen fünf Mutationsproben waren exakt attribuiert und
 byteidentisch restauriert: Rasenalarm deaktiviert 839/842 mit drei FAILs,
@@ -2290,9 +2298,19 @@ und H-Innendach aus `perimeter` erzeugten je genau einen passenden FAIL bei
 `c5e36c4f7cb09986c6c7b83429ba11232fdfaa8cfcef024b8d2597449ccfd12e` und Wander
 `b5dba422f0fbe5d50e41ebfa4d8ce726fe73181402995860233b32c0380f43fa`; danach
 lagen wieder 846/846 Checks vor.
+
+Die vier aktuellen Mutationsproben sind ebenfalls exakt attribuiert und
+byteidentisch restauriert: Sprühhook deaktiviert 848/850 mit zwei FAILs,
+Türplatzierung deaktiviert 848/850 mit zwei FAILs sowie Türkollision und
+Unzerstörbarkeit einzeln entfernt je 849/850 mit genau einem passenden FAIL.
+Restore-Hashes sind Core `128101906578629ea182e7702312f40fe658f451f74e783ec1ac8814f26ed03b`,
+Mapgen `6b75463156ff96bc9d82f28f7d36846a95c1ea1e536ecfdf46a16679d37cbff9` und
+Nodes `4a8d14ecea0d344cfbe264a75d0d31cf6fa5afbdc067c4a11f4c296ab2d35c13`;
+danach lagen wieder 850/850 Checks vor.
+
 Native Kanzleramts- und H-Haus-Optik, Lesbarkeit der Schilder und Fahnen im
-Spiel, tatsächliche NPC-Bewegung, Polizei-Anfahrt und Rasensuche, Türkollision,
-Helligkeit und ABM-Performance mit 30 Cops auf 65.536 Karten-Zellen bleiben
-für den User-Playtest offen. #89 ist der
-fachliche Issue-Bezug. #87 wird nicht vor dem Merge und ohne ausdrückliche
-Freigabe geschlossen; #92 und #112 bleiben ebenfalls offen.
+Spiel, tatsächliche NPC-Bewegung, Sprühalarm, Polizei-Anfahrt und Rasensuche,
+Türkollision, Helligkeit und ABM-Performance mit 30 Cops auf 65.536
+Karten-Zellen bleiben für den User-Playtest offen. #89 ist der fachliche
+Issue-Bezug. #87 wird nicht vor dem Merge und ohne ausdrückliche Freigabe
+geschlossen; #92 und #112 bleiben ebenfalls offen.

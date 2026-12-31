@@ -92,6 +92,12 @@ Innenräume bleiben hohl und versiegelt; Türkollision, offene Nische und lange
 Fahnen bleiben unverändert. Die PNG-Dateien wurden bei keiner dieser
 Materialumstellungen verändert.
 
+Die 22 geschlossenen H-Haustüren verwenden ebenfalls keine neuen Bilder:
+`government_door_lower` und `government_door_upper` nutzen die vorhandenen
+`agitator_door_lower.png` und `agitator_door_upper.png` aus den eigenen
+Altstadt-Vektorquellen. Neu sind nur die unzerstörbaren Node-Definitionen und
+ihre straßenseitige Platzierung.
+
 ## Architektur- und Bildreferenzen
 
 Diese Seiten dienten nur der gestalterischen Recherche. Ihre Bilder wurden

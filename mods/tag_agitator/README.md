@@ -39,7 +39,9 @@ Formspecs, i18n): [../../docs/TECHNISCHES_SPEC.md](../../docs/TECHNISCHES_SPEC.m
   Cop. Ein nicht ausgewählter Verdachtsfall behält Spielerziel und HUD, sodass
   seine normale Rückkehr zu `PATROL` die Anzeige wieder auf „Sicher“ setzt.
   `shop_alarm_at()` bleibt als Alias erhalten. Denselben Auswahlpunkt nutzt
-  `agitator.check_grass_alarms()` für den stillen Rasenalarm in Level 10.
+  `agitator.grass_alarm_at()` in Level 10 für das Betreten und gültige
+  Sprühstarts auf geschütztem Rasen; ein Core-Wrapper berücksichtigt dabei nur
+  neu angelegte Sprühjobs und denselben Cooldown wie beim Betreten.
 - **Sicht:** Patrouillen sehen im 140°-Sichtkegel bis 15 Nodes weit (Sichtlinie
   auf Augenhöhe). Erst Verdacht (Alarm „Verdacht", gelb), nach 1,5 s
   Verfolgung (Alarm „Verfolgung!", rot, pulsierend). Geduckte
