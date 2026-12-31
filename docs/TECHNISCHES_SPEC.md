@@ -170,10 +170,14 @@ Graffiti-Decals sind `upright_sprite`-Entities. Fallstricke:
   Stimme zurueck. `alarm_at` spielt die weibliche Variante, wenn eine der
   gerufenen Patrouillen weiblich ist. Bei **Spieler**-Polizisten (Cop-
   Modus) kommt das Geschlecht nicht aus `luaentity.female`, sondern aus
-  `agitator.player_gender(victim)` (Meta `agitator_gender`, Issue #84,
-  Review PR #96 P3) — z. B. beim Widerstands-Sound nach einem Schlag auf
-  einen Spieler-Cop; der Fallback auf die Basis-Stimme bei fehlender
-  `_w`-Variante gilt auch dort.
+  `agitator.player_gender(player)` (Meta `agitator_gender`). `cop_ai.lua`
+  nutzt seit Issue #120 fuer Verdacht, Verfolgung, Verhaftung und
+  Verstaerkung denselben exportierten `play_state_sound` wie NPC-Cops;
+  Sound-Listen, Gain und `_w`-Varianten gelten damit ueberall gleich. Beim
+  Widerstands-Sound nach einem Schlag auf einen Spieler-Cop wird weiterhin
+  das Geschlecht des Opfers ueber `agitator.player_gender(victim)` gelesen
+  (Issue #84, Review PR #96 P3). Der Fallback auf die Basis-Stimme bei
+  fehlender `_w`-Variante gilt in beiden Faellen.
 - **Sieg-Jingle**: `agitator.win_level()` spielt einen zufaelligen Theme-Song
   (`win_theme`, `win_theme_1`, `win_theme_2`, Kopien der `menu/theme*.ogg` in
   `mods/agitator_core/sounds/` – Luanti laedt Mod-Sounds nur aus `sounds/`,
