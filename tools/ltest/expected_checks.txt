@@ -866,6 +866,18 @@ Issue #120: Weiblicher Spieler-Cop nutzt Setting, _w-Stimme und Gain
 Issue #120: Männlicher Spieler-Cop nutzt die Basis-Stimme
 Issue #120: Spieler-Cop-Verfolgung nutzt Chase-Setting und _w-Stimme
 Issue #120: Spieler-Cop-Ruf nutzt Call-Setting und _w-Stimme
+Issue #127: Kartenhelper unterscheidet # und H bei gleichem Node-Namen
+Issue #127: #-Decal bleibt mit counted=false ohne Score
+Issue #127: H zaehlt trotz benachbartem # mit counted=true
+Issue #127: HUD zeigt nach # 0/4 und nach H 1/4
+Issue #127: H-Mindestabstand bleibt mit counted=false ohne Score
+Issue #127: Entferntes H zaehlt; nahes nicht gezaehltes H sperrt nicht
+Issue #127: Persistenz erhaelt counted=true und counted=false
+Issue #127: Legacy ohne counted wird beim Laden nicht nachtraeglich gecountet
+Issue #127: Maler-Entfernung auf # veraendert den Score nicht
+Issue #127: Maler entfernt nur tatsaechlich gezaehltes H vom Score
+Issue #127: Nur #-Symbole loesen keinen Sieg aus
+Issue #127: Anschliessendes H erreicht das Ziel und loest Sieg aus
 Init: Einstiegspunkt laedt crash-frei
 Init: Start liest Graffiti-Storage ein (graffiti.load)
 Init: on_shutdown zusaetzlich registriert
