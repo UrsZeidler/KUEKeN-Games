@@ -42,6 +42,8 @@
 --   ! seed: 1        prozeduraler Seed pro Karte (Default Level-Index;
 --                    bei einem Shift Original-Seed fuer gleiche Geometrie
 --                    und Patrouillenrouten eintragen)
+--   ! tageszeit: 0.5   Tageszeit in Engine-Skala 0..1 (0.5 = Mittag;
+--                      0/1 = Mitternacht, Default 0.5)
 --   ! polizei_tempo: 2.0  Patrouillen-Tempo in Nodes/s (ohne Angabe:
 --                      globale Config tag_agitator.police_patrol_speed)
 --   ! skin: industrie  Material-Skin (Issue #104): nur die Node-
