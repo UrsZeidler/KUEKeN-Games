@@ -42,7 +42,7 @@ end
 function agitator.show_level_menu(name)
 	local count = #agitator_mapgen.LEVELS
 	if count == 0 then
-		return false
+		return false, S("Keine Level verfuegbar.")
 	end
 	local sel = menu_sel[name] or agitator.current_level or 1
 	if sel < 1 or sel > count then
@@ -66,7 +66,7 @@ function agitator.show_level_menu(name)
 		"dropdown[0.5,1;3,1;level_sel;"
 			.. table.concat(items, ",") .. ";" .. sel .. "]",
 		"label[0.5,2.3;" .. t(S("Zeit: @1", string.format("%d:%02d",
-			math.floor(cfg.time_limit / 60), cfg.time_limit % 60))) .. "]",
+			math.floor(cfg.time_limit / 60), math.floor(cfg.time_limit % 60)))) .. "]",
 		"label[0.5,2.9;" .. t(S("Symbole: @1", cfg.required_symbols)) .. "]",
 		"label[0.5,3.5;" .. t(S("Cops: @1", cfg.cops)) .. "]",
 		"label[0.5,4.1;" .. t(S("Passanten: @1", cfg.civilians)) .. "]",
