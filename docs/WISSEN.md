@@ -2257,7 +2257,15 @@ Achtzehn Generatorläufe erzeugten über alle 406 erfassten Projektdateien einen
 Hash-Diff von 0; TXT und Minimaps der Level 1–9 haben null Diff gegen
 `origin/main`. Das ist eine Generator-Messung, keine native Performanceaussage.
 
-Verifiziert: 850/850 Behavior-Checks, 99/99 Unittests in 262,817 s, 12/12
+Issue #128 reduzierte die Unit-Suite im isolierten Vergleich von 252,770 s auf
+20,789 s. Vier `select_farthest`-Implementationen aktualisieren ihre
+Mindestabstände jetzt inkrementell; 150 deterministische Zufallsfälle je
+Generator stimmten mit der bisherigen Auswahl überein. Fünf Testklassen teilen
+ein Basisgitter über `CachedGeneratorTestCase` und mutieren tiefe Kopien.
+`make_map(grid)` verhindert dabei eine erneute Generierung, während der
+Standardaufruf ohne Argument und alle committed Karten byteidentisch bleiben.
+
+Verifiziert: 850/850 Behavior-Checks, 99/99 Unittests in 21,374 s, 12/12
 Detection-Tests, Luacheck 1.2.0 mit 0 Warnungen/0 Fehlern in 26 Dateien,
 Pyflakes ohne Befund und saubere Whitespace-Checks. Der Coverage-Lauf endete
 nach 781 s mit Exit 0 bei 309/309 Funktionen (100 %) und 5489/5531 Zeilen

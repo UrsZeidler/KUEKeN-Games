@@ -46,14 +46,24 @@ Mechaniken getestet werden. Alle Pfade relativ zum Repo-Root.
 
 ## Laufzeit und CI
 
-Die Behavior-Suite dauert mit Level 10 in der Sandbox etwa 20 s. Die
-vollständigen 99 Unittests liefen zuletzt in 262,817 s, weil sie alle Level
-und Minimaps reproduzieren und zahlreiche Validator-Mutationen ausführen.
-Der zeilenweise PNG-Writer rendert die neue 768×768-Minimap allein in etwa
-0,1 s; die Gesamtlaufzeit wird weiter von den Generator- und Voxelvalidatoren
-dominiert. Behavior und Generator-Tests laufen in der CI derzeit nacheinander
-in einem Job. Eine Parallelisierung der Jobs ist möglich, ohne die
-vollständige Regressionsabdeckung zu reduzieren.
+Die Behavior-Suite dauert mit Level 10 in der Sandbox etwa 20 s. Der
+Standardlauf der vollständigen 99 Unittests dauerte zuletzt 21,374 s; im
+isolierten Vorher/nachher-Vergleich zu Issue #128 sank die Suite von 252,770 s
+auf 20,789 s.
+
+`select_farthest` in Altstadt, Plattenbau, Stadion und Regierung hält den
+bisherigen Mindestabstand je Kandidat inkrementell, statt ihn bei jeder Auswahl
+über alle Referenzpunkte neu zu berechnen. Tie-Break und Ausgabe bleiben
+byteidentisch: Stadion sank von 8,763 s auf 1,318 s pro `make_grid()`, Regierung
+von 16,178 s auf 1,599 s. `CachedGeneratorTestCase` erzeugt das Basisgitter in
+fünf Testklassen nur einmal pro Klasse und gibt tiefe Kopien für Mutationen aus.
+`make_map(grid)` vermeidet eine zweite Generierung; der Aufruf ohne Argument
+bleibt unverändert. Der PNG-Writer war bereits zeilenweise implementiert. Es
+gibt keine neue Abhängigkeit.
+
+Behavior und Generator-Tests laufen in der CI derzeit nacheinander in einem
+Job. Eine Parallelisierung der Jobs bleibt optional, ist für das Laufziel aus
+#128 aber nicht mehr erforderlich.
 
 ## Konventionen
 
