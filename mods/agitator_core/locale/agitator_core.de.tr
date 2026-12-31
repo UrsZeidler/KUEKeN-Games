@@ -21,6 +21,7 @@ Client-Sprache: @1=Client-Sprache: @1
 Level @1 wird gebaut ...=Level @1 wird gebaut ...
 Level @1 wird neu gebaut ...=Level @1 wird neu gebaut ...
 Kein Level aktiv. (/agitator start 1)=Kein Level aktiv. (/agitator start 1)
+Keine Level verfuegbar.=Keine Level verfuegbar.
 Level @1, Symbole @2, Zeit @3s=Level @1, Symbole @2, Zeit @3s
 Level auswaehlen:=Level auswaehlen:
 Zeit: @1=Zeit: @1

@@ -272,7 +272,7 @@ function agitator.start_level(level_index)
 			S("Level @1: Spruehe @2 Symbole in @3:@4 Minuten!",
 				level_index, cfg.required_symbols,
 				math.floor(cfg.time_limit / 60),
-				string.format("%02d", cfg.time_limit % 60))))
+				string.format("%02d", math.floor(cfg.time_limit % 60)))))
 
 		-- Fuer wie viele Spieler die Karte ausgelegt ist (spieler_min/max)
 		local players = #minetest.get_connected_players()

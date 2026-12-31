@@ -949,6 +949,12 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Field-Handler zuerst `start` pruefen (der Start-Klick sendet den
   Dropdown-Wert mit), dann `quit` (Esc schliesst, nichts neu anzeigen),
   erst dann `level_sel` re-showen.
+- Ist `#agitator_mapgen.LEVELS == 0`, liefert `show_level_menu()`
+  `false, S("Keine Level verfuegbar.")`; der Chatcommand gibt diese zweite
+  Rückgabe direkt als Fehlertext aus.
+- `! zeit:` darf Bruchsekunden enthalten. Levelstart-Chat und Menü runden den
+  Sekundenanteil mit `math.floor` für `%02d` ab; `time_left` behält den
+  tatsächlichen Bruchteil, wie zuvor schon die HUD-Anzeige.
 - Lichtberechnung: `calc_lighting` braucht bei non-Mapgen-VoxelManip die
   Bereichsargumente (`vm:calc_lighting(min, max)`), sonst warnt die Engine
   („calc_lighting called for a non-mapgen VoxelManip object“).

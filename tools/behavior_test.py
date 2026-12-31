@@ -3253,7 +3253,7 @@ check("Assets: alle referenzierten agitator_*-Texturen/Modelle vorhanden",
 end
 
 -- Statische Checks: mod.conf-Dependencies muessen auf Mods des Spiels
--- aufloesbar sein (default ist optional und wird nicht mitgeliefert).
+-- aufloesbar sein.
 do
 local mod_names = {"agitator_core", "agitator_mapgen", "agitator_nodes",
   "agitator_npcs", "tag_agitator"}
@@ -7499,6 +7499,108 @@ do
   while #players_list > saved_plist_n do
     players_list[#players_list] = nil
   end
+end
+
+do
+  local saved_levels = agitator_mapgen.LEVELS
+  agitator_mapgen.LEVELS = {}
+  local empty_ok, empty_msg = agitator.show_level_menu("issue124")
+  local empty_cmd_ok, empty_cmd_msg =
+    registered_chatcommands["agitator"].func("issue124", "menu")
+  agitator_mapgen.LEVELS = saved_levels
+  check("Issue #124: leeres Level-Menue meldet erklaerenden Text",
+    empty_ok == false and empty_cmd_ok == false
+      and type(empty_msg) == "string"
+      and empty_msg:find("Keine Level", 1, true) ~= nil
+      and empty_cmd_msg == empty_msg,
+    string.format("direct=%s/%s cmd=%s/%s", tostring(empty_ok),
+      tostring(empty_msg), tostring(empty_cmd_ok), tostring(empty_cmd_msg)))
+
+  local saved_current = agitator.current_level
+  local saved_11 = agitator_mapgen.LEVELS[11]
+  local saved_forms = shown_formspecs
+  agitator_mapgen.LEVELS[11] = {
+    time_limit=300.5, required_symbols=1, cops=0, civilians=0,
+    players_min=1, players_max=0, tageszeit=0.5,
+  }
+  agitator.current_level = 11
+  shown_formspecs = {}
+  local menu_ok, menu_err = pcall(function()
+    agitator.show_level_menu("issue124")
+  end)
+  local menu_spec = shown_formspecs[#shown_formspecs]
+  agitator.current_level = saved_current
+  agitator_mapgen.LEVELS[11] = saved_11
+  shown_formspecs = saved_forms
+  check("Issue #124: Menue formatiert Bruchsekunden ohne Fehler",
+    menu_ok and menu_spec ~= nil
+      and menu_spec.spec:find("Zeit: 5:00", 1, true) ~= nil,
+    string.format("ok=%s err=%s spec=%s", tostring(menu_ok),
+      tostring(menu_err), tostring(menu_spec and menu_spec.spec)))
+
+  local saved_build = agitator_mapgen.build_level
+  local saved_97 = agitator_mapgen.LEVELS[97]
+  local saved_cop_spawns = agitator_mapgen.cop_spawns
+  local saved_civilians = agitator_npcs.spawn_civilians
+  local saved_clear = TagAgitator.graffiti.clear_all
+  local saved_reset_chases = TagAgitator.police.reset_chases
+  local saved_release = TagAgitator.captured
+    and TagAgitator.captured.release_all
+  local saved_grass = agitator.reset_grass_alarms
+  local saved_players = players_list
+  local saved_chat = chat_lines
+  local saved_config_spawn = TagAgitator.config.spawn_pos
+  local saved_state = {}
+  for k, v in pairs(agitator.level) do saved_state[k] = v end
+
+  agitator_mapgen.LEVELS[97] = {
+    time_limit=300.5, required_symbols=1, cops=0, civilians=0,
+    players_min=0, players_max=0,
+  }
+  agitator.current_level = nil
+  players_list = {}
+  chat_lines = {}
+  agitator_mapgen.build_level = function(_, on_done)
+    on_done(vector.new(0, 1, 0))
+  end
+  agitator_mapgen.cop_spawns = function() return {} end
+  agitator_npcs.spawn_civilians = function() end
+  TagAgitator.graffiti.clear_all = function() end
+  TagAgitator.police.reset_chases = function() end
+  if TagAgitator.captured then
+    TagAgitator.captured.release_all = function() end
+  end
+  agitator.reset_grass_alarms = function() end
+
+  local start_ok, start_err = pcall(agitator.start_level, 97)
+  local start_time_left = agitator.level.time_left
+  local start_message = ""
+  for _, line in ipairs(chat_lines) do
+    if line:find("Level 97", 1, true) then start_message = line end
+  end
+
+  agitator_mapgen.build_level = saved_build
+  agitator_mapgen.cop_spawns = saved_cop_spawns
+  agitator_npcs.spawn_civilians = saved_civilians
+  TagAgitator.graffiti.clear_all = saved_clear
+  TagAgitator.police.reset_chases = saved_reset_chases
+  if TagAgitator.captured then
+    TagAgitator.captured.release_all = saved_release
+  end
+  agitator.reset_grass_alarms = saved_grass
+  players_list = saved_players
+  chat_lines = saved_chat
+  TagAgitator.config.spawn_pos = saved_config_spawn
+  agitator_mapgen.LEVELS[97] = saved_97
+  agitator.current_level = saved_current
+  for k in pairs(agitator.level) do agitator.level[k] = nil end
+  for k, v in pairs(saved_state) do agitator.level[k] = v end
+
+  check("Issue #124: Levelstart formatiert Bruchsekunden ohne Fehler",
+    start_ok == true and start_time_left == 300.5
+      and start_message:find("5:00", 1, true) ~= nil,
+    string.format("ok=%s err=%s time=%s msg=%s", tostring(start_ok),
+      tostring(start_err), tostring(start_time_left), start_message))
 end
 
 do

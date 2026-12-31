@@ -167,6 +167,49 @@ class DocumentationConsistencyTests(unittest.TestCase):
         self.assertIsNotNone(base_ppn)
         self.assertEqual(int(base_ppn.group(1)), int(generator_ppn.group(1)))
 
+    def test_node_header_matches_default_groups(self):
+        code = self.read("mods/agitator_nodes/init.lua")
+        header = code.split("local S =", 1)[0]
+        self.assertIn("Standardgruppe ist mit Spitzhacken", header)
+        self.assertIn("abbaubar", header)
+        self.assertNotIn("nicht abbaubare", header)
+        self.assertIn(
+            "groups = { cracky = 1, level = 2, oddly_breakable_by_hand = 0 }",
+            code)
+
+    def test_mod_metadata_matches_game(self):
+        def values(path):
+            result = {}
+            for line in self.read(path).splitlines():
+                if "=" in line and not line.lstrip().startswith("#"):
+                    key, value = line.split("=", 1)
+                    result[key.strip()] = value.strip()
+            return result
+
+        game = values("game.conf")
+        mod = values("mods/tag_agitator/mod.conf")
+        self.assertEqual(game["min_minetest_version"], "5.17")
+        self.assertEqual(mod["min_minetest_version"],
+                         game["min_minetest_version"])
+        self.assertNotRegex(
+            self.read("mods/tag_agitator/mod.conf"),
+            r"(?m)^\s*optional_depends\s*=.*\bdefault\b")
+
+    def test_fov_setting_bounds(self):
+        settingtypes = self.read("mods/tag_agitator/settingtypes.txt")
+        match = re.search(
+            r"(?m)^tag_agitator\.police_fov_deg .* int (\d+) (\d+) (\d+)$",
+            settingtypes)
+        self.assertIsNotNone(match)
+        self.assertEqual(tuple(int(value) for value in match.groups()),
+                         (140, 10, 180))
+        self.assertIn("10–180", self.read("mods/tag_agitator/README.md"))
+
+    def test_minor_changes_is_linked(self):
+        knowledge = self.read("docs/WISSEN.md")
+        self.assertIn("[`minor-changes.md`](../minor-changes.md)", knowledge)
+        self.assertTrue(os.path.isfile(os.path.join(ROOT, "minor-changes.md")))
+
 
 class LevelGeneratorTests(unittest.TestCase):
     def test_committed_levels_are_reproducible(self):

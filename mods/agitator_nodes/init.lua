@@ -1,6 +1,7 @@
 -- Agitator – Stadt-Nodes
--- Einfache, nicht abbaubare Stadt-Bausteine: Strassen, Buergersteige,
--- Fassaden (Spruehflaechen), Hofboeden und die unueberwindbare Level-Mauer.
+-- Stadt-Bausteine: Strassen, Buergersteige, Fassaden (Spruehflaechen),
+-- Hofboeden und die Level-Mauer. Die Standardgruppe ist mit Spitzhacken
+-- abbaubar; einzelne Nodes ueberschreiben die Gruppen.
 
 local S = minetest.get_translator("agitator_nodes")
 

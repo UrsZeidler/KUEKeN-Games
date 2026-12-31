@@ -8,6 +8,9 @@ Laternen, Bäume, Rasen.
 
 - Alle Nodes entstehen über den Helfer `city_node(name, description, texture, extra)`
   — einheitliche Registrierung inkl. deutscher Beschreibung per `S()`.
+- Die Standardgruppe (`cracky = 1`, `level = 2`) ist mit passender Spitzhacke
+  abbaubar; `extra` überschreibt die Gruppen für spezielle, teils
+  unzerstörbare Nodes.
 - **Haustüren:** `door_lower` und `door_upper` sind solide volle Nodes mit
   eigener zweiteiliger Holz-/Steintextur. Level 6 setzt sie mit
   `house_doors: closed` nach den Postern ein. Level 10 verwendet dieselben
