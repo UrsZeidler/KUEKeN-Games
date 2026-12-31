@@ -51,6 +51,7 @@
 --                      Funktion. Ohne Angabe gilt "default" (bisheriges
 --                      Mapping). Bekannte Skins: default, industrie, altstadt,
 --                      plattenbau, stadion, mall, regierung.
+--   ! house_doors: closed  Haustuer-Paare geschlossen (Default: open)
 --   ! house_floors: 2  Feste Stockwerkszahl a 4 Nodes (Default: 2-4 zufaellig)
 
 agitator_mapgen = {}
