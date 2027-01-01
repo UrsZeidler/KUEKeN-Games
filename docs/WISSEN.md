@@ -481,8 +481,9 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   keinen Alarm ausloesen). Tarn-Spieler als Schlagopfer sind
   Spieler-Objekte, keine Passanten-Entities: Der Entity-Hook greift bei
   ihnen nie.
-- **Lobby-Optik (Issue #28, Review PR #62):** 8 Laternen im Ring um die
-  Lobby-Mitte (Mast 3 hoch + `lantern_on` mit light_source 14,
+- **Lobby-Optik (Issue #28, Review PR #62):** urspruenglich 8 Laternen im
+  Ring um die Lobby-Mitte; **in Issue #83 entfernt** (versperrten den Weg,
+  Licht kommt jetzt von den Bannern). Urspruenglich: Mast 3 hoch + `lantern_on` mit light_source 14,
   Level-'L'-Muster) und ein zusammenhaengender Teppich als 11x11-Flaeche
   um den Spawn: nahtloses Grundgewebe innen (`agitator_nodes:carpet`),
   Goldband als Aussenring (`carpet_trim`, Chebyshev-Abstand 5),

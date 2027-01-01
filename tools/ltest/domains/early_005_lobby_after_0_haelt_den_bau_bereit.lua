@@ -57,23 +57,18 @@ end
 check("Lobby: Banner als Mesh ueber 5 Bloecke, 4:1 (Issue #83)",
   bdef.drawtype == "mesh" and math.abs(bwidth - 2.5) < 1e-9,
   tostring(bdef.drawtype) .. " x=" .. tostring(bwidth))
-local banner_abm
-for _, def in ipairs(registered_abms) do
-  if def.label == "Lobby-Banner blinkt (Issue #83)" then banner_abm = def end
-end
-check("Lobby: Blink-ABM registriert (Issue #83)", banner_abm ~= nil)
-if banner_abm then
-  local bpos = vector.new(banner_edges[1].x, 5, banner_edges[1].z)
-  banner_abm.action(bpos, { name = "agitator_nodes:lobby_banner_on", param2 = 0 })
-  local off_name = cid_name[node_at(banner_edges[1].x, 5, banner_edges[1].z)]
-  banner_abm.action(bpos, { name = "agitator_nodes:lobby_banner_off", param2 = 0 })
-  local on_name = cid_name[node_at(banner_edges[1].x, 5, banner_edges[1].z)]
-  check("Lobby: Banner blinkt an -> aus -> an (Issue #83)",
-    off_name == "agitator_nodes:lobby_banner_off"
-      and on_name == "agitator_nodes:lobby_banner_on",
-    off_name .. "/" .. on_name)
-  banner_abm.action(bpos, { name = "agitator_nodes:lobby_banner_on", param2 = 0 })
-end
+local bpos = vector.new(banner_edges[1].x, 5, banner_edges[1].z)
+local bkey = banner_edges[1].x .. ",5," .. banner_edges[1].z
+check("Lobby: Blink-Node-Timer gestartet (Issue #83)",
+  node_timers[bkey] ~= nil and node_timers[bkey].elapsed == 0.6)
+run_node_timers()
+local off_name = cid_name[node_at(banner_edges[1].x, 5, banner_edges[1].z)]
+run_node_timers()
+local on_name = cid_name[node_at(banner_edges[1].x, 5, banner_edges[1].z)]
+check("Lobby: Banner blinkt an -> aus -> an per on_timer (Issue #83)",
+  off_name == "agitator_nodes:lobby_banner_off"
+    and on_name == "agitator_nodes:lobby_banner_on",
+  off_name .. "/" .. on_name)
 
 -- Neuer Spieler ohne laufendes Level -> auf die Lobby.
 urs:set_hp(20)

@@ -2,7 +2,7 @@
 
 Liest die User-Vorlage docs/textur-beispiele/lobby/grafik.png und erzeugt
 daraus zwei Texturen (on hell mit Glow, off gedimmt), einen Rahmen und
-das 4-seitige Mesh lobby_banner.obj (5.0 x 1.25 x 0.1 Nodes = 4:1).
+das 4-seitige Mesh lobby_banner.obj (5.0 x 1.25 x 0.02 Nodes = 4:1).
 """
 
 import hashlib
@@ -17,16 +17,16 @@ MODEL_DIR = ROOT / "mods" / "agitator_nodes" / "models"
 SIZE = (128, 32)
 OFF_BRIGHTNESS = 0.12
 
-BANNER_OBJ = """# Lobby-Banner (Issue #83): 5.0 x 1.25 x 0.1 Nodes, 4-seitig
+BANNER_OBJ = """# Lobby-Banner (Issue #83): 5.0 x 1.25 x 0.02 Nodes, 4-seitig
 # Material 1 = banner (vorne/hinten), Material 2 = frame (Kanten)
-v -2.5 -0.625 0.05
-v 2.5 -0.625 0.05
-v 2.5 0.625 0.05
-v -2.5 0.625 0.05
-v -2.5 -0.625 -0.05
-v 2.5 -0.625 -0.05
-v 2.5 0.625 -0.05
-v -2.5 0.625 -0.05
+v -2.5 -0.625 0.01
+v 2.5 -0.625 0.01
+v 2.5 0.625 0.01
+v -2.5 0.625 0.01
+v -2.5 -0.625 -0.01
+v 2.5 -0.625 -0.01
+v 2.5 0.625 -0.01
+v -2.5 0.625 -0.01
 vt 0 0
 vt 1 0
 vt 1 1

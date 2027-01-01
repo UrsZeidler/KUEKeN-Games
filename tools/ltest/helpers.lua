@@ -40,3 +40,22 @@ function minetest.dir_to_facedir(dir, is_wallmounted)
   if dir.z > 0 then return 0 end
   return 2
 end
+
+-- Node-Timer fuer on_timer-basiertes Blinken (Issue #83).
+node_timers = {}
+function minetest.get_node_timer(pos)
+  local key = math.floor(pos.x) .. "," .. math.floor(pos.y) .. "," .. math.floor(pos.z)
+  return {
+    start = function(_, t) node_timers[key] = { pos = pos, elapsed = t } end,
+    stop = function() node_timers[key] = nil end,
+  }
+end
+function run_node_timers()
+  for key, t in pairs(node_timers) do
+    local node = minetest.get_node(t.pos)
+    local def = registered_nodes[node.name]
+    if def and def.on_timer then
+      if def.on_timer(t.pos, t.elapsed) ~= true then node_timers[key] = nil end
+    end
+  end
+end

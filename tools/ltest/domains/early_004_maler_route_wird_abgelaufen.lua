@@ -320,6 +320,6 @@ TagAgitator.hud.hide_captured(urs)
 
 -- Lobby: Plattform vor dem Levelstart, Neueinsteiger landen dort.
 check("Lobby: Bau beim Mods-geladen-Hook eingereiht",
-  #mods_loaded_hooks == 3, tostring(#mods_loaded_hooks)
-    .. " (Lobby-Bau + Tageszeit-Grundstellung + Banner-ABM)")
+  #mods_loaded_hooks == 2, tostring(#mods_loaded_hooks)
+    .. " (Lobby-Bau + Tageszeit-Grundstellung)")
 for _, f in ipairs(mods_loaded_hooks) do f() end

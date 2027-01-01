@@ -142,20 +142,19 @@ do
   end
   check("Lobby: Goldband als Aussenring (#28)", trim_ok)
 
-  -- 8 Laternen im Ring um die Mitte (Offset +/-8 und 0, Mitte frei).
+  -- Laternen wurden aus der Lobby entfernt (Issue #83): Ring-Positionen Luft.
   local lamp_ok = true
   for _, ox in ipairs({-8, 0, 8}) do
     for _, oz in ipairs({-8, 0, 8}) do
       if not (ox == 0 and oz == 0)
-          and cid_name[node_at(cx28 + ox, 4, cz28 + oz)]
-            ~= "agitator_nodes:lantern_on" then
+          and cid_name[node_at(cx28 + ox, 4, cz28 + oz)] ~= "air" then
         lamp_ok = false
       end
     end
   end
-  check("Lobby: 8 Laternen im Ring (#28)", lamp_ok)
-  check("Lobby: Laternenmast unter der Laterne (#28)",
-    cid_name[node_at(cx28 - 8, 2, cz28 - 8)] == "agitator_nodes:lantern_post",
+  check("Lobby: Laternen aus der Lobby entfernt (#83)", lamp_ok)
+  check("Lobby: kein Laternenmast mehr in der Lobby (#83)",
+    cid_name[node_at(cx28 - 8, 2, cz28 - 8)] == "air",
     tostring(cid_name[node_at(cx28 - 8, 2, cz28 - 8)]))
   check("Lobby: Spawnmitte bleibt frei (#28)",
     cid_name[node_at(cx28, 1, cz28)] == "air"
