@@ -199,8 +199,8 @@ do
   end
   local shade_ok = cloud_texture(objects[1]):find("^[brighten", 1, true) ~= nil
     and cloud_texture(objects[2]):find("^[brighten", 1, true) ~= nil
-    and cloud_texture(objects[3]):find("^[darken", 1, true) ~= nil
-    and cloud_texture(objects[4]):find("^[darken", 1, true) ~= nil
+    and cloud_texture(objects[3]):find("^[multiply:#808080", 1, true) ~= nil
+    and cloud_texture(objects[4]):find("^[multiply:#808080", 1, true) ~= nil
   local positions_ok = #objects == 4
     and near(objects[1]:get_pos().x, center.x)
     and near(objects[1]:get_pos().y, center.y)

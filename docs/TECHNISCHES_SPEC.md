@@ -264,8 +264,8 @@ den State-Funktionen definiert → beim ersten Aufruf
   Lebensdauer von 0,10 auf individuell 0,30–0,38 Nodes. Die Opacity blendet in
   den ersten 18 % ein und in den letzten 42 % aus; ihr Maximum liegt bei
   95–110/255. Die erste Hälfte der Wolken wird per `^[brighten` heller,
-  die zweite per `^[darken` dunkler gerechnet. Dadurch überlappen mehrere
-  kleine, unterschiedlich helle Wolken statt einer Einzelwolke.
+  die zweite per `^[multiply:#808080` dunkler gerechnet. Dadurch überlappen
+  mehrere kleine, unterschiedlich helle Wolken statt einer Einzelwolke.
 - Die Entities sind nicht physisch, haben leere Collisionboxen und
   `static_save = false`. `visual = "upright_sprite"`, `use_texture_alpha = true`,
   `glow = 2` und `shaded = false` halten die Darstellung weich und sichtbar.
