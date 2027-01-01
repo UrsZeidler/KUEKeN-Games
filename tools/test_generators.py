@@ -826,7 +826,7 @@ class LobbyBannerTests(unittest.TestCase):
         self.assertEqual(on.size, gen_lobby_banner.SIZE)
         self.assertEqual(off.size, gen_lobby_banner.SIZE)
         def mean_lum(im):
-            px = [p for p in im.getdata() if p[3] > 0]
+            px = [p for p in list(im.getdata()) if p[3] > 0]
             return sum(0.299*p[0] + 0.587*p[1] + 0.114*p[2] for p in px) / len(px)
         self.assertGreater(mean_lum(on), mean_lum(off) * 2)
 

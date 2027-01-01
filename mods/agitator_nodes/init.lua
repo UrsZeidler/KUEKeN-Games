@@ -454,7 +454,8 @@ local function banner_node(name, desc, texture, light)
 		drawtype = "nodebox",
 		nodebox = {
 			type = "fixed",
-			fixed = { { -0.5, 0.1, -0.05, 0.5, 0.45, 0.05 } },
+			-- 1.0 x 0.25 Nodes = 4:1 wie die 128x32-Textur (Issue #83 Review)
+			fixed = { { -0.5, 0.125, -0.05, 0.5, 0.375, 0.05 } },
 		},
 		tiles = {
 			"agitator_banner_frame.png",
