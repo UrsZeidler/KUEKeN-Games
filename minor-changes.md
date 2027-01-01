@@ -1,6 +1,11 @@
 KLeinere änderungen, bitte jeden Punkt in einem einzelenen commit.
 Bitte den commithash an den Punkt hängen damit man weiß das er erledigt ist. So können wir mir der Liste immer weiter arbeiten.
 
+## Release v0.1.0 (BETA) — ContentDB-Release-Kandidat
+
+* Paket ContentDB-fertig: Lizenzen in .cdb.json synchronisiert (MIT, CC-BY-SA-4.0, CC0-1.0, The Unlicense), englische Basissprache inkl. long_description, ai_disclosure=GENERATED, content_warnings=[], dev_state=BETA. (.gitattributes mit export-ignore fuer Dev-Dateien; Archiv geprüft)
+
+
 * Wird der Polizist geschlagen, wird man sofort festgenommen. Der sound wird abgspielt, die Zeit als NPC ist eine minute läger. (ca10f86)
 * Der Rote alert wird nicht aktualisiert wenn man geschnappt wurde. (3a6d612)
 * Der sichtkegel der Polizisten muss überprüft werden, er sollte ungefäht 140° betragen. (70e006e)
