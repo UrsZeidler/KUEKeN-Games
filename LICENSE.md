@@ -68,5 +68,13 @@ eigene Erstellung und stehen wie der Code unter **MIT**.
 ## KI-Offenlegung (ContentDB ai_disclosure: GENERATED)
 
 Signifikanter Anteil von Code und Dokumentation wurde mit dem KI-Werkzeug
-**Vibe (Vibe Code Agent, Mistral AI)** unter menschlicher Review und
-Verantwortung von UrsZeidler erstellt bzw. generiert.
+**Vibe (Vibe Code Agent, Mistral AI)** erstellt bzw. generiert.
+
+**Menschliches Team:** Wir sind wie eine echte KI-Butze — ein technischer
+Leiter (UrsZeidler) und zwei CEOs im Alter von 7 und 9 Jahren. Review und
+Verantwortung liegen beim menschlichen Team.
+
+**Auffassung zu generiertem Code:** Generierter Code ist nach unserer
+Auffassung immer Code der Gemeinschaft. Er fußt auf dem Trainingsmaterial der
+Menschen — wir Menschen haben die Gewichtungen der Vektoren der Welt
+abgerungen. Der KI-generierte Anteil steht daher der Gemeinschaft zu.

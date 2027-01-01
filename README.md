@@ -387,7 +387,10 @@ Details und Volltexte: `LICENSE.md` im Repo-Root; alle Lizenz-IDs auch in
 
 **KI-Offenlegung:** Signifikanter Anteil von Code/Doku wurde mit **Vibe
 (Vibe Code Agent, Mistral AI)** erstellt (ContentDB `ai_disclosure:
-GENERATED`), unter menschlicher Review durch UrsZeidler.
+GENERATED`). Menschliches Team: ein technischer Leiter und zwei CEOs
+(7 und 9 Jahre). Generierter Code ist nach unserer Auffassung Code der
+Gemeinschaft — er fußt auf dem Trainingsmaterial der Menschen (Details in
+`LICENSE.md`).
 
 ## Grafiken & Credits
 
