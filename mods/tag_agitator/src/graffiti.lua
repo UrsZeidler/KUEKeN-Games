@@ -160,8 +160,8 @@ local function wobble_stop(job, player_name, player)
 end
 
 local SPRAY_EFFECT_INTERVAL = 0.05
-local SPRAY_EFFECT_BATCH = 4
-local SPRAY_EFFECT_RADIUS = 0.22
+local SPRAY_EFFECT_BATCH = 2
+local SPRAY_EFFECT_RADIUS = 0.25
 local SPRAY_EFFECT_ANGLE = 2.399963229728653
 
 local function spray_effect_basis(dir)
@@ -211,13 +211,13 @@ local function spray_effect_start(job, pos, dir, duration)
 				velocity = vector.add(vector.multiply(dir, speed),
 					vector.new(0, 0.04, 0)),
 				acceleration = vector.new(0, 0, 0),
-				expirationtime = 0.35 + 0.2 * (((tick * 13) % 7) / 6),
-				size = 0.1 + 0.06 * (((tick * 7) % 5) / 4),
+				expirationtime = 0.55 + 0.3 * (((tick * 13) % 7) / 6),
+				size = 0.24 + 0.12 * (((tick * 7) % 5) / 4),
 				collisiondetection = false,
 				vertical = true,
 				texture = {
 					name = "spray_mist.png",
-					alpha_tween = { 0.9, 0 },
+					alpha_tween = { 0.35, 0 },
 					blend = "alpha",
 				},
 				glow = 2,
