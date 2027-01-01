@@ -263,8 +263,8 @@ den State-Funktionen definiert → beim ersten Aufruf
   85 % davon. Alle 0,05 s wächst `visual_size` während der ersten 65 % jeder
   Lebensdauer von 0,10 auf individuell 0,30–0,38 Nodes. Die Opacity blendet in
   den ersten 18 % ein und in den letzten 42 % aus; ihr Maximum liegt bei
-  50–60/255. Dadurch überlappen mehrere kleine, helle Wolken statt einer
-  zunehmend dunklen Einzelwolke.
+  100–120/255. Dadurch überlappen mehrere kleine, in der Sprühfarbe
+  (#ffaa00) leuchtende Wolken statt einer zunehmend dunklen Einzelwolke.
 - Die Entities sind nicht physisch, haben leere Collisionboxen und
   `static_save = false`. `visual = "upright_sprite"`, `use_texture_alpha = true`,
   `glow = 2` und `shaded = false` halten die Darstellung weich und sichtbar.

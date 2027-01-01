@@ -178,10 +178,10 @@ local SPRAY_CLOUD_MIN_SIZE = 0.10
 local SPRAY_CLOUD_LIFETIME = 0.85
 local SPRAY_CLOUD_TEXTURE = "spray_mist.png"
 local SPRAY_CLOUDS = {
-	{ delay = 0.00, u = 0.00, v = 0.00, size = 0.34, opacity = 60 },
-	{ delay = 0.18, u = -0.16, v = 0.08, size = 0.30, opacity = 55 },
-	{ delay = 0.36, u = 0.14, v = 0.12, size = 0.38, opacity = 50 },
-	{ delay = 0.54, u = 0.02, v = -0.15, size = 0.32, opacity = 58 },
+	{ delay = 0.00, u = 0.00, v = 0.00, size = 0.34, opacity = 120 },
+	{ delay = 0.18, u = -0.16, v = 0.08, size = 0.30, opacity = 110 },
+	{ delay = 0.36, u = 0.14, v = 0.12, size = 0.38, opacity = 100 },
+	{ delay = 0.54, u = 0.02, v = -0.15, size = 0.32, opacity = 115 },
 }
 
 local function spray_effect_basis(dir)

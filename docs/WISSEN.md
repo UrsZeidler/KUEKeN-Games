@@ -2666,7 +2666,7 @@ Symbolende und bei jedem Abbruch sofort. Bei Spruehdauer 0 entstehen weder
 Entities noch Effekt-Timer.
 
 `tools/gen_spray_mist.py` erzeugt die deterministische 32×32-Wolken-Textur mit
-neutralgrauem RGB und wurzelbasiertem radialem Alpha-Falloff. Die Entities
+Sprueh-Orange (#ffaa00) und wurzelbasiertem radialem Alpha-Falloff. Die Entities
 setzen `spray_mist.png^[opacity:<wert>]` bei jedem Update. Acht Behavior-Checks
 in 56 Domaenen decken ruhiges Wield, vier Startzeitpunkte und Offsets,
 Wachstum und Ausblenden ueber 40 Schritte, Rotation, Symbolende, Loslassen,
