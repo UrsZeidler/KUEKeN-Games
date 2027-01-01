@@ -1,0 +1,46 @@
+name: Release
+
+# GitHub-Release automatisch beim Tag-Push (v*) anlegen; alternativ manuell
+# per workflow_dispatch (z. B. fuer bereits gepushte Tags wie v0.1.0).
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag (z. B. v0.1.0)"
+        required: true
+
+jobs:
+  release:
+    name: GitHub-Release anlegen
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Tag bestimmen
+        id: tag
+        run: |
+          if [ -n "${{ inputs.tag }}" ]; then
+            echo "name=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "name=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Release-Notes aus minor-changes.md
+        run: |
+          tag="${{ steps.tag.outputs.name }}"
+          ver="${tag#v}"
+          awk -v t="## Release ${ver}" 'index($0, t) == 1 { f = 1; next } /^## / { f = 0 } f' minor-changes.md > notes.md
+          if [ ! -s notes.md ]; then
+            echo "Release ${tag} — siehe Commits seit letztem Tag." > notes.md
+          fi
+
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ steps.tag.outputs.name }}" --title "K-Agitator ${{ steps.tag.outputs.name }}" --notes-file notes.md
