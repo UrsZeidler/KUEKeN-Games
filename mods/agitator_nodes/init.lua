@@ -443,3 +443,40 @@ city_node("agitator_nodes:perimeter", S("Level wall"), "agitator_wall.png", {
 
 -- Fassaden sind die Spruehflaechen: Graffiti per on_rightclick/on_use der
 -- Dose (pointed_thing.type == "node") – keine Extralogik noetig.
+
+-- Lobby-Leuchtschrift (Issue #83): blinkende Banner an den Lobby-Aussenseiten,
+-- ueber 5 Bloecke gezogen. Zwei Varianten, Blink per on_timer (zuverlaessiger
+-- als ABM, da unabhaengig von aktiven Bloecken im Umfeld).
+local function banner_node(name, desc, texture, light)
+	minetest.register_node(name, {
+		description = desc,
+		-- Mesh-Kasten ueber 5 Bloecke (5.0 x 1.25 Nodes = 4:1 wie die
+		-- 128x32-Textur), duenn (z +/-0.01); Nodebox nur als Kollision.
+		drawtype = "mesh",
+		mesh = "lobby_banner.obj",
+		-- Material-Reihenfolge im OBJ: 1 = banner (vorne/hinten), 2 = frame
+		tiles = { texture, "agitator_banner_frame.png" },
+		use_texture_alpha = true,
+		paramtype2 = "facedir",
+		nodebox = {
+			type = "fixed",
+			fixed = { { -0.5, -0.5, -0.02, 0.5, 0.5, 0.02 } },
+		},
+		light_source = light,
+		groups = { cracky = 0, level = 3, unbreakable = 1, not_in_creative_inventory = 1 },
+		sounds = { dug = { name = "", gain = 0 } },
+		on_timer = function(pos, _elapsed)
+			local node = minetest.get_node(pos)
+			local target = node.name == "agitator_nodes:lobby_banner_on"
+				and "agitator_nodes:lobby_banner_off"
+				or "agitator_nodes:lobby_banner_on"
+			minetest.swap_node(pos, { name = target, param2 = node.param2 })
+			return true
+		end,
+	})
+end
+
+banner_node("agitator_nodes:lobby_banner_on", S("Lobby banner (lit)"),
+	"agitator_lobby_banner_on.png", 14)
+banner_node("agitator_nodes:lobby_banner_off", S("Lobby banner (dim)"),
+	"agitator_lobby_banner_off.png", 0)

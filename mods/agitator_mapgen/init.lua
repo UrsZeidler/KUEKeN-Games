@@ -1589,8 +1589,6 @@ function agitator_mapgen.build_lobby(on_done)
 		local carpet_cid = minetest.get_content_id(N .. "carpet")
 		local carpet_trim_cid = minetest.get_content_id(N .. "carpet_trim")
 		local ornament_cid = minetest.get_content_id(N .. "carpet_ornament")
-		local post_cid = minetest.get_content_id(N .. "lantern_post")
-		local lantern_cid = minetest.get_content_id(N .. "lantern_on")
 		local air_cid = minetest.get_content_id("air")
 		local pos_index = function(x, y, z)
 			return (z - emin.z) * (emax.y - emin.y + 1) * (emax.x - emin.x + 1)
@@ -1629,24 +1627,22 @@ function agitator_mapgen.build_lobby(on_done)
 			end
 		end
 
-		-- Laternen (Issue #28): Die Lobby hat keine eigenen Lichtquellen
-		-- und liegt ausserhalb der Level-Textkarten - ohne Laternen ist
-		-- sie zu duester. Muster wie die Level-'L'-Zellen (Mast 3 hoch,
-		-- Laterne mit light_source 14 darueber), als Ring um die Mitte:
-		-- Spawn und Teppichmitte bleiben frei.
-		local lamp_offsets = { 4, half, 2 * half - 4 }
-		for _, ox in ipairs(lamp_offsets) do
-			for _, oz in ipairs(lamp_offsets) do
-				if not (ox == half and oz == half) then
-					local px = origin.x + ox
-					local pz = origin.z + oz
-					for y = ground_y + 1, ground_y + 3 do
-						data[pos_index(px, y, pz)] = post_cid
-					end
-					data[pos_index(px, ground_y + 4, pz)] = lantern_cid
-				end
-			end
-		end
+		-- Laternen (Issue #28) entfernt (Issue #83): sie versperrten den Weg;
+		-- Licht kommt jetzt von den Lobby-Bannern (light_source 14).
+
+		-- Lobby-Leuchtschrift (Issue #83): vier blinkende Banner an den
+		-- Aussenseiten, nach innen zeigend, eine Ebene ueber den
+		-- Laternenkoepfen. param2 (facedir) wird nach dem Schreiben gesetzt.
+		local banner_sites = {
+			{ pos = vector.new(origin.x, ground_y + 5, origin.z + half),
+				dir = vector.new(1, 0, 0) },
+			{ pos = vector.new(origin.x + 2 * half, ground_y + 5, origin.z + half),
+				dir = vector.new(-1, 0, 0) },
+			{ pos = vector.new(origin.x + half, ground_y + 5, origin.z),
+				dir = vector.new(0, 0, 1) },
+			{ pos = vector.new(origin.x + half, ground_y + 5, origin.z + 2 * half),
+				dir = vector.new(0, 0, -1) },
+		}
 
 		vm:set_data(data)
 		if vm.calc_lighting then
@@ -1654,6 +1650,16 @@ function agitator_mapgen.build_lobby(on_done)
 		end
 		vm:write_to_map()
 		vm:update_map()
+
+		-- Banner nach innen zeigend platzieren (facedir aus der Richtung)
+		-- und Blink-Timer starten (on_timer statt ABM, Issue #83).
+		for _, site in ipairs(banner_sites or {}) do
+			minetest.set_node(site.pos, {
+				name = N .. "lobby_banner_on",
+				param2 = minetest.dir_to_facedir(site.dir, false),
+			})
+			minetest.get_node_timer(site.pos):start(0.6)
+		end
 
 		if on_done then
 			on_done()

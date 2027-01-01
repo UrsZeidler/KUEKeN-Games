@@ -160,6 +160,11 @@ Lobby: after(0) haelt den Bau bereit
 Lobby: Boden gebaut (Teppichornament in der Mitte, Issue #28)
 Lobby: Rand aus Pflasterring
 Lobby: Randwand ueber dem Rand
+Lobby: Leuchtschrift-Banner an allen 4 Aussenseiten an (Issue #83)
+Lobby: Mitte bleibt bannerfrei (Issue #83)
+Lobby: Banner als Mesh ueber 5 Bloecke, 4:1 (Issue #83)
+Lobby: Blink-Node-Timer gestartet (Issue #83)
+Lobby: Banner blinkt an -> aus -> an per on_timer (Issue #83)
 Lobby: Neuer Spieler startet auf der Lobby
 Lobby: Fall-Netz holt den Spieler zurueck
 Lobby: Neuling im laufenden Level kommt zum Spawn
@@ -436,8 +441,8 @@ Decal: get_staticdata entfernt (#41)
 Lobby: Teppichfeld um den Spawn (#28)
 Lobby: Ornament nur in der Mitte (#28)
 Lobby: Goldband als Aussenring (#28)
-Lobby: 8 Laternen im Ring (#28)
-Lobby: Laternenmast unter der Laterne (#28)
+Lobby: Laternen aus der Lobby entfernt (#83)
+Lobby: kein Laternenmast mehr in der Lobby (#83)
 Lobby: Spawnmitte bleibt frei (#28)
 Passant: on_punch-Hook vorhanden (#15)
 Passant: Schlag durch Nicht-Spieler ohne Alarm (#15)

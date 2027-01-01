@@ -1342,7 +1342,9 @@ abgelehnt.
 
 Singlenode hat keinen Boden: ohne Level fielen Spieler ins Leere. Beim
 Serverstart baut `agitator_mapgen.build_lobby()` daher eine 25x25-
-Plattform (Kopfsteinpflaster, Rand aus `cobble_trim` + 1 Node Wand)
+Plattform (Kopfsteinpflaster, Rand aus `cobble_trim` + 1 Node Wand).
+In der Mitte auf `ground_y + 5` steht die blinkende Leuchtschrift
+`agitator_nodes:lobby_banner_on/off` (Issue #83, ABM toggelt alle 0,8 s).
 bei `LOBBY_ORIGIN` (-LEVEL_SPACING, 0, 0), also weit abseits der
 Level-Inseln (die liegen bei x = 0/300/600/900). WICHTIG: `emerge_area` ist
 waehrend des Script-Init verboten („Calling this function during script
