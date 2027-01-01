@@ -458,6 +458,7 @@ local function banner_node(name, desc, texture, light)
 		-- Material-Reihenfolge im OBJ: 1 = banner (vorne/hinten), 2 = frame
 		tiles = { texture, "agitator_banner_frame.png" },
 		use_texture_alpha = true,
+		paramtype2 = "facedir",
 		nodebox = {
 			type = "fixed",
 			fixed = { { -0.5, -0.5, -0.05, 0.5, 0.5, 0.05 } },

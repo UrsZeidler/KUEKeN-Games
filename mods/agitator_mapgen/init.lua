@@ -1648,11 +1648,19 @@ function agitator_mapgen.build_lobby(on_done)
 			end
 		end
 
-		-- Lobby-Leuchtschrift (Issue #83): blinkendes Banner in der Mitte,
-		-- eine Ebene ueber den Laternenkoepfen (blinkt per ABM an/aus).
-		local banner_cid = minetest.get_content_id(N .. "lobby_banner_on")
-		data[pos_index(origin.x + half, ground_y + 5, origin.z + half)] =
-			banner_cid
+		-- Lobby-Leuchtschrift (Issue #83): vier blinkende Banner an den
+		-- Aussenseiten, nach innen zeigend, eine Ebene ueber den
+		-- Laternenkoepfen. param2 (facedir) wird nach dem Schreiben gesetzt.
+		local banner_sites = {
+			{ pos = vector.new(origin.x, ground_y + 5, origin.z + half),
+				dir = vector.new(1, 0, 0) },
+			{ pos = vector.new(origin.x + 2 * half, ground_y + 5, origin.z + half),
+				dir = vector.new(-1, 0, 0) },
+			{ pos = vector.new(origin.x + half, ground_y + 5, origin.z),
+				dir = vector.new(0, 0, 1) },
+			{ pos = vector.new(origin.x + half, ground_y + 5, origin.z + 2 * half),
+				dir = vector.new(0, 0, -1) },
+		}
 
 		vm:set_data(data)
 		if vm.calc_lighting then
@@ -1660,6 +1668,14 @@ function agitator_mapgen.build_lobby(on_done)
 		end
 		vm:write_to_map()
 		vm:update_map()
+
+		-- Banner nach innen zeigend platzieren (facedir aus der Richtung)
+		for _, site in ipairs(banner_sites or {}) do
+			minetest.set_node(site.pos, {
+				name = N .. "lobby_banner_on",
+				param2 = minetest.dir_to_facedir(site.dir, false),
+			})
+		end
 
 		if on_done then
 			on_done()

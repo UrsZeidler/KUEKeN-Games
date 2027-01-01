@@ -23,11 +23,24 @@ check("Lobby: Randwand ueber dem Rand",
   node_at(cx + agitator_mapgen.LOBBY_HALF, 1, cz) ~= 0,
   tostring(node_at(cx + agitator_mapgen.LOBBY_HALF, 1, cz)))
 
--- Issue #83: blinkende Leuchtschrift in der Mitte, eine Ebene ueber den
--- Laternenkoepfen (ground_y + 5).
-banner_node = cid_name[node_at(cx, 5, cz)]
-check("Lobby: Leuchtschrift-Banner in der Mitte an (Issue #83)",
-  banner_node == "agitator_nodes:lobby_banner_on", tostring(banner_node))
+-- Issue #83: vier blinkende Banner an den Aussenseiten, nach innen zeigend,
+-- auf ground_y + 5; die Mitte bleibt frei.
+local half = agitator_mapgen.LOBBY_HALF
+banner_edges = {
+  { x = cx - half, z = cz },
+  { x = cx + half, z = cz },
+  { x = cx, z = cz - half },
+  { x = cx, z = cz + half },
+}
+local banner_ok = true
+for _, e in ipairs(banner_edges) do
+  local n = cid_name[node_at(e.x, 5, e.z)]
+  if n ~= "agitator_nodes:lobby_banner_on" then banner_ok = false end
+end
+check("Lobby: Leuchtschrift-Banner an allen 4 Aussenseiten an (Issue #83)",
+  banner_ok, tostring(cid_name[node_at(cx, 5, cz)]))
+check("Lobby: Mitte bleibt bannerfrei (Issue #83)",
+  cid_name[node_at(cx, 5, cz)] == "air", tostring(cid_name[node_at(cx, 5, cz)]))
 local bdef = registered_nodes["agitator_nodes:lobby_banner_on"]
 local bmesh = bdef.drawtype == "mesh"
   and io.open("mods/agitator_nodes/models/" .. bdef.mesh, "r")
@@ -50,11 +63,11 @@ for _, def in ipairs(registered_abms) do
 end
 check("Lobby: Blink-ABM registriert (Issue #83)", banner_abm ~= nil)
 if banner_abm then
-  local bpos = vector.new(cx, 5, cz)
+  local bpos = vector.new(banner_edges[1].x, 5, banner_edges[1].z)
   banner_abm.action(bpos, { name = "agitator_nodes:lobby_banner_on", param2 = 0 })
-  local off_name = cid_name[node_at(cx, 5, cz)]
+  local off_name = cid_name[node_at(banner_edges[1].x, 5, banner_edges[1].z)]
   banner_abm.action(bpos, { name = "agitator_nodes:lobby_banner_off", param2 = 0 })
-  local on_name = cid_name[node_at(cx, 5, cz)]
+  local on_name = cid_name[node_at(banner_edges[1].x, 5, banner_edges[1].z)]
   check("Lobby: Banner blinkt an -> aus -> an (Issue #83)",
     off_name == "agitator_nodes:lobby_banner_off"
       and on_name == "agitator_nodes:lobby_banner_on",

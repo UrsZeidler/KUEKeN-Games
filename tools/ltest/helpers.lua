@@ -22,3 +22,21 @@ function minetest.set_node(p, node)
   end
 end
 function minetest.swap_node(p, node) minetest.set_node(p, node) end
+
+-- Facedir-Mapping (vereinfacht, deterministisch; Tests pruefen nur Platzierung).
+function minetest.dir_to_facedir(dir, is_wallmounted)
+  if is_wallmounted then
+    if dir.y > 0.5 then return 0 end
+    if dir.y < -0.5 then return 1 end
+    if dir.x > 0.5 then return 2 end
+    if dir.x < -0.5 then return 3 end
+    if dir.z > 0.5 then return 4 end
+    return 5
+  end
+  if math.abs(dir.x) > math.abs(dir.z) then
+    if dir.x > 0 then return 3 end
+    return 1
+  end
+  if dir.z > 0 then return 0 end
+  return 2
+end

@@ -160,7 +160,8 @@ Lobby: after(0) haelt den Bau bereit
 Lobby: Boden gebaut (Teppichornament in der Mitte, Issue #28)
 Lobby: Rand aus Pflasterring
 Lobby: Randwand ueber dem Rand
-Lobby: Leuchtschrift-Banner in der Mitte an (Issue #83)
+Lobby: Leuchtschrift-Banner an allen 4 Aussenseiten an (Issue #83)
+Lobby: Mitte bleibt bannerfrei (Issue #83)
 Lobby: Banner als Mesh ueber 5 Bloecke, 4:1 (Issue #83)
 Lobby: Blink-ABM registriert (Issue #83)
 Lobby: Banner blinkt an -> aus -> an (Issue #83)
