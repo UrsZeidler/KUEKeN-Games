@@ -6,5 +6,8 @@
 	"tags": ["multiplayer", "singleplayer", "category_action", "pve"],
 	"website": "https://github.com/UrsZeidler/KUEKeN-Games",
 	"issue_tracker": "https://github.com/UrsZeidler/KUEKeN-Games/issues",
-	"licenses": ["MIT", "CC-BY-SA-4.0", "CC0-1.0", "The Unlicense"]
+	"licenses": ["MIT", "CC-BY-SA-4.0", "CC0-1.0", "The Unlicense"],
+	"ai_disclosure": "GENERATED",
+	"content_warnings": [],
+	"dev_state": "BETA"
 }

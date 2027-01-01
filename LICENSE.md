@@ -64,3 +64,9 @@ Schotter, Hallentor, Sheddach und alte Mauer) stehen unter **CC0-1.0**
 
 Die 3D-Modelle (`police.b3d`/`.obj`, `person.b3d`, `agitator_player.b3d`) sind
 eigene Erstellung und stehen wie der Code unter **MIT**.
+
+## KI-Offenlegung (ContentDB ai_disclosure: GENERATED)
+
+Signifikanter Anteil von Code und Dokumentation wurde mit dem KI-Werkzeug
+**Vibe (Vibe Code Agent, Mistral AI)** unter menschlicher Review und
+Verantwortung von UrsZeidler erstellt bzw. generiert.
