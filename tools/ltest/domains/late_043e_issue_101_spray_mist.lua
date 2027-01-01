@@ -193,6 +193,14 @@ do
   local objects = cloud_objects(job)
   local late_size = first:get_properties().visual_size.x
   local late_opacity = cloud_opacity(first)
+  local function cloud_texture(object)
+    local p = object and object:get_properties()
+    return p and p.textures and p.textures[1] or ""
+  end
+  local shade_ok = cloud_texture(objects[1]):find("^[brighten", 1, true) ~= nil
+    and cloud_texture(objects[2]):find("^[brighten", 1, true) ~= nil
+    and cloud_texture(objects[3]):find("^[darken", 1, true) ~= nil
+    and cloud_texture(objects[4]):find("^[darken", 1, true) ~= nil
   local positions_ok = #objects == 4
     and near(objects[1]:get_pos().x, center.x)
     and near(objects[1]:get_pos().y, center.y)
@@ -211,10 +219,10 @@ do
   local bounded_ok = job.spray_effect_active == false
     and job.spray_effect_tick == 40 and #objects_list == 4
     and active_objects() == 3 and #particles_list == 0
-  local definition_ok = near(initial_size, 0.10) and initial_opacity == 28
+  local definition_ok = near(initial_size, 0.10) and initial_opacity == 39
     and middle_size > initial_size and late_size > middle_size
-    and middle_opacity == 80 and late_opacity == 67
-    and staggered_ok and positions_ok and overlap_ok and bounded_ok
+    and middle_opacity == 110 and late_opacity == 92
+    and staggered_ok and positions_ok and overlap_ok and bounded_ok and shade_ok
     and near(initial_pos.z, center.z) and near(rotation.y, 0)
     and props ~= nil and props.visual == "upright_sprite"
     and props.textures ~= nil and props.textures[1] == "spray_mist.png^[opacity:0]"

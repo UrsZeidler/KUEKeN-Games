@@ -178,10 +178,10 @@ local SPRAY_CLOUD_MIN_SIZE = 0.10
 local SPRAY_CLOUD_LIFETIME = 0.85
 local SPRAY_CLOUD_TEXTURE = "spray_mist.png"
 local SPRAY_CLOUDS = {
-	{ delay = 0.00, u = 0.00, v = 0.00, size = 0.34, opacity = 80 },
-	{ delay = 0.18, u = -0.16, v = 0.08, size = 0.30, opacity = 75 },
-	{ delay = 0.36, u = 0.14, v = 0.12, size = 0.38, opacity = 70 },
-	{ delay = 0.54, u = 0.02, v = -0.15, size = 0.32, opacity = 78 },
+	{ delay = 0.00, u = 0.00, v = 0.00, size = 0.34, opacity = 110, shade = "^[brighten" },
+	{ delay = 0.18, u = -0.16, v = 0.08, size = 0.30, opacity = 100, shade = "^[brighten" },
+	{ delay = 0.36, u = 0.14, v = 0.12, size = 0.38, opacity = 95, shade = "^[darken" },
+	{ delay = 0.54, u = 0.02, v = -0.15, size = 0.32, opacity = 105, shade = "^[darken" },
 }
 
 local function spray_effect_basis(dir)
@@ -230,6 +230,7 @@ local function spray_effect_start(job, pos, dir, duration)
 			lifetime = duration * SPRAY_CLOUD_LIFETIME,
 			size = spec.size,
 			opacity = spec.opacity,
+			shade = spec.shade or "",
 			offset = vector.add(vector.multiply(tangent_u, spec.u),
 				vector.multiply(tangent_v, spec.v)),
 		}
@@ -266,7 +267,7 @@ local function spray_effect_start(job, pos, dir, duration)
 							math.min(fade_in, fade_out) + 0.5)
 						cloud.object:set_properties({
 							visual_size = { x = size, y = size },
-							textures = { SPRAY_CLOUD_TEXTURE ..
+							textures = { SPRAY_CLOUD_TEXTURE .. cloud.shade ..
 								"^[opacity:" .. opacity .. "]" },
 						})
 					end
