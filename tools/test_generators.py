@@ -818,22 +818,26 @@ class SprayMistTests(unittest.TestCase):
                 (old_dir / gen_spray_mist.TEXTURE).read_bytes(),
             )
 
-    def test_nebeltextur_ist_symmetrisch_und_weich_auslaufend(self):
+    def test_nebeltextur_ist_symmetrisch_weich_und_sichtbar(self):
         image = Image.open(gen_spray_mist.TEX_DIR / gen_spray_mist.TEXTURE)
         self.assertEqual(image.mode, "RGBA")
         self.assertEqual(image.size, (gen_spray_mist.SIZE, gen_spray_mist.SIZE))
         for x, y in ((0, 0), (31, 0), (0, 31), (31, 31)):
             self.assertEqual(image.getpixel((x, y))[3], 0)
+        alphas = []
         for y in range(gen_spray_mist.SIZE):
             for x in range(gen_spray_mist.SIZE):
                 pixel = image.getpixel((x, y))
+                alphas.append(pixel[3])
                 self.assertLessEqual(pixel[3], gen_spray_mist.MAX_ALPHA)
                 if pixel[3] > 0:
                     self.assertEqual(pixel[:3], gen_spray_mist.COLOR)
                 self.assertEqual(pixel, image.getpixel((31 - x, y)))
                 self.assertEqual(pixel, image.getpixel((x, 31 - y)))
         center_alpha = image.getpixel((15, 15))[3]
-        self.assertGreaterEqual(center_alpha, 128)
+        self.assertGreaterEqual(center_alpha, 224)
+        mean_alpha = sum(alphas) / len(alphas)
+        self.assertGreaterEqual(mean_alpha, 48)
         row = [image.getpixel((x, 15))[3] for x in range(16)]
         self.assertEqual(row, sorted(row))
 

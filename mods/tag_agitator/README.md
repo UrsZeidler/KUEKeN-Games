@@ -106,11 +106,11 @@ nativer Playtest.
 Während der anschließenden Sprühphase (Issue #101) bleibt die Dose ohne
 Schüttel-Animation ruhig in der normalen Held-Darstellung. Ein dezenter,
 neutralgrauer Partikelnebel entsteht direkt über `minetest.add_particle`
-etwa 0,85 Nodes vor der Zielfläche: Alle 0,05 s werden zwei kleine Partikel
-(40/s) emittiert, die
-sich deterministisch verteilen, 0,07–0,12 Nodes groß sind und 0,22–0,30 s
-leben. Symbolende und jeder Abbruch stoppen die weitere Emission sofort;
-bereits erzeugte Partikel blenden über höchstens etwa 0,3 s aus. Bei
+an der Zielfläche: Alle 0,05 s werden zwei kleine Partikel (40/s) emittiert,
+die sich deterministisch verteilen, 0,07–0,12 Nodes groß sind und 0,22–0,30 s
+leben. Die Textur verwendet einen linearen Alpha-Falloff und Start-Alpha 0,9.
+Symbolende und jeder Abbruch stoppen die weitere Emission sofort; bereits
+erzeugte Partikel blenden über höchstens etwa 0,3 s aus. Bei
 `spray_duration = 0` findet keine Emission statt.
 
 ## Settings

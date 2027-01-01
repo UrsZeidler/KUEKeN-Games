@@ -131,12 +131,12 @@ do
 
   local first = particles_list[1]
   local second = particles_list[2]
-  local center = vector.add(pointed.under, vector.new(0, 0, 0.85))
+  local center = vector.add(pointed.under, vector.new(0, 0, 0.51))
   local function direct_ok(particle)
     local texture = particle and particle.texture
     return particle ~= nil and texture ~= nil
       and texture.name == "spray_mist.png" and texture.blend == "alpha"
-      and texture.alpha_tween ~= nil and texture.alpha_tween[1] == 0.65
+      and texture.alpha_tween ~= nil and texture.alpha_tween[1] == 0.9
       and texture.alpha_tween[2] == 0
       and particle.expirationtime >= 0.22 and particle.expirationtime <= 0.3
       and particle.size >= 0.069999 and particle.size <= 0.120001
@@ -240,16 +240,15 @@ do
   local control = particlespawners_list[1]
   local single = particles_list[3]
   local message = chat_lines[#chat_lines]
-  local debug_center = vector.add(pointed.under, vector.new(0, 0, 0.51))
   local debug_ok = job.spray_effect_active == true and control_id ~= nil
     and #particles_list == 3 and #particlespawners_list == 1
     and control ~= nil and control.id == control_id and single ~= nil
     and single.texture == "debug_particle.png" and single.size == 0.35
-    and single.expirationtime == 1 and near(single.pos.z, debug_center.z + 1.0)
+    and single.expirationtime == 1 and near(single.pos.z, center.z + 1.0)
     and control.def.texture == "debug_particle.png" and control.def.amount == 20
     and control.def.time == 1 and control.def.minsize == 0.18
-    and control.def.maxsize == 0.18 and near(control.def.minpos.z, debug_center.z + 1.5)
-    and near(control.def.maxpos.z, debug_center.z + 1.5)
+    and control.def.maxsize == 0.18 and near(control.def.minpos.z, center.z + 1.5)
+    and near(control.def.maxpos.z, center.z + 1.5)
     and (not near(control.def.minpos.x, control.def.maxpos.x)
       or not near(control.def.minpos.y, control.def.maxpos.y))
     and message ~= nil and message:find("main=direct", 1, true) ~= nil
