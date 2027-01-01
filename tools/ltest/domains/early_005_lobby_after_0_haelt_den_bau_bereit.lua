@@ -28,6 +28,11 @@ check("Lobby: Randwand ueber dem Rand",
 banner_node = cid_name[node_at(cx, 5, cz)]
 check("Lobby: Leuchtschrift-Banner in der Mitte an (Issue #83)",
   banner_node == "agitator_nodes:lobby_banner_on", tostring(banner_node))
+local bb = registered_nodes["agitator_nodes:lobby_banner_on"].nodebox.fixed[1]
+check("Lobby: Banner ueber 5 Bloecke gezogen, 4:1 (Issue #83)",
+  math.abs((bb[4] - bb[1]) - 5.0) < 1e-9
+    and math.abs((bb[5] - bb[2]) / (bb[4] - bb[1]) - 0.25) < 1e-9,
+  tostring(bb[4] - bb[1]) .. "x" .. tostring(bb[5] - bb[2]))
 local banner_abm
 for _, def in ipairs(registered_abms) do
   if def.label == "Lobby-Banner blinkt (Issue #83)" then banner_abm = def end

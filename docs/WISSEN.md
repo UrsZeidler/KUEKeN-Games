@@ -492,7 +492,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   auf `ground_y + 5` (ueber den Laternenkoepfen). Textur aus User-Upload
   `docs/textur-beispiele/lobby/grafik.png` („Welcome to the Lobby / be a
   K-Agitator") via `tools/gen_lobby_banner.py` als on/off-Variante
-  (128x32); blinkt per ABM alle 0,8 s zwischen `lobby_banner_on`
+  (128x32); blinkt per ABM alle 0,6 s zwischen `lobby_banner_on`
   (light_source 14) und `lobby_banner_off`.
   (pack-unabhaengig via `--carpet-only`, Doku in
   `docs/TEXTURE_SOURCES.md`). Hintergrund: Die Lobby liegt ausserhalb

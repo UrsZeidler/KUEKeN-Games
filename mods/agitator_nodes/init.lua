@@ -444,9 +444,9 @@ city_node("agitator_nodes:perimeter", S("Level wall"), "agitator_wall.png", {
 -- Fassaden sind die Spruehflaechen: Graffiti per on_rightclick/on_use der
 -- Dose (pointed_thing.type == "node") – keine Extralogik noetig.
 
--- Lobby-Leuchtschrift (Issue #83): blinkendes Banner zwischen den Laternen.
--- Zwei Varianten, per on_timer umgeschaltet: an (hell, Licht) / aus (gedimmt).
-local BANNER_BLINK_INTERVAL = 0.8
+-- Lobby-Leuchtschrift (Issue #83): blinkendes Banner zwischen den Laternen,
+-- ueber 5 Bloecke gezogen. Zwei Varianten, per ABM umgeschaltet.
+local BANNER_BLINK_INTERVAL = 0.6
 
 local function banner_node(name, desc, texture, light)
 	minetest.register_node(name, {
@@ -454,8 +454,8 @@ local function banner_node(name, desc, texture, light)
 		drawtype = "nodebox",
 		nodebox = {
 			type = "fixed",
-			-- 1.0 x 0.25 Nodes = 4:1 wie die 128x32-Textur (Issue #83 Review)
-			fixed = { { -0.5, 0.125, -0.05, 0.5, 0.375, 0.05 } },
+			-- 5.0 x 1.25 Nodes = 4:1 wie die 128x32-Textur (Issue #83 Review)
+			fixed = { { -2.5, -0.625, -0.05, 2.5, 0.625, 0.05 } },
 		},
 		tiles = {
 			"agitator_banner_frame.png",

@@ -161,6 +161,7 @@ Lobby: Boden gebaut (Teppichornament in der Mitte, Issue #28)
 Lobby: Rand aus Pflasterring
 Lobby: Randwand ueber dem Rand
 Lobby: Leuchtschrift-Banner in der Mitte an (Issue #83)
+Lobby: Banner ueber 5 Bloecke gezogen, 4:1 (Issue #83)
 Lobby: Blink-ABM registriert (Issue #83)
 Lobby: Banner blinkt an -> aus -> an (Issue #83)
 Lobby: Neuer Spieler startet auf der Lobby

@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "docs" / "textur-beispiele" / "lobby" / "grafik.png"
 TEX_DIR = ROOT / "mods" / "agitator_nodes" / "textures"
 SIZE = (128, 32)
-OFF_BRIGHTNESS = 0.35
+OFF_BRIGHTNESS = 0.12
 
 
 def generate_on(image):

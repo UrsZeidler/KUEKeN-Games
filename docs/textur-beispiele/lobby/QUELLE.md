@@ -12,7 +12,7 @@
 
 1. Auf 128×32 mit LANCZOS skalieren (Seitenverhältnis beibehalten, Rest transparent).
 2. `on`-Variante: weißer Schriftzug auf schwarz, leichter Glow (UnsharpMask radius 1, 80 %).
-3. `off`-Variante: gleiche Geometrie, auf 35 % Helligkeit reduziert (gedimmt).
+3. `off`-Variante: gleiche Geometrie, auf 12 % Helligkeit reduziert (fast aus, fuer deutliches Blinken).
 4. Rahmen `agitator_banner_frame.png`: 16×16, dunkel mit heller Kante (eigene Zeichnung).
 5. Als PNG in `mods/agitator_nodes/textures/` ablegen.
 
