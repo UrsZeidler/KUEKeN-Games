@@ -175,13 +175,13 @@ end
 
 local SPRAY_EFFECT_INTERVAL = 0.05
 local SPRAY_CLOUD_MIN_SIZE = 0.10
-local SPRAY_CLOUD_LIFETIME = 0.65
+local SPRAY_CLOUD_LIFETIME = 0.85
 local SPRAY_CLOUD_TEXTURE = "spray_mist.png"
 local SPRAY_CLOUDS = {
-	{ delay = 0.00, u = 0.00, v = 0.00, size = 0.34, opacity = 50 },
-	{ delay = 0.18, u = -0.16, v = 0.08, size = 0.30, opacity = 45 },
-	{ delay = 0.36, u = 0.14, v = 0.12, size = 0.38, opacity = 42 },
-	{ delay = 0.54, u = 0.02, v = -0.15, size = 0.32, opacity = 48 },
+	{ delay = 0.00, u = 0.00, v = 0.00, size = 0.34, opacity = 60 },
+	{ delay = 0.18, u = -0.16, v = 0.08, size = 0.30, opacity = 55 },
+	{ delay = 0.36, u = 0.14, v = 0.12, size = 0.38, opacity = 50 },
+	{ delay = 0.54, u = 0.02, v = -0.15, size = 0.32, opacity = 58 },
 }
 
 local function spray_effect_basis(dir)

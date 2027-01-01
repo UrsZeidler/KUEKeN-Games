@@ -2648,16 +2648,18 @@ nativ sichtbaren, aber weiterhin diskreten Partikelvarianten verwendet die
 Fassung keine Hauptpartikel mehr. Die Einzelwolke aus Commit 4ec34f2 war in
 den nativen Frames bei 40, 55 und 85 % deutlich sichtbar; Position und Wachstum
 waren damit bestaetigt, aber sie wirkte wie eine zentrierte, dunkler werdende
-Scheibe. Die aktuelle Fassung plant deshalb vier Entities
-`tag_agitator:spray_cloud`.
+Scheibe. Die erste Vier-Wolken-Fassung aus 9e4353e zeigte im nativen GIF
+versetzte Wolken und ihr Ausblenden, wurde gegen Ende aber zu schwach. Die
+aktuelle Fassung verlaengert deshalb die Lebensdauer der vier Entities
+`tag_agitator:spray_cloud` und erhoeht ihre Deckkraft leicht.
 
 Die Wolken erscheinen bei 0, 18, 36 und 54 % der Spruehdauer und leben jeweils
-65 % davon. Deterministische Offsets in den Tangentialachsen verteilen sie um
+85 % davon. Deterministische Offsets in den Tangentialachsen verteilen sie um
 `node_pos + face_dir * DECAL_OFFSET`; der gemeinsame `decal_rotation`-Helper
 gilt fuer Wand, Boden und Decke. Alle 0,05 s waechst jede Wolke waehrend der
 ersten 65 % ihrer Lebensdauer von 0,10 auf individuell 0,30–0,38 Nodes. Die
 Opacity blendet in den ersten 18 % ein und in den letzten 42 % aus, mit Maxima
-von 42–50/255. `visual = "upright_sprite"`, `use_texture_alpha = true`,
+von 50–60/255. `visual = "upright_sprite"`, `use_texture_alpha = true`,
 `glow = 2`, `shaded = false`, leere Collisionboxen und `static_save = false`
 gehoeren zur Definition. `spray_effect_stop` entfernt alle Wolken beim
 Symbolende und bei jedem Abbruch sofort. Bei Spruehdauer 0 entstehen weder
@@ -2679,9 +2681,9 @@ Die `Spray-Debug`-Chat-/Logzeile meldet `main=cloud` oder `main=off`,
 Kontroll-ID, Position und Duration. Diese Kontrollpartikel dienen nur der
 Diagnose; `spray_effect_stop` entfernt alle Wolken und den Kontroll-Spawner.
 
-Verifiziert sind 899/899 Behavior-Checks, 131/131 Unittests in 21,331 s,
+Verifiziert sind 899/899 Behavior-Checks, 131/131 Unittests in 20,429 s,
 12/12 Detection-Tests, Luacheck mit 0 Warnungen/0 Fehlern in 87 Dateien,
 Pyflakes ohne Befund und saubere Whitespace-Checks. Kein Coverage-Lauf auf
-User-Wunsch. Die Einzelwolke ist nativ bestaetigt; Entities und Abläufe der
-neuen Mehrfachwolke sind im Stub geprueft, ihre native Optik bleibt offener
-Playtest.
+User-Wunsch. Einzel- und erste Mehrfachwolke sind nativ bestaetigt; die
+verlaengerte, leicht deckendere Fassung ist im Stub geprueft und braucht noch
+einen nativen optischen Playtest.

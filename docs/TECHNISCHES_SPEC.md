@@ -260,10 +260,10 @@ den State-Funktionen definiert → beim ersten Aufruf
   Tangentialachsen und der gemeinsame `decal_rotation`-Helper verhindern eine
   einzelne zentrierte Scheibe und orientieren Wand, Boden und Decke wie das Decal.
 - Die Wolken starten bei 0, 18, 36 und 54 % der Sprühdauer und leben jeweils
-  65 % davon. Alle 0,05 s wächst `visual_size` während der ersten 65 % jeder
+  85 % davon. Alle 0,05 s wächst `visual_size` während der ersten 65 % jeder
   Lebensdauer von 0,10 auf individuell 0,30–0,38 Nodes. Die Opacity blendet in
   den ersten 18 % ein und in den letzten 42 % aus; ihr Maximum liegt bei
-  42–50/255. Dadurch überlappen mehrere kleine, helle Wolken statt einer
+  50–60/255. Dadurch überlappen mehrere kleine, helle Wolken statt einer
   zunehmend dunklen Einzelwolke.
 - Die Entities sind nicht physisch, haben leere Collisionboxen und
   `static_save = false`. `visual = "upright_sprite"`, `use_texture_alpha = true`,

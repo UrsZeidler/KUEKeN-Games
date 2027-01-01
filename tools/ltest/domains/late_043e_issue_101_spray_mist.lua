@@ -204,17 +204,17 @@ do
     and near(objects[4]:get_pos().y, center.y - 0.15)
     and near(objects[4]:get_pos().z, center.z)
   run_short_timers(12)
-  local expired_ok = first.removed and second.removed
+  local overlap_ok = first.removed and not second.removed
     and not objects[3].removed and not objects[4].removed
-    and active_objects() == 2
+    and active_objects() == 3
   run_short_timers(6)
   local bounded_ok = job.spray_effect_active == false
     and job.spray_effect_tick == 40 and #objects_list == 4
-    and active_objects() == 2 and #particles_list == 0
-  local definition_ok = near(initial_size, 0.10) and initial_opacity == 18
+    and active_objects() == 3 and #particles_list == 0
+  local definition_ok = near(initial_size, 0.10) and initial_opacity == 21
     and middle_size > initial_size and late_size > middle_size
-    and middle_opacity == 50 and late_opacity < middle_opacity
-    and staggered_ok and positions_ok and expired_ok and bounded_ok
+    and middle_opacity == 60 and late_opacity == 50
+    and staggered_ok and positions_ok and overlap_ok and bounded_ok
     and near(initial_pos.z, center.z) and near(rotation.y, 0)
     and props ~= nil and props.visual == "upright_sprite"
     and props.textures ~= nil and props.textures[1] == "spray_mist.png^[opacity:0]"

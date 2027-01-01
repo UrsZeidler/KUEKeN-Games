@@ -106,9 +106,10 @@ nativer Playtest.
 Während der anschließenden Sprühphase (Issue #101) bleibt die Dose ohne
 Schüttel-Animation ruhig in der normalen Held-Darstellung. Vier weiche,
 neutralgraue Entities `tag_agitator:spray_cloud` erscheinen zeitversetzt mit
-leicht versetzten Positionen an der Zielfläche. Alle 0,05 s wachsen sie von
-0,10 auf individuell 0,30–0,38 Nodes und blenden danach wieder aus. Ihre
-Opacity bleibt mit höchstens 42–50/255 unter der früheren Einzelwolke. Die
+leicht versetzten Positionen an der Zielfläche. Jede lebt 85 % der Sprühdauer.
+Alle 0,05 s wachsen sie von 0,10 auf individuell 0,30–0,38 Nodes und blenden
+danach wieder aus. Ihre
+Opacity bleibt mit höchstens 50–60/255 unter der früheren Einzelwolke. Die
 Rotation entspricht der des Decal für Wand, Boden oder Decke. Symbolende und
 jeder Abbruch entfernen alle Wolken sofort und ohne Nachlauf. Bei
 `spray_duration = 0` wird keine Entity erzeugt.
