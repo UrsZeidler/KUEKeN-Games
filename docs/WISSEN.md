@@ -2645,23 +2645,26 @@ ein offener Playtest.
 Issue #101 ergaenzt die Spruehphase um einen dezenten Wand-Nebel; die Dose
 bleibt durch die statische Basis-Wield-Textur aus #99 ruhig. Die aktuelle
 Fassung emittiert direkt ueber `minetest.add_particle`, ohne Haupt-Spawner:
-Alle 0,05 s entstehen zwei Partikel (40/s) an der ueber `node_pos` und
+Alle 0,05 s entstehen vier Partikel (80/s) an der ueber `node_pos` und
 `face_dir` bestimmten Zielflaeche. Eine deterministische Golden-Angle-Verteilung
 streut sie mit hoechstens 0,15 Nodes in den Tangentialachsen; Groesse,
 Lebensdauer und Geschwindigkeit variieren ohne neue `math.random`-Aufrufe.
-Die Partikel sind 0,07–0,12 Nodes gross, leben 0,22–0,30 s und verwenden
+Die Partikel sind 0,10–0,16 Nodes gross, leben 0,35–0,55 s und verwenden
 `alpha_tween = {0.9, 0}` sowie Glow 2. `spray_effect_stop` deaktiviert die
 Emission beim Symbolende und bei jedem Abbruch; bereits erzeugte Partikel
-koennen hoechstens etwa 0,3 s nachstoppen. Bei Spruehdauer 0 gibt es keine
+koennen hoechstens etwa 0,55 s nachstoppen. Bei Spruehdauer 0 gibt es keine
 Emission.
 
 Die vorherigen Spawner- und Direct-Fassungen sowie ein Positionsversuch mit
 0,85 Nodes Wandabstand blieben nativ ohne sichtbaren grauen Nebel. Die Messung
 der alten Textur ergab nur 0,077 mittlere Textur-Alpha; mit dem damaligen Tween
 waren daraus 0,050 effektive Deckkraft zum Start und 0,025 ueber die Lebensdauer.
-Die aktuelle lineare Textur mit `MAX_ALPHA = 255` und Tween 0,9 erreicht 0,246
-mittlere Textur-Alpha, 0,221 zum Start und 0,111 ueber die Lebensdauer. Das ist
-eine rechnerisch begruendete Sichtbarkeitskorrektur, noch kein nativer Nachweis.
+Die lineare Textur mit `MAX_ALPHA = 255` und Tween 0,9 erreicht 0,246 mittlere
+Textur-Alpha, 0,221 zum Start und 0,111 ueber die Lebensdauer. Eine native
+Aufnahme bestaetigte damit erstmals einzelne schwache Partikel, aber nur etwa
+vier und noch keinen zusammenhaengenden Nebel. Daher erhoeht die aktuelle Fassung
+Dichte, Groesse und Lebensdauer auf die oben genannten Werte; ihre Optik ist
+weiter ein offener Playtest.
 
 `tools/gen_spray_mist.py` erzeugt die deterministische 32×32-Textur
 `spray_mist.png` mit neutralgrauem RGB, symmetrischem radialem Alpha-Falloff und
@@ -2679,8 +2682,8 @@ den Kontroll-Spawner. Damit lassen sich Einzelpartikel-Rendering,
 Spawner-Uebertragung und Nebel-Parameter getrennt eingrenzen. Die Auswertung
 steht in `mods/tag_agitator/README.md`.
 
-Verifiziert sind 899/899 Behavior-Checks, 131/131 Unittests in 21,401 s,
+Verifiziert sind 899/899 Behavior-Checks, 131/131 Unittests in 21,410 s,
 12/12 Detection-Tests, Luacheck mit 0 Warnungen/0 Fehlern in 87 Dateien,
 Pyflakes ohne Befund und saubere Whitespace-Checks. Kein Coverage-Lauf auf
 User-Wunsch. Textur und Abläufe sind im Stub bzw. als Bild geprueft; die
-native Wirkung der Direct-Emission im Client bleibt ein offener Playtest.
+native Optik der dichteren Direct-Emission im Client bleibt ein offener Playtest.

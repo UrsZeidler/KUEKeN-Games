@@ -256,11 +256,11 @@ den State-Funktionen definiert → beim ersten Aufruf
   weiterhin `wobble_stop` auf und restauriert dadurch die statische
   Basis-`wield_image` aus #99; nur die Schüttelphase animiert. `spray_effect_start`
   emittiert für `duration > 0` direkt über `minetest.add_particle`, ohne
-  Haupt-`ParticleSpawner`. Alle 0,05 s entstehen zwei Partikel (40/s) an
+  Haupt-`ParticleSpawner`. Alle 0,05 s entstehen vier Partikel (80/s) an
   `node_pos + face_dir * DECAL_OFFSET`. Eine deterministische Golden-Angle-
   Verteilung streut sie mit höchstens 0,15 Nodes in den Tangentialachsen.
   Sie driftieren mit 0,18–0,26 Nodes/s entlang der Flächennormalen und
-  0,04 Nodes/s nach oben, sind 0,07–0,12 Nodes groß und leben 0,22–0,30 s.
+  0,04 Nodes/s nach oben, sind 0,10–0,16 Nodes groß und leben 0,35–0,55 s.
 - `tools/gen_spray_mist.py` erzeugt die symmetrische 32×32-Textur
   `spray_mist.png`: neutralgraues RGB mit radialem, linearem Alpha-Falloff
   bis höchstens 255/255. `alpha_tween = {0.9, 0}` blendet jedes Partikel
@@ -268,14 +268,14 @@ den State-Funktionen definiert → beim ersten Aufruf
   dunklen Leveln sichtbar. `spray_effect_stop` deaktiviert die Emission beim
   Symbolende und in `cancel_spray_name`, also bei allen Abbruchwegen. Bereits
   erzeugte Partikel werden nicht retroaktiv entfernt, ihr sichtbarer Rest ist
-  auf höchstens 0,3 s begrenzt. Bei Sprühdauer 0 findet keine Emission statt.
+  auf höchstens 0,55 s begrenzt. Bei Sprühdauer 0 findet keine Emission statt.
 - **Native Partikel-Diagnose:** Mit `tag_agitator.debug` erzeugt
   `spray_effect_debug` zusätzlich einen eine Sekunde lebenden gelben
   Einzelpunkt bei `dir * 1.0` über `add_particle` und einen gelben
   Kontroll-Spawner bei `dir * 1.5` mit 20 Partikeln über die Legacy-Felder von
   `add_particlespawner`. Eine Chat- und Log-Zeile enthält `main=direct` oder
   `main=off`, die Kontroll-ID, das Zentrum und die Duration. `spray_effect_stop`
-  löscht den Kontroll-Spawner; die direkten Partikel laufen höchstens 0,3 s
+  löscht den Kontroll-Spawner; die direkten Partikel laufen höchstens 0,55 s
   aus. Damit lassen sich Einzelpartikel-Rendering, Spawner-Übertragung und der
   eigentliche Nebel getrennt eingrenzen; ohne Debug-Setting läuft keiner der
   Kontrollpfade.

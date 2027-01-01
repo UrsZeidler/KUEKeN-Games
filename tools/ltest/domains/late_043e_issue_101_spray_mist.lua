@@ -122,7 +122,7 @@ do
     and #player.inventory_log == 2
     and (player.bone_overrides == nil or player.bone_overrides["Arm_Right"] == nil)
   check("Issue #101: Spruehphase haelt die Dose ruhig und startet genau einen Nebel",
-    static_ok and job.spray_effect_active == true and #particles_list == 2
+    static_ok and job.spray_effect_active == true and #particles_list == 4
       and #particlespawners_list == 0,
     string.format("job=%s wobble=%s viewmodel=%s direct=%d spawner=%d",
       tostring(job ~= nil), tostring(job and job.wobble_active),
@@ -138,8 +138,8 @@ do
       and texture.name == "spray_mist.png" and texture.blend == "alpha"
       and texture.alpha_tween ~= nil and texture.alpha_tween[1] == 0.9
       and texture.alpha_tween[2] == 0
-      and particle.expirationtime >= 0.22 and particle.expirationtime <= 0.3
-      and particle.size >= 0.069999 and particle.size <= 0.120001
+      and particle.expirationtime >= 0.35 and particle.expirationtime <= 0.55
+      and particle.size >= 0.099999 and particle.size <= 0.160001
       and near(particle.pos.z, center.z)
       and math.abs(particle.pos.x - center.x) <= 0.150001
       and math.abs(particle.pos.y - center.y) <= 0.150001
@@ -150,7 +150,7 @@ do
   run_short_timers(1)
   local definition_ok = direct_ok(first) and direct_ok(second)
     and (not near(first.pos.x, second.pos.x) or not near(first.pos.y, second.pos.y))
-    and #particles_list == 4 and job.spray_effect_active == true
+    and #particles_list == 8 and job.spray_effect_active == true
   check("Issue #101: Nebel ist dezent, wandnah und auf die Spruehdauer begrenzt",
     definition_ok,
     string.format("first=%s second=%s direct=%d active=%s",
@@ -164,7 +164,7 @@ do
   local key = minetest.pos_to_string(pointed.under)
   check("Issue #101: Symbolende loescht den Nebel und setzt das Symbol",
     g.active[name] == nil and job.spray_effect_active == false
-      and #particles_list == 2 and #deleted_particlespawners == 0
+      and #particles_list == 4 and #deleted_particlespawners == 0
       and g.storage[key] ~= nil
       and stack:get_meta():get_string("wield_image") == "",
     string.format("active=%s direct=%d deleted=%d symbol=%s",
@@ -179,7 +179,7 @@ do
   key = minetest.pos_to_string(pointed.under)
   check("Issue #101: Loslassen stoppt die Emission ohne Nachstart oder Symbol",
     g.active[name] == nil and job.spray_effect_active == false
-      and #particles_list == 2 and #deleted_particlespawners == 0
+      and #particles_list == 4 and #deleted_particlespawners == 0
       and g.storage[key] == nil,
     string.format("active=%s direct=%d deleted=%d symbol=%s",
       tostring(job.spray_effect_active), #particles_list,
@@ -198,7 +198,7 @@ do
     run_globalsteps()
     drain_pending()
     local ok = g.active[name] == nil and job.spray_effect_active == false
-      and #particles_list == 2 and #deleted_particlespawners == 0
+      and #particles_list == 4 and #deleted_particlespawners == 0
     movement_ok = movement_ok and ok
     movement_details[#movement_details + 1] = mode .. "=" .. tostring(ok)
     cleanup(player)
@@ -227,7 +227,7 @@ do
     end
     drain_pending()
     local ok = g.active[name] == nil and job.spray_effect_active == false
-      and #particles_list == 2 and #deleted_particlespawners == 0
+      and #particles_list == 4 and #deleted_particlespawners == 0
     exit_ok = exit_ok and ok
     exit_details[#exit_details + 1] = mode .. "=" .. tostring(ok)
     cleanup(player)
@@ -238,10 +238,10 @@ do
   player, job, stack, pointed, name = start_spray("issue101debug", 2, true)
   local control_id = job.spray_debug_spawner_id
   local control = particlespawners_list[1]
-  local single = particles_list[3]
+  local single = particles_list[5]
   local message = chat_lines[#chat_lines]
   local debug_ok = job.spray_effect_active == true and control_id ~= nil
-    and #particles_list == 3 and #particlespawners_list == 1
+    and #particles_list == 5 and #particlespawners_list == 1
     and control ~= nil and control.id == control_id and single ~= nil
     and single.texture == "debug_particle.png" and single.size == 0.35
     and single.expirationtime == 1 and near(single.pos.z, center.z + 1.0)
@@ -257,7 +257,7 @@ do
   drain_pending()
   debug_ok = debug_ok and job.spray_effect_active == false
     and job.spray_debug_spawner_id == nil and #deleted_particlespawners == 1
-    and deleted_particlespawners[1].id == control_id and #particles_list == 3
+    and deleted_particlespawners[1].id == control_id and #particles_list == 5
   check("Issue #101: Debug meldet Status und erzeugt Kontrollpartikel",
     debug_ok,
     string.format("active=%s control=%s single=%s spawner=%d deleted=%d direct=%d",

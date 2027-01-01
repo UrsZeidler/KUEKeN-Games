@@ -160,6 +160,7 @@ local function wobble_stop(job, player_name, player)
 end
 
 local SPRAY_EFFECT_INTERVAL = 0.05
+local SPRAY_EFFECT_BATCH = 4
 local SPRAY_EFFECT_RADIUS = 0.15
 local SPRAY_EFFECT_ANGLE = 2.399963229728653
 
@@ -196,7 +197,7 @@ local function spray_effect_start(job, pos, dir, duration)
 			return
 		end
 		ticks_left = ticks_left - 1
-		for _ = 1, 2 do
+		for _ = 1, SPRAY_EFFECT_BATCH do
 			job.spray_effect_tick = job.spray_effect_tick + 1
 			local tick = job.spray_effect_tick
 			local angle = tick * SPRAY_EFFECT_ANGLE
@@ -210,8 +211,8 @@ local function spray_effect_start(job, pos, dir, duration)
 				velocity = vector.add(vector.multiply(dir, speed),
 					vector.new(0, 0.04, 0)),
 				acceleration = vector.new(0, 0, 0),
-				expirationtime = 0.22 + 0.08 * (((tick * 13) % 7) / 6),
-				size = 0.07 + 0.05 * (((tick * 7) % 5) / 4),
+				expirationtime = 0.35 + 0.2 * (((tick * 13) % 7) / 6),
+				size = 0.1 + 0.06 * (((tick * 7) % 5) / 4),
 				collisiondetection = false,
 				vertical = true,
 				texture = {
