@@ -447,8 +447,6 @@ city_node("agitator_nodes:perimeter", S("Level wall"), "agitator_wall.png", {
 -- Lobby-Leuchtschrift (Issue #83): blinkende Banner an den Lobby-Aussenseiten,
 -- ueber 5 Bloecke gezogen. Zwei Varianten, Blink per on_timer (zuverlaessiger
 -- als ABM, da unabhaengig von aktiven Bloecken im Umfeld).
-local BANNER_BLINK_INTERVAL = 0.6
-
 local function banner_node(name, desc, texture, light)
 	minetest.register_node(name, {
 		description = desc,
