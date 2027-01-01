@@ -380,8 +380,10 @@ gepflegte Fassung; Aenderungen nur noch dort – siehe
 ## Lizenz
 
 Code: **MIT**, Medien (Texturen, Skins, Sounds, Musik): **CC BY-SA 4.0**,
-die SharpNet-uebernommenen Node-Texturen: **Unlicense**.
-Details und Volltexte: `LICENSE.md` im Repo-Root.
+die SharpNet-uebernommenen Node-Texturen: **Unlicense**, die von Openclipart
+abgeleiteten Texturen (u. a. Plattenbaufassade): **CC0-1.0**.
+Details und Volltexte: `LICENSE.md` im Repo-Root; alle Lizenz-IDs auch in
+`.cdb.json`.
 
 ## Grafiken & Credits
 
@@ -405,4 +407,7 @@ Polizei, jeweils 256×256) kommen aus `tools/gen_textures.py` und
 `mods/tag_agitator/textures/`). Altstadt-Fachwerk, vier Fensterarten und die
 Haustüren kommen aus `tools/gen_altstadt_texturen.py`, die reduzierte
 Plattenbaufassade aus `tools/gen_plattenbau_texturen.py`, Minimap-Texturen aus
-`tools/gen_minimap.py`, Graffiti-Decal/HUD/Spray-Dose im Repo.
+`tools/gen_minimap.py`, Graffiti-Decal/HUD/Spray-Dose im Repo. Die 3D-Modelle
+(`mods/tag_agitator/models/police.b3d`/`.obj`, `mods/agitator_npcs/models/person.b3d`,
+`mods/agitator_core/models/agitator_player.b3d`) sind eigene Erstellung und
+unterliegen wie der Code der MIT-Lizenz.
