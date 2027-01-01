@@ -34,8 +34,7 @@ jobs:
       - name: Release-Notes aus minor-changes.md
         run: |
           tag="${{ steps.tag.outputs.name }}"
-          ver="${tag#v}"
-          awk -v t="## Release ${ver}" 'index($0, t) == 1 { f = 1; next } /^## / { f = 0 } f' minor-changes.md > notes.md
+          awk -v t="## Release ${tag}" 'index($0, t) == 1 { f = 1; next } /^## / { f = 0 } f' minor-changes.md > notes.md
           if [ ! -s notes.md ]; then
             echo "Release ${tag} — siehe Commits seit letztem Tag." > notes.md
           fi
