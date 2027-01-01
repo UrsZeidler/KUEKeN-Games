@@ -255,32 +255,26 @@ den State-Funktionen definiert → beim ersten Aufruf
 - **Ruhige Dose und Sprüh-Nebel (Issue #101):** Der Phasenwechsel ruft
   weiterhin `wobble_stop` auf und restauriert dadurch die statische
   Basis-`wield_image` aus #99; nur die Schüttelphase animiert. `spray_effect_start`
-  emittiert für `duration > 0` direkt über `minetest.add_particle`, ohne
-  Haupt-`ParticleSpawner`. Alle 0,05 s entstehen zwei Partikel (40/s) an
-  `node_pos + face_dir * DECAL_OFFSET`. Eine deterministische Golden-Angle-
-  Verteilung streut sie mit höchstens 0,25 Nodes in den Tangentialachsen.
-  Sie driftieren mit 0,18–0,26 Nodes/s entlang der Flächennormalen und
-  0,04 Nodes/s nach oben, sind 0,24–0,36 Nodes groß und leben 0,55–0,85 s.
-  Die größeren, transparenteren Partikel überlappen zu einem weichen Nebel.
-- `tools/gen_spray_mist.py` erzeugt die symmetrische 32×32-Textur
-  `spray_mist.png`: neutralgraues RGB mit radialem, wurzelbasiertem Alpha-Falloff
-  bis höchstens 255/255. `alpha_tween = {0.35, 0}` blendet jedes Partikel
-  zusätzlich über seine Lebensdauer aus; das reduzierte Einzel-Alpha verhindert
-  einen dunklen Kern. `glow = 2` hält den Nebel auch in dunklen Leveln sichtbar.
-  `spray_effect_stop` deaktiviert die Emission beim Symbolende und in
-  `cancel_spray_name`, also bei allen Abbruchwegen. Bereits erzeugte Partikel
-  werden nicht retroaktiv entfernt, ihr sichtbarer Rest ist auf höchstens
-  0,85 s begrenzt. Bei Sprühdauer 0 findet keine Emission statt.
+  erzeugt für `duration > 0` die Entity `tag_agitator:spray_cloud` an
+  `node_pos + face_dir * DECAL_OFFSET` und orientiert sie mit demselben
+  `decal_rotation`-Helper wie das Decal. Alle 0,05 s wächst `visual_size`
+  linear von 0,18 auf höchstens 0,75 Nodes; die Timerzahl ist auf die
+  Sprühdauer begrenzt.
+- Die Wolken-Entity ist nicht physisch, hat eine leere Collisionbox und
+  `static_save = false`. `visual = "upright_sprite"`, `use_texture_alpha = true`,
+  `glow = 2` und `shaded = false` halten die Darstellung weich und sichtbar.
+  `tools/gen_spray_mist.py` erzeugt die symmetrische 32×32-Textur mit
+  wurzelbasiertem Alpha-Falloff; die Entity verwendet
+  `spray_mist.png^[opacity:90]` (90/255). `spray_effect_stop` entfernt die
+  Entity beim Symbolende und in `cancel_spray_name` sofort, also ohne
+  nachlaufenden Effekt. Bei Sprühdauer 0 entstehen weder Entity noch Timer.
 - **Native Partikel-Diagnose:** Mit `tag_agitator.debug` erzeugt
-  `spray_effect_debug` zusätzlich einen eine Sekunde lebenden gelben
-  Einzelpunkt bei `dir * 1.0` über `add_particle` und einen gelben
-  Kontroll-Spawner bei `dir * 1.5` mit 20 Partikeln über die Legacy-Felder von
-  `add_particlespawner`. Eine Chat- und Log-Zeile enthält `main=direct` oder
-  `main=off`, die Kontroll-ID, das Zentrum und die Duration. `spray_effect_stop`
-  löscht den Kontroll-Spawner; die direkten Partikel laufen höchstens 0,85 s
-  aus. Damit lassen sich Einzelpartikel-Rendering, Spawner-Übertragung und der
-  eigentliche Nebel getrennt eingrenzen; ohne Debug-Setting läuft keiner der
-  Kontrollpfade.
+  `spray_effect_debug` ausschließlich für die Diagnose einen eine Sekunde
+  lebenden gelben Einzelpunkt bei `dir * 1.0` über `add_particle` und einen
+  gelben Kontroll-Spawner bei `dir * 1.5` mit 20 Partikeln. Eine Chat- und
+  Log-Zeile enthält `main=cloud` oder `main=off`, die Kontroll-ID, das Zentrum
+  und die Duration. `spray_effect_stop` entfernt Wolken-Entity und
+  Kontroll-Spawner; ohne Debug-Setting läuft keiner der Kontrollpfade.
 - **Halten zum Sprühen:** `on_use` (linke Maustaste) bzw. `on_place` (rechte)
   merken sich die Start-Taste am `job.button`; ein Globalstep bricht den
   Vorgang ab, sobald die Taste losgelassen wird – ohne Symbol. Der

@@ -1,4 +1,4 @@
-"""Erzeugt die weiche Partikeltextur fuer den Spruehnebel."""
+"""Erzeugt die weiche Wolken-Textur fuer den Spruehnebel."""
 
 import hashlib
 import math

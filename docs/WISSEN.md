@@ -2643,50 +2643,37 @@ native Client-Darstellung und tatsaechliche Bewegungsfluessigkeit bleiben
 ein offener Playtest.
 
 Issue #101 ergaenzt die Spruehphase um einen dezenten Wand-Nebel; die Dose
-bleibt durch die statische Basis-Wield-Textur aus #99 ruhig. Die aktuelle
-Fassung emittiert direkt ueber `minetest.add_particle`, ohne Haupt-Spawner:
-Alle 0,05 s entstehen zwei Partikel (40/s) an der ueber `node_pos` und
-`face_dir` bestimmten Zielflaeche. Eine deterministische Golden-Angle-Verteilung
-streut sie mit hoechstens 0,25 Nodes in den Tangentialachsen; Groesse,
-Lebensdauer und Geschwindigkeit variieren ohne neue `math.random`-Aufrufe.
-Die Partikel sind 0,24–0,36 Nodes gross, leben 0,55–0,85 s und verwenden
-`alpha_tween = {0.35, 0}` sowie Glow 2. Sie ueberlappen zu einem weichen Nebel;
-das reduzierte Einzel-Alpha verhindert einen dunklen Kern. `spray_effect_stop`
-deaktiviert die Emission beim Symbolende und bei jedem Abbruch; bereits erzeugte
-Partikel koennen hoechstens etwa 0,85 s nachstoppen. Bei Spruehdauer 0 gibt es
-keine Emission.
+bleibt durch die statische Basis-Wield-Textur aus #99 ruhig. Nach mehreren
+nativ sichtbaren, aber weiterhin diskreten Partikelvarianten verwendet die
+aktuelle Fassung keine Hauptpartikel mehr. Eine weiche Soft-Overlappung blieb
+auch nach bestaetigtem Commit 5351d64 im Client punktfoermig. Deshalb ist der
+Haupteffekt jetzt die fluechtige Entity `tag_agitator:spray_cloud`.
 
-Die vorherigen Spawner- und Direct-Fassungen sowie ein Positionsversuch mit
-0,85 Nodes Wandabstand blieben nativ ohne sichtbaren grauen Nebel. Die alte
-Textur hatte nur 0,077 mittlere Alpha und mit damaligem Tween 0,050 effektive
-Deckkraft zum Start. Lineare und wurzelbasierte Texturen machten Partikel erst
-nativ sichtbar; ein Bildpaar zeigte danach 1.436 veraenderte Pixel in einem
-kompakten 68×68-Bereich, in den Originalen blieben es jedoch diskrete Punkte.
-Eine Simulation staerkerer Soft-Overlappung erzeugte zunaechst einen zu dunklen
-Kern. Die aktuelle Fassung reduziert deshalb Rate und Einzel-Alpha und vergroessert
-dafuer Partikel und Lebensdauer: Die wurzelbasierte Textur hat 0,392 mittlere
-Alpha, mit Tween 0,35 ergeben sich 0,137 zum Start und 0,069 ueber die Lebensdauer.
-Die Simulation erzeugt auf hellem und dunklem Hintergrund eine weiche Wolke ohne
-Kern; die native Optik ist weiter ein offener Playtest.
+Die Entity erscheint an `node_pos + face_dir * DECAL_OFFSET` und verwendet
+den gemeinsamen `decal_rotation`-Helper fuer Wand, Boden und Decke. Alle 0,05 s
+waechst `visual_size` linear von 0,18 auf hoechstens 0,75 Nodes; die Timerzahl
+ist auf die Spruehdauer begrenzt. `visual = "upright_sprite"`,
+`use_texture_alpha = true`, `glow = 2`, `shaded = false`, eine leere Collisionbox
+und `static_save = false` gehören zur Definition. `spray_effect_stop` entfernt
+die Entity beim Symbolende und bei jedem Abbruch sofort, ohne Nachlauf. Bei
+Spruehdauer 0 entstehen weder Entity noch Timer.
 
-`tools/gen_spray_mist.py` erzeugt die deterministische 32×32-Textur
-`spray_mist.png` mit neutralgrauem RGB, symmetrischem radialem Alpha-Falloff und
-zusätzlichem `alpha_tween`. Acht Behavior-Checks in 56 Domaenen decken ruhiges
-Wield, direkte Partikelparameter und Wandposition, Symbolende, Loslassen,
-Slot-Wechsel, Drehen, Schaden, Logout, Debug-Kontrollen und Zero-Duration ab.
-Zwei Generator-Tests pruefen Reproduktion, Symmetrie, Transparenz, Alpha-Abfall
-und ausreichende mittlere Deckkraft.
+`tools/gen_spray_mist.py` erzeugt die deterministische 32×32-Wolken-Textur mit
+neutralgrauem RGB und wurzelbasiertem radialem Alpha-Falloff. Die Entity nutzt
+sie als `spray_mist.png^[opacity:90]` (90/255). Acht Behavior-Checks in 56
+Domaenen decken ruhiges Wield, Entity und Textur, Rotation, Wachstum ueber 40
+Schritte bis 0,75 Nodes, Symbolende, Loslassen, Slot-Wechsel, Drehen, Schaden,
+Logout, Debug-Kontrollen und Zero-Duration ab. Zwei Generator-Tests pruefen
+Reproduktion, Symmetrie, Transparenz, Alpha-Abfall und mittlere Deckkraft.
 
-Zur nativen Fehlersuche aktiviert `/tag_agitator debug` zusaetzlich einen
-gelben Einzelpunkt bei `dir * 1.0` und einen gelben Kontroll-Spawner bei
-`dir * 1.5`. Die `Spray-Debug`-Chat-/Logzeile meldet `main=direct` oder
-`main=off`, Kontroll-ID, Position und Duration; `spray_effect_stop` loescht
-den Kontroll-Spawner. Damit lassen sich Einzelpartikel-Rendering,
-Spawner-Uebertragung und Nebel-Parameter getrennt eingrenzen. Die Auswertung
-steht in `mods/tag_agitator/README.md`.
+Zur nativen Fehlersuche aktiviert `/tag_agitator debug` weiterhin einen gelben
+Einzelpunkt bei `dir * 1.0` und einen gelben Kontroll-Spawner bei `dir * 1.5`.
+Die `Spray-Debug`-Chat-/Logzeile meldet jetzt `main=cloud` oder `main=off`,
+Kontroll-ID, Position und Duration. Diese Kontrollpartikel dienen nur der
+Diagnose; `spray_effect_stop` entfernt Wolken-Entity und Kontroll-Spawner.
 
-Verifiziert sind 899/899 Behavior-Checks, 131/131 Unittests in 20,948 s,
+Verifiziert sind 899/899 Behavior-Checks, 131/131 Unittests in 20,953 s,
 12/12 Detection-Tests, Luacheck mit 0 Warnungen/0 Fehlern in 87 Dateien,
 Pyflakes ohne Befund und saubere Whitespace-Checks. Kein Coverage-Lauf auf
-User-Wunsch. Textur und Abläufe sind im Stub bzw. als Bild geprueft; die
-native Optik der Soft-Overlappung im Client bleibt ein offener Playtest.
+User-Wunsch. Entity und Abläufe sind im Stub geprueft; die native Optik des
+Wolken-Sprite im Client bleibt ein offener Playtest.

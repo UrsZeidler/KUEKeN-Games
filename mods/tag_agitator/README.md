@@ -104,15 +104,13 @@ Die tatsächliche Darstellung und Bewegungsflüssigkeit im Client bleibt ein
 nativer Playtest.
 
 Während der anschließenden Sprühphase (Issue #101) bleibt die Dose ohne
-Schüttel-Animation ruhig in der normalen Held-Darstellung. Ein dezenter,
-neutralgrauer Partikelnebel entsteht direkt über `minetest.add_particle`
-an der Zielfläche: Alle 0,05 s werden zwei Soft-Partikel (40/s) emittiert,
-die sich deterministisch im Radius 0,25 Nodes verteilen, 0,24–0,36 Nodes groß
-sind und 0,55–0,85 s leben. Sie überlappen zu einem weichen Nebel. Die Textur
-verwendet einen wurzelbasierten Alpha-Falloff und Start-Alpha 0,35, damit kein
-dunkler Kern entsteht. Symbolende und jeder Abbruch stoppen die weitere Emission
-sofort; bereits erzeugte Partikel blenden über höchstens etwa 0,85 s aus. Bei
-`spray_duration = 0` findet keine Emission statt.
+Schüttel-Animation ruhig in der normalen Held-Darstellung. Ein weicher,
+neutralgrauer Wolken-Sprite erscheint als Entity `tag_agitator:spray_cloud`
+an der Zielfläche. Er verwendet `spray_mist.png^[opacity:90]` mit Alpha-Blending
+und wächst alle 0,05 s von 0,18 auf höchstens 0,75 Nodes. Die Rotation entspricht
+der des Decal für Wand, Boden oder Decke. Symbolende und jeder Abbruch entfernen
+die Entity sofort und ohne Nachlauf. Bei `spray_duration = 0` wird keine Entity
+erzeugt.
 
 ## Settings
 
@@ -204,28 +202,27 @@ Der Mod schreibt Diagnose-Ausgaben in die Logdatei (`debug.txt`):
 - Mit aktiviertem Debug-Modus (`/tag_agitator debug`) zusätzlich alle 5 Sekunden:
   `[tag_agitator] Status: state=... pos=... ziel=... distanz=...`.
 
-### Sprühpartikel diagnostizieren
+### Sprüh-Effekt diagnostizieren
 
 1. `/tag_agitator debug` ausführen und danach eine Wand besprühen. Alternativ
    `tag_agitator.debug = true` in der `minetest.conf` setzen und den Mod neu
    laden. Der Debug-Modus verändert den normalen Nebel nicht.
 2. Direkt beim Beginn der Sprühphase erscheint die Chat-Meldung
-   `Spray-Debug: main=direct control=<id> pos=<x,y,z> duration=<sekunden>`;
-   bei fehlender Emission steht dort `main=off`. Außerdem erscheinen für eine
+   `Spray-Debug: main=cloud control=<id> pos=<x,y,z> duration=<sekunden>`;
+   ohne Wolken-Entity steht dort `main=off`. Außerdem erscheinen für eine
    Sekunde ein gelber Einzelpunkt bei `dir * 1.0` und ein gelber
    Kontroll-Spawner bei `dir * 1.5` mit 20 Partikeln.
 3. Meldung und Sichtbarkeit gemeinsam beurteilen:
    - **Keine Chat-Meldung:** Sprühphase nicht erreicht, Debug nicht aktiv oder
      eine ältere Mod-Fassung geladen.
-   - **`main=off` bei Duration über 0:** Die direkte Emission wurde nicht
+   - **`main=off` bei Duration über 0:** Die Wolken-Entity wurde nicht
      gestartet; Position und Duration im Log prüfen.
    - **Gelber Einzelpunkt nicht sichtbar:** Grundlegendes Partikel-Rendering,
      Client oder Position prüfen.
    - **Einzelpunkt sichtbar, Kontroll-Spawner nicht:** Übertragung oder
      Verarbeitung von ParticleSpawnern auf dem Client prüfen.
-   - **Beide gelben Kontrollen sichtbar, grauer Nebel nicht:** Textur und
-     Parameter der direkten Partikel sowie die native Client-Darstellung
-     gezielt prüfen.
+   - **Beide gelben Kontrollen sichtbar, graue Wolke nicht:** Textur und
+     Properties der Wolken-Entity sowie die native Client-Darstellung prüfen.
 
 Für die weitere Diagnose werden die vollständige `Spray-Debug`-Zeile, die
 sichtbaren Kontrollen und die dazugehörigen Zeilen aus `debug.txt` benötigt.
