@@ -157,4 +157,4 @@ Herkunft, Hashes, Lizenznachweis und Transformationskette stehen in
 `../../docs/textur-beispiele/plattenbau/QUELLE.md`; eine SharpNet-Herkunft
 wird nicht angenommen.
 
-Beschreibungen sind übersetzt (`locale/*.tr`, Deutsch = Quellsprache).
+Beschreibungen sind übersetzt (`locale/*.de.tr`, Englisch = Quellsprache im Code).
