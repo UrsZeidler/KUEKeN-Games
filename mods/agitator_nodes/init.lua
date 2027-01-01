@@ -451,21 +451,16 @@ local BANNER_BLINK_INTERVAL = 0.6
 local function banner_node(name, desc, texture, light)
 	minetest.register_node(name, {
 		description = desc,
-		drawtype = "nodebox",
+		-- Mesh-Plane ueber 5 Bloecke (5.0 x 1.25 Nodes = 4:1 wie die
+		-- 128x32-Textur), doppelseitig; Nodebox nur als duenne Kollision.
+		drawtype = "mesh",
+		mesh = "lobby_banner.obj",
+		tiles = { texture },
+		use_texture_alpha = true,
 		nodebox = {
 			type = "fixed",
-			-- 5.0 x 1.25 Nodes = 4:1 wie die 128x32-Textur (Issue #83 Review)
-			fixed = { { -2.5, -0.625, -0.05, 2.5, 0.625, 0.05 } },
+			fixed = { { -0.5, -0.5, -0.05, 0.5, 0.5, 0.05 } },
 		},
-		tiles = {
-			"agitator_banner_frame.png",
-			"agitator_banner_frame.png",
-			"agitator_banner_frame.png",
-			"agitator_banner_frame.png",
-			texture,
-			texture,
-		},
-		use_texture_alpha = true,
 		light_source = light,
 		groups = { cracky = 0, level = 3, unbreakable = 1, not_in_creative_inventory = 1 },
 		sounds = { dug = { name = "", gain = 0 } },

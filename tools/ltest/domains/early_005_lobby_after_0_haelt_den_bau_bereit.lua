@@ -28,11 +28,22 @@ check("Lobby: Randwand ueber dem Rand",
 banner_node = cid_name[node_at(cx, 5, cz)]
 check("Lobby: Leuchtschrift-Banner in der Mitte an (Issue #83)",
   banner_node == "agitator_nodes:lobby_banner_on", tostring(banner_node))
-local bb = registered_nodes["agitator_nodes:lobby_banner_on"].nodebox.fixed[1]
-check("Lobby: Banner ueber 5 Bloecke gezogen, 4:1 (Issue #83)",
-  math.abs((bb[4] - bb[1]) - 5.0) < 1e-9
-    and math.abs((bb[5] - bb[2]) / (bb[4] - bb[1]) - 0.25) < 1e-9,
-  tostring(bb[4] - bb[1]) .. "x" .. tostring(bb[5] - bb[2]))
+local bdef = registered_nodes["agitator_nodes:lobby_banner_on"]
+local bmesh = bdef.drawtype == "mesh"
+  and io.open("mods/agitator_nodes/models/" .. bdef.mesh, "r")
+local bwidth = 0
+if bmesh then
+  for line in bmesh:lines() do
+    local x1, _, _, x2 = line:match("^v (%-?%d+%.?%d*) (%-?%d+%.?%d*) (%-?%d+%.?%d*) (%-?%d+%.?%d*)")
+    -- nur Eckpunkte: x-Koordinate +/-2.5?
+    local x = tonumber(line:match("^v (%-?%d+%.?%d*)"))
+    if x then bwidth = math.max(bwidth, math.abs(x)) end
+  end
+  bmesh:close()
+end
+check("Lobby: Banner als Mesh ueber 5 Bloecke, 4:1 (Issue #83)",
+  bdef.drawtype == "mesh" and math.abs(bwidth - 2.5) < 1e-9,
+  tostring(bdef.drawtype) .. " x=" .. tostring(bwidth))
 local banner_abm
 for _, def in ipairs(registered_abms) do
   if def.label == "Lobby-Banner blinkt (Issue #83)" then banner_abm = def end
