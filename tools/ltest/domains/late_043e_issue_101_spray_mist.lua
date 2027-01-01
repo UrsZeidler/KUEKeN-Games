@@ -219,9 +219,9 @@ do
   local bounded_ok = job.spray_effect_active == false
     and job.spray_effect_tick == 40 and #objects_list == 4
     and active_objects() == 3 and #particles_list == 0
-  local definition_ok = near(initial_size, 0.10) and initial_opacity == 39
+  local definition_ok = near(initial_size, 0.10) and initial_opacity == 46
     and middle_size > initial_size and late_size > middle_size
-    and middle_opacity == 110 and late_opacity == 92
+    and middle_opacity == 130 and late_opacity == 109
     and staggered_ok and positions_ok and overlap_ok and bounded_ok and shade_ok
     and near(initial_pos.z, center.z) and near(rotation.y, 0)
     and props ~= nil and props.visual == "upright_sprite"

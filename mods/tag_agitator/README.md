@@ -110,7 +110,7 @@ leicht versetzten Positionen an der Zielfläche. Jede lebt 85 % der Sprühdauer.
 Alle 0,05 s wachsen sie von 0,10 auf individuell 0,30–0,38 Nodes und blenden
 danach wieder aus. Die ersten beiden Wolken werden per `^[brighten` heller,
 die letzten beiden per `^[multiply:#808080` dunkler gerechnet. Ihre
-Opacity bleibt mit höchstens 95–110/255 unter der früheren Einzelwolke. Die
+Opacity bleibt mit höchstens 115–130/255 unter der früheren Einzelwolke. Die
 Rotation entspricht der des Decal für Wand, Boden oder Decke. Symbolende und
 jeder Abbruch entfernen alle Wolken sofort und ohne Nachlauf. Bei
 `spray_duration = 0` wird keine Entity erzeugt.

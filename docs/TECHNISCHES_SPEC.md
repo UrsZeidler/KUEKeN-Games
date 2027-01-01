@@ -263,7 +263,7 @@ den State-Funktionen definiert → beim ersten Aufruf
   85 % davon. Alle 0,05 s wächst `visual_size` während der ersten 65 % jeder
   Lebensdauer von 0,10 auf individuell 0,30–0,38 Nodes. Die Opacity blendet in
   den ersten 18 % ein und in den letzten 42 % aus; ihr Maximum liegt bei
-  95–110/255. Die erste Hälfte der Wolken wird per `^[brighten` heller,
+  115–130/255. Die erste Hälfte der Wolken wird per `^[brighten` heller,
   die zweite per `^[multiply:#808080` dunkler gerechnet. Dadurch überlappen
   mehrere kleine, unterschiedlich helle Wolken statt einer Einzelwolke.
 - Die Entities sind nicht physisch, haben leere Collisionboxen und
