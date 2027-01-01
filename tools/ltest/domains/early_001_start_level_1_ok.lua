@@ -151,6 +151,20 @@ if low_ent then
 end
 check("Passant: Fuss-Sonde bei Ruhehoehe y=0.5", low_moves)
 
+-- Issue #112: SPACING-Invariante fuer alle Level: origin(i) + w(i) <= origin(i+1),
+-- dazu Lobby (origin -SPACING) vor Level 1.
+spacing_ok = true
+for i = 1, #agitator_mapgen.LEVELS - 1 do
+  local o1 = agitator_mapgen.level_origin(i)
+  local o2 = agitator_mapgen.level_origin(i + 1)
+  if o1.x + agitator_mapgen.LEVELS[i].map.w > o2.x then spacing_ok = false end
+end
+check("SPACING: origin(i)+w(i) <= origin(i+1) fuer alle Level (Issue #112)",
+  spacing_ok)
+lobby_spacing_ok = agitator_mapgen.LOBBY_ORIGIN.x + 2 * agitator_mapgen.LOBBY_HALF + 1
+  <= agitator_mapgen.level_origin(1).x
+check("SPACING: Lobby endet vor Level 1 (Issue #112)", lobby_spacing_ok)
+
 -- Levelgeometrie: Perimeter-Mauer vorhanden (Ecke des Levels)
  origin = agitator_mapgen.level_origin(1)
  s = agitator_mapgen.level_size(1)

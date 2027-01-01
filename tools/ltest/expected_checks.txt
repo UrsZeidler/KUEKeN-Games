@@ -19,6 +19,8 @@ Festhaengen: Wegpunkt wird uebersprungen
 Passant: Festhaengen fuehrt zu neuem Ziel
 Passanten: Spawnpunkte frei
 Passant: Fuss-Sonde bei Ruhehoehe y=0.5
+SPACING: origin(i)+w(i) <= origin(i+1) fuer alle Level (Issue #112)
+SPACING: Lobby endet vor Level 1 (Issue #112)
 Perimeter-Mauer vorhanden
 Patrouillenroute vorhanden
 Route nur auf Strassen
