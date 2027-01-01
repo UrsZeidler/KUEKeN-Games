@@ -51,3 +51,16 @@ bzw. davon abgeleiteten Node-Texturen in
 **Unlicense** (Public-Domain-Äquivalent, https://unlicense.org/):
 freie Kopie, Veränderung und Weiterverwendung ohne Bedingungen.
 Vollständige Herkunftsliste: `docs/TEXTURE_SOURCES.md`.
+
+## Ausnahme: Openclipart-Texturen (CC0-1.0)
+
+Die von Openclipart-Quellen abgeleiteten Texturen (u. a. die Plattenbaufassade
+`agitator_plattenbau.png` aus „Ribbed concrete 2" von Firkin sowie Beton,
+Schotter, Hallentor, Sheddach und alte Mauer) stehen unter **CC0-1.0**
+(https://creativecommons.org/publicdomain/zero/1.0/). Quellen und Ableitungen:
+`docs/TEXTURE_SOURCES.md`.
+
+## Modelle
+
+Die 3D-Modelle (`police.b3d`/`.obj`, `person.b3d`, `agitator_player.b3d`) sind
+eigene Erstellung und stehen wie der Code unter **MIT**.
