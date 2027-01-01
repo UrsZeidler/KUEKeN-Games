@@ -81,8 +81,8 @@ class DocumentationDriftTests(unittest.TestCase):
         ]
         self.assertEqual(readme_numbers, level_numbers)
         description = self.read("game.conf")
-        self.assertIn("Mehrere Level, Passanten, Verstecken.", description)
-        self.assertNotRegex(description, r"\b(?:\d+|Drei|Neun|Zehn) Level\b")
+        self.assertIn("Multiple levels, bystanders, hiding spots.", description)
+        self.assertNotRegex(description, r"\b(?:\d+|Drei|Neun|Zehn) [Ll]evel\b")
 
     def test_setting_defaults_match_config_settingtypes_and_readme(self):
         config = self.read("mods/tag_agitator/src/config.lua")
