@@ -481,20 +481,13 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   keinen Alarm ausloesen). Tarn-Spieler als Schlagopfer sind
   Spieler-Objekte, keine Passanten-Entities: Der Entity-Hook greift bei
   ihnen nie.
-- **Lobby-Optik (Issue #28, Review PR #62):** urspruenglich 8 Laternen im
-  Ring um die Lobby-Mitte; **in Issue #83 entfernt** (versperrten den Weg,
-  Licht kommt jetzt von den Bannern). Urspruenglich: Mast 3 hoch + `lantern_on` mit light_source 14,
+- **Lobby-Optik (Issue #28, Review PR #62):** 8 Laternen im Ring um die
+  Lobby-Mitte (Mast 3 hoch + `lantern_on` mit light_source 14,
   Level-'L'-Muster) und ein zusammenhaengender Teppich als 11x11-Flaeche
   um den Spawn: nahtloses Grundgewebe innen (`agitator_nodes:carpet`),
   Goldband als Aussenring (`carpet_trim`, Chebyshev-Abstand 5),
   Ornament nur in der Mitte (`carpet_ornament`) – drei eigene
   PIL-Texturen aus `tools/upgrade_city_textures.py::carpet()`
-- **Lobby-Leuchtschrift (Issue #83):** vier blinkende 4-seitige Banner (Mesh-Kasten, 5 Bloecke breit) an den
-  Lobby-Aussenseiten, nach innen zeigend, auf `ground_y + 5` (ueber den Laternenkoepfen). Textur aus User-Upload
-  `docs/textur-beispiele/lobby/grafik.png` („Welcome to the Lobby / be a
-  K-Agitator") via `tools/gen_lobby_banner.py` als on/off-Variante
-  (128x32); blinkt per ABM alle 0,6 s zwischen `lobby_banner_on`
-  (light_source 14) und `lobby_banner_off`.
   (pack-unabhaengig via `--carpet-only`, Doku in
   `docs/TEXTURE_SOURCES.md`). Hintergrund: Die Lobby liegt ausserhalb
   der Level-Textkarten und hatte keine Lichtquellen – die Level
@@ -503,6 +496,14 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Review-Hinweis zu 81 einzeln gerahmten Fliesen ist so behoben;
   Feinschliff (Positionen, Groesse) nach Spielrunde mit
   `/agitator lightdebug` moeglich.
+- **Lobby-Leuchtschrift (Issue #83):** vier blinkende 4-seitige Banner
+  (Mesh-Kasten, 5 Bloecke breit, duenn) an den Lobby-Aussenseiten, nach innen
+  zeigend, auf `ground_y + 5`. Textur aus User-Upload
+  `docs/textur-beispiele/lobby/grafik.png` („Welcome to the Lobby / be a
+  K-Agitator") via `tools/gen_lobby_banner.py` als on/off-Variante (128x32,
+  Letterbox); blinkt per on_timer alle 0,6 s zwischen `lobby_banner_on`
+  (light_source 14) und `lobby_banner_off`. Die Lobby-Laternen aus #28 sind
+  dafuer entfernt (versperrten den Weg; Licht kommt von den Bannern).
 - **Entities mit `static_save = false` ueberleben Block-Unload nicht**
   (Issue #41): Polizei, Passanten und Maler verschwinden endgueltig, wenn
   ihr Mapblock entladen wird – bewusste Grenze; ein Level-Neustart

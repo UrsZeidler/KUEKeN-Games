@@ -10,11 +10,11 @@
 
 ## Ableitung
 
-1. Auf 128×32 mit LANCZOS skalieren (Seitenverhältnis beibehalten, Rest transparent).
-2. `on`-Variante: weißer Schriftzug auf schwarz, leichter Glow (UnsharpMask radius 1, 80 %).
+1. Seitenverhältnis erhalten („letterbox“): passend mit LANCZOS skalieren und zentriert auf 128×32 einpassen (Hintergrund schwarz; die Quelle ist voll deckend, Alpha überall 255).
+2. `on`-Variante: GaussianBlur(2) als Glow, per `alpha_composite` unter das Original gelegt, dann Sharpness 1.6.
 3. `off`-Variante: gleiche Geometrie, auf 12 % Helligkeit reduziert (fast aus, fuer deutliches Blinken).
 4. Rahmen `agitator_banner_frame.png`: 16×16, dunkel mit heller Kante (eigene Zeichnung).
-5. Mesh `lobby_banner.obj`: 4-seitiger Kasten 5.0×1.25×0.1 Nodes (4:1), Vorder-/Rückseite mit Banner-Textur, Kanten mit Rahmen (eigene Geometrie).
+5. Mesh `lobby_banner.obj`: 4-seitiger Kasten 5.0×1.25×0.02 Nodes (4:1), Vorder-/Rückseite mit Banner-Textur, Kanten mit Rahmen (eigene Geometrie).
 5. Als PNG in `mods/agitator_nodes/textures/` ablegen.
 
 ## Produktive Dateien und Reproduktion

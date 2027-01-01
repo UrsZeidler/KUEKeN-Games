@@ -42,8 +42,21 @@ f 2/4 6/3 7/2 3/1
 """
 
 
+def letterbox(image):
+    """Seitenverhaeltnis erhalten: passend skalieren und zentriert auf
+    schwarz (SIZE) einpassen (Quelle ist voll deckend, Alpha ueberall 255)."""
+    scale = min(SIZE[0] / image.width, SIZE[1] / image.height)
+    scaled = image.resize((round(image.width * scale), round(image.height * scale)),
+                          Image.LANCZOS)
+    if scaled.size == SIZE:
+        return scaled
+    canvas = Image.new("RGBA", SIZE, (0, 0, 0, 255))
+    canvas.paste(scaled, ((SIZE[0] - scaled.width) // 2, (SIZE[1] - scaled.height) // 2))
+    return canvas
+
+
 def generate_on(image):
-    im = image.resize(SIZE, Image.LANCZOS)
+    im = letterbox(image)
     glow = im.filter(ImageFilter.GaussianBlur(2))
     im = Image.alpha_composite(glow, im)
     im = ImageEnhance.Sharpness(im).enhance(1.6)
@@ -51,8 +64,7 @@ def generate_on(image):
 
 
 def generate_off(image):
-    im = image.resize(SIZE, Image.LANCZOS)
-    return ImageEnhance.Brightness(im).enhance(OFF_BRIGHTNESS)
+    return ImageEnhance.Brightness(letterbox(image)).enhance(OFF_BRIGHTNESS)
 
 
 def generate_frame():
