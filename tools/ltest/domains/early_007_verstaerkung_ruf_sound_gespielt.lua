@@ -256,20 +256,26 @@ for _, domain in ipairs({
     "mods/tag_agitator/src/commands.lua",
   } },
 }) do
-  -- Jede .tr-Datei muss ihre Textdomain deklarieren, sonst landen die
-  -- Eintraege unter leerer Domain und der Client findet sie nie
-  -- (S() sucht unter "<modname>|<String>").
-  local trf = io.open("mods/" .. domain[1] .. "/locale/"
-    .. domain[1] .. ".en.tr", "r")
-  if trf then
-    local first = trf:read("*l")
-    trf:close()
-    check("i18n: textdomain-Zeile: " .. domain[1],
-      first == ("# textdomain: " .. domain[1]), tostring(first))
+  -- Basissprache ist Englisch (Quelltexte im Code); die .de.tr-Datei
+  -- muss existieren, ihre Textdomain deklarieren und jeden S("...")-String
+  -- als Key enthalten (und umgekehrt). Eine .en.tr darf nicht mehr
+  -- existieren (Englisch ist die Fallback-Sprache des Clients).
+  local dpath = "mods/" .. domain[1] .. "/locale/" .. domain[1] .. ".de.tr"
+  local keys = read_tr_keys(dpath)
+  check("i18n: .de.tr vorhanden: " .. domain[1], keys ~= nil, "fehlt")
+  if keys then
+    local df = io.open(dpath, "r")
+    local dfirst = df:read("*l")
+    df:close()
+    check("i18n: textdomain-Zeile (de): " .. domain[1],
+      dfirst == ("# textdomain: " .. domain[1]), tostring(dfirst))
   end
-  local keys = read_tr_keys("mods/" .. domain[1] .. "/locale/"
-    .. domain[1] .. ".en.tr")
-  check("i18n: .en.tr vorhanden: " .. domain[1], keys ~= nil, "fehlt")
+  local enf = io.open("mods/" .. domain[1] .. "/locale/"
+    .. domain[1] .. ".en.tr", "r")
+  if enf then
+    enf:close()
+  end
+  check("i18n: .en.tr entfernt: " .. domain[1], enf == nil, "noch vorhanden")
   if keys then
     local used = {}
     for _, file in ipairs(domain[2]) do
@@ -280,7 +286,7 @@ for _, domain in ipairs({
         for _, lit in ipairs(extract_s_strings(code)) do
           used[lit] = true
           if not keys[lit] then
-            check("i18n: S-String uebersetzt: " .. domain[1], false, lit)
+            check("i18n: S-String ohne de.tr-Key: " .. domain[1], false, lit)
           end
           if lit:match("%%[%.dxs0-9]") then
             check("i18n: S-String ohne %%-Platzhalter (Args als @1 uebergeben): "
@@ -292,32 +298,6 @@ for _, domain in ipairs({
     for k in pairs(keys) do
       if not used[k] then
         check("i18n: .tr-Key im Code benutzt: " .. domain[1], false, k)
-      end
-    end
-  end
-
-  -- Deutsch-Datei: muss existieren (Identitaets-Zuordnung), sonst faellt
-  -- der Client auf neueren Engine-Versionen vom fehlenden Deutsch in die
-  -- mitgelieferte englische Fallback-Datei statt auf den Quelltext.
-  local dpath = "mods/" .. domain[1] .. "/locale/" .. domain[1] .. ".de.tr"
-  local df = io.open(dpath, "r")
-  check("i18n: .de.tr vorhanden: " .. domain[1], df ~= nil, "fehlt")
-  if df then
-    local dfirst = df:read("*l")
-    df:close()
-    check("i18n: textdomain-Zeile (de): " .. domain[1],
-      dfirst == ("# textdomain: " .. domain[1]), tostring(dfirst))
-    local dkeys = read_tr_keys(dpath)
-    if keys and dkeys then
-      for k in pairs(keys) do
-        if not dkeys[k] then
-          check("i18n: de.tr-Key fehlt: " .. domain[1], false, k)
-        end
-      end
-      for k in pairs(dkeys) do
-        if not keys[k] then
-          check("i18n: de.tr-Key zu viel: " .. domain[1], false, k)
-        end
       end
     end
   end

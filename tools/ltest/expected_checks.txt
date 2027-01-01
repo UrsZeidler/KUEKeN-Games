@@ -242,18 +242,15 @@ Suche: wechselt die Suchziele
 Suche: Suchziele nahe am Suchpunkt
 Suche: gibt am Suchpunkt nicht vorzeitig auf
 Suche: nach CHASE_LOST_TIME zurueck zur Patrouille
-i18n: textdomain-Zeile: agitator_core
-i18n: .en.tr vorhanden: agitator_core
 i18n: .de.tr vorhanden: agitator_core
 i18n: textdomain-Zeile (de): agitator_core
-i18n: textdomain-Zeile: agitator_nodes
-i18n: .en.tr vorhanden: agitator_nodes
+i18n: .en.tr entfernt: agitator_core
 i18n: .de.tr vorhanden: agitator_nodes
 i18n: textdomain-Zeile (de): agitator_nodes
-i18n: textdomain-Zeile: tag_agitator
-i18n: .en.tr vorhanden: tag_agitator
+i18n: .en.tr entfernt: agitator_nodes
 i18n: .de.tr vorhanden: tag_agitator
 i18n: textdomain-Zeile (de): tag_agitator
+i18n: .en.tr entfernt: tag_agitator
 Gefangen: Spruehen blockiert
 Gefangen: nach Freilassung sprueht es wieder
 Abstand Level 1: Test-Punkte gefunden

@@ -96,7 +96,7 @@ minetest.register_globalstep(function(dtime)
 				local frac = st.stamina / stamina_max()
 				if frac < 1 then
 					TagAgitator.hud.show_stamina(player, frac,
-						st.exhausted and S("Erschoepft") or S("Rennen"))
+						st.exhausted and S("Exhausted") or S("Run"))
 				else
 					TagAgitator.hud.hide_stamina(player)
 				end

@@ -418,21 +418,21 @@ function TagAgitator.graffiti.place_graffiti(pos, dir, player_name, counted)
 	local node_def = minetest.registered_nodes[minetest.get_node(pos).name]
 	if node_def and node_def.groups and node_def.groups.not_sprayable then
 		if player_name then
-			minetest.chat_send_player(player_name, S("Diese Fläche kann nicht besprüht werden."))
+			minetest.chat_send_player(player_name, S("This surface cannot be sprayed."))
 		end
 		return false
 	end
 	local key = pos_key(pos)
 	if TagAgitator.graffiti.storage[key] then
 		if player_name then
-			minetest.chat_send_player(player_name, S("Hier ist schon ein Symbol."))
+			minetest.chat_send_player(player_name, S("There is already a symbol here."))
 		end
 		return false
 	end
 	if player_name and minetest.is_protected(pos, player_name) then
 		minetest.record_protection_violation(pos, player_name)
 		if player_name then
-			minetest.chat_send_player(player_name, S("Dieses Gebiet ist geschuetzt."))
+			minetest.chat_send_player(player_name, S("This area is protected."))
 		end
 		return false
 	end
@@ -545,7 +545,7 @@ local function cancel_spray_name(name, player)
 	end
 	TagAgitator.hud.hide_progress(p)
 	minetest.chat_send_player(name,
-		minetest.colorize("#ffaa00", S("Spruehvorgang abgebrochen.")))
+		minetest.colorize("#ffaa00", S("Spraying cancelled.")))
 end
 
 function TagAgitator.graffiti.cancel_spray(player)
@@ -611,18 +611,18 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing,
 	-- (get_us_time), damit Float-Settings nicht auf 1 s gerundet werden.
 	local now = minetest.get_us_time() / 1000000
 	if (TagAgitator.graffiti.cooldowns[name] or 0) > now then
-		minetest.chat_send_player(name, S("Noch nicht bereit."))
+		minetest.chat_send_player(name, S("Not ready yet."))
 		return itemstack
 	end
 	local node_pos = pointed_thing.under
 	local node_def = minetest.registered_nodes[minetest.get_node(node_pos).name]
 	if node_def and node_def.groups and node_def.groups.not_sprayable then
-		minetest.chat_send_player(name, S("Diese Fläche kann nicht besprüht werden."))
+		minetest.chat_send_player(name, S("This surface cannot be sprayed."))
 		return itemstack
 	end
 	if minetest.is_protected(node_pos, name) then
 		minetest.record_protection_violation(node_pos, name)
-		minetest.chat_send_player(name, S("Dieses Gebiet ist geschuetzt."))
+		minetest.chat_send_player(name, S("This area is protected."))
 		return itemstack
 	end
 	local face_dir = vector.direction(pointed_thing.under, pointed_thing.above)
@@ -672,7 +672,7 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing,
 			TagAgitator.police.hear_sound(user_pos)
 		end
 	end
-	TagAgitator.hud.show_progress(user, shake_duration, S("Dose schuetteln"), 0xffcc00)
+	TagAgitator.hud.show_progress(user, shake_duration, S("Shake can"), 0xffcc00)
 
 	minetest.after(shake_duration, function()
 		if job.finished then
@@ -695,7 +695,7 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing,
 		end
 		spray_effect_start(job, node_pos, face_dir, duration)
 		spray_effect_debug(job, name, node_pos, face_dir, duration)
-		TagAgitator.hud.show_progress(p, duration, S("Spruehen"), 0x00e5ff)
+		TagAgitator.hud.show_progress(p, duration, S("Spraying"), 0x00e5ff)
 		minetest.after(duration, function()
 			if job.finished then
 				return
@@ -709,7 +709,7 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing,
 			end
 			TagAgitator.hud.hide_progress(p2)
 			if TagAgitator.graffiti.place_graffiti(node_pos, face_dir, name) then
-				minetest.chat_send_player(name, S("Symbol gesprueht."))
+				minetest.chat_send_player(name, S("Symbol sprayed."))
 			end
 		end)
 	end)
@@ -717,7 +717,7 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing,
 end
 
 minetest.register_craftitem("tag_agitator:spray_can", {
-	description = S("Spruehdose (Symbol)"),
+	description = S("Spray can (symbol)"),
 	inventory_image = "spray_can.png",
 	wield_image = {
 		name = "spray_can.png",

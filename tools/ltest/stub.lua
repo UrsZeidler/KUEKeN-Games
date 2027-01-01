@@ -6,6 +6,7 @@ math.atan2 = function(y, x) return math.atan(y, x) end
 math.randomseed(12345)
 TagAgitator = {config = {}}
 registered_nodes = {}
+tr_cache = {}
 registered_abms = {}
 registered_entities = {}
 registered_chatcommands = {}
@@ -60,12 +61,20 @@ minetest = {
   log = function(level, msg) log_lines[#log_lines+1] = msg end,
   get_current_modname = function() return current_modname end,
   get_modpath = function(mod) return "mods/" .. mod end,
-  get_translator = function()
+  get_translator = function(textdomain)
+    -- Test-Client simuliert Deutsch: englische Quelltexte via .de.tr der Domain.
+    local mod = textdomain or current_modname
     return function(s, ...)
-      local args = {...}
-      return (s:gsub("@([1-9])", function(n)
-        return tostring(args[tonumber(n)] or "")
-      end))
+      local args, map = {...}, tr_cache[mod]
+      if not map then
+        map = {}
+        for l in io.lines("mods/" .. mod .. "/locale/" .. mod .. ".de.tr") do
+          local e = l:find("=", 1, true)
+          if e and l:sub(1, 1) ~= "#" then map[l:sub(1, e - 1)] = l:sub(e + 1) end
+        end
+        tr_cache[mod] = map
+      end
+      return (map[s] or s):gsub("@([1-9])", function(n) return tostring(args[tonumber(n)] or "") end)
     end
   end,
   register_entity = function(name, def) registered_entities[name] = def end,
@@ -86,15 +95,11 @@ minetest = {
   register_on_joinplayer = function(f) registered_on_join[#registered_on_join+1] = f end,
   register_on_leaveplayer = function(f) registered_on_leave[#registered_on_leave+1] = f end,
   show_formspec = function(name, form, spec)
-    shown_formspecs[#shown_formspecs+1] = {name = name, form = form, spec = spec}
-  end,
+    shown_formspecs[#shown_formspecs+1] = {name = name, form = form, spec = spec} end,
   close_formspec = function(name, form)
-    closed_formspecs[#closed_formspecs+1] = {name = name, form = form}
-  end,
+    closed_formspecs[#closed_formspecs+1] = {name = name, form = form} end,
   check_player_privs = function(n, privs) return server_privs[n] == true end,
-  register_on_player_receive_fields = function(f)
-    registered_on_receive[#registered_on_receive+1] = f
-  end,
+  register_on_player_receive_fields = function(f) registered_on_receive[#registered_on_receive+1] = f end,
   register_on_player_hpchange = function(f) registered_hpchange[#registered_hpchange+1] = f end,
   register_on_shutdown = function(f) registered_shutdown[#registered_shutdown+1] = f end,
   register_on_dignode = function() end,
@@ -105,19 +110,15 @@ minetest = {
     get_string = function(_, k) return storage_data[k] or "" end,
   } end,
   pos_to_string = function(p) return ("%g,%g,%g"):format(p.x, p.y, p.z) end,
-  get_player_information = function(name)
-    return { name = name, lang_code = player_lang[name] or "de" }
-  end,
+  get_player_information = function(name) return { name = name, lang_code = player_lang[name] or "de" } end,
   get_translated_string = function(lang, s)
     translated_strings[#translated_strings + 1] = { lang = lang, s = s }
-    return s
-  end,
+    return s end,
   get_connected_players = function() return players_list end,
   get_player_by_name = function(n) return players_by_name[n] end,
   sound_play = function(name, def)
     played_sounds[#played_sounds+1] = {name = name, def = def}
-    return -1
-  end, sound_stop = function() end,
+    return -1 end, sound_stop = function() end,
   sound_fade = function() end,
   set_timeofday = function(t) timeofday_log[#timeofday_log+1] = t end,
   get_timeofday = function() return 0.5 end,

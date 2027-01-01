@@ -437,7 +437,7 @@ local function chase_step(self, dtime)
 			if runner and runner:is_player() then
 				minetest.chat_send_player(runner:get_player_name(),
 					minetest.colorize("#ff9900",
-						S("Der Polizist ruft nach Verstaerkung!")))
+						S("The policeman calls for reinforcements!")))
 			end
 			minetest.log("action", ("[tag_agitator] Verstaerkung gerufen " ..
 				"bei %s, %d Patrouille(n) brechen auf")
@@ -808,7 +808,7 @@ function TagAgitator.police.arrest_player(player, extra_time)
 		return false
 	end
 	minetest.chat_send_player(name,
-		minetest.colorize("#ff5555", S("Verhaftet! Du wurdest von einer Patrouille gestellt.")))
+		minetest.colorize("#ff5555", S("Arrested! You were caught by a patrol.")))
 	player:set_pos(TagAgitator.config.get("spawn_pos", vector.new(0, 10, 0)))
 	player:set_hp(ARREST_MIN_HP)
 	TagAgitator.hud.npc_alarm(player)
