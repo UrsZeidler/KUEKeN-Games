@@ -174,9 +174,15 @@ local function decal_rotation(dir)
 end
 
 local SPRAY_EFFECT_INTERVAL = 0.05
-local SPRAY_CLOUD_MIN_SIZE = 0.18
-local SPRAY_CLOUD_MAX_SIZE = 0.75
-local SPRAY_CLOUD_TEXTURE = "spray_mist.png^[opacity:90"
+local SPRAY_CLOUD_MIN_SIZE = 0.10
+local SPRAY_CLOUD_LIFETIME = 0.65
+local SPRAY_CLOUD_TEXTURE = "spray_mist.png"
+local SPRAY_CLOUDS = {
+	{ delay = 0.00, u = 0.00, v = 0.00, size = 0.34, opacity = 50 },
+	{ delay = 0.18, u = -0.16, v = 0.08, size = 0.30, opacity = 45 },
+	{ delay = 0.36, u = 0.14, v = 0.12, size = 0.38, opacity = 42 },
+	{ delay = 0.54, u = 0.02, v = -0.15, size = 0.32, opacity = 48 },
+}
 
 local function spray_effect_basis(dir)
 	if math.abs(dir.y) > 0.5 then
@@ -185,15 +191,24 @@ local function spray_effect_basis(dir)
 	return vector.new(dir.z, 0, -dir.x), vector.new(0, 1, 0)
 end
 
+local function spray_cloud_remove(cloud)
+	if cloud.object then
+		local object = cloud.object
+		cloud.object = nil
+		object:remove()
+	end
+end
+
 local function spray_effect_stop(job)
 	if not job then
 		return
 	end
 	job.spray_effect_active = false
-	if job.spray_cloud then
-		local cloud = job.spray_cloud
-		job.spray_cloud = nil
-		cloud:remove()
+	if job.spray_clouds then
+		for _, cloud in ipairs(job.spray_clouds) do
+			spray_cloud_remove(cloud)
+		end
+		job.spray_clouds = nil
 	end
 	if job.spray_debug_spawner_id then
 		minetest.delete_particlespawner(job.spray_debug_spawner_id)
@@ -206,31 +221,71 @@ local function spray_effect_start(job, pos, dir, duration)
 		return
 	end
 	local center = vector.add(pos, vector.multiply(dir, DECAL_OFFSET))
-	local cloud = minetest.add_entity(center, "tag_agitator:spray_cloud")
-	if not cloud then
-		return
+	local tangent_u, tangent_v = spray_effect_basis(dir)
+	local rotation = decal_rotation(dir)
+	job.spray_clouds = {}
+	for index, spec in ipairs(SPRAY_CLOUDS) do
+		job.spray_clouds[index] = {
+			delay = duration * spec.delay,
+			lifetime = duration * SPRAY_CLOUD_LIFETIME,
+			size = spec.size,
+			opacity = spec.opacity,
+			offset = vector.add(vector.multiply(tangent_u, spec.u),
+				vector.multiply(tangent_v, spec.v)),
+		}
 	end
-	job.spray_cloud = cloud
 	job.spray_effect_active = true
 	job.spray_effect_tick = 0
-	cloud:set_rotation(decal_rotation(dir))
-	cloud:set_properties({
-		visual_size = { x = SPRAY_CLOUD_MIN_SIZE, y = SPRAY_CLOUD_MIN_SIZE },
-	})
-	local total_ticks = math.ceil(duration / SPRAY_EFFECT_INTERVAL)
-	local ticks_left = total_ticks
+
+	local function update(elapsed)
+		for _, cloud in ipairs(job.spray_clouds or {}) do
+			local age = elapsed - cloud.delay
+			if not cloud.done and age >= 0 then
+				if age >= cloud.lifetime then
+					spray_cloud_remove(cloud)
+					cloud.done = true
+				else
+					if not cloud.object then
+						cloud.object = minetest.add_entity(vector.add(center, cloud.offset),
+							"tag_agitator:spray_cloud")
+						if cloud.object then
+							cloud.object:set_rotation(rotation)
+						else
+							cloud.done = true
+						end
+					end
+					if cloud.object then
+						local progress = age / cloud.lifetime
+						local growth = math.min(1, progress / 0.65)
+						local size = SPRAY_CLOUD_MIN_SIZE +
+							(cloud.size - SPRAY_CLOUD_MIN_SIZE) * growth
+						local fade_in = 0.35 + 0.65 * math.min(1, progress / 0.18)
+						local fade_out = math.max(0,
+							math.min(1, (1 - progress) / 0.42))
+						local opacity = math.floor(cloud.opacity *
+							math.min(fade_in, fade_out) + 0.5)
+						cloud.object:set_properties({
+							visual_size = { x = size, y = size },
+							textures = { SPRAY_CLOUD_TEXTURE ..
+								"^[opacity:" .. opacity .. "]" },
+						})
+					end
+				end
+			end
+		end
+	end
+
+	update(0)
+	local ticks_left = math.ceil(duration / SPRAY_EFFECT_INTERVAL)
 	local function grow()
-		if job.finished or not job.spray_effect_active or not job.spray_cloud
+		if job.finished or not job.spray_effect_active or not job.spray_clouds
 			or ticks_left <= 0 then
 			job.spray_effect_active = false
 			return
 		end
 		ticks_left = ticks_left - 1
 		job.spray_effect_tick = job.spray_effect_tick + 1
-		local progress = job.spray_effect_tick / total_ticks
-		local size = SPRAY_CLOUD_MIN_SIZE +
-			(SPRAY_CLOUD_MAX_SIZE - SPRAY_CLOUD_MIN_SIZE) * progress
-		job.spray_cloud:set_properties({ visual_size = { x = size, y = size } })
+		update(math.min(duration, job.spray_effect_tick * SPRAY_EFFECT_INTERVAL))
 		if ticks_left > 0 then
 			minetest.after(SPRAY_EFFECT_INTERVAL, grow)
 		else
@@ -300,7 +355,7 @@ minetest.register_entity("tag_agitator:spray_cloud", {
 		physical = false,
 		collisionbox = { 0, 0, 0, 0, 0, 0 },
 		visual = "upright_sprite",
-		textures = { SPRAY_CLOUD_TEXTURE },
+		textures = { SPRAY_CLOUD_TEXTURE .. "^[opacity:0]" },
 		visual_size = { x = SPRAY_CLOUD_MIN_SIZE, y = SPRAY_CLOUD_MIN_SIZE },
 		use_texture_alpha = true,
 		glow = 2,

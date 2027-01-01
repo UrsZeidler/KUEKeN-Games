@@ -104,13 +104,14 @@ Die tatsächliche Darstellung und Bewegungsflüssigkeit im Client bleibt ein
 nativer Playtest.
 
 Während der anschließenden Sprühphase (Issue #101) bleibt die Dose ohne
-Schüttel-Animation ruhig in der normalen Held-Darstellung. Ein weicher,
-neutralgrauer Wolken-Sprite erscheint als Entity `tag_agitator:spray_cloud`
-an der Zielfläche. Er verwendet `spray_mist.png^[opacity:90]` mit Alpha-Blending
-und wächst alle 0,05 s von 0,18 auf höchstens 0,75 Nodes. Die Rotation entspricht
-der des Decal für Wand, Boden oder Decke. Symbolende und jeder Abbruch entfernen
-die Entity sofort und ohne Nachlauf. Bei `spray_duration = 0` wird keine Entity
-erzeugt.
+Schüttel-Animation ruhig in der normalen Held-Darstellung. Vier weiche,
+neutralgraue Entities `tag_agitator:spray_cloud` erscheinen zeitversetzt mit
+leicht versetzten Positionen an der Zielfläche. Alle 0,05 s wachsen sie von
+0,10 auf individuell 0,30–0,38 Nodes und blenden danach wieder aus. Ihre
+Opacity bleibt mit höchstens 42–50/255 unter der früheren Einzelwolke. Die
+Rotation entspricht der des Decal für Wand, Boden oder Decke. Symbolende und
+jeder Abbruch entfernen alle Wolken sofort und ohne Nachlauf. Bei
+`spray_duration = 0` wird keine Entity erzeugt.
 
 ## Settings
 
@@ -209,20 +210,20 @@ Der Mod schreibt Diagnose-Ausgaben in die Logdatei (`debug.txt`):
    laden. Der Debug-Modus verändert den normalen Nebel nicht.
 2. Direkt beim Beginn der Sprühphase erscheint die Chat-Meldung
    `Spray-Debug: main=cloud control=<id> pos=<x,y,z> duration=<sekunden>`;
-   ohne Wolken-Entity steht dort `main=off`. Außerdem erscheinen für eine
+   ohne Wolken-Entities steht dort `main=off`. Außerdem erscheinen für eine
    Sekunde ein gelber Einzelpunkt bei `dir * 1.0` und ein gelber
    Kontroll-Spawner bei `dir * 1.5` mit 20 Partikeln.
 3. Meldung und Sichtbarkeit gemeinsam beurteilen:
    - **Keine Chat-Meldung:** Sprühphase nicht erreicht, Debug nicht aktiv oder
      eine ältere Mod-Fassung geladen.
-   - **`main=off` bei Duration über 0:** Die Wolken-Entity wurde nicht
+   - **`main=off` bei Duration über 0:** Die Wolken-Entities wurden nicht
      gestartet; Position und Duration im Log prüfen.
    - **Gelber Einzelpunkt nicht sichtbar:** Grundlegendes Partikel-Rendering,
      Client oder Position prüfen.
    - **Einzelpunkt sichtbar, Kontroll-Spawner nicht:** Übertragung oder
      Verarbeitung von ParticleSpawnern auf dem Client prüfen.
-   - **Beide gelben Kontrollen sichtbar, graue Wolke nicht:** Textur und
-     Properties der Wolken-Entity sowie die native Client-Darstellung prüfen.
+   - **Beide gelben Kontrollen sichtbar, graue Wolken nicht:** Textur und
+     Properties der Wolken-Entities sowie die native Client-Darstellung prüfen.
 
 Für die weitere Diagnose werden die vollständige `Spray-Debug`-Zeile, die
 sichtbaren Kontrollen und die dazugehörigen Zeilen aus `debug.txt` benötigt.

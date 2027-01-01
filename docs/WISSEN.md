@@ -2645,35 +2645,43 @@ ein offener Playtest.
 Issue #101 ergaenzt die Spruehphase um einen dezenten Wand-Nebel; die Dose
 bleibt durch die statische Basis-Wield-Textur aus #99 ruhig. Nach mehreren
 nativ sichtbaren, aber weiterhin diskreten Partikelvarianten verwendet die
-aktuelle Fassung keine Hauptpartikel mehr. Eine weiche Soft-Overlappung blieb
-auch nach bestaetigtem Commit 5351d64 im Client punktfoermig. Deshalb ist der
-Haupteffekt jetzt die fluechtige Entity `tag_agitator:spray_cloud`.
+Fassung keine Hauptpartikel mehr. Die Einzelwolke aus Commit 4ec34f2 war in
+den nativen Frames bei 40, 55 und 85 % deutlich sichtbar; Position und Wachstum
+waren damit bestaetigt, aber sie wirkte wie eine zentrierte, dunkler werdende
+Scheibe. Die aktuelle Fassung plant deshalb vier Entities
+`tag_agitator:spray_cloud`.
 
-Die Entity erscheint an `node_pos + face_dir * DECAL_OFFSET` und verwendet
-den gemeinsamen `decal_rotation`-Helper fuer Wand, Boden und Decke. Alle 0,05 s
-waechst `visual_size` linear von 0,18 auf hoechstens 0,75 Nodes; die Timerzahl
-ist auf die Spruehdauer begrenzt. `visual = "upright_sprite"`,
-`use_texture_alpha = true`, `glow = 2`, `shaded = false`, eine leere Collisionbox
-und `static_save = false` gehören zur Definition. `spray_effect_stop` entfernt
-die Entity beim Symbolende und bei jedem Abbruch sofort, ohne Nachlauf. Bei
-Spruehdauer 0 entstehen weder Entity noch Timer.
+Die Wolken erscheinen bei 0, 18, 36 und 54 % der Spruehdauer und leben jeweils
+65 % davon. Deterministische Offsets in den Tangentialachsen verteilen sie um
+`node_pos + face_dir * DECAL_OFFSET`; der gemeinsame `decal_rotation`-Helper
+gilt fuer Wand, Boden und Decke. Alle 0,05 s waechst jede Wolke waehrend der
+ersten 65 % ihrer Lebensdauer von 0,10 auf individuell 0,30–0,38 Nodes. Die
+Opacity blendet in den ersten 18 % ein und in den letzten 42 % aus, mit Maxima
+von 42–50/255. `visual = "upright_sprite"`, `use_texture_alpha = true`,
+`glow = 2`, `shaded = false`, leere Collisionboxen und `static_save = false`
+gehoeren zur Definition. `spray_effect_stop` entfernt alle Wolken beim
+Symbolende und bei jedem Abbruch sofort. Bei Spruehdauer 0 entstehen weder
+Entities noch Effekt-Timer.
 
 `tools/gen_spray_mist.py` erzeugt die deterministische 32×32-Wolken-Textur mit
-neutralgrauem RGB und wurzelbasiertem radialem Alpha-Falloff. Die Entity nutzt
-sie als `spray_mist.png^[opacity:90]` (90/255). Acht Behavior-Checks in 56
-Domaenen decken ruhiges Wield, Entity und Textur, Rotation, Wachstum ueber 40
-Schritte bis 0,75 Nodes, Symbolende, Loslassen, Slot-Wechsel, Drehen, Schaden,
-Logout, Debug-Kontrollen und Zero-Duration ab. Zwei Generator-Tests pruefen
+neutralgrauem RGB und wurzelbasiertem radialem Alpha-Falloff. Die Entities
+setzen `spray_mist.png^[opacity:<wert>]` bei jedem Update. Acht Behavior-Checks
+in 56 Domaenen decken ruhiges Wield, vier Startzeitpunkte und Offsets,
+Wachstum und Ausblenden ueber 40 Schritte, Rotation, Symbolende, Loslassen,
+Slot-Wechsel, Drehen, Schaden, Logout, Debug-Kontrollen und Zero-Duration ab.
+Die Abbruchtests pruefen auch mehrere gleichzeitig aktive Wolken und das
+Ausbleiben neuer Entities nach dem Cleanup. Zwei Generator-Tests pruefen
 Reproduktion, Symmetrie, Transparenz, Alpha-Abfall und mittlere Deckkraft.
 
 Zur nativen Fehlersuche aktiviert `/tag_agitator debug` weiterhin einen gelben
 Einzelpunkt bei `dir * 1.0` und einen gelben Kontroll-Spawner bei `dir * 1.5`.
-Die `Spray-Debug`-Chat-/Logzeile meldet jetzt `main=cloud` oder `main=off`,
+Die `Spray-Debug`-Chat-/Logzeile meldet `main=cloud` oder `main=off`,
 Kontroll-ID, Position und Duration. Diese Kontrollpartikel dienen nur der
-Diagnose; `spray_effect_stop` entfernt Wolken-Entity und Kontroll-Spawner.
+Diagnose; `spray_effect_stop` entfernt alle Wolken und den Kontroll-Spawner.
 
-Verifiziert sind 899/899 Behavior-Checks, 131/131 Unittests in 20,953 s,
+Verifiziert sind 899/899 Behavior-Checks, 131/131 Unittests in 21,331 s,
 12/12 Detection-Tests, Luacheck mit 0 Warnungen/0 Fehlern in 87 Dateien,
 Pyflakes ohne Befund und saubere Whitespace-Checks. Kein Coverage-Lauf auf
-User-Wunsch. Entity und Abläufe sind im Stub geprueft; die native Optik des
-Wolken-Sprite im Client bleibt ein offener Playtest.
+User-Wunsch. Die Einzelwolke ist nativ bestaetigt; Entities und Abläufe der
+neuen Mehrfachwolke sind im Stub geprueft, ihre native Optik bleibt offener
+Playtest.
