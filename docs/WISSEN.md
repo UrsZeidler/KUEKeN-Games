@@ -488,7 +488,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Goldband als Aussenring (`carpet_trim`, Chebyshev-Abstand 5),
   Ornament nur in der Mitte (`carpet_ornament`) – drei eigene
   PIL-Texturen aus `tools/upgrade_city_textures.py::carpet()`
-- **Lobby-Leuchtschrift (Issue #83):** blinkendes Banner in der Lobby-Mitte
+- **Lobby-Leuchtschrift (Issue #83):** blinkendes 4-seitiges Banner (Mesh-Kasten, 5 Bloecke breit) in der Lobby-Mitte
   auf `ground_y + 5` (ueber den Laternenkoepfen). Textur aus User-Upload
   `docs/textur-beispiele/lobby/grafik.png` („Welcome to the Lobby / be a
   K-Agitator") via `tools/gen_lobby_banner.py` als on/off-Variante

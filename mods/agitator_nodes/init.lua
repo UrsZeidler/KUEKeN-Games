@@ -455,7 +455,8 @@ local function banner_node(name, desc, texture, light)
 		-- 128x32-Textur), doppelseitig; Nodebox nur als duenne Kollision.
 		drawtype = "mesh",
 		mesh = "lobby_banner.obj",
-		tiles = { texture },
+		-- Material-Reihenfolge im OBJ: 1 = banner (vorne/hinten), 2 = frame
+		tiles = { texture, "agitator_banner_frame.png" },
 		use_texture_alpha = true,
 		nodebox = {
 			type = "fixed",

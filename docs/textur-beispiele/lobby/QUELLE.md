@@ -14,7 +14,7 @@
 2. `on`-Variante: weißer Schriftzug auf schwarz, leichter Glow (UnsharpMask radius 1, 80 %).
 3. `off`-Variante: gleiche Geometrie, auf 12 % Helligkeit reduziert (fast aus, fuer deutliches Blinken).
 4. Rahmen `agitator_banner_frame.png`: 16×16, dunkel mit heller Kante (eigene Zeichnung).
-5. Mesh `lobby_banner.obj`: doppelseitige Plane 5.0×1.25 Nodes (4:1), eigene Geometrie.
+5. Mesh `lobby_banner.obj`: 4-seitiger Kasten 5.0×1.25×0.1 Nodes (4:1), Vorder-/Rückseite mit Banner-Textur, Kanten mit Rahmen (eigene Geometrie).
 5. Als PNG in `mods/agitator_nodes/textures/` ablegen.
 
 ## Produktive Dateien und Reproduktion
