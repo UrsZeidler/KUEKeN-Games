@@ -252,6 +252,35 @@ den State-Funktionen definiert → beim ersten Aufruf
 
 - Zwei Phasen über `minetest.after`: Schütteln (Sound, Sprühen nicht bereit) →
   Sprühen (Risikofenster, danach erscheint das Decal).
+- **Ruhige Dose und Sprüh-Nebel (Issue #101):** Der Phasenwechsel ruft
+  weiterhin `wobble_stop` auf und restauriert dadurch die statische
+  Basis-`wield_image` aus #99; nur die Schüttelphase animiert. `spray_effect_start`
+  plant für `duration > 0` vier Entities `tag_agitator:spray_cloud` um
+  `node_pos + face_dir * DECAL_OFFSET`. Deterministische Offsets in den
+  Tangentialachsen und der gemeinsame `decal_rotation`-Helper verhindern eine
+  einzelne zentrierte Scheibe und orientieren Wand, Boden und Decke wie das Decal.
+- Die Wolken starten bei 0, 18, 36 und 54 % der Sprühdauer und leben jeweils
+  85 % davon. Alle 0,05 s wächst `visual_size` während der ersten 65 % jeder
+  Lebensdauer von 0,10 auf individuell 0,30–0,38 Nodes. Die Opacity blendet in
+  den ersten 18 % ein und in den letzten 42 % aus; ihr Maximum liegt bei
+  115–130/255. Die erste Hälfte der Wolken wird per `^[brighten` heller,
+  die zweite per `^[multiply:#808080` dunkler gerechnet. Dadurch überlappen
+  mehrere kleine, unterschiedlich helle Wolken statt einer Einzelwolke.
+- Die Entities sind nicht physisch, haben leere Collisionboxen und
+  `static_save = false`. `visual = "upright_sprite"`, `use_texture_alpha = true`,
+  `glow = 2` und `shaded = false` halten die Darstellung weich und sichtbar.
+  `tools/gen_spray_mist.py` erzeugt die symmetrische 32×32-Textur mit
+  wurzelbasiertem Alpha-Falloff; die Entities setzen ihre
+  `spray_mist.png^[opacity:<wert>]`-Textur bei jedem Update. `spray_effect_stop`
+  entfernt alle Wolken beim Symbolende und in `cancel_spray_name` sofort. Bei
+  Sprühdauer 0 entstehen weder Entities noch Effekt-Timer.
+- **Native Partikel-Diagnose:** Mit `tag_agitator.debug` erzeugt
+  `spray_effect_debug` ausschließlich für die Diagnose einen eine Sekunde
+  lebenden gelben Einzelpunkt bei `dir * 1.0` über `add_particle` und einen
+  gelben Kontroll-Spawner bei `dir * 1.5` mit 20 Partikeln. Eine Chat- und
+  Log-Zeile enthält `main=cloud` oder `main=off`, die Kontroll-ID, das Zentrum
+  und die Duration. `spray_effect_stop` entfernt alle Wolken-Entities und
+  Kontroll-Spawner; ohne Debug-Setting läuft keiner der Kontrollpfade.
 - **Halten zum Sprühen:** `on_use` (linke Maustaste) bzw. `on_place` (rechte)
   merken sich die Start-Taste am `job.button`; ein Globalstep bricht den
   Vorgang ab, sobald die Taste losgelassen wird – ohne Symbol. Der

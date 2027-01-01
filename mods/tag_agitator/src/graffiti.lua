@@ -159,9 +159,211 @@ local function wobble_stop(job, player_name, player)
 	viewmodel_stop(job, player_name, player)
 end
 
+-- Rotation des Decals je nach Flaeche: Wand (senkrecht), Boden oder Decke
+-- (um 90 Grad gekippt). Die Quad-Normale des upright_sprite ist lokal +Z.
+local function decal_rotation(dir)
+	if dir.y > 0.5 then
+		-- Boden: flach legen, Normale zeigt nach oben
+		return { x = math.pi / 2, y = 0, z = 0 }
+	elseif dir.y < -0.5 then
+		-- Decke: flach legen, Normale zeigt nach unten
+		return { x = -math.pi / 2, y = 0, z = 0 }
+	end
+	-- Wand: Normale (+Z lokal) in Richtung der Wandflaeche drehen
+	return { x = 0, y = math.atan2(-dir.x, dir.z), z = 0 }
+end
+
+local SPRAY_EFFECT_INTERVAL = 0.05
+local SPRAY_CLOUD_MIN_SIZE = 0.10
+local SPRAY_CLOUD_LIFETIME = 0.85
+local SPRAY_CLOUD_TEXTURE = "spray_mist.png"
+local SPRAY_CLOUDS = {
+	{ delay = 0.00, u = 0.00, v = 0.00, size = 0.34, opacity = 130, shade = "^[brighten" },
+	{ delay = 0.18, u = -0.16, v = 0.08, size = 0.30, opacity = 120, shade = "^[brighten" },
+	{ delay = 0.36, u = 0.14, v = 0.12, size = 0.38, opacity = 115, shade = "^[multiply:#808080" },
+	{ delay = 0.54, u = 0.02, v = -0.15, size = 0.32, opacity = 125, shade = "^[multiply:#808080" },
+}
+
+local function spray_effect_basis(dir)
+	if math.abs(dir.y) > 0.5 then
+		return vector.new(1, 0, 0), vector.new(0, 0, 1)
+	end
+	return vector.new(dir.z, 0, -dir.x), vector.new(0, 1, 0)
+end
+
+local function spray_cloud_remove(cloud)
+	if cloud.object then
+		local object = cloud.object
+		cloud.object = nil
+		object:remove()
+	end
+end
+
+local function spray_effect_stop(job)
+	if not job then
+		return
+	end
+	job.spray_effect_active = false
+	if job.spray_clouds then
+		for _, cloud in ipairs(job.spray_clouds) do
+			spray_cloud_remove(cloud)
+		end
+		job.spray_clouds = nil
+	end
+	if job.spray_debug_spawner_id then
+		minetest.delete_particlespawner(job.spray_debug_spawner_id)
+		job.spray_debug_spawner_id = nil
+	end
+end
+
+local function spray_effect_start(job, pos, dir, duration)
+	if duration <= 0 then
+		return
+	end
+	local center = vector.add(pos, vector.multiply(dir, DECAL_OFFSET))
+	local tangent_u, tangent_v = spray_effect_basis(dir)
+	local rotation = decal_rotation(dir)
+	job.spray_clouds = {}
+	for index, spec in ipairs(SPRAY_CLOUDS) do
+		job.spray_clouds[index] = {
+			delay = duration * spec.delay,
+			lifetime = duration * SPRAY_CLOUD_LIFETIME,
+			size = spec.size,
+			opacity = spec.opacity,
+			shade = spec.shade or "",
+			offset = vector.add(vector.multiply(tangent_u, spec.u),
+				vector.multiply(tangent_v, spec.v)),
+		}
+	end
+	job.spray_effect_active = true
+	job.spray_effect_tick = 0
+
+	local function update(elapsed)
+		for _, cloud in ipairs(job.spray_clouds or {}) do
+			local age = elapsed - cloud.delay
+			if not cloud.done and age >= 0 then
+				if age >= cloud.lifetime then
+					spray_cloud_remove(cloud)
+					cloud.done = true
+				else
+					if not cloud.object then
+						cloud.object = minetest.add_entity(vector.add(center, cloud.offset),
+							"tag_agitator:spray_cloud")
+						if cloud.object then
+							cloud.object:set_rotation(rotation)
+						else
+							cloud.done = true
+						end
+					end
+					if cloud.object then
+						local progress = age / cloud.lifetime
+						local growth = math.min(1, progress / 0.65)
+						local size = SPRAY_CLOUD_MIN_SIZE +
+							(cloud.size - SPRAY_CLOUD_MIN_SIZE) * growth
+						local fade_in = 0.35 + 0.65 * math.min(1, progress / 0.18)
+						local fade_out = math.max(0,
+							math.min(1, (1 - progress) / 0.42))
+						local opacity = math.floor(cloud.opacity *
+							math.min(fade_in, fade_out) + 0.5)
+						cloud.object:set_properties({
+							visual_size = { x = size, y = size },
+							textures = { SPRAY_CLOUD_TEXTURE .. cloud.shade ..
+								"^[opacity:" .. opacity .. "]" },
+						})
+					end
+				end
+			end
+		end
+	end
+
+	update(0)
+	local ticks_left = math.ceil(duration / SPRAY_EFFECT_INTERVAL)
+	local function grow()
+		if job.finished or not job.spray_effect_active or not job.spray_clouds
+			or ticks_left <= 0 then
+			job.spray_effect_active = false
+			return
+		end
+		ticks_left = ticks_left - 1
+		job.spray_effect_tick = job.spray_effect_tick + 1
+		update(math.min(duration, job.spray_effect_tick * SPRAY_EFFECT_INTERVAL))
+		if ticks_left > 0 then
+			minetest.after(SPRAY_EFFECT_INTERVAL, grow)
+		else
+			job.spray_effect_active = false
+		end
+	end
+	minetest.after(SPRAY_EFFECT_INTERVAL, grow)
+end
+
+local function spray_effect_debug(job, name, pos, dir, duration)
+	if not TagAgitator.config.get("debug", false) then
+		return
+	end
+	local center = vector.add(pos, vector.multiply(dir, DECAL_OFFSET))
+	local single_pos = vector.add(center, vector.multiply(dir, 1.0))
+	minetest.add_particle({
+		pos = single_pos,
+		velocity = vector.new(0, 0, 0),
+		acceleration = vector.new(0, 0, 0),
+		expirationtime = 1,
+		size = 0.35,
+		collisiondetection = false,
+		vertical = true,
+		texture = "debug_particle.png",
+		glow = 14,
+	})
+	local control_center = vector.add(center, vector.multiply(dir, 1.5))
+	local tangent_u, tangent_v = spray_effect_basis(dir)
+	local spread_u = vector.multiply(tangent_u, 0.25)
+	local spread_v = vector.multiply(tangent_v, 0.25)
+	local control_id = minetest.add_particlespawner({
+		amount = 20,
+		time = 1,
+		minpos = vector.add(control_center,
+			vector.add(vector.multiply(spread_u, -1), vector.multiply(spread_v, -1))),
+		maxpos = vector.add(control_center, vector.add(spread_u, spread_v)),
+		minvel = vector.new(0, 0, 0),
+		maxvel = vector.new(0, 0, 0),
+		minacc = vector.new(0, 0, 0),
+		maxacc = vector.new(0, 0, 0),
+		minexptime = 1,
+		maxexptime = 1,
+		minsize = 0.18,
+		maxsize = 0.18,
+		collisiondetection = false,
+		vertical = true,
+		texture = "debug_particle.png",
+		glow = 14,
+	})
+	if control_id and control_id > 0 then
+		job.spray_debug_spawner_id = control_id
+	end
+	local main_state = job.spray_effect_active and "cloud" or "off"
+	local message = ("Spray-Debug: main=%s control=%s pos=%s duration=%s"):format(
+		main_state, tostring(control_id),
+		minetest.pos_to_string(center), tostring(duration))
+	minetest.chat_send_player(name, message)
+	minetest.log("info", "[tag_agitator] " .. message)
+end
+
 local function pos_key(pos)
 	return minetest.pos_to_string(pos)
 end
+
+minetest.register_entity("tag_agitator:spray_cloud", {
+	initial_properties = {
+		physical = false,
+		collisionbox = { 0, 0, 0, 0, 0, 0 },
+		visual = "upright_sprite",
+		textures = { SPRAY_CLOUD_TEXTURE .. "^[opacity:0]" },
+		visual_size = { x = SPRAY_CLOUD_MIN_SIZE, y = SPRAY_CLOUD_MIN_SIZE },
+		use_texture_alpha = true,
+		glow = 2,
+		shaded = false,
+		static_save = false,
+	},
+})
 
 minetest.register_entity("tag_agitator:graffiti_decal", {
 	initial_properties = {
@@ -183,20 +385,6 @@ minetest.register_entity("tag_agitator:graffiti_decal", {
 		end
 	end,
 })
-
--- Rotation des Decals je nach Flaeche: Wand (senkrecht), Boden oder Decke
--- (um 90 Grad gekippt). Die Quad-Normale des upright_sprite ist lokal +Z.
-local function decal_rotation(dir)
-	if dir.y > 0.5 then
-		-- Boden: flach legen, Normale zeigt nach oben
-		return { x = math.pi / 2, y = 0, z = 0 }
-	elseif dir.y < -0.5 then
-		-- Decke: flach legen, Normale zeigt nach unten
-		return { x = -math.pi / 2, y = 0, z = 0 }
-	end
-	-- Wand: Normale (+Z lokal) in Richtung der Wandflaeche drehen
-	return { x = 0, y = math.atan2(-dir.x, dir.z), z = 0 }
-end
 
 function TagAgitator.graffiti.spawn_decal(pos, dir, texture)
 	local obj = minetest.add_entity(pos, "tag_agitator:graffiti_decal",
@@ -345,6 +533,7 @@ local function cancel_spray_name(name, player)
 	-- damit direkt neu angesetzt werden kann.
 	TagAgitator.graffiti.cooldowns[name] = nil
 	wobble_stop(job, name, p)
+	spray_effect_stop(job)
 	-- Laufende Dosen-Sounds (Schuetteln/Spruehen) sofort stoppen.
 	for _, handle in ipairs({ job.shake_handle, job.spray_handle }) do
 		if handle then
@@ -504,11 +693,14 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing,
 				max_hear_distance = SOUND_MAX_HEAR_DISTANCE,
 			}, false)
 		end
+		spray_effect_start(job, node_pos, face_dir, duration)
+		spray_effect_debug(job, name, node_pos, face_dir, duration)
 		TagAgitator.hud.show_progress(p, duration, S("Spruehen"), 0x00e5ff)
 		minetest.after(duration, function()
 			if job.finished then
 				return
 			end
+			spray_effect_stop(job)
 			job.finished = true
 			TagAgitator.graffiti.active[name] = nil
 			local p2 = minetest.get_player_by_name(name)

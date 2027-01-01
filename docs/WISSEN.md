@@ -41,8 +41,8 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   `pip install -r tools/requirements-test.txt` installieren, danach
   `python3 tools/behavior_test.py` und
   `python3 -m unittest discover -s tools -p "test_*.py"` ausführen.
-  Stand: 891/891 Behavior-Checks und 129/129 Unittests grün.
-  Der Behavior-Einstieg lädt 55 Domänen aus `tools/ltest/domains/`; Engine-Stub,
+  Stand: 899/899 Behavior-Checks und 131/131 Unittests grün.
+  Der Behavior-Einstieg lädt 56 Domänen aus `tools/ltest/domains/`; Engine-Stub,
   Loader und gemeinsamer Mod-Katalog liegen ebenfalls unter `tools/ltest/`.
   **Coverage-Messung:** `python3 tools/coverage.py` startet den Harness
   im Coverage-Modus (Call-Hook via `KUEKEN_COVERAGE=1`) und listet pro
@@ -2641,3 +2641,51 @@ saubere Whitespace-Checks. Auf ausdruecklichen User-Wunsch wurde kein
 Coverage-Lauf ausgefuehrt. Strip und Restore-Logik sind im Stub geprueft;
 native Client-Darstellung und tatsaechliche Bewegungsfluessigkeit bleiben
 ein offener Playtest.
+
+Issue #101 ergaenzt die Spruehphase um einen dezenten Wand-Nebel; die Dose
+bleibt durch die statische Basis-Wield-Textur aus #99 ruhig. Nach mehreren
+nativ sichtbaren, aber weiterhin diskreten Partikelvarianten verwendet die
+Fassung keine Hauptpartikel mehr. Die Einzelwolke aus Commit 4ec34f2 war in
+den nativen Frames bei 40, 55 und 85 % deutlich sichtbar; Position und Wachstum
+waren damit bestaetigt, aber sie wirkte wie eine zentrierte, dunkler werdende
+Scheibe. Die erste Vier-Wolken-Fassung aus 9e4353e zeigte im nativen GIF
+versetzte Wolken und ihr Ausblenden, wurde gegen Ende aber zu schwach. Die
+aktuelle Fassung verlaengert deshalb die Lebensdauer der vier Entities
+`tag_agitator:spray_cloud` und erhoeht ihre Deckkraft leicht.
+
+Die Wolken erscheinen bei 0, 18, 36 und 54 % der Spruehdauer und leben jeweils
+85 % davon. Deterministische Offsets in den Tangentialachsen verteilen sie um
+`node_pos + face_dir * DECAL_OFFSET`; der gemeinsame `decal_rotation`-Helper
+gilt fuer Wand, Boden und Decke. Alle 0,05 s waechst jede Wolke waehrend der
+ersten 65 % ihrer Lebensdauer von 0,10 auf individuell 0,30–0,38 Nodes. Die
+Opacity blendet in den ersten 18 % ein und in den letzten 42 % aus, mit Maxima
+von 115–130/255; die ersten beiden Wolken werden per `^[brighten` heller, die
+letzten beiden per `^[multiply:#808080` dunkler gerechnet.
+`visual = "upright_sprite"`, `use_texture_alpha = true`,
+`glow = 2`, `shaded = false`, leere Collisionboxen und `static_save = false`
+gehoeren zur Definition. `spray_effect_stop` entfernt alle Wolken beim
+Symbolende und bei jedem Abbruch sofort. Bei Spruehdauer 0 entstehen weder
+Entities noch Effekt-Timer.
+
+`tools/gen_spray_mist.py` erzeugt die deterministische 32×32-Wolken-Textur mit
+neutralgrauem RGB und wurzelbasiertem radialem Alpha-Falloff. Die Entities
+setzen `spray_mist.png^[opacity:<wert>]` bei jedem Update. Acht Behavior-Checks
+in 56 Domaenen decken ruhiges Wield, vier Startzeitpunkte und Offsets,
+Wachstum und Ausblenden ueber 40 Schritte, Rotation, Symbolende, Loslassen,
+Slot-Wechsel, Drehen, Schaden, Logout, Debug-Kontrollen und Zero-Duration ab.
+Die Abbruchtests pruefen auch mehrere gleichzeitig aktive Wolken und das
+Ausbleiben neuer Entities nach dem Cleanup. Zwei Generator-Tests pruefen
+Reproduktion, Symmetrie, Transparenz, Alpha-Abfall und mittlere Deckkraft.
+
+Zur nativen Fehlersuche aktiviert `/tag_agitator debug` weiterhin einen gelben
+Einzelpunkt bei `dir * 1.0` und einen gelben Kontroll-Spawner bei `dir * 1.5`.
+Die `Spray-Debug`-Chat-/Logzeile meldet `main=cloud` oder `main=off`,
+Kontroll-ID, Position und Duration. Diese Kontrollpartikel dienen nur der
+Diagnose; `spray_effect_stop` entfernt alle Wolken und den Kontroll-Spawner.
+
+Verifiziert sind 899/899 Behavior-Checks, 131/131 Unittests in 20,429 s,
+12/12 Detection-Tests, Luacheck mit 0 Warnungen/0 Fehlern in 87 Dateien,
+Pyflakes ohne Befund und saubere Whitespace-Checks. Kein Coverage-Lauf auf
+User-Wunsch. Einzel- und erste Mehrfachwolke sind nativ bestaetigt; die
+verlaengerte, leicht deckendere Fassung ist im Stub geprueft und braucht noch
+einen nativen optischen Playtest.

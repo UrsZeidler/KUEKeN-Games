@@ -885,6 +885,14 @@ Issue #99: Loslassen bricht ab und restauriert das Originalbild
 Issue #99: Slot-Wechsel restauriert alte Dose ohne neues Item zu ueberschreiben
 Issue #99: Drehen bricht ab und restauriert das Originalbild
 Issue #99: Logout restauriert Wield und Slot auch ohne Spieler-Lookup
+Issue #101: Spruehphase haelt die Dose ruhig und plant vier zeitversetzte Wolken
+Issue #101: Vier Wolken wachsen versetzt und blenden aus
+Issue #101: Symbolende loescht alle Wolken und setzt das Symbol
+Issue #101: Loslassen entfernt den Nebel ohne Nachstart oder Symbol
+Issue #101: Slot-Wechsel und Drehen loeschen jeweils den Nebel
+Issue #101: Schaden und Logout loeschen den Nebel zuverlaessig
+Issue #101: Debug meldet Status und erzeugt Kontrollpartikel
+Issue #101: Zero-Duration startet keine Wolken-Sprites
 Init: Einstiegspunkt laedt crash-frei
 Init: Start liest Graffiti-Storage ein (graffiti.load)
 Init: on_shutdown zusaetzlich registriert
