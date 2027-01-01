@@ -258,11 +258,11 @@ den State-Funktionen definiert → beim ersten Aufruf
   emittiert für `duration > 0` direkt über `minetest.add_particle`, ohne
   Haupt-`ParticleSpawner`. Alle 0,05 s entstehen vier Partikel (80/s) an
   `node_pos + face_dir * DECAL_OFFSET`. Eine deterministische Golden-Angle-
-  Verteilung streut sie mit höchstens 0,15 Nodes in den Tangentialachsen.
+  Verteilung streut sie mit höchstens 0,22 Nodes in den Tangentialachsen.
   Sie driftieren mit 0,18–0,26 Nodes/s entlang der Flächennormalen und
   0,04 Nodes/s nach oben, sind 0,10–0,16 Nodes groß und leben 0,35–0,55 s.
 - `tools/gen_spray_mist.py` erzeugt die symmetrische 32×32-Textur
-  `spray_mist.png`: neutralgraues RGB mit radialem, linearem Alpha-Falloff
+  `spray_mist.png`: neutralgraues RGB mit radialem, wurzelbasiertem Alpha-Falloff
   bis höchstens 255/255. `alpha_tween = {0.9, 0}` blendet jedes Partikel
   zusätzlich über seine Lebensdauer aus; `glow = 2` hält den Nebel auch in
   dunklen Leveln sichtbar. `spray_effect_stop` deaktiviert die Emission beim

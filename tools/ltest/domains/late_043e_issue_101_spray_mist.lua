@@ -141,8 +141,8 @@ do
       and particle.expirationtime >= 0.35 and particle.expirationtime <= 0.55
       and particle.size >= 0.099999 and particle.size <= 0.160001
       and near(particle.pos.z, center.z)
-      and math.abs(particle.pos.x - center.x) <= 0.150001
-      and math.abs(particle.pos.y - center.y) <= 0.150001
+      and math.abs(particle.pos.x - center.x) <= 0.220001
+      and math.abs(particle.pos.y - center.y) <= 0.220001
       and near(particle.velocity.x, 0) and near(particle.velocity.y, 0.04)
       and particle.velocity.z > 0 and particle.collisiondetection == false
       and particle.vertical == true and particle.glow == 2

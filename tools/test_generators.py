@@ -837,7 +837,7 @@ class SprayMistTests(unittest.TestCase):
         center_alpha = image.getpixel((15, 15))[3]
         self.assertGreaterEqual(center_alpha, 224)
         mean_alpha = sum(alphas) / len(alphas)
-        self.assertGreaterEqual(mean_alpha, 48)
+        self.assertGreaterEqual(mean_alpha, 80)
         row = [image.getpixel((x, 15))[3] for x in range(16)]
         self.assertEqual(row, sorted(row))
 

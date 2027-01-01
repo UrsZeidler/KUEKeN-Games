@@ -161,7 +161,7 @@ end
 
 local SPRAY_EFFECT_INTERVAL = 0.05
 local SPRAY_EFFECT_BATCH = 4
-local SPRAY_EFFECT_RADIUS = 0.15
+local SPRAY_EFFECT_RADIUS = 0.22
 local SPRAY_EFFECT_ANGLE = 2.399963229728653
 
 local function spray_effect_basis(dir)

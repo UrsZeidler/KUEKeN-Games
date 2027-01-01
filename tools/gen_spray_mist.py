@@ -22,7 +22,7 @@ def generate_texture():
         for x in range(SIZE):
             distance = math.hypot(x - center, y - center) / center
             falloff = max(0.0, 1.0 - distance)
-            alpha = round(MAX_ALPHA * falloff)
+            alpha = round(MAX_ALPHA * math.sqrt(falloff))
             pixels[x, y] = (*COLOR, alpha)
     return image
 
