@@ -2646,7 +2646,9 @@ Issue #101 ergaenzt die Spruehphase um einen dezenten Wand-Nebel; die Dose
 bleibt durch die statische Basis-Wield-Textur aus #99 ruhig. Die aktuelle
 Fassung emittiert direkt ueber `minetest.add_particle`, ohne Haupt-Spawner:
 Alle 0,05 s entstehen zwei Partikel (40/s) an der ueber `node_pos` und
-`face_dir` bestimmten Zielflaeche. Eine deterministische Golden-Angle-Verteilung
+`face_dir` bestimmten Zielflaeche. Der Nebel startet mit
+`SPRAY_EFFECT_OFFSET = 0,85` etwas vor der Wand; das Decal bleibt bei
+`DECAL_OFFSET = 0,51`. Eine deterministische Golden-Angle-Verteilung
 streut sie mit hoechstens 0,15 Nodes in den Tangentialachsen; Groesse,
 Lebensdauer und Geschwindigkeit variieren ohne neue `math.random`-Aufrufe.
 Die Partikel sind 0,07–0,12 Nodes gross, leben 0,22–0,30 s und verwenden
@@ -2658,8 +2660,11 @@ Emission.
 Die vorherigen Spawner-Fassungen mit 20 und danach 80 Partikeln/s waren im
 nativen Spiel nicht als grauer Nebel sichtbar. Eine Simulation der Engine-
 Spawn-Verteilung erklaerte die erste Fassung mit rund 25 % leeren Frames, war
-aber kein nativer Wirkungsnachweis. Die Direct-Emission umgeht nun den
-Haupt-Spawner und verwendet viele kleine Partikel statt weniger grosser.
+aber kein nativer Wirkungsnachweis. Auch vier native Screenshots der ersten
+Direct-Fassung mit einsekündigem Abstand zeigten nur die gelben Debug-Kontrollen,
+keinen eindeutig grauen Nebel. Da diese Kontrollen weiter vor der Wand lagen,
+ist die aktuelle Positionskorrektur auf `SPRAY_EFFECT_OFFSET = 0,85` ein
+gezielter weiterer Playtest, noch kein Wirkungsnachweis.
 
 `tools/gen_spray_mist.py` erzeugt die deterministische 32×32-Textur
 `spray_mist.png` mit neutralgrauem RGB, symmetrischem radialem Alpha-Falloff und
@@ -2677,7 +2682,7 @@ den Kontroll-Spawner. Damit lassen sich Einzelpartikel-Rendering,
 Spawner-Uebertragung und Nebel-Parameter getrennt eingrenzen. Die Auswertung
 steht in `mods/tag_agitator/README.md`.
 
-Verifiziert sind 899/899 Behavior-Checks, 131/131 Unittests in 21,028 s,
+Verifiziert sind 899/899 Behavior-Checks, 131/131 Unittests in 19,898 s,
 12/12 Detection-Tests, Luacheck mit 0 Warnungen/0 Fehlern in 87 Dateien,
 Pyflakes ohne Befund und saubere Whitespace-Checks. Kein Coverage-Lauf auf
 User-Wunsch. Textur und Abläufe sind im Stub bzw. als Bild geprueft; die

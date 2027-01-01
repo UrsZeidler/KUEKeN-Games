@@ -162,6 +162,7 @@ end
 local SPRAY_EFFECT_INTERVAL = 0.05
 local SPRAY_EFFECT_RADIUS = 0.15
 local SPRAY_EFFECT_ANGLE = 2.399963229728653
+local SPRAY_EFFECT_OFFSET = 0.85
 
 local function spray_effect_basis(dir)
 	if math.abs(dir.y) > 0.5 then
@@ -188,7 +189,7 @@ local function spray_effect_start(job, pos, dir, duration)
 	job.spray_effect_active = true
 	job.spray_effect_tick = 0
 	local ticks_left = math.ceil(duration / SPRAY_EFFECT_INTERVAL)
-	local center = vector.add(pos, vector.multiply(dir, DECAL_OFFSET))
+	local center = vector.add(pos, vector.multiply(dir, SPRAY_EFFECT_OFFSET))
 	local tangent_u, tangent_v = spray_effect_basis(dir)
 	local function emit()
 		if job.finished or not job.spray_effect_active or ticks_left <= 0 then

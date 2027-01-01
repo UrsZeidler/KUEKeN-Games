@@ -257,7 +257,8 @@ den State-Funktionen definiert → beim ersten Aufruf
   Basis-`wield_image` aus #99; nur die Schüttelphase animiert. `spray_effect_start`
   emittiert für `duration > 0` direkt über `minetest.add_particle`, ohne
   Haupt-`ParticleSpawner`. Alle 0,05 s entstehen zwei Partikel (40/s) an
-  `node_pos + face_dir * DECAL_OFFSET`; eine deterministische Golden-Angle-
+  `node_pos + face_dir * SPRAY_EFFECT_OFFSET` (`0,85` Nodes); die Decals
+  bleiben bei `DECAL_OFFSET = 0,51`. Eine deterministische Golden-Angle-
   Verteilung streut sie mit höchstens 0,15 Nodes in den Tangentialachsen.
   Sie driftieren mit 0,18–0,26 Nodes/s entlang der Flächennormalen und
   0,04 Nodes/s nach oben, sind 0,07–0,12 Nodes groß und leben 0,22–0,30 s.
