@@ -23,6 +23,29 @@ check("Lobby: Randwand ueber dem Rand",
   node_at(cx + agitator_mapgen.LOBBY_HALF, 1, cz) ~= 0,
   tostring(node_at(cx + agitator_mapgen.LOBBY_HALF, 1, cz)))
 
+-- Issue #83: blinkende Leuchtschrift in der Mitte, eine Ebene ueber den
+-- Laternenkoepfen (ground_y + 5).
+banner_node = cid_name[node_at(cx, 5, cz)]
+check("Lobby: Leuchtschrift-Banner in der Mitte an (Issue #83)",
+  banner_node == "agitator_nodes:lobby_banner_on", tostring(banner_node))
+local banner_abm
+for _, def in ipairs(registered_abms) do
+  if def.label == "Lobby-Banner blinkt (Issue #83)" then banner_abm = def end
+end
+check("Lobby: Blink-ABM registriert (Issue #83)", banner_abm ~= nil)
+if banner_abm then
+  local bpos = vector.new(cx, 5, cz)
+  banner_abm.action(bpos, { name = "agitator_nodes:lobby_banner_on", param2 = 0 })
+  local off_name = cid_name[node_at(cx, 5, cz)]
+  banner_abm.action(bpos, { name = "agitator_nodes:lobby_banner_off", param2 = 0 })
+  local on_name = cid_name[node_at(cx, 5, cz)]
+  check("Lobby: Banner blinkt an -> aus -> an (Issue #83)",
+    off_name == "agitator_nodes:lobby_banner_off"
+      and on_name == "agitator_nodes:lobby_banner_on",
+    off_name .. "/" .. on_name)
+  banner_abm.action(bpos, { name = "agitator_nodes:lobby_banner_on", param2 = 0 })
+end
+
 -- Neuer Spieler ohne laufendes Level -> auf die Lobby.
 urs:set_hp(20)
 TagAgitator.captured.release(urs, "time")

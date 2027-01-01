@@ -1648,6 +1648,12 @@ function agitator_mapgen.build_lobby(on_done)
 			end
 		end
 
+		-- Lobby-Leuchtschrift (Issue #83): blinkendes Banner in der Mitte,
+		-- eine Ebene ueber den Laternenkoepfen (blinkt per ABM an/aus).
+		local banner_cid = minetest.get_content_id(N .. "lobby_banner_on")
+		data[pos_index(origin.x + half, ground_y + 5, origin.z + half)] =
+			banner_cid
+
 		vm:set_data(data)
 		if vm.calc_lighting then
 			vm:calc_lighting(min, max)

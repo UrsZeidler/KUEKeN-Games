@@ -160,6 +160,9 @@ Lobby: after(0) haelt den Bau bereit
 Lobby: Boden gebaut (Teppichornament in der Mitte, Issue #28)
 Lobby: Rand aus Pflasterring
 Lobby: Randwand ueber dem Rand
+Lobby: Leuchtschrift-Banner in der Mitte an (Issue #83)
+Lobby: Blink-ABM registriert (Issue #83)
+Lobby: Banner blinkt an -> aus -> an (Issue #83)
 Lobby: Neuer Spieler startet auf der Lobby
 Lobby: Fall-Netz holt den Spieler zurueck
 Lobby: Neuling im laufenden Level kommt zum Spawn

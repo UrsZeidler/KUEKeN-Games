@@ -35,6 +35,7 @@ import gen_regierung_texturen
 import gen_stadion as stadion
 import gen_stadion_texturen
 import gen_spray_mist
+import gen_lobby_banner
 import gen_spray_viewmodel
 import gen_stadtpark as stadtpark
 import gen_textures
@@ -803,6 +804,31 @@ class PlattenbauTextureTests(unittest.TestCase):
         ):
             self.assertIn(term, metadata)
         self.assertLess(os.path.getsize(svg_path), 20000)
+
+
+class LobbyBannerTests(unittest.TestCase):
+    def test_banner_texturen_ist_reproduzierbar(self):
+        old_dir = gen_lobby_banner.TEX_DIR
+        self.addCleanup(setattr, gen_lobby_banner, "TEX_DIR", old_dir)
+        with tempfile.TemporaryDirectory() as tmp:
+            gen_lobby_banner.TEX_DIR = Path(tmp)
+            with contextlib.redirect_stdout(io.StringIO()):
+                gen_lobby_banner.main()
+            for name in ("agitator_lobby_banner_on.png",
+                         "agitator_lobby_banner_off.png",
+                         "agitator_banner_frame.png"):
+                self.assertEqual((Path(tmp) / name).read_bytes(),
+                                 (old_dir / name).read_bytes(), name)
+
+    def test_banner_on_heller_als_off(self):
+        on = Image.open(gen_lobby_banner.TEX_DIR / "agitator_lobby_banner_on.png").convert("RGBA")
+        off = Image.open(gen_lobby_banner.TEX_DIR / "agitator_lobby_banner_off.png").convert("RGBA")
+        self.assertEqual(on.size, gen_lobby_banner.SIZE)
+        self.assertEqual(off.size, gen_lobby_banner.SIZE)
+        def mean_lum(im):
+            px = [p for p in im.getdata() if p[3] > 0]
+            return sum(0.299*p[0] + 0.587*p[1] + 0.114*p[2] for p in px) / len(px)
+        self.assertGreater(mean_lum(on), mean_lum(off) * 2)
 
 
 class SprayMistTests(unittest.TestCase):

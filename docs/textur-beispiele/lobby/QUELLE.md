@@ -1,0 +1,32 @@
+# Quelle des Lobby-Banners (Issue #83)
+
+## Upload
+
+- Dateiname: `grafik.png`
+- Bereitstellung: vom User in diesem Projekt hochgeladen
+- Originalgröße: 618×139 Pixel, 36.417 Bytes, RGBA
+- SHA-256: `da975cd4ef76458924f406a562c0f6cffe4904f0852b8a3a8e23f8293caf56c3`
+- Lizenz: eigene Erstellung des Users (Projektlizenz CC BY-SA 4.0, siehe LICENSE.md)
+
+## Ableitung
+
+1. Auf 128×32 mit LANCZOS skalieren (Seitenverhältnis beibehalten, Rest transparent).
+2. `on`-Variante: weißer Schriftzug auf schwarz, leichter Glow (UnsharpMask radius 1, 80 %).
+3. `off`-Variante: gleiche Geometrie, auf 35 % Helligkeit reduziert (gedimmt).
+4. Rahmen `agitator_banner_frame.png`: 16×16, dunkel mit heller Kante (eigene Zeichnung).
+5. Als PNG in `mods/agitator_nodes/textures/` ablegen.
+
+## Produktive Dateien und Reproduktion
+
+- `mods/agitator_nodes/textures/agitator_lobby_banner_on.png`
+- `mods/agitator_nodes/textures/agitator_lobby_banner_off.png`
+- `mods/agitator_nodes/textures/agitator_banner_frame.png`
+
+Vom Repo-Root reproduziert mit:
+
+```bash
+python3 tools/gen_lobby_banner.py
+```
+
+Reproduzierbarkeit, Bildgröße und Helligkeitsunterschied on/off sind in
+`tools/test_generators.py` getestet.

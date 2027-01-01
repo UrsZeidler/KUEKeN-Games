@@ -443,3 +443,50 @@ city_node("agitator_nodes:perimeter", S("Level wall"), "agitator_wall.png", {
 
 -- Fassaden sind die Spruehflaechen: Graffiti per on_rightclick/on_use der
 -- Dose (pointed_thing.type == "node") – keine Extralogik noetig.
+
+-- Lobby-Leuchtschrift (Issue #83): blinkendes Banner zwischen den Laternen.
+-- Zwei Varianten, per on_timer umgeschaltet: an (hell, Licht) / aus (gedimmt).
+local BANNER_BLINK_INTERVAL = 0.8
+
+local function banner_node(name, desc, texture, light)
+	minetest.register_node(name, {
+		description = desc,
+		drawtype = "nodebox",
+		nodebox = {
+			type = "fixed",
+			fixed = { { -0.5, 0.1, -0.05, 0.5, 0.45, 0.05 } },
+		},
+		tiles = {
+			"agitator_banner_frame.png",
+			"agitator_banner_frame.png",
+			"agitator_banner_frame.png",
+			"agitator_banner_frame.png",
+			texture,
+			texture,
+		},
+		use_texture_alpha = true,
+		light_source = light,
+		groups = { cracky = 0, level = 3, unbreakable = 1, not_in_creative_inventory = 1 },
+		sounds = { dug = { name = "", gain = 0 } },
+	})
+end
+
+banner_node("agitator_nodes:lobby_banner_on", S("Lobby banner (lit)"),
+	"agitator_lobby_banner_on.png", 14)
+banner_node("agitator_nodes:lobby_banner_off", S("Lobby banner (dim)"),
+	"agitator_lobby_banner_off.png", 0)
+
+minetest.register_on_mods_loaded(function()
+	minetest.register_abm({
+		nodenames = { "agitator_nodes:lobby_banner_on", "agitator_nodes:lobby_banner_off" },
+		interval = BANNER_BLINK_INTERVAL,
+		chance = 1,
+		label = "Lobby-Banner blinkt (Issue #83)",
+		action = function(pos, node)
+			local target = node.name == "agitator_nodes:lobby_banner_on"
+				and "agitator_nodes:lobby_banner_off"
+				or "agitator_nodes:lobby_banner_on"
+			minetest.swap_node(pos, { name = target, param2 = node.param2 })
+		end,
+	})
+end)
