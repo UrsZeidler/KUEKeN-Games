@@ -251,13 +251,13 @@ function TagAgitator.captured.start(player, extra_seconds, mode)
 		-- Globalstep die Bewegung, der Spieler ist nur Zuschauer.
 		TagAgitator.hud.set_alarm(player, "cop")
 		minetest.chat_send_player(name, minetest.colorize("#66aaff",
-			S("Du bist jetzt Polizist! Keine eigene Bewegung – die Dienst-KI führt dich " ..
-				"inkl. Blick, Springen bleibt möglich – Dienst endet in @1:@2 Minuten.",
+			S("You are now a police officer! No movement of your own – the duty AI leads you " ..
+				"incl. your view, jumping stays possible – shift ends in @1:@2 minutes.",
 				math.floor(duration / 60),
 				string.format("%02d", math.floor(duration % 60)))))
 	else
 		minetest.chat_send_player(name, minetest.colorize("#ff5555",
-			S("Gefangen! Als Passant getarnt – frei in @1:@2 Minuten oder an einem Symbol vorbei.",
+			S("Caught! Disguised as a pedestrian – free in @1:@2 minutes or run past a symbol.",
 				math.floor(duration / 60), string.format("%02d", math.floor(duration % 60)))))
 	end
 	minetest.log("action", ("[tag_agitator] Spieler %s im Zustand %s bis %d")
@@ -266,9 +266,9 @@ function TagAgitator.captured.start(player, extra_seconds, mode)
 end
 
 local RELEASE_TEXT = {
-	time = S("Absitzzeit vorbei – du bist wieder du selbst."),
-	symbol = S("Ein Symbol hat dich befreit! Du bist wieder Spieler."),
-	reset = S("Neues Level – du bist wieder Spieler."),
+	time = S("Time served – you are yourself again."),
+	symbol = S("A symbol set you free! You are a player again."),
+	reset = S("New level – you are a player again."),
 }
 
 function TagAgitator.captured.release(player, reason)
@@ -293,7 +293,7 @@ function TagAgitator.captured.release(player, reason)
 	TagAgitator.hud.reset_alarm(player)
 	local text = RELEASE_TEXT[reason] or RELEASE_TEXT.time
 	if st.mode == "cop" and reason == "time" then
-		text = S("Dienst vorbei – du bist wieder du selbst.")
+		text = S("Shift over – you are yourself again.")
 	end
 	minetest.chat_send_player(name, minetest.colorize("#55ff55", text))
 	minetest.log("action", ("[tag_agitator] Spieler %s wieder frei (%s)")
@@ -405,11 +405,11 @@ minetest.register_globalstep(function(dtime)
 						remaining / (st.duration or captured_time())))
 					local label
 					if st.mode == "cop" then
-						label = S("Dienst @1:@2",
+						label = S("On duty @1:@2",
 							math.floor(remaining / 60),
 							string.format("%02d", remaining % 60))
 					else
-						label = S("Gefangen @1:@2",
+						label = S("Caught @1:@2",
 							math.floor(remaining / 60),
 							string.format("%02d", remaining % 60))
 					end

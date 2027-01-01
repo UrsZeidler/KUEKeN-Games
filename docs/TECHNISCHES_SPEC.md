@@ -1597,24 +1597,22 @@ Textzeile oben links (die von Chat-Nachrichten ueberlaufen wurde):
 
 ## 19. Mehrsprachigkeit (i18n)
 
-Deutsch ist die Quellsprache: alle Spieler-sichtbaren Strings stehen
-auf Deutsch im Code und werden mit `S()` aus
-`minetest.get_translator("<modname>")` gewrappt. Beide Sprachen liegen
-als Dateien im jeweiligen Mod-Ordner: `locale/<modname>.en.tr`
-(Uebersetzung) und `locale/<modname>.de.tr` (Identitaets-Zuordnung
-`original=original`). (Format
-`original=translated`, **ohne** Leerzeichen um das `=`, Kommentare mit
-`#`, dynamische Teile als `@1`-Platzhalter im Key erhalten – Luanti
-teilt am ersten `=` und verlangt exakte Keys). Log-/Debug-Ausgaben
-(`[tag_agitator] ...`, `log()`) sind absichtlich nicht uebersetzt.
+Englisch ist die Quellsprache (ContentDB-Policy): alle Spieler-sichtbaren
+Strings stehen auf Englisch im Code und werden mit `S()` aus
+`minetest.get_translator("<modname>")` gewrappt. Deutsch liegt als
+Uebersetzung im jeweiligen Mod-Ordner: `locale/<modname>.de.tr`
+(Format `english=deutsch`, **ohne** Leerzeichen um das `=`, Kommentare
+mit `#`, dynamische Teile als `@1`-Platzhalter im Key – Luanti teilt
+am ersten `=` und verlangt exakte Keys). Eine `.en.tr` existiert nicht:
+Englisch ist der Client-Fallback und braucht keine Datei. Log-/Debug-
+Ausgaben (`[tag_agitator] ...`, `log()`) sind absichtlich nicht
+uebersetzt.
 
 **Warum die de.tr?** Der Server schickt dem Client nur `.tr`-Dateien
-seiner Sprache (5.8-5.11: strikter Filter); neuere Engine-Versionen
-liefern zusaetzlich die englische Datei als Fallback mit. Ohne de.tr
-wuerde ein Deutsch-Client dann vom fehlenden Deutsch direkt ins
-Englische fallen, statt beim deutschen Quelltext zu bleiben. Die
-de.tr macht Deutsch explizit. Die Keys muessen zwischen en.tr und
-de.tr identisch sein (Behavior-Test prueft beide Richtungen).
+seiner Sprache; ohne de.tr wuerde ein Deutsch-Client direkt die
+englischen Quelltexte sehen. Die de.tr macht Deutsch explizit. Der
+Behavior-Test prueft: de.tr existiert mit Textdomain-Zeile, jeder
+S()-String hat einen de.tr-Key und jeder de.tr-Key wird im Code benutzt.
 
 **Formspec-Regel:** `label[]`-Elemente werden vom Client **nicht**
 uebersetzt (guiFormSpecMenu `parseLabel` ruft `translate_string` nicht
@@ -1632,7 +1630,7 @@ Anzeige. HUD-`text`-Felder uebersetzt der Client selbst
 `# textdomain: <modname>`. Ohne sie landen alle Eintraege unter
 leerer Textdomain, waehrend `S()` unter `<modname>|<String>` sucht –
 nichts wird gefunden und der Client zeigt (Fehl-)Fallback, sprich
-deutschen Quelltext.
+englischen Quelltext.
 
 **Verboten:** `S("..."):format(...)` und `%d`/`%s` in S-Strings.
 `string.format` nach `S()` ersetzt die Platzhalter schon serverseitig,

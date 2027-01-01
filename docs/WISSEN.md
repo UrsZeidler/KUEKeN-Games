@@ -1318,7 +1318,8 @@ und Pflasterwegen setzt der Mapgen 16 solide Türpaare aus `door_lower` und
 `door_upper` erst nach den Werbetafeln. Eigene SVG-Quellen und der deterministische
 Generator `tools/gen_altstadt_texturen.py` erzeugen die beiden 64x64-PNGs; die
 Bildprüfung bestätigt eine geschlossene Holztür mit Steinrahmen, Vierfachfenster
-und genau einem Griff. Deutsch und Englisch sind in `locale/*.tr` ergänzt.
+und genau einem Griff. Die deutsche Übersetzung liegt in `locale/*.de.tr`
+(englische Quellsprache im Code, siehe TECHNISCHES_SPEC Abschnitt 19).
 
 Nur elf Regionen haben einen Stamm und eine vollständige 3x3-Krone innerhalb
 ihrer H-Region und behalten ihren Hofbaum. Der Post-Build-BFS zählt 13.953

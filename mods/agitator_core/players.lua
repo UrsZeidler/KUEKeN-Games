@@ -210,10 +210,10 @@ local function show_gender_formspec(name)
 	local t = function(s) return fs_text(name, s) end
 	minetest.show_formspec(name, "agitator:gender",
 		"size[7,3.5]" ..
-		"label[0.5,0.5;" .. t(S("Willkommen in der Stadt!")) .. "]" ..
-		"label[0.5,1;" .. t(S("Waehle deinen Charakter:")) .. "]" ..
-		"button[0.5,2;2.5,1;male;" .. t(S("Maennlich")) .. "]" ..
-		"button[3.5,2;2.5,1;female;" .. t(S("Weiblich")) .. "]")
+		"label[0.5,0.5;" .. t(S("Welcome to the city!")) .. "]" ..
+		"label[0.5,1;" .. t(S("Choose your character:")) .. "]" ..
+		"button[0.5,2;2.5,1;male;" .. t(S("Male")) .. "]" ..
+		"button[3.5,2;2.5,1;female;" .. t(S("Female")) .. "]")
 end
 
 minetest.register_on_player_receive_fields(function(player, formname, fields)
@@ -239,7 +239,7 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 		agitator.reset_player_anim(player)
 	end
 	minetest.chat_send_player(name, gender == "f"
-		and S("Charakter: weiblich.") or S("Charakter: maennlich."))
+		and S("Character: female.") or S("Character: male."))
 	-- Dialog nach der Wahl schliessen: die Engine schliesst Formspecs
 	-- bei Button-Klicks nicht von selbst (der Spieler musste sonst
 	-- neben das Fenster klicken, damit es verschwindet).

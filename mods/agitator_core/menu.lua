@@ -23,26 +23,26 @@ local menu_sel = {}
 local function level_tageszeit_label(cfg)
 	local t = cfg.tageszeit or 0.5
 	if t < 0.2 or t >= 0.8 then
-		return S("Nacht")
+		return S("Night")
 	elseif t < 0.3 or t >= 0.7 then
-		return S("Daemmerung")
+		return S("Dusk")
 	end
-	return S("Tag")
+	return S("Day")
 end
 
 local function level_players_label(cfg)
 	if cfg.players_max > 0 then
-		return S("Karte fuer @1 bis @2 Spieler ausgelegt.",
+		return S("Map designed for @1 to @2 players.",
 			cfg.players_min, cfg.players_max)
 	end
-	return S("Karte fuer mindestens @1 Spieler ausgelegt.",
+	return S("Map designed for at least @1 players.",
 		cfg.players_min)
 end
 
 function agitator.show_level_menu(name)
 	local count = #agitator_mapgen.LEVELS
 	if count == 0 then
-		return false, S("Keine Level verfuegbar.")
+		return false, S("No levels available.")
 	end
 	local sel = menu_sel[name] or agitator.current_level or 1
 	if sel < 1 or sel > count then
@@ -62,17 +62,17 @@ function agitator.show_level_menu(name)
 	local t = function(s) return fs_text(name, s) end
 	local fs = {
 		"size[11,8]",
-		"label[0.5,0.5;" .. t(S("Level auswaehlen:")) .. "]",
+		"label[0.5,0.5;" .. t(S("Choose level:")) .. "]",
 		"dropdown[0.5,1;3,1;level_sel;"
 			.. table.concat(items, ",") .. ";" .. sel .. "]",
-		"label[0.5,2.3;" .. t(S("Zeit: @1", string.format("%d:%02d",
+		"label[0.5,2.3;" .. t(S("Time: @1", string.format("%d:%02d",
 			math.floor(cfg.time_limit / 60), math.floor(cfg.time_limit % 60)))) .. "]",
-		"label[0.5,2.9;" .. t(S("Symbole: @1", cfg.required_symbols)) .. "]",
+		"label[0.5,2.9;" .. t(S("Symbols: @1", cfg.required_symbols)) .. "]",
 		"label[0.5,3.5;" .. t(S("Cops: @1", cfg.cops)) .. "]",
-		"label[0.5,4.1;" .. t(S("Passanten: @1", cfg.civilians)) .. "]",
+		"label[0.5,4.1;" .. t(S("Pedestrians: @1", cfg.civilians)) .. "]",
 		"label[0.5,4.7;" .. t(level_players_label(cfg)) .. "]",
-		"label[0.5,5.3;" .. t(S("Tageszeit: @1", level_tageszeit_label(cfg))) .. "]",
-		"button[0.5,6.2;3,1;start;" .. t(S("Starten")) .. "]",
+		"label[0.5,5.3;" .. t(S("Time of day: @1", level_tageszeit_label(cfg))) .. "]",
+		"button[0.5,6.2;3,1;start;" .. t(S("Start")) .. "]",
 	}
 	local mm = agitator_mapgen.minimap_texture(sel)
 	if mm then

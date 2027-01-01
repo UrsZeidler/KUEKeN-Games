@@ -4,7 +4,7 @@
 local S = minetest.get_translator("tag_agitator")
 minetest.register_chatcommand("tag_agitator", {
 	params = "spawn <x> <y> <z> | cleargraffiti | reload | debug",
-	description = S("TagAgitator-Verwaltung (Patrouillen, Graffiti, Konfiguration)"),
+	description = S("TagAgitator administration (patrols, graffiti, configuration)"),
 	privs = { server = true },
 
 	func = function(_, param)
@@ -20,7 +20,7 @@ minetest.register_chatcommand("tag_agitator", {
 			-- Patrouille an falscher Position spawnen (Review PR #65 P2).
 			local x, y, z = tonumber(xs), tonumber(ys), tonumber(zs)
 			if not x or not y or not z then
-				return false, S("Benutzung: /tag_agitator spawn <x> <y> <z>")
+				return false, S("Usage: /tag_agitator spawn <x> <y> <z>")
 			end
 			local pos = vector.new(x, y, z)
 			local d = TagAgitator.config.get("patrol_rect_size", 10,
@@ -33,26 +33,26 @@ minetest.register_chatcommand("tag_agitator", {
 			}
 			local obj = TagAgitator.police.spawn(pos, waypoints)
 			if not obj then
-				return false, S("Patrouille konnte nicht gespawnt werden.")
+				return false, S("Could not spawn patrol.")
 			end
-			return true, S("Patrouille gespawnt bei @1, Patrouillen-Rechteck @2x@3 Nodes.",
+			return true, S("Patrol spawned at @1, patrol rectangle @2x@3 nodes.",
 				minetest.pos_to_string(pos), d, d)
 
 		elseif sub == "cleargraffiti" then
 			local removed = TagAgitator.graffiti.clear_all()
-			return true, S("@1 Graffiti entfernt.", removed)
+			return true, S("Removed @1 graffiti.", removed)
 
 		elseif sub == "reload" then
 			TagAgitator.config.reload()
-			return true, S("Konfiguration neu geladen.")
+			return true, S("Configuration reloaded.")
 
 		elseif sub == "debug" then
 			TagAgitator.config.debug = not TagAgitator.config.get("debug", false)
-			return true, S("Debug-Modus: @1",
+			return true, S("Debug mode: @1",
 				tostring(TagAgitator.config.get("debug", false)))
 
 		else
-			return false, S("Unbekannter Subcommand. Benutzung: /tag_agitator spawn " ..
+			return false, S("Unknown subcommand. Usage: /tag_agitator spawn " ..
 				"<x> <y> <z> | cleargraffiti | reload | debug")
 		end
 	end,

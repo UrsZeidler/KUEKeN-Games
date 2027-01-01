@@ -12,15 +12,15 @@ local players = {}
 -- Textfarbe und Kurzztext. "verfolgung" pulsiert zwischen zwei Frames.
 local ALARM_STATES = {
 	sicher = { icon = "agitator_hud_sicher.png",
-		color = 0x55ff55, label = S("Sicher") },
+		color = 0x55ff55, label = S("Safe") },
 	verdacht = { icon = "agitator_hud_verdacht.png",
-		color = 0xffaa00, label = S("Verdacht") },
+		color = 0xffaa00, label = S("Suspicion") },
 	verfolgung = { icon = "agitator_hud_verfolgung_1.png",
-		color = 0xff5555, label = S("Verfolgung!") },
+		color = 0xff5555, label = S("Pursuit!") },
 	cop = { icon = "agitator_hud_cop.png",
-		color = 0x66aaff, label = S("Cop-Modus") },
+		color = 0x66aaff, label = S("Cop mode") },
 	npc = { icon = "agitator_hud_npc.png",
-		color = 0x5599ff, label = S("Getarnt") },
+		color = 0x5599ff, label = S("Disguised") },
 }
 local PULSE_ICONS = { "agitator_hud_verfolgung_1.png",
 	"agitator_hud_verfolgung_2.png" }
@@ -331,7 +331,7 @@ function TagAgitator.hud.show_progress(player, duration, label, color)
 	if not player or not player:is_player() then
 		return
 	end
-	label = label or S("Spruehen")
+	label = label or S("Spraying")
 	color = color or 0x3cdc3c
 	local name = player:get_player_name()
 	-- Alte Anzeige entfernen (Phasenwechsel: sonst bleibt der alte Balken stehen)
@@ -438,7 +438,7 @@ function TagAgitator.hud.show_stamina(player, fraction, label)
 	-- Prozentanzeige fehlte beim Rennen).
 	local info = minetest.get_player_information(name)
 	local lang = info and info.lang_code or ""
-	local base = label or S("Rennen")
+	local base = label or S("Run")
 	if minetest.get_translated_string then
 		base = minetest.get_translated_string(lang, base)
 	end
@@ -495,7 +495,7 @@ function TagAgitator.hud.show_captured(player, fraction, label)
 	-- Label bei Aenderung neu anlegen (Helper set_text, Issue #38);
 	-- der Fallback "Gefangen" gilt jetzt auch beim ersten Anlegen.
 	TagAgitator.hud.set_text(player, state, "captured_label",
-		captured_label_def(label or S("Gefangen")))
+		captured_label_def(label or S("Caught")))
 end
 
 function TagAgitator.hud.hide_captured(player)

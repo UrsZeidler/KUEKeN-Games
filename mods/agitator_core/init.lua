@@ -127,8 +127,8 @@ TagAgitator.graffiti.place_graffiti = function(pos, dir, player_name)
 			agitator_mapgen.LEVELS[agitator.current_level].required_symbols))
 		if player_name then
 			minetest.chat_send_player(player_name,
-				S("Symbol zu nah an einem gezaehlten Symbol " ..
-				"(mindestens @1 Nodes Abstand) - es zaehlt nicht!",
+				S("Symbol too close to a counted symbol " ..
+				"(at least @1 nodes apart) - it does not count!",
 				abstand))
 		end
 	end
@@ -282,7 +282,7 @@ function agitator.start_level(level_index)
 		agitator_npcs.spawn_civilians(level_index, cfg.civilians)
 
 		minetest.chat_send_all(minetest.colorize("#55ff55",
-			S("Level @1: Spruehe @2 Symbole in @3:@4 Minuten!",
+			S("Level @1: Spray @2 symbols in @3:@4 minutes!",
 				level_index, cfg.required_symbols,
 				math.floor(cfg.time_limit / 60),
 				string.format("%02d", math.floor(cfg.time_limit % 60)))))
@@ -291,20 +291,20 @@ function agitator.start_level(level_index)
 		local players = #minetest.get_connected_players()
 		if cfg.players_max > 0 then
 			minetest.chat_send_all(minetest.colorize("#ffff88",
-				S("Karte fuer @1 bis @2 Spieler ausgelegt.",
+				S("Map designed for @1 to @2 players.",
 					cfg.players_min, cfg.players_max)))
 		else
 			minetest.chat_send_all(minetest.colorize("#ffff88",
-				S("Karte fuer mindestens @1 Spieler ausgelegt.",
+				S("Map designed for at least @1 players.",
 					cfg.players_min)))
 		end
 		if players < cfg.players_min then
 			minetest.chat_send_all(minetest.colorize("#ff9900",
-				S("Nur @1 Spieler anwesend - Karte ist fuer mindestens @2 ausgelegt.",
+				S("Only @1 players present - map expects at least @2.",
 					players, cfg.players_min)))
 		elseif cfg.players_max > 0 and players > cfg.players_max then
 			minetest.chat_send_all(minetest.colorize("#ff9900",
-				S("@1 Spieler anwesend - Karte ist fuer hoechstens @2 ausgelegt.",
+				S("@1 players present - map expects at most @2.",
 					players, cfg.players_max)))
 		end
 
@@ -379,13 +379,13 @@ function agitator.win_level()
 		-- mehr, weiteres Spruehen ist risikofrei.
 		cleanup_level(false)
 		minetest.chat_send_all(minetest.colorize("#55ff55",
-			S("Alle Level geschafft! Die Stadt ist voller Symbole. Sieg!")))
+			S("All levels cleared! The city is covered in symbols. Victory!")))
 		log("Sieg: alle Level geschafft")
 		return
 	end
 	cleanup_level(true)
 	minetest.chat_send_all(minetest.colorize("#55ff55",
-		S("Level @1 geschafft! Weiter geht's ...", level_index)))
+		S("Level @1 cleared! On to the next ...", level_index)))
 	local seq = agitator.level.start_seq
 	minetest.after(4, function()
 		-- Zwischenzeitlich manuell gestartet (restart/start)? Dann
@@ -404,7 +404,7 @@ function agitator.lose_level(reason)
 		clear_hud(player)
 		minetest.chat_send_player(player:get_player_name(),
 			minetest.colorize("#ff5555",
-				S("Level verloren: @1 – Nochmal mit /agitator restart", reason)))
+				S("Level lost: @1 – Try again with /agitator restart", reason)))
 	end
 	log("Level verloren: " .. reason)
 end
@@ -436,7 +436,7 @@ minetest.register_globalstep(function(dtime)
 	agitator.level.time_left = agitator.level.time_left - dtime
 	if agitator.level.time_left <= 0 then
 		agitator.level.time_left = 0
-		agitator.lose_level(S("Zeit abgelaufen"))
+		agitator.lose_level(S("Time is up"))
 		return
 	end
 
@@ -492,7 +492,7 @@ local level_range = "1-" .. #agitator_mapgen.LEVELS
 
 minetest.register_chatcommand("agitator", {
 	params = "menu | start <" .. level_range .. "> | restart | status | lightdebug",
-	description = S("K-Agitator-Level steuern"),
+	description = S("Control K-Agitator levels"),
 	privs = { server = true },
 
 	func = function(name, param)
@@ -506,15 +506,15 @@ minetest.register_chatcommand("agitator", {
 		elseif sub == "start" then
 			local n = tonumber(args)
 			if not n then
-				return false, S("Benutzung: /agitator start <@1>", level_range)
+				return false, S("Usage: /agitator start <@1>", level_range)
 			end
 			local ok, err = agitator.start_level(n)
-			return ok, ok and S("Level @1 wird gebaut ...", n) or err
+			return ok, ok and S("Building level @1 ...", n) or err
 
 		elseif sub == "restart" then
 			local n = agitator.current_level or 1
 			local ok, err = agitator.start_level(n)
-			return ok, ok and S("Level @1 wird neu gebaut ...", n) or err
+			return ok, ok and S("Rebuilding level @1 ...", n) or err
 
 		elseif sub == "lightdebug" then
 			-- Licht-/Positions-Diagnose: ohne Argument die eigene
@@ -531,7 +531,7 @@ minetest.register_chatcommand("agitator", {
 			local target_name = args ~= "" and args or name
 			local player = minetest.get_player_by_name(target_name)
 			if not player then
-				return false, S("Spieler nicht gefunden.")
+				return false, S("Player not found.")
 			end
 			local level = agitator.current_level
 			local cfg = agitator_mapgen.LEVELS[level]
@@ -542,33 +542,33 @@ minetest.register_chatcommand("agitator", {
 				math.floor(pos.x + 0.5), feet - 1, math.floor(pos.z + 0.5)))
 			local full = minetest.get_node_light(pos) or -1
 			local artificial = minetest.get_node_light(pos, 0) or -1
-			return true, S("Licht @1: aktuell @2, kuenstlich @3 | Zeit @4 (Level @5: @6)",
+			return true, S("Light @1: current @2, artificial @3 | Time @4 (level @5: @6)",
 				minetest.pos_to_string(pos),
 				string.format("%.1f", full),
 				string.format("%.1f", artificial),
 				string.format("%.2f", minetest.get_timeofday() or -1),
 				tostring(level), string.format("%.2f", day_time))
-				.. "\n" .. S("Server-Position @1 (Fuesse @2), Boden-Node @3, gefangen @4",
+				.. "\n" .. S("Server position @1 (feet @2), ground node @3, captured @4",
 					string.format("(%.2f, %.2f, %.2f)", pos.x, pos.y, pos.z),
 					string.format("%.2f", pos.y), ground.name,
 					tostring(TagAgitator.captured
 						and TagAgitator.captured.is_captured(target_name) or false))
-				.. "\n" .. S("Client-Sprache: @1",
+				.. "\n" .. S("Client language: @1",
 					(minetest.get_player_information(name) or {}).lang_code or "?")
 
 		elseif sub == "status" then
 			local info = minetest.get_player_information(name)
 			local lang = info and info.lang_code or "?"
 			if not agitator.level.running then
-				return true, S("Kein Level aktiv. (/agitator start 1)")
-					.. "\n" .. S("Client-Sprache: @1", lang)
+				return true, S("No level running. (/agitator start 1)")
+					.. "\n" .. S("Client language: @1", lang)
 			end
-			return true, S("Level @1, Symbole @2, Zeit @3s",
+			return true, S("Level @1, symbols @2, time @3s",
 				agitator.current_level, agitator.level.symbols,
 				string.format("%.0f", agitator.level.time_left))
-				.. "\n" .. S("Client-Sprache: @1", lang)
+				.. "\n" .. S("Client language: @1", lang)
 		end
-		return false, S("Benutzung: /agitator menu | start <@1> | restart | status | lightdebug",
+		return false, S("Usage: /agitator menu | start <@1> | restart | status | lightdebug",
 			level_range)
 	end,
 })
