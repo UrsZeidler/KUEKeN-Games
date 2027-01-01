@@ -1,0 +1,8 @@
+# ContentDB-Release: nur spielrelevante Dateien ausliefern (Issue #148).
+# Dev-Ordner, Tests und große Original-Quellen bleiben im Repo.
+/.github export-ignore
+/tools export-ignore
+/docs export-ignore
+/.luacheckrc export-ignore
+/mods/*/tests export-ignore
+/minor-changes.md export-ignore
