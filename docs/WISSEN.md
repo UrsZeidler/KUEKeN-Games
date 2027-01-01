@@ -2659,7 +2659,9 @@ Die Wolken erscheinen bei 0, 18, 36 und 54 % der Spruehdauer und leben jeweils
 gilt fuer Wand, Boden und Decke. Alle 0,05 s waechst jede Wolke waehrend der
 ersten 65 % ihrer Lebensdauer von 0,10 auf individuell 0,30–0,38 Nodes. Die
 Opacity blendet in den ersten 18 % ein und in den letzten 42 % aus, mit Maxima
-von 50–60/255. `visual = "upright_sprite"`, `use_texture_alpha = true`,
+von 115–130/255; die ersten beiden Wolken werden per `^[brighten` heller, die
+letzten beiden per `^[multiply:#808080` dunkler gerechnet.
+`visual = "upright_sprite"`, `use_texture_alpha = true`,
 `glow = 2`, `shaded = false`, leere Collisionboxen und `static_save = false`
 gehoeren zur Definition. `spray_effect_stop` entfernt alle Wolken beim
 Symbolende und bei jedem Abbruch sofort. Bei Spruehdauer 0 entstehen weder
