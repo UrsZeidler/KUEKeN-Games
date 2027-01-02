@@ -16,8 +16,8 @@ do
   --    config.reload(), danach mit Original-Get erneut laden.
   local old_get = minetest.settings.get
   minetest.settings.get = function(_, key)
-    if key == "tag_agitator.police_sight_range" then return "17.9" end
-    if key == "tag_agitator.police_patrol_speed" then return "2.75" end
+    if key == "agitator_tag.police_sight_range" then return "17.9" end
+    if key == "agitator_tag.police_patrol_speed" then return "2.75" end
     return nil
   end
   TagAgitator.config.reload()
@@ -44,7 +44,7 @@ do
 
   -- 4) police_move: face_towards mit Ziel == Position (Z38-39)
   local n4 = #objects_list
-  local cop4 = minetest.add_entity({x=5100, y=1, z=5100}, "tag_agitator:police")
+  local cop4 = minetest.add_entity({x=5100, y=1, z=5100}, "agitator_tag:police")
   local ent4 = cop4:get_luaentity()
   ent4.state = "PATROL"
   cop4:set_yaw(1.234)
@@ -61,7 +61,7 @@ do
   --    (Z73-74). dtime 0 -> perceive_acc 0 < PERCEPTION_INTERVAL (0.2),
   --    der Neu-Scan wird uebersprungen, nur der Cache-Pfad laeuft.
   local n5 = #objects_list
-  local cop5 = minetest.add_entity({x=5200, y=1, z=5200}, "tag_agitator:police")
+  local cop5 = minetest.add_entity({x=5200, y=1, z=5200}, "agitator_tag:police")
   local ent5 = cop5:get_luaentity()
   local dead7 = { get_pos = function() return nil end }
   ent5.perceived_player = dead7
@@ -77,13 +77,13 @@ do
 
   -- 6) police on_step ohne Position (Z491)
   local n6 = #objects_list
-  local cop6 = minetest.add_entity({x=5300, y=1, z=5300}, "tag_agitator:police")
+  local cop6 = minetest.add_entity({x=5300, y=1, z=5300}, "agitator_tag:police")
   local ent6 = cop6:get_luaentity()
   ent6.state = "PATROL"
   ent6.waypoints = { vector.new(5300, 1, 5400) }
   ent6.waypoint_index = 1
   cop6.pos = nil
-  local ok6 = pcall(registered_entities["tag_agitator:police"].on_step, ent6, 0.1)
+  local ok6 = pcall(registered_entities["agitator_tag:police"].on_step, ent6, 0.1)
   check("Police: on_step ohne Position crash-frei (Z491)", ok6 == true, tostring(ok6))
   cop6:remove()
   TagAgitator.police.active[cop6] = nil
@@ -122,10 +122,10 @@ do
 
   -- 9) painter on_step ohne Position (Z170)
   local n9 = #objects_list
-  local paint9 = minetest.add_entity({x=5600, y=1, z=5600}, "tag_agitator:painter")
+  local paint9 = minetest.add_entity({x=5600, y=1, z=5600}, "agitator_tag:painter")
   local ent9 = paint9:get_luaentity()
   paint9.pos = nil
-  local ok9 = pcall(registered_entities["tag_agitator:painter"].on_step, ent9, 0.1)
+  local ok9 = pcall(registered_entities["agitator_tag:painter"].on_step, ent9, 0.1)
   check("Painter: on_step ohne Position crash-frei (Z170)", ok9 == true, tostring(ok9))
   paint9:remove()
   trim_objects(n9)
@@ -172,7 +172,7 @@ do
   for i = n10 + 1, #objects_list do
     local o = objects_list[i]
     local e = o and o:get_luaentity()
-    if e and e.name == "tag_agitator:police" and not o.removed then cop10 = o end
+    if e and e.name == "agitator_tag:police" and not o.removed then cop10 = o end
   end
   local wps10 = cop10 and cop10:get_luaentity().waypoints
   local origin98 = agitator_mapgen.level_origin(98)
@@ -206,7 +206,7 @@ do
 
   -- 11) commands: Spawn-Fehlermeldung (Z35). Der Stub-add_entity liefert
   --     nie nil, daher white-box auf schlagende Entity-Erzeugung.
-  local cmd7 = registered_chatcommands["tag_agitator"]
+  local cmd7 = registered_chatcommands["agitator_tag"]
   local old_add7 = minetest.add_entity
   minetest.add_entity = function(...) return nil end
   local ok11, msg11 = cmd7.func("urs", "spawn 100 1 200")

@@ -13,8 +13,8 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   **menu.lua** (Level-Menue) — alle drei aus init.lua ausgelagert),
   agitator_mapgen, agitator_nodes,
   agitator_npcs (init.lua + **wander.lua** — Bewegung/Wandern aus
-  init.lua ausgelagert), tag_agitator. tag_agitator-Module unter
-  `mods/tag_agitator/src/`: config, detection, police_move (Bewegung/
+  init.lua ausgelagert), agitator_tag. agitator_tag-Module unter
+  `mods/agitator_tag/src/`: config, detection, police_move (Bewegung/
   Pfadpruefung) und police_perception (Sicht/Gehoer) — beide aus
   police.lua ausgelagert —, police (Zustandsmaschine), graffiti,
   **painter_path** (Maler-Wegfindung, aus painter.lua ausgelagert),
@@ -35,7 +35,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   [`minor-changes.md`](../minor-changes.md).
 - **Commit-Stil:** deutsch; Praxis auf `main` ist `Issue #N: ...` bzw.
   `Review PR #N ...: ...` (ältere Commits teils mit Präfix `agitator:`/
-  `tag_agitator:`); niemals `tools/__pycache__/` committen, immer gezielt
+  `agitator_tag:`); niemals `tools/__pycache__/` committen, immer gezielt
   per Pfad adden.
 - **Tests (jeweils aus dem Repo-Root):** Abhängigkeiten mit
   `pip install -r tools/requirements-test.txt` installieren, danach
@@ -113,7 +113,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Cmd-Spawnfehlermeldung und vier Minimap-Guards.
   Danach 100 % Zeilen in config, detection, police_move,
   police_perception, painter_path, hud, sprint, commands,
-  agitator_nodes, tag_agitator/init; verbleibende 38 Zeilen
+  agitator_nodes, agitator_tag/init; verbleibende 38 Zeilen
   sind Load-Zeit-Fallbacks (Dateien vorhanden), der durch
   #15 blockierte Sound-Pfad, defensive Guards oder Hook-
   Artefakte — Begruendung im zugehoerigen PR).
@@ -385,7 +385,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Verhaftung (Tarnung als Passant/-in) und Freilassung.
 - Polizei: 50/50 Geschlecht beim Spawn, Sound-Infrastruktur über
   `register_sound_list` + `play_state_sound` (Settings wie
-  `tag_agitator.police_painter_sound`, Komma-Listen möglich, Ogg only,
+  `agitator_tag.police_painter_sound`, Komma-Listen möglich, Ogg only,
   Verfügbarkeit wird beim Laden geprüft).
 - **Maler** (`src/painter.lua`): Polizist prüft alle 0,5 s Symbols in
   Rufweite (3 Blöcke), ruft dann den Maler + spielt `ich_ruf_den_maler`.
@@ -396,7 +396,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Route, bleibt der erste freie Kandidat mit Direktlauf und Timeout-Fallback.
   Er läuft zum Zielpunkt = Symbol-Front (`pos + dir`, damit er nicht halb in
   der Wand steht), hält < 0,8 Blöcke, übermalt
-  **20 s** (`tag_agitator.painter_paint_time`), entfernt dann Decal +
+  **20 s** (`agitator_tag.painter_paint_time`), entfernt dann Decal +
   Storage + **Level-Score** (`agitator.remove_symbol`). TIMEOUT 60 s
   (malt notfalls aus der Entfernung). Nur der Maler dekrementiert den
   Score. Eine Verhaftung entfernt keine Graffiti und verändert weder
@@ -463,7 +463,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Registry-Eintrag und bei "Sicher"-Alarm weiter. Der Modus zaehlt als
   `is_captured` (Wahrnehmung ignoriert ihn, kein Sprühen/Sprinten/
   Alarm-Auslösen, nicht verhaftbar) und ueberlebt Rejoin via Meta
-  `tag_agitator_captured_mode`. Der Widerstands-Sound beim Schlag
+  `agitator_tag_captured_mode`. Der Widerstands-Sound beim Schlag
   bleibt; `arrest_player` (NPC-Verhaftung) ist unveraendert.
   **Sperr-Niveau (User-Entscheid nach Review PR #64):** wie die
   Passanten-Tarnung — eigene Bewegung gesperrt (speed 0, die Cop-KI
@@ -474,7 +474,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
 - **Passanten rufen die Polizei (Issue #15, Review PR #63):** Schlag eines
   Spielers auf einen Passanten loest `TagAgitator.police.alarm_at` aus
   (Maler-Muster, grosser Radius) und spielt `ich_ruf_die_polizei.ogg` bzw.
-  `ich_ruf_die_polizei_w.ogg` aus `tag_agitator/sounds` (Dateien seit
+  `ich_ruf_die_polizei_w.ogg` aus `agitator_tag/sounds` (Dateien seit
   PR #174 geliefert). Wie der Polizei-Hook sind **gefangene Schlager
   ausgeschlossen** (Review P1: ein Tarn-Spieler darf im Passanten-Kleid
   keinen Alarm ausloesen). Tarn-Spieler als Schlagopfer sind
@@ -564,7 +564,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   Spieler unter der Lobbyhöhe werden auf die Lobby gesetzt; Spieler ab
   dieser Höhe bleiben zunächst an ihrer gespeicherten Position. Neu
   gestartet wird mit `/agitator start <n>`. Graffiti-Decals persistieren
-  über den Mod-Storage und werden beim Start von `tag_agitator` per
+  über den Mod-Storage und werden beim Start von `agitator_tag` per
   `respawn_all()` neu aufgebaut.
   Soll das Level je über Neustarts weiterlaufen, müssen Level-Index,
   Restzeit, Score, `counted_symbols`, Spawn-Marker für Cops/Passanten
@@ -615,7 +615,7 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
 - **#15 Sounds geliefert:** Code fuer „Passanten rufen die Polizei" ist
   gemergt (PR #63, Design siehe oben); die Sound-Dateien
   `ich_ruf_die_polizei.ogg` bzw. `ich_ruf_die_polizei_w.ogg` liegen seit
-  PR #174 in `mods/tag_agitator/sounds/` – der Ruf-Sound spielt, der
+  PR #174 in `mods/agitator_tag/sounds/` – der Ruf-Sound spielt, der
   Fallback im Code bleibt als Absicherung erhalten.
 - **#42 (I18n Chat Server-/Client-Sprache): vom User verworfen**
   (invalide Prämisse, „lassen wir aus") — das GitHub-Issue bleibt offen,
@@ -729,7 +729,7 @@ Zu nah gesprühte Symbole: Log + Chat-Hinweis an den Spieler.
 
 ## Polizei-Wahrnehmung (dokumentiert in Spec Abschnitt 18)
 
-Sehen: 15 Nodes Sichtweite (tag_agitator.police_sight_range), 140 Grad
+Sehen: 15 Nodes Sichtweite (agitator_tag.police_sight_range), 140 Grad
 FOV (police_fov_deg), Sichtlinie via core.line_of_sight auf Augenhoehe
 (+1,6); Sneak reduziert die Sichtweite auf Faktor 0,4 (~6 Nodes).
 Gefangene (is_captured) werden ignoriert. Hoeren:
@@ -758,7 +758,7 @@ am Cop setzt; `patrol_step`/`search_step`/`return_step` lesen ueber
 `current_patrol_speed(self)` — Feld schlaegt globale Config
 `police_patrol_speed`, diese schlaegt Default 2,0. Bewusst pro Entity
 statt modul-global: White-Box-Cops (add_entity) und der
-`/tag_agitator spawn`-Befehl behalten die Config-Fallback-Kette,
+`/agitator_tag spawn`-Befehl behalten die Config-Fallback-Kette,
 Bestands-Checks bleiben unveraendert. Chase-Tempo bleibt bewusst
 global (Issue #91: "erstmal nur Patrol-Tempo"). Level-Dateien sind
 generiert (Reproduzierbarkeits-Unittest): das Meta gehoert in die META-Tabelle
@@ -1824,8 +1824,8 @@ Aktueller Stand: 819/819 Behavior-Checks und 86/86 Unittests (80 Generator-
 und Decoder-Tests plus 6 Coverage-Tests, 270 s); Coverage Funktionen 302/302
 (100 %), Zeilen 5079/5119 (99 %). Es bleiben 40 bekannte Restzeilen;
 `agitator_mapgen/init.lua` ist mit 1101/1105, `agitator_nodes/init.lua` mit
-223/223, `agitator_npcs/init.lua` mit 149/160, `tag_agitator/src/police.lua`
-mit 566/579 und `tag_agitator/src/graffiti.lua` mit 327/331 Zeilen erfasst.
+223/223, `agitator_npcs/init.lua` mit 149/160, `agitator_tag/src/police.lua`
+mit 566/579 und `agitator_tag/src/graffiti.lua` mit 327/331 Zeilen erfasst.
 Luacheck meldet 0 Warnungen/0 Fehler in 25 Dateien, Pyflakes ist sauber und der native
 Lua-Detection-Test besteht 12/12. Der Standard-Coverage-Lauf wurde mit einem
 Timeout von 570 s erfolgreich ausgeführt.
@@ -2167,7 +2167,7 @@ ersten Alarm überschreiben. Bei einem verdächtigten Cop wurde außerdem dessen
 Spielerziel gelöscht, ohne dass die Verdachtsanzeige über den normalen
 `enter_patrol()`-Pfad zurückgesetzt werden konnte.
 
-Die Auswahl in `mods/tag_agitator/src/police.lua` akzeptiert jetzt
+Die Auswahl in `mods/agitator_tag/src/police.lua` akzeptiert jetzt
 ausdrücklich nur noch `ent.state == STATE.PATROL`. `SUSPICIOUS`, `CHASE` und
 `RETURN` werden nicht umgeleitet; die übrige Alarm-, Anfahrts- und Suchlogik
 ist unverändert. Damit bleibt auch die HUD-Buchhaltung eines nicht
@@ -2416,7 +2416,7 @@ Playtest offen; es gab keine native Ausführung durch den Agenten.
 Issue #124 bereinigt sechs Metadaten- und Robustheitskanten ohne Änderung am
 Gameplay der Node-Gruppen: Der `agitator_nodes`-Header beschreibt die
 Standardgruppe jetzt als mit Spitzhacken abbaubar und verweist auf
-überschreibende Spezial-Nodes. `tag_agitator/mod.conf` nutzt wie `game.conf`
+überschreibende Spezial-Nodes. `agitator_tag/mod.conf` nutzt wie `game.conf`
 Luanti 5.17 und entfernt die ungenutzte `default`-Dependency; die Mod-Doku
 beschreibt nur noch die gepflegte Spielmod-Fassung. Das FOV-Setting ist auf
 10–180 Grad begrenzt. Ein leeres Level-Menü liefert einen erklaerenden
@@ -2523,7 +2523,7 @@ erreichte 311/311 Funktionen (100 %) und 5500/5542 Zeilen (99 %);
 Issue #126 bündelt den statischen Doku-Drift-Schutz in `tools/test_docs.py`.
 Fünf Tests prüfen jetzt: Leveldateien gegen die README-Tabelle und die
 zahlfreie `game.conf`-Beschreibung; alle 33 Setting-Aufrufe gegen Typ und
-Default in `settingtypes.txt` und `mods/tag_agitator/README.md`; neun explizit
+Default in `settingtypes.txt` und `mods/agitator_tag/README.md`; neun explizit
 gelistete Polizei-/Suchkonstanten gegen `TECHNISCHES_SPEC.md`; sämtliche von
 `load_levels()` gelesenen Meta-Schlüssel gegen die Lua-Kartenlegende; sowie
 Skins-Schlüssel und jeden Lua-`ground`-Buchstaben gegen die Python-Minimap-
@@ -2676,7 +2676,7 @@ waren damit bestaetigt, aber sie wirkte wie eine zentrierte, dunkler werdende
 Scheibe. Die erste Vier-Wolken-Fassung aus 9e4353e zeigte im nativen GIF
 versetzte Wolken und ihr Ausblenden, wurde gegen Ende aber zu schwach. Die
 aktuelle Fassung verlaengert deshalb die Lebensdauer der vier Entities
-`tag_agitator:spray_cloud` und erhoeht ihre Deckkraft leicht.
+`agitator_tag:spray_cloud` und erhoeht ihre Deckkraft leicht.
 
 Die Wolken erscheinen bei 0, 18, 36 und 54 % der Spruehdauer und leben jeweils
 85 % davon. Deterministische Offsets in den Tangentialachsen verteilen sie um
@@ -2702,7 +2702,7 @@ Die Abbruchtests pruefen auch mehrere gleichzeitig aktive Wolken und das
 Ausbleiben neuer Entities nach dem Cleanup. Zwei Generator-Tests pruefen
 Reproduktion, Symmetrie, Transparenz, Alpha-Abfall und mittlere Deckkraft.
 
-Zur nativen Fehlersuche aktiviert `/tag_agitator debug` weiterhin einen gelben
+Zur nativen Fehlersuche aktiviert `/agitator_tag debug` weiterhin einen gelben
 Einzelpunkt bei `dir * 1.0` und einen gelben Kontroll-Spawner bei `dir * 1.5`.
 Die `Spray-Debug`-Chat-/Logzeile meldet `main=cloud` oder `main=off`,
 Kontroll-ID, Position und Duration. Diese Kontrollpartikel dienen nur der

@@ -32,7 +32,7 @@ local function place_newcomer(player)
 end
 
 minetest.register_on_newplayer(function(player)
-	player:get_inventory():add_item("main", "tag_agitator:spray_can")
+	player:get_inventory():add_item("main", "agitator_tag:spray_can")
 	place_newcomer(player)
 end)
 
@@ -330,8 +330,8 @@ minetest.register_on_joinplayer(function(player)
 	-- Dose nachreichen, wenn sie verloren ging (gedroppt/despawnt):
 	-- ohne Dose kann der Spieler bis zum naechsten Levelstart nicht
 	-- mitsprühen (Issue #45). contains_item verhindert Duplikate.
-	if not player:get_inventory():contains_item("main", "tag_agitator:spray_can") then
-		player:get_inventory():add_item("main", "tag_agitator:spray_can")
+	if not player:get_inventory():contains_item("main", "agitator_tag:spray_can") then
+		player:get_inventory():add_item("main", "agitator_tag:spray_can")
 	end
 	if agitator.level.running then
 		update_hud(player)

@@ -255,9 +255,9 @@ i18n: .en.tr entfernt: agitator_core
 i18n: .de.tr vorhanden: agitator_nodes
 i18n: textdomain-Zeile (de): agitator_nodes
 i18n: .en.tr entfernt: agitator_nodes
-i18n: .de.tr vorhanden: tag_agitator
-i18n: textdomain-Zeile (de): tag_agitator
-i18n: .en.tr entfernt: tag_agitator
+i18n: .de.tr vorhanden: agitator_tag
+i18n: textdomain-Zeile (de): agitator_tag
+i18n: .en.tr entfernt: agitator_tag
 Gefangen: Spruehen blockiert
 Gefangen: nach Freilassung sprueht es wieder
 Abstand Level 1: Test-Punkte gefunden
@@ -487,7 +487,7 @@ Cop-KI: Level-Reset synchronisiert Chase (#16, Review P2)
 Maler: Gefangener Schlager ohne Alarm (Review #64)
 Maler: Cop-Schlager ohne Alarm (Review #64)
 Maler: Normaler Schlager alarmiert weiter (Review #64)
-Cmd: /tag_agitator registriert
+Cmd: /agitator_tag registriert
 Cmd: spawn legt Patrouille an
 Cmd: spawn mit ungueltigen Koordinaten abgelehnt
 Cmd: cleargraffiti raeumt alle Symbole

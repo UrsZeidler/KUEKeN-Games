@@ -6,7 +6,7 @@
 -- Engine-Warnung "Undeclared global variable" beim Start aus.
 TagAgitator = rawget(_G, "TagAgitator") or {}
 
-local modpath = minetest.get_modpath("tag_agitator")
+local modpath = minetest.get_modpath("agitator_tag")
 
 dofile(modpath .. "/src/config.lua")
 dofile(modpath .. "/src/detection.lua")
@@ -28,4 +28,4 @@ minetest.register_on_shutdown(function()
 	TagAgitator.graffiti.persist()
 end)
 
-minetest.log("action", "[tag_agitator] geladen")
+minetest.log("action", "[agitator_tag] geladen")

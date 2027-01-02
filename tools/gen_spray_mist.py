@@ -7,7 +7,7 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-TEX_DIR = ROOT / "mods" / "tag_agitator" / "textures"
+TEX_DIR = ROOT / "mods" / "agitator_tag" / "textures"
 TEXTURE = "spray_mist.png"
 SIZE = 32
 COLOR = (96, 96, 96)

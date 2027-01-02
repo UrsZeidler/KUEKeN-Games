@@ -6,7 +6,7 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCE = ROOT / "mods" / "tag_agitator" / "textures" / "spray_can.png"
+SOURCE = ROOT / "mods" / "agitator_tag" / "textures" / "spray_can.png"
 TEX_DIR = SOURCE.parent
 FRAMES = (
     (-18, -6, 0),

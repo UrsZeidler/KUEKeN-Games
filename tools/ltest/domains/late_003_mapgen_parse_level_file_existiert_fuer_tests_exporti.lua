@@ -151,7 +151,7 @@ do
   players_list = { victim }
   players_by_name["arrestopfer"] = victim
   local cop_o = minetest.add_entity({x = 5300, y = 1, z = 0},
-    "tag_agitator:police")
+    "agitator_tag:police")
   local cop = cop_o and cop_o:get_luaentity()
   if cop then
     cop.state = "CHASE"
@@ -177,7 +177,7 @@ do
 end
 
 do
-  -- Issue #37: clear_all (z. B. /tag_agitator cleargraffiti) muss den
+  -- Issue #37: clear_all (z. B. /agitator_tag cleargraffiti) muss den
   -- Score mit zuruecksetzen - sonst zaehlen neu gespruehte Symbole
   -- doppelt und loesen einen vorzeitigen Sieg aus. Repro: 3 Symbole
   -- zaehlen, clear_all, 1 neues Symbol -> darf 1 zaehlen, nicht 4.
@@ -246,11 +246,11 @@ do
   agitator.level.time_locked = false
   local p1 = join_player("dose_test", {x = -288, y = 1, z = -288})
   check("Join: Dose wird nachgereicht (#45)",
-    p1:get_inventory():contains_item("main", "tag_agitator:spray_can") == true,
+    p1:get_inventory():contains_item("main", "agitator_tag:spray_can") == true,
     "keine Dose im Inventar")
   for _, f in ipairs(registered_on_join) do f(p1) end
   check("Join: Rejoin mit Dose bleibt konsistent (#45)",
-    p1:get_inventory():contains_item("main", "tag_agitator:spray_can") == true,
+    p1:get_inventory():contains_item("main", "agitator_tag:spray_can") == true,
     "Dose nach Rejoin weg?")
 
   -- #39a: Rejoiner mitten im laufenden Level.

@@ -6,7 +6,7 @@ do
   -- Luft-Welt (vm_last = nil): ueber Boden waere jede Zelle im Stub
   -- "blocked" (register_node hat keinen liquidtype-Default, siehe
   -- WISSEN.md), die Bewegung kaeme nicht zustande.
-  local police_def = registered_entities["tag_agitator:police"]
+  local police_def = registered_entities["agitator_tag:police"]
   local saved_plist = players_list
   local saved_vm = vm_last
   local saved_patrol = TagAgitator.config.police_patrol_speed
@@ -19,7 +19,7 @@ do
   -- Config tatsaechlich gelesen wird.
   local function cop_vel_z(speed_cfg)
     TagAgitator.config.police_patrol_speed = speed_cfg
-    local o = minetest.add_entity({x=5000, y=1, z=5000}, "tag_agitator:police")
+    local o = minetest.add_entity({x=5000, y=1, z=5000}, "agitator_tag:police")
     local e = o and o:get_luaentity()
     if not e then return nil end
     e.waypoints = { vector.new(5000, 1, 5010) }
@@ -49,7 +49,7 @@ do
   local saved_saf = TagAgitator.police.sound_available_female
   TagAgitator.police.sound_available = {}
   TagAgitator.police.sound_available_female = {}
-  local o2 = minetest.add_entity({x=5000, y=1, z=5000}, "tag_agitator:police")
+  local o2 = minetest.add_entity({x=5000, y=1, z=5000}, "agitator_tag:police")
   local e2 = o2 and o2:get_luaentity()
   local ok2, state2, silent2 = false, nil, false
   if e2 then

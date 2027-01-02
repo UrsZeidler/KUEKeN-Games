@@ -67,9 +67,9 @@
     local glass_target9 = vector.new(glass_above9.x, 1, glass_above9.z)
     local no_cop_called9 = TagAgitator.police.shop_alarm_at(glass_target9)
     local near_obj9 = minetest.add_entity(
-      vector.new(glass_target9.x + 4, 1, glass_target9.z), "tag_agitator:police")
+      vector.new(glass_target9.x + 4, 1, glass_target9.z), "agitator_tag:police")
     local far_obj9 = minetest.add_entity(
-      vector.new(glass_target9.x + 20, 1, glass_target9.z), "tag_agitator:police")
+      vector.new(glass_target9.x + 20, 1, glass_target9.z), "agitator_tag:police")
     local near9 = near_obj9:get_luaentity()
     local far9 = far_obj9:get_luaentity()
     near9.state, far9.state = "PATROL", "PATROL"
@@ -96,7 +96,7 @@
 
     near_obj9:set_pos(vector.new(glass_target9.x, 1, glass_target9.z + 1))
     math.random = function() return 0.5 end
-    registered_entities["tag_agitator:police"].on_step(near9, 0.1)
+    registered_entities["agitator_tag:police"].on_step(near9, 0.1)
     local shop_search_ok9 = near9.searching == true and near9.search_target ~= nil
       and vector.distance(near9.last_known, glass_target9) < 0.01
     check("Level 9 Mall: Alarmierter Cop sucht um das Schaufenster", shop_search_ok9,
@@ -151,9 +151,9 @@
     players_list = { suspicion_player9 }
     players_by_name["mall_shop_suspicious"] = suspicion_player9
     local suspicion_obj9 = minetest.add_entity(
-      suspicion_base9, "tag_agitator:police")
+      suspicion_base9, "agitator_tag:police")
     local idle_obj9 = minetest.add_entity(
-      vector.new(suspicion_base9.x, 1, suspicion_base9.z + 20), "tag_agitator:police")
+      vector.new(suspicion_base9.x, 1, suspicion_base9.z + 20), "agitator_tag:police")
     local suspicion9 = suspicion_obj9:get_luaentity()
     local idle9 = idle_obj9:get_luaentity()
     suspicion9.state, idle9.state = "PATROL", "PATROL"

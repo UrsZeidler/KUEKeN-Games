@@ -1,8 +1,8 @@
 -- TagAgitator – Chatcommands
--- /tag_agitator spawn <x> <y> <z> | cleargraffiti | reload | debug
+-- /agitator_tag spawn <x> <y> <z> | cleargraffiti | reload | debug
 
-local S = minetest.get_translator("tag_agitator")
-minetest.register_chatcommand("tag_agitator", {
+local S = minetest.get_translator("agitator_tag")
+minetest.register_chatcommand("agitator_tag", {
 	params = "spawn <x> <y> <z> | cleargraffiti | reload | debug",
 	description = S("TagAgitator administration (patrols, graffiti, configuration)"),
 	privs = { server = true },
@@ -20,7 +20,7 @@ minetest.register_chatcommand("tag_agitator", {
 			-- Patrouille an falscher Position spawnen (Review PR #65 P2).
 			local x, y, z = tonumber(xs), tonumber(ys), tonumber(zs)
 			if not x or not y or not z then
-				return false, S("Usage: /tag_agitator spawn <x> <y> <z>")
+				return false, S("Usage: /agitator_tag spawn <x> <y> <z>")
 			end
 			local pos = vector.new(x, y, z)
 			local d = TagAgitator.config.get("patrol_rect_size", 10,
@@ -52,7 +52,7 @@ minetest.register_chatcommand("tag_agitator", {
 				tostring(TagAgitator.config.get("debug", false)))
 
 		else
-			return false, S("Unknown subcommand. Usage: /tag_agitator spawn " ..
+			return false, S("Unknown subcommand. Usage: /agitator_tag spawn " ..
 				"<x> <y> <z> | cleargraffiti | reload | debug")
 		end
 	end,

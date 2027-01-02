@@ -13,7 +13,7 @@ do
 local stamina_label = nil
 for k = 1, (urs.hud_n or 0) do
   local def = urs["hud"..k]
-  if def and def.name == "tag_agitator_stamina_label"
+  if def and def.name == "agitator_tag_stamina_label"
       and def.text and def.text:find("%%") then
     stamina_label = def.text
   end
@@ -53,7 +53,7 @@ check("Gefangen: Physik eingefroren", (urs.physics or {}).speed == 0,
 check("Gefangen: Passanten-Optik", urs.props and urs.props.mesh == "person.b3d",
   tostring(urs.props and urs.props.mesh))
 check("Gefangen: Meta gesetzt",
-  urs:get_meta():get_string("tag_agitator_captured") ~= "")
+  urs:get_meta():get_string("agitator_tag_captured") ~= "")
 check("Gefangen: keine erneute Verhaftung",
   TagAgitator.police.arrest_player(urs) == false)
 -- Verhaftung snappt sofort auf die Spieler-Anker-Hoehe (Oberflaeche
@@ -128,7 +128,7 @@ end
  captured_hud = false
 for k = 1, (urs.hud_n or 0) do
   local def = urs["hud"..k]
-  if def and def.name == "tag_agitator_captured_fg" then captured_hud = true end
+  if def and def.name == "agitator_tag_captured_fg" then captured_hud = true end
 end
 check("Gefangen: Balken sichtbar", captured_hud)
 
@@ -143,7 +143,7 @@ check("Gefangen: Optik restauriert",
 check("Gefangen: Physik wieder frei", (urs.physics or {}).speed == 1.0,
   tostring((urs.physics or {}).speed))
 check("Gefangen: Meta geloescht",
-  urs:get_meta():get_string("tag_agitator_captured") == "")
+  urs:get_meta():get_string("agitator_tag_captured") == "")
 TagAgitator.graffiti.clear_all()
 
 -- Frei durch Ablauf der Absitzzeit (debug_state spult vor)
@@ -197,7 +197,7 @@ file_exists = function(p)
 end
  npcs_tx = minetest.get_modpath("agitator_npcs") .. "/textures/"
  core_tx = minetest.get_modpath("agitator_core") .. "/textures/"
- tag_tx = minetest.get_modpath("tag_agitator") .. "/textures/"
+ tag_tx = minetest.get_modpath("agitator_tag") .. "/textures/"
 check("Weibliche Skins vorhanden",
   file_exists(npcs_tx .. "agitator_person_sad_f_1.png")
   and file_exists(npcs_tx .. "agitator_person_happy_f_1.png")
@@ -299,7 +299,7 @@ for i = 1, 20 do
   if not painter then
     for _, o in ipairs(objects_list) do
       local e = o:get_luaentity()
-      if e.name == "tag_agitator:painter" then painter = e end
+      if e.name == "agitator_tag:painter" then painter = e end
     end
   end
 end

@@ -2,7 +2,7 @@
 -- Spruehdose, Sprueh-Vorgang mit Abbruch bei Schaden, Decal-Entities,
 -- Anti-Spam-Regel und Persistenz ueber mod_storage.
 
-local S = minetest.get_translator("tag_agitator")
+local S = minetest.get_translator("agitator_tag")
 TagAgitator.graffiti = {}
 
 TagAgitator.graffiti.storage = {}
@@ -21,7 +21,7 @@ local SOUND_MAX_HEAR_DISTANCE = 25
 -- waere sonst am Block der Start-Blickrichtung, egal wohin man schaut).
 local SPRAY_TURN_ABORT = math.rad(30)
 
-local symbol_path = minetest.get_modpath("tag_agitator") .. "/textures/symbol_100mm.png"
+local symbol_path = minetest.get_modpath("agitator_tag") .. "/textures/symbol_100mm.png"
 local file = io.open(symbol_path, "r")
 local decal_texture
 if file then
@@ -29,7 +29,7 @@ if file then
 	decal_texture = SYMBOL_TEXTURE
 else
 	decal_texture = FALLBACK_TEXTURE
-	minetest.log("warning", "[tag_agitator] textures/symbol_100mm.png fehlt – " ..
+	minetest.log("warning", "[agitator_tag] textures/symbol_100mm.png fehlt – " ..
 		"verwende Fallback-Textur.")
 end
 
@@ -37,7 +37,7 @@ local function sound_file_exists(name)
 	if name == "" then
 		return false
 	end
-	local path = minetest.get_modpath("tag_agitator") .. "/sounds/" .. name .. ".ogg"
+	local path = minetest.get_modpath("agitator_tag") .. "/sounds/" .. name .. ".ogg"
 	local sound_file = io.open(path, "rb")
 	if sound_file then
 		sound_file:close()
@@ -108,7 +108,7 @@ local function viewmodel_start(job, user, itemstack)
 		stack = user:get_wielded_item()
 	end
 	if not stack or not stack.get_meta or not stack.get_name
-			or stack:get_name() ~= "tag_agitator:spray_can" then
+			or stack:get_name() ~= "agitator_tag:spray_can" then
 		return
 	end
 	local list = user:get_wield_list()
@@ -248,7 +248,7 @@ local function spray_effect_start(job, pos, dir, duration)
 				else
 					if not cloud.object then
 						cloud.object = minetest.add_entity(vector.add(center, cloud.offset),
-							"tag_agitator:spray_cloud")
+							"agitator_tag:spray_cloud")
 						if cloud.object then
 							cloud.object:set_rotation(rotation)
 						else
@@ -344,14 +344,14 @@ local function spray_effect_debug(job, name, pos, dir, duration)
 		main_state, tostring(control_id),
 		minetest.pos_to_string(center), tostring(duration))
 	minetest.chat_send_player(name, message)
-	minetest.log("info", "[tag_agitator] " .. message)
+	minetest.log("info", "[agitator_tag] " .. message)
 end
 
 local function pos_key(pos)
 	return minetest.pos_to_string(pos)
 end
 
-minetest.register_entity("tag_agitator:spray_cloud", {
+minetest.register_entity("agitator_tag:spray_cloud", {
 	initial_properties = {
 		physical = false,
 		collisionbox = { 0, 0, 0, 0, 0, 0 },
@@ -365,7 +365,7 @@ minetest.register_entity("tag_agitator:spray_cloud", {
 	},
 })
 
-minetest.register_entity("tag_agitator:graffiti_decal", {
+minetest.register_entity("agitator_tag:graffiti_decal", {
 	initial_properties = {
 		physical = false,
 		collisionbox = { 0, 0, 0, 0, 0, 0 },
@@ -387,7 +387,7 @@ minetest.register_entity("tag_agitator:graffiti_decal", {
 })
 
 function TagAgitator.graffiti.spawn_decal(pos, dir, texture)
-	local obj = minetest.add_entity(pos, "tag_agitator:graffiti_decal",
+	local obj = minetest.add_entity(pos, "agitator_tag:graffiti_decal",
 		texture or decal_texture)
 	if obj then
 		obj:set_rotation(decal_rotation(dir))
@@ -408,7 +408,7 @@ function TagAgitator.graffiti.load()
 		if ok and type(result) == "table" then
 			TagAgitator.graffiti.storage = result
 		else
-			minetest.log("warning", "[tag_agitator] Gespeicherte Graffiti konnten " ..
+			minetest.log("warning", "[agitator_tag] Gespeicherte Graffiti konnten " ..
 				"nicht gelesen werden – Start mit leerem Speicher.")
 		end
 	end
@@ -569,7 +569,7 @@ minetest.register_globalstep(function()
 				-- Dose aus der Hand gelegt (Slot gewechselt)? Abbruch.
 				local stack = p:get_wielded_item()
 				local wield_ok = stack
-					and stack:get_name() == "tag_agitator:spray_can"
+					and stack:get_name() == "agitator_tag:spray_can"
 				-- Deutlich gedreht? Abbruch (Ziel waere sonst der
 				-- Start-Block, egal wohin man nun schaut).
 				local dyaw = math.abs(p:get_look_horizontal()
@@ -716,7 +716,7 @@ function TagAgitator.graffiti.on_use_spray(itemstack, user, pointed_thing,
 	return itemstack
 end
 
-minetest.register_craftitem("tag_agitator:spray_can", {
+minetest.register_craftitem("agitator_tag:spray_can", {
 	description = S("Spray can (symbol)"),
 	inventory_image = "spray_can.png",
 	wield_image = {

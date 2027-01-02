@@ -67,6 +67,6 @@ Herzstück des Spiels K-Agitator: verwaltet den Level-Ablauf über allen anderen
 ## Abhängigkeiten
 
 Depends auf alle anderen Mods (`agitator_nodes`, `agitator_mapgen`,
-`agitator_npcs`, `tag_agitator`) und lädt deshalb zuletzt.
+`agitator_npcs`, `agitator_tag`) und lädt deshalb zuletzt.
 
 Details: `../../docs/TECHNISCHES_SPEC.md`.

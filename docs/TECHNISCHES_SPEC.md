@@ -1,7 +1,7 @@
 # Agitator – Technisches Spec & Fallstricke
 
 Dieses Dokument bündelt die technischen Grundlagen und die Fallstricke, die bei der
-Entwicklung der Mod `tag_agitator` und des Spiels `agitator` (Minetest/Luanti 5.17+)
+Entwicklung der Mod `agitator_tag` und des Spiels `agitator` (Minetest/Luanti 5.17+)
 aufgetreten sind. Ziel: Bugs wie „leeres Mesh", „Illegal frame number",
 „attempt to call global (a nil value)" oder „Could not load image" nicht ein
 zweites Mal debuggen zu müssen.
@@ -24,8 +24,8 @@ src/hud.lua       – Alarm-, Sprüh-, Sprint- und Captured-HUD
 src/sprint.lua    – Sprint-Geschwindigkeit, Ausdauer und Erholung
 src/cop_ai.lua    – Spieler-Cop-KI (#16) + Bewegungs-Helper, aus captured.lua ausgelagert
 src/captured.lua  – Passanten-Tarnung, Cop-Modus (#16), Wandern und Freilassung
-src/commands.lua  – Chatcommand /tag_agitator (spawn, cleargraffiti, ...)
-mods/tag_agitator/tools/generate_police_b3d.py – Erzeugt models/police.b3d aus models/police.obj
+src/commands.lua  – Chatcommand /agitator_tag (spawn, cleargraffiti, ...)
+mods/agitator_tag/tools/generate_police_b3d.py – Erzeugt models/police.b3d aus models/police.obj
 mods/agitator_npcs/wander.lua – Passanten-Bewegung/Wandern (aus agitator_npcs/init.lua ausgelagert)
 tools/behavior_test.py – Lupa-Verhaltenstests (Mechaniken + Asset-/Meta-Checks; Stand siehe WISSEN.md)
 tools/coverage.py – Coverage-Messung (Funktionen + Zeilen je Moduldatei)
@@ -40,7 +40,7 @@ verwenden den Default. `0` gilt nur mit ausdrücklichem
 `{ allow_zero = true }`; sonst wird ebenfalls der Default verwendet.
 `{ min = ... }` ergänzt eine Untergrenze. `false` und leere Strings bleiben
 gültig. Die acht Settings mit erlaubtem `0` und ihrer jeweiligen Bedeutung
-sind in `mods/tag_agitator/settingtypes.txt` und im Mod-README dokumentiert.
+sind in `mods/agitator_tag/settingtypes.txt` und im Mod-README dokumentiert.
 
 ---
 
@@ -95,7 +95,7 @@ allgemeine Blitz3D-Dokumentation, die in Details abweicht.
 ### 2.3 Checks nach jeder Modelländerung
 
 1. Aus dem Repo-Root:
-   `python3 mods/tag_agitator/tools/generate_police_b3d.py mods/tag_agitator/models/police.obj mods/tag_agitator/models/police.b3d`
+   `python3 mods/agitator_tag/tools/generate_police_b3d.py mods/agitator_tag/models/police.obj mods/agitator_tag/models/police.b3d`
 2. Struktur-Validierung (Chunk-Struktur, alle Frames ≥ 1, Knoten/Verts/Tris/
    Bindings zählen).
 3. Runtime-Stub (lupa): on_activate → Idle@15, PATROL → walk@20,
@@ -255,7 +255,7 @@ den State-Funktionen definiert → beim ersten Aufruf
 - **Ruhige Dose und Sprüh-Nebel (Issue #101):** Der Phasenwechsel ruft
   weiterhin `wobble_stop` auf und restauriert dadurch die statische
   Basis-`wield_image` aus #99; nur die Schüttelphase animiert. `spray_effect_start`
-  plant für `duration > 0` vier Entities `tag_agitator:spray_cloud` um
+  plant für `duration > 0` vier Entities `agitator_tag:spray_cloud` um
   `node_pos + face_dir * DECAL_OFFSET`. Deterministische Offsets in den
   Tangentialachsen und der gemeinsame `decal_rotation`-Helper verhindern eine
   einzelne zentrierte Scheibe und orientieren Wand, Boden und Decke wie das Decal.
@@ -274,7 +274,7 @@ den State-Funktionen definiert → beim ersten Aufruf
   `spray_mist.png^[opacity:<wert>]`-Textur bei jedem Update. `spray_effect_stop`
   entfernt alle Wolken beim Symbolende und in `cancel_spray_name` sofort. Bei
   Sprühdauer 0 entstehen weder Entities noch Effekt-Timer.
-- **Native Partikel-Diagnose:** Mit `tag_agitator.debug` erzeugt
+- **Native Partikel-Diagnose:** Mit `agitator_tag.debug` erzeugt
   `spray_effect_debug` ausschließlich für die Diagnose einen eine Sekunde
   lebenden gelben Einzelpunkt bei `dir * 1.0` über `add_particle` und einen
   gelben Kontroll-Spawner bei `dir * 1.5` mit 20 Partikeln. Eine Chat- und
@@ -352,11 +352,11 @@ Fallstricke:
 
 ## 8. Naming & Umbenennungen
 
-- Luanti-Modnamen erlauben nur `[a-z0-9_]` – deshalb `lunati` → `tag_agitator`
+- Luanti-Modnamen erlauben nur `[a-z0-9_]` – deshalb `lunati` → `agitator_tag`
   (Titel in mod.conf darf „Tag-Agitator" sein).
 - Bei einer Umbenennung überall anfassen: Ordner, Node/Item-Präfixe
-  (`tag_agitator:`), Global (`TagAgitator`), Settings (`tag_agitator.*`),
-  Chatcommand (`/tag_agitator`), Textdomain, Weltspezifische
+  (`agitator_tag:`), Global (`TagAgitator`), Settings (`agitator_tag.*`),
+  Chatcommand (`/agitator_tag`), Textdomain, Weltspezifische
   Einstellungen + Inventar-Gegenstände in bestehenden Welten müssen manuell
   migriert werden.
 - Dateinamen der Sounds werden 1:1 als Settings-Wert genutzt – Tippfehler in
@@ -1028,12 +1028,12 @@ Hi-Res-Details kommen hinzu; die Polizei-Skins rendert
   Bereichsargumente (`vm:calc_lighting(min, max)`), sonst warnt die Engine
   („calc_lighting called for a non-mapgen VoxelManip object“).
 
-### 12.8 Sprint-Ausdauer (tag_agitator/sprint.lua)
+### 12.8 Sprint-Ausdauer (agitator_tag/sprint.lua)
 
-- Ausdauer in **Blöcken** (Setting `tag_agitator.sprint_stamina`, Default 50):
+- Ausdauer in **Blöcken** (Setting `agitator_tag.sprint_stamina`, Default 50):
   Verbrauch = tatsächlich gerannter xz-Weg pro Schritt; Stillstehen mit
   gedrückter Taste verbraucht nichts. Erholung: volle Ausdauer in
-  `tag_agitator.sprint_recover_time` Sekunden (Default 15).
+  `agitator_tag.sprint_recover_time` Sekunden (Default 15).
 - Erschöpfung sperrt den Sprint bis 20 % Erholung (`RESTART_FRACTION`),
   sonst flackert der Speed an der 0-Grenze.
 - **Verbrauch pro Schritt begrenzen** (`min(moved, dtime * 10)`): Teleports
@@ -1075,7 +1075,7 @@ Ergänzend zu Abschnitt 11:
 ## 14. Gefangenenzustand (Passanten-Tarnung)
 
 Wird ein Spieler von einer Patrouille geschnappt (`police.arrest_player`),
-wird er zum Passanten (`tag_agitator/src/captured.lua`):
+wird er zum Passanten (`agitator_tag/src/captured.lua`):
 
 - **Optik/Physik:** `set_properties` auf `person.b3d` mit zufälliger
   trauriger Passant-Textur, `physics_override speed = 0` (keine eigene
@@ -1098,8 +1098,8 @@ wird er zum Passanten (`tag_agitator/src/captured.lua`):
   setzte sie direkt in die Schwebehoehe - die Verhaftung snappt deshalb
   sofort. Mesh-Seite ist nicht die Ursache: person.b3d und
   agitator_player.b3d sind byteidentisch.
-- **Freilassung:** nach `tag_agitator.captured_time` (Default 180 s) oder,
-  wenn er innerhalb `tag_agitator.captured_symbol_radius` (Default 3 Blöcke)
+- **Freilassung:** nach `agitator_tag.captured_time` (Default 180 s) oder,
+  wenn er innerhalb `agitator_tag.captured_symbol_radius` (Default 3 Blöcke)
   an einem gesprühten Symbol vorbeikommt (Abgleich mit
   `TagAgitator.graffiti.storage`). Offline-Spieler mit abgelaufener
   Absitzzeit werden im Globalstep aus der `captured`-Tabelle entfernt
@@ -1139,7 +1139,7 @@ nicht festgenommen, sondern selbst zum Polizisten
   Dauer `captured_time` + 60 s, Start am Schlagort (kein Teleport).
 - **Ende:** nur nach Zeit oder Level-Reset (`release_all`) — keine
   Symbol-Befreiung (User-Entscheid). Rejoin ueber Meta
-  `tag_agitator_captured_mode`.
+  `agitator_tag_captured_mode`.
 - **Cop-KI** (`cop_ai_step`, Globalstep-Dispatch bei `mode == "cop"`):
   Spiegelung von `police.lua` `chase_step`, vereinfacht um Stuck-
   Erkennung/Suchschleifen. Zustaende `patrol` (Level-Route via
@@ -1191,7 +1191,7 @@ Weibliche Varianten tragen `_f` im Dateinamen:
   Haut), normale Varianten parallel dazu.
 - Spieler: `agitator_core/textures/agitator_player_hoodie_f.png` (Petrol-
   Hoodie, Haar unter der Kapuze).
-- Polizei: `tag_agitator/textures/police_skin_f.png` – wird per
+- Polizei: `agitator_tag/textures/police_skin_f.png` – wird per
   Pixel-Operation aus `police_skin.png` abgeleitet (Haarfarbe, langes Haar,
   Lippen), damit der SVG-Umweg entfällt. Neuer PNG-Reader `read_png` im
   Generator (Filter 0-4, 8-bit RGBA).
@@ -1237,17 +1237,17 @@ würfelt das Geschlecht jedes Mal neu, Tests setzen `female` erst danach.
 ## 16. Maler (Symbole werden übertüncht)
 
 Kommt ein Polizist an einem gesprühten Symbol vorbei, ruft er den Maler
-(`tag_agitator/src/painter.lua`):
+(`agitator_tag/src/painter.lua`):
 
 - **Anruf:** Polizist prüft im `on_step` alle 0,5 s
   (`PAINTER_CHECK_INTERVAL`) per `TagAgitator.painter.summon_near(pos)`,
-  ob ein Symbol in Rufweite ist (`tag_agitator.painter_call_radius`,
+  ob ein Symbol in Rufweite ist (`agitator_tag.painter_call_radius`,
   Default 3 Blöcke) – in jedem Zustand, auch auf der Jagd. Pro Symbol nur
   ein Anruf (`summoned`-Tabelle nach Symbol-Key). Bei erfolgreichem Anruf
   spielt der Polizist `ich_ruf_den_maler` ab (Setting
-  `tag_agitator.police_painter_sound`, gleiche Gain/Hörweite-Regeln wie
+  `agitator_tag.police_painter_sound`, gleiche Gain/Hörweite-Regeln wie
   die anderen Polizei-Sounds).
-- **Maler-Entity** `tag_agitator:painter`: person.b3d mit
+- **Maler-Entity** `agitator_tag:painter`: person.b3d mit
   `agitator_painter.png` (weisse Malerkleidung, aus dem Skin-Generator),
   Symbol-Key als Staticdata. Spawnt 18–22 Blöcke entfernt auf freiem Boden
   (Anfahrtsweg ~20 Blöcke) und läuft per `set_pos`-Schritten mit
@@ -1272,7 +1272,7 @@ Kommt ein Polizist an einem gesprühten Symbol vorbei, ruft er den Maler
   ~47–60 % Ankunft vor dem 60-s-Timeout, der Maler blieb unsichtbar an
   der ersten Ecke stehen.)
 - **Übertünchen:** Bei Ankunft (horizontaler Abstand < 0,8 Blöcke) steht er
-  `tag_agitator.painter_paint_time` (Default **20 s**), dann entfernt er Decal +
+  `agitator_tag.painter_paint_time` (Default **20 s**), dann entfernt er Decal +
   Storage-Eintrag (`graffiti.remove_entry` + `persist`) **und** den
   Level-Score über `agitator.remove_symbol(pos)` (decrementiert
   `agitator.level.symbols` nur, wenn die Position in `counted_symbols`
@@ -1334,7 +1334,7 @@ abgelehnt.
 - Eine Verhaftung fasst die Liste bewusst NICHT an: Score bleibt, und
   die Zone um die alte Stelle bleibt gesperrt – Neu-Farming derselben
   Stelle nach einem Bust ist damit ausgeschlossen.
-- `clear_all` (Levelstart/-reset, auch `/tag_agitator cleargraffiti`)
+- `clear_all` (Levelstart/-reset, auch `/agitator_tag cleargraffiti`)
   leert die Liste **und setzt den Score auf 0** – bliebe der Zähler auf
   dem alten Stand, zählten neu gesprühte Symbole doppelt (Issue #37).
 
@@ -1371,7 +1371,7 @@ lief zuerst verdeckt schief und steht jetzt in `register_on_mods_loaded`
 
 ## 18. Polizei-Verhalten: Wahrnehmung (Sehen und Hoeren)
 
-Quellen: `mods/tag_agitator/src/detection.lua`, `police.lua`,
+Quellen: `mods/agitator_tag/src/detection.lua`, `police.lua`,
 `police_perception.lua` (find_visible_player/visible_player/hear_sound,
 PR #70), Settings in `config.lua`. Die dort geladenen Werte sind per
 Settings aenderbar; zusätzliche Schwellwerte sind lokale Konstanten in
@@ -1386,11 +1386,11 @@ gecacht. Ein Spieler gilt als GESEHEN, wenn alle drei Pruefungen in
 dieser Reihenfolge bestehen:
 
 1. **Distanz:** voller 3D-Abstand (`vector.distance`) zur Position des
-   Polizisten <= Sichtweite. Setting `tag_agitator.police_sight_range`
+   Polizisten <= Sichtweite. Setting `agitator_tag.police_sight_range`
    (Default **15** Nodes).
 2. **Sichtkegel (FOV):** der Spieler liegt horizontal im Kegel um die
    Blickrichtung des Polizisten. Setting
-   `tag_agitator.police_fov_deg` (Default **140 Grad**, also +/- 70 Grad
+   `agitator_tag.police_fov_deg` (Default **140 Grad**, also +/- 70 Grad
    um die Blickrichtung). Yaw-0-Konvention: Blick auf +Z. Steht der
    Spieler direkt im Polizisten, gilt der Kegel als getroffen.
 3. **Sichtlinie:** `core.line_of_sight` auf Augenhoehe (Polizist + 1,6
@@ -1399,7 +1399,7 @@ dieser Reihenfolge bestehen:
 
 **Ducken (Sneak):** Haelt der gedachte Spieler Sneak, verkuerzt sich
 die effektive Sichtweite um den Faktor
-`tag_agitator.police_sneak_range_factor` (Default **0,4**) auf ~6
+`agitator_tag.police_sneak_range_factor` (Default **0,4**) auf ~6
 Nodes. Der Faktor greift VOR der Distanzpruefung; FOV und Sichtlinie
 gelten unveraendert.
 
@@ -1415,7 +1415,7 @@ Der KI-Hoerradius ist **unabhaengig** von der Lautstaerke-Reichweite
 der Sounds (`max_hear_distance = 25` betrifft nur, wie weit SPIELER
 die Polizeirufe hoeren – nicht, was die Polizei hoert).
 
-- **Radius:** `tag_agitator.police_hearing_radius` (Default **12**
+- **Radius:** `agitator_tag.police_hearing_radius` (Default **12**
   Nodes) um die Schallquelle, geprueft mit
   `minetest.get_objects_inside_radius`.
 - **Ausloeser:** das Schuetteln der Spruehdose. `graffiti.lua` ruft
@@ -1541,19 +1541,19 @@ HEAR_TURN_TIME) in `police_perception.lua` (PR #70):
 
 | Setting / Konstante | Default | Bedeutung |
 | --- | --- | --- |
-| `tag_agitator.police_sight_range` | 15 | Sichtweite in Nodes |
-| `tag_agitator.police_sneak_range_factor` | 0,4 | Sichtweite-Faktor bei Sneak (~6 Nodes) |
-| `tag_agitator.police_fov_deg` | 140 | horizontaler Sichtkegel |
-| `tag_agitator.police_hearing_radius` | 12 | Hoerradius fuer Dosen-Schuetteln |
+| `agitator_tag.police_sight_range` | 15 | Sichtweite in Nodes |
+| `agitator_tag.police_sneak_range_factor` | 0,4 | Sichtweite-Faktor bei Sneak (~6 Nodes) |
+| `agitator_tag.police_fov_deg` | 140 | horizontaler Sichtkegel |
+| `agitator_tag.police_hearing_radius` | 12 | Hoerradius fuer Dosen-Schuetteln |
 | `police_patrol_speed` | 2,0 | Patrouillen-Tempo (Nodes/s); pro Level via `! polizei_tempo` ueberschreibbar (Issue #91) |
 | `police_chase_speed` | 3,5 | Verfolgungs-Tempo |
 | `SUSPICION_TIME` | 1,5 s | Sichtdauer bis zur Verfolgung |
 | `SUSPICION_LOST_TIME` | 2,0 s | Sicht-Verlust bis Patrouille weitergeht |
 | `CHASE_LOST_TIME` | 5,0 s | Sicht-Verlust bis zum ersten Ruf beziehungsweise zur erneuten Abbruchprüfung |
 | `CHASE_GIVE_UP_DIST` | 20 | Distanz, ab der die Jagd aufgegeben wird |
-| `tag_agitator.police_reinforce_radius` | 30 | Verstaekkungsruf: Radius, in dem Kollegen aufbrechen |
-| `tag_agitator.police_call_cooldown` | 15 s | Verstaekkungsruf: Cooldown pro Patrouille |
-| `tag_agitator.police_call_sound` | ich_rufe_meine_kollegen | Ruf-Sound bei Sicht-Verlust |
+| `agitator_tag.police_reinforce_radius` | 30 | Verstaekkungsruf: Radius, in dem Kollegen aufbrechen |
+| `agitator_tag.police_call_cooldown` | 15 s | Verstaekkungsruf: Cooldown pro Patrouille |
+| `agitator_tag.police_call_sound` | ich_rufe_meine_kollegen | Ruf-Sound bei Sicht-Verlust |
 | `ARREST_DIST` | 1,5 | Verhaftungs-Abstand |
 | `max_hear_distance` (Rufe) | 25 | wie weit SPIELER Polizeirufe hoeren |
 
@@ -1607,7 +1607,7 @@ Uebersetzung im jeweiligen Mod-Ordner: `locale/<modname>.de.tr`
 mit `#`, dynamische Teile als `@1`-Platzhalter im Key – Luanti teilt
 am ersten `=` und verlangt exakte Keys). Eine `.en.tr` existiert nicht:
 Englisch ist der Client-Fallback und braucht keine Datei. Log-/Debug-
-Ausgaben (`[tag_agitator] ...`, `log()`) sind absichtlich nicht
+Ausgaben (`[agitator_tag] ...`, `log()`) sind absichtlich nicht
 uebersetzt.
 
 **Warum die de.tr?** Der Server schickt dem Client nur `.tr`-Dateien
@@ -1644,7 +1644,7 @@ per `string.format` als Argument. HUD-/Formspec-Texte uebersetzt der
 Client ebenfalls (Markup wird dort interpretiert).
 
 Mods mit Textdomain: `agitator_core`, `agitator_nodes`,
-`tag_agitator` (eine Textdomain pro Mod, auch ueber die
+`agitator_tag` (eine Textdomain pro Mod, auch ueber die
 `src/*.lua`-Dateien hinweg). `agitator_mapgen` und `agitator_npcs`
 haben keine Spieler-Texte (nur Logs) und daher keine Locale-Datei.
 

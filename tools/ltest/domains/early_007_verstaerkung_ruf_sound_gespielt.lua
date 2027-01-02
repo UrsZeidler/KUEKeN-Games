@@ -4,10 +4,10 @@ do
 local fleeing = make_player("fluechtling", {x = 4050, y = 1, z = 0})
 players_list[#players_list + 1] = fleeing
 players_by_name["fluechtling"] = fleeing
-local caller_o = minetest.add_entity({x = 4035, y = 1, z = 0}, "tag_agitator:police")
-local mate_o = minetest.add_entity({x = 4020, y = 1, z = 0}, "tag_agitator:police")
-local mate2_o = minetest.add_entity({x = 4080, y = 1, z = 0}, "tag_agitator:police")
-local far_o = minetest.add_entity({x = 4150, y = 1, z = 0}, "tag_agitator:police")
+local caller_o = minetest.add_entity({x = 4035, y = 1, z = 0}, "agitator_tag:police")
+local mate_o = minetest.add_entity({x = 4020, y = 1, z = 0}, "agitator_tag:police")
+local mate2_o = minetest.add_entity({x = 4080, y = 1, z = 0}, "agitator_tag:police")
+local far_o = minetest.add_entity({x = 4150, y = 1, z = 0}, "agitator_tag:police")
 local caller = caller_o and caller_o:get_luaentity()
 local mate = mate_o and mate_o:get_luaentity()
 local mate2 = mate2_o and mate2_o:get_luaentity()
@@ -83,9 +83,9 @@ do
 local runner = make_player("eskalfluechtling", {x = 5400, y = 1, z = 0})
 players_list[#players_list + 1] = runner
 players_by_name["eskalfluechtling"] = runner
-local far_o = minetest.add_entity({x = 5350, y = 1, z = 0}, "tag_agitator:police")
+local far_o = minetest.add_entity({x = 5350, y = 1, z = 0}, "agitator_tag:police")
 local far_cop = far_o and far_o:get_luaentity()
-local caller_o = minetest.add_entity({x = 5370, y = 1, z = 0}, "tag_agitator:police")
+local caller_o = minetest.add_entity({x = 5370, y = 1, z = 0}, "agitator_tag:police")
 local caller = caller_o and caller_o:get_luaentity()
 if far_cop and caller then
   far_cop.state = "PATROL"
@@ -116,7 +116,7 @@ do
 local runner = make_player("suchfluechtling", {x = 5200, y = 1, z = 0})
 players_list[#players_list + 1] = runner
 players_by_name["suchfluechtling"] = runner
-local cop_o = minetest.add_entity({x = 5100, y = 1, z = 0}, "tag_agitator:police")
+local cop_o = minetest.add_entity({x = 5100, y = 1, z = 0}, "agitator_tag:police")
 local cop = cop_o and cop_o:get_luaentity()
 if cop then
   cop.state = "CHASE"
@@ -239,21 +239,21 @@ end
 for _, domain in ipairs({
   { "agitator_core", { "mods/agitator_core/init.lua", "mods/agitator_core/hud.lua", "mods/agitator_core/players.lua", "mods/agitator_core/menu.lua" } },
   { "agitator_nodes", { "mods/agitator_nodes/init.lua" } },
-  { "tag_agitator", {
-    "mods/tag_agitator/init.lua",
-    "mods/tag_agitator/src/config.lua",
-    "mods/tag_agitator/src/detection.lua",
-    "mods/tag_agitator/src/police_move.lua",
-    "mods/tag_agitator/src/police_perception.lua",
-    "mods/tag_agitator/src/police.lua",
-    "mods/tag_agitator/src/graffiti.lua",
-    "mods/tag_agitator/src/painter_path.lua",
-    "mods/tag_agitator/src/painter.lua",
-    "mods/tag_agitator/src/hud.lua",
-    "mods/tag_agitator/src/sprint.lua",
-    "mods/tag_agitator/src/cop_ai.lua",
-    "mods/tag_agitator/src/captured.lua",
-    "mods/tag_agitator/src/commands.lua",
+  { "agitator_tag", {
+    "mods/agitator_tag/init.lua",
+    "mods/agitator_tag/src/config.lua",
+    "mods/agitator_tag/src/detection.lua",
+    "mods/agitator_tag/src/police_move.lua",
+    "mods/agitator_tag/src/police_perception.lua",
+    "mods/agitator_tag/src/police.lua",
+    "mods/agitator_tag/src/graffiti.lua",
+    "mods/agitator_tag/src/painter_path.lua",
+    "mods/agitator_tag/src/painter.lua",
+    "mods/agitator_tag/src/hud.lua",
+    "mods/agitator_tag/src/sprint.lua",
+    "mods/agitator_tag/src/cop_ai.lua",
+    "mods/agitator_tag/src/captured.lua",
+    "mods/agitator_tag/src/commands.lua",
   } },
 }) do
   -- Basissprache ist Englisch (Quelltexte im Code); die .de.tr-Datei

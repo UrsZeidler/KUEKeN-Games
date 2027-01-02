@@ -17,9 +17,9 @@ local HAPPY_RADIUS = 12
 local CHECK_INTERVAL = 1.0
 -- Ruf-Sound "Ich ruf die Polizei!" (Issue #15): Die .ogg liegt als
 -- ich_ruf_die_polizei.ogg bzw. _w fuer weibliche Passanten in
--- tag_agitator/sounds (PR #174). Der Fallback haelt den Schlag
+-- agitator_tag/sounds (PR #174). Der Fallback haelt den Schlag
 -- stumm, sollte die Datei einmal fehlen; der Alarm loest immer aus.
-local TAG_SOUNDS = minetest.get_modpath("tag_agitator") .. "/sounds"
+local TAG_SOUNDS = minetest.get_modpath("agitator_tag") .. "/sounds"
 local CALL_SOUND_MAX_HEAR = 25
 
 local function tag_sound_exists(name)

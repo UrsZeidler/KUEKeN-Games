@@ -27,7 +27,7 @@ local function hear_sound(pos)
 	local turned = 0
 	for _, obj in ipairs(minetest.get_objects_inside_radius(pos, radius)) do
 		local ent = obj and obj:get_luaentity()
-		if ent and ent.name == "tag_agitator:police"
+		if ent and ent.name == "agitator_tag:police"
 			and (ent.state == STATE.PATROL or ent.state == STATE.RETURN) then
 			ent.look_target = vector.new(pos.x, pos.y, pos.z)
 			ent.look_timer = HEAR_TURN_TIME

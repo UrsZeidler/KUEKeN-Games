@@ -11,7 +11,7 @@ do
   -- Defaults (call_radius Z25, walk_speed Z33, paint_time Z41).
   -- Weisse Box wo noetig (Entity-Felder via get_luaentity), Welten als
   -- eigene VMs; vm_last und Config werden restauriert.
-  local painter_def = registered_entities["tag_agitator:painter"]
+  local painter_def = registered_entities["agitator_tag:painter"]
   local saved_objects_n = #objects_list
   local saved_vm = vm_last
   local saved_call_radius = TagAgitator.config.painter_call_radius
@@ -59,7 +59,7 @@ do
   end
 
   local function spawn_painter(key, x, y, z)
-    local o = minetest.add_entity({x=x, y=y, z=z}, "tag_agitator:painter", key)
+    local o = minetest.add_entity({x=x, y=y, z=z}, "agitator_tag:painter", key)
     return o, o and o:get_luaentity()
   end
 

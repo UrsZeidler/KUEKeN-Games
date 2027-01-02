@@ -304,5 +304,5 @@ end
  stamina_hud = false
 for k = 1, (urs.hud_n or 0) do
   local def = urs["hud"..k]
-  if def and def.name == "tag_agitator_stamina_fg" then stamina_hud = true end
+  if def and def.name == "agitator_tag_stamina_fg" then stamina_hud = true end
 end

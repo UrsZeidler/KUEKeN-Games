@@ -57,7 +57,7 @@ do
     local count = 0
     for index = 1, player.hud_n or 0 do
       local def = player["hud" .. index]
-      if def and def.name == "tag_agitator_spray_viewmodel" then
+      if def and def.name == "agitator_tag_spray_viewmodel" then
         count = count + 1
       end
     end
@@ -105,7 +105,7 @@ do
       #player.inventory_log, hud_viewmodel_count(player), wield_image(stack)))
 
   run_short_timers(8)
-  local can = registered_craftitems["tag_agitator:spray_can"]
+  local can = registered_craftitems["agitator_tag:spray_can"]
   local image = can and can.wield_image
   local animation = image and image.animation
   local animation_ok = image ~= nil and image.name == "spray_can.png"
@@ -183,7 +183,7 @@ do
   for _, callback in ipairs(registered_on_leave) do
     local info = debug.getinfo(callback, "S")
     if info and info.short_src
-        and info.short_src:find("tag_agitator/src/graffiti.lua", 1, true) then
+        and info.short_src:find("agitator_tag/src/graffiti.lua", 1, true) then
       callback(player)
     end
   end

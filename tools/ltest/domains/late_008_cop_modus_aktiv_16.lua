@@ -35,7 +35,7 @@ do
   local alarm_txt = nil
   for k, v in pairs(cp) do
     if type(k) == "string" and k:sub(1, 3) == "hud"
-        and type(v) == "table" and v.name == "tag_agitator_alarm" then
+        and type(v) == "table" and v.name == "agitator_tag_alarm" then
       alarm_txt = v.text
     end
   end
@@ -64,7 +64,7 @@ do
   local bar_txt = nil
   for k, v in pairs(cp) do
     if type(k) == "string" and k:sub(1, 3) == "hud"
-        and type(v) == "table" and v.name == "tag_agitator_captured_label" then
+        and type(v) == "table" and v.name == "agitator_tag_captured_label" then
       bar_txt = v.text
     end
   end
@@ -164,7 +164,7 @@ do
   local v_alarm = nil
   for k, v in pairs(victim) do
     if type(k) == "string" and k:sub(1, 3) == "hud"
-        and type(v) == "table" and v.name == "tag_agitator_alarm" then
+        and type(v) == "table" and v.name == "agitator_tag_alarm" then
       v_alarm = v.text
     end
   end

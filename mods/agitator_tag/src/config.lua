@@ -31,7 +31,7 @@ local function get_int(key, default)
 		if value then
 			return math.floor(value)
 		end
-		minetest.log("warning", ("[tag_agitator] Ungueltiger Wert fuer %s: %q – nutze Default %s")
+		minetest.log("warning", ("[agitator_tag] Ungueltiger Wert fuer %s: %q – nutze Default %s")
 			:format(key, raw, tostring(default)))
 	end
 	return default
@@ -44,7 +44,7 @@ local function get_float(key, default)
 		if value then
 			return value
 		end
-		minetest.log("warning", ("[tag_agitator] Ungueltiger Wert fuer %s: %q – nutze Default %s")
+		minetest.log("warning", ("[agitator_tag] Ungueltiger Wert fuer %s: %q – nutze Default %s")
 			:format(key, raw, tostring(default)))
 	end
 	return default
@@ -84,7 +84,7 @@ local function parse_pos(str, fallback)
 	if pos then
 		return pos
 	end
-	minetest.log("warning", ("[tag_agitator] Ungueltige Position %q – nutze Default %s")
+	minetest.log("warning", ("[agitator_tag] Ungueltige Position %q – nutze Default %s")
 		:format(str, fallback))
 	return to_vec(fallback) or vector.new(0, 10, 0)
 end
@@ -94,55 +94,55 @@ TagAgitator.config.parse_pos = parse_pos
 
 local function load_config()
 	local c = TagAgitator.config
-	c.police_sight_range = get_int("tag_agitator.police_sight_range", 15)
-	c.police_sneak_range_factor = get_float("tag_agitator.police_sneak_range_factor", 0.4)
-	c.police_fov_deg = get_int("tag_agitator.police_fov_deg", 140)
-	c.police_patrol_speed = get_float("tag_agitator.police_patrol_speed", 2.0)
-	c.police_chase_speed = get_float("tag_agitator.police_chase_speed", 3.5)
-	c.spray_duration = get_float("tag_agitator.spray_duration", 3.0)
-	c.spray_cooldown = get_float("tag_agitator.spray_cooldown", 1.0)
-	c.spray_shake_duration = get_float("tag_agitator.spray_shake_duration", 3.0)
-	c.spray_shake_sound = get_string("tag_agitator.spray_shake_sound", "shake_can")
-	c.spray_sound = get_string("tag_agitator.spray_sound", "spray_hiss")
-	c.enable_hud = get_bool("tag_agitator.enable_hud", true)
-	c.debug = get_bool("tag_agitator.debug", false)
-	c.spawn_pos = parse_pos(get_string("tag_agitator.spawn_pos", "0,10,0"), "0,10,0")
-	c.police_suspicion_sound = get_string("tag_agitator.police_suspicion_sound",
+	c.police_sight_range = get_int("agitator_tag.police_sight_range", 15)
+	c.police_sneak_range_factor = get_float("agitator_tag.police_sneak_range_factor", 0.4)
+	c.police_fov_deg = get_int("agitator_tag.police_fov_deg", 140)
+	c.police_patrol_speed = get_float("agitator_tag.police_patrol_speed", 2.0)
+	c.police_chase_speed = get_float("agitator_tag.police_chase_speed", 3.5)
+	c.spray_duration = get_float("agitator_tag.spray_duration", 3.0)
+	c.spray_cooldown = get_float("agitator_tag.spray_cooldown", 1.0)
+	c.spray_shake_duration = get_float("agitator_tag.spray_shake_duration", 3.0)
+	c.spray_shake_sound = get_string("agitator_tag.spray_shake_sound", "shake_can")
+	c.spray_sound = get_string("agitator_tag.spray_sound", "spray_hiss")
+	c.enable_hud = get_bool("agitator_tag.enable_hud", true)
+	c.debug = get_bool("agitator_tag.debug", false)
+	c.spawn_pos = parse_pos(get_string("agitator_tag.spawn_pos", "0,10,0"), "0,10,0")
+	c.police_suspicion_sound = get_string("agitator_tag.police_suspicion_sound",
 		"was_ist_da,sie_da_stehen_bleiben")
-	c.police_chase_sound = get_string("tag_agitator.police_chase_sound",
+	c.police_chase_sound = get_string("agitator_tag.police_chase_sound",
 		"halt_stehen_bleiben,wir_kriegen_dich,ich_rufe_meine_kollegen")
-	c.police_punch_sound = get_string("tag_agitator.police_punch_sound",
+	c.police_punch_sound = get_string("agitator_tag.police_punch_sound",
 		"wiederstand_staatsgewalt")
-	c.police_painter_sound = get_string("tag_agitator.police_painter_sound",
+	c.police_painter_sound = get_string("agitator_tag.police_painter_sound",
 		"ich_ruf_den_maler")
-	c.police_hearing_radius = get_int("tag_agitator.police_hearing_radius", 12)
+	c.police_hearing_radius = get_int("agitator_tag.police_hearing_radius", 12)
 	-- Verstaerkungs-Ruf: verliert ein Verfolger den Spieler aus den Augen,
 	-- ruft er (Ruf-Sound) Kollegen im Radius zur letzten bekannten Position;
 	-- nach dem Ruf sucht er dort selbst weiter. Cooldown pro Patrouille.
-	c.police_reinforce_radius = get_float("tag_agitator.police_reinforce_radius", 30)
+	c.police_reinforce_radius = get_float("agitator_tag.police_reinforce_radius", 30)
 	-- Verteilung: jeder gerufene Polizist bekommt einen eigenen Suchpunkt
 	-- im Umkreis dieser Groesse (0 = alle zur exakten Position).
-	c.police_reinforce_spread = get_float("tag_agitator.police_reinforce_spread", 10)
-	c.police_call_cooldown = get_float("tag_agitator.police_call_cooldown", 15)
-	c.police_call_sound = get_string("tag_agitator.police_call_sound",
+	c.police_reinforce_spread = get_float("agitator_tag.police_reinforce_spread", 10)
+	c.police_call_cooldown = get_float("agitator_tag.police_call_cooldown", 15)
+	c.police_call_sound = get_string("agitator_tag.police_call_sound",
 		"ich_rufe_meine_kollegen")
-	c.sprint_speed = get_float("tag_agitator.sprint_speed", 1.6)
+	c.sprint_speed = get_float("agitator_tag.sprint_speed", 1.6)
 	-- Ausdauer: so viele Bloecke kann am Stueck gesprintet werden,
 	-- danach (und bis zur Erholung auf 20 %) ist Sprint gesperrt.
-	c.sprint_stamina = get_float("tag_agitator.sprint_stamina", 50)
-	c.sprint_recover_time = get_float("tag_agitator.sprint_recover_time", 15)
+	c.sprint_stamina = get_float("agitator_tag.sprint_stamina", 50)
+	c.sprint_recover_time = get_float("agitator_tag.sprint_recover_time", 15)
 	-- Gefangenenzustand: Absitzzeit in Sekunden, Freikauf-Radius an einem
 	-- Symbol (Bloecke), Wander-Tempo des Passanten.
-	c.captured_time = get_float("tag_agitator.captured_time", 180)
-	c.captured_symbol_radius = get_float("tag_agitator.captured_symbol_radius", 3.0)
-	c.captured_speed = get_float("tag_agitator.captured_speed", 1.2)
+	c.captured_time = get_float("agitator_tag.captured_time", 180)
+	c.captured_symbol_radius = get_float("agitator_tag.captured_symbol_radius", 3.0)
+	c.captured_speed = get_float("agitator_tag.captured_speed", 1.2)
 	-- Maler: Polizist ruft ihn, wenn er einem Symbol so nahe kommt;
 	-- Tempo beim Gehen und Dauer des UeberTuenchens (20 s).
-	c.painter_call_radius = get_float("tag_agitator.painter_call_radius", 3.0)
-	c.painter_speed = get_float("tag_agitator.painter_speed", 1.6)
-	c.painter_paint_time = get_float("tag_agitator.painter_paint_time", 20.0)
-	c.police_sound_gain = get_float("tag_agitator.police_sound_gain", 1.0)
-	c.patrol_rect_size = get_int("tag_agitator.patrol_rect_size", 10)
+	c.painter_call_radius = get_float("agitator_tag.painter_call_radius", 3.0)
+	c.painter_speed = get_float("agitator_tag.painter_speed", 1.6)
+	c.painter_paint_time = get_float("agitator_tag.painter_paint_time", 20.0)
+	c.police_sound_gain = get_float("agitator_tag.police_sound_gain", 1.0)
+	c.patrol_rect_size = get_int("agitator_tag.patrol_rect_size", 10)
 end
 
 function TagAgitator.config.reload()

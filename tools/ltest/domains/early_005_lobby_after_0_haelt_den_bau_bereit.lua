@@ -102,12 +102,12 @@ TagAgitator.hud.hide_captured(urs)
 -- Schlag auf den Maler: alle Polizisten in der Naehe kommen zum Maler.
 urs:set_hp(20)
  alarm_pos = vector.new(4000, 1, 0)
- copA_o = minetest.add_entity({x=4005, y=1, z=0}, "tag_agitator:police")
- copB_o = minetest.add_entity({x=4020, y=1, z=0}, "tag_agitator:police")
+ copA_o = minetest.add_entity({x=4005, y=1, z=0}, "agitator_tag:police")
+ copB_o = minetest.add_entity({x=4020, y=1, z=0}, "agitator_tag:police")
  copA = copA_o and copA_o:get_luaentity()
  copB = copB_o and copB_o:get_luaentity()
  painter_o = minetest.add_entity({x=4000, y=1, z=0},
-  "tag_agitator:painter", "test_key")
+  "agitator_tag:painter", "test_key")
  painter_ent = painter_o and painter_o:get_luaentity()
  called = painter_ent
   and TagAgitator.police.alarm_at(painter_ent.object:get_pos()) or 0
@@ -147,7 +147,7 @@ do
 local function alarm_entry(p)
   for k, h in pairs(p) do
     if type(k) == "string" and k:sub(1, 3) == "hud"
-        and type(h) == "table" and h.name == "tag_agitator_alarm" then
+        and type(h) == "table" and h.name == "agitator_tag_alarm" then
       return k, h
     end
   end
@@ -178,7 +178,7 @@ do
   local function icon_entry(p)
     for k, h in pairs(p) do
       if type(k) == "string" and k:sub(1, 3) == "hud"
-          and type(h) == "table" and h.name == "tag_agitator_alarm_icon" then
+          and type(h) == "table" and h.name == "agitator_tag_alarm_icon" then
         return k, h
       end
     end
@@ -267,7 +267,7 @@ TagAgitator.police.arrest_player(urs)
  alarm_after = nil
 for k, h in pairs(urs) do
   if type(k) == "string" and k:sub(1, 3) == "hud"
-      and type(h) == "table" and h.name == "tag_agitator_alarm" then
+      and type(h) == "table" and h.name == "agitator_tag_alarm" then
     alarm_after = h.text
   end
 end
@@ -281,7 +281,7 @@ TagAgitator.hud.hide_captured(urs)
  alarm_released = nil
 for k, h in pairs(urs) do
   if type(k) == "string" and k:sub(1, 3) == "hud"
-      and type(h) == "table" and h.name == "tag_agitator_alarm" then
+      and type(h) == "table" and h.name == "agitator_tag_alarm" then
     alarm_released = h.text
   end
 end
@@ -296,7 +296,7 @@ do
 urs:set_hp(20)
 TagAgitator.captured.release(urs, "time")
 local punch_x, punch_z = urs:get_pos().x, urs:get_pos().z
-local cop_o = minetest.add_entity({x=3000, y=1, z=0}, "tag_agitator:police")
+local cop_o = minetest.add_entity({x=3000, y=1, z=0}, "agitator_tag:police")
 local cop_ent = cop_o and cop_o:get_luaentity()
 if cop_ent then
   police_def.on_punch(cop_ent, urs)

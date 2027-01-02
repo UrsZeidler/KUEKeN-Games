@@ -17,7 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 GAME = os.path.dirname(HERE)
 NPCS = os.path.join(GAME, "mods", "agitator_npcs", "textures")
 CORE = os.path.join(GAME, "mods", "agitator_core", "textures")
-TAG = os.path.join(GAME, "mods", "tag_agitator", "textures")
+TAG = os.path.join(GAME, "mods", "agitator_tag", "textures")
 
 SCALE = 4
 

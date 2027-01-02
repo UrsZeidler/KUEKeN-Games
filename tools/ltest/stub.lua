@@ -384,7 +384,7 @@ function make_player(name, pos)
   function p:get_wielded_item()
     if self.wielded ~= nil then return self.wielded end
     if not self.default_wielded then
-      self.default_wielded = make_item_stack("tag_agitator:spray_can")
+      self.default_wielded = make_item_stack("agitator_tag:spray_can")
     end
     return self.default_wielded
   end

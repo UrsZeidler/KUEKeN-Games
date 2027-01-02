@@ -4,7 +4,7 @@ check = function(name, cond, detail)
   results[#results+1] = {name = name, ok = cond, detail = detail or ""}
 end
  urs = players_by_name["urs"]
- police_def = registered_entities["tag_agitator:police"]
+ police_def = registered_entities["agitator_tag:police"]
 -- Chunk 1 baut players_list fuer die Spielerzahl-Tests neu (extra1..n);
 -- urs fuer die Sicht-Tests wieder aufnehmen.
  urs_in_list = false
@@ -24,7 +24,7 @@ agitator.level.symbols = 0
 urs:set_pos({x = 3000, y = 1, z = 10})
 urs:set_hp(20)
 urs:set_wielded_item(
-  { get_name = function() return "tag_agitator:spray_can" end })
+  { get_name = function() return "agitator_tag:spray_can" end })
 TagAgitator.captured.start(urs, nil)
 TagAgitator.graffiti.on_use_spray(nil, urs,
   { type = "node", under = vector.new(3001, 1, 10),
@@ -83,8 +83,8 @@ end
 -- Hoeren: Dosenschuetteln dreht PATROL-Patrouillen im Hoer-Radius zur
 -- Quelle; CHASE-Patrouillen lassen sich nicht ablenken.
 do
-local hear_o = minetest.add_entity({x=3000, y=1, z=30}, "tag_agitator:police")
-local chase_o = minetest.add_entity({x=3000, y=1, z=34}, "tag_agitator:police")
+local hear_o = minetest.add_entity({x=3000, y=1, z=30}, "agitator_tag:police")
+local chase_o = minetest.add_entity({x=3000, y=1, z=34}, "agitator_tag:police")
 local hear_e = hear_o and hear_o:get_luaentity()
 local chase_e = chase_o and chase_o:get_luaentity()
 check("Hoeren: Test-Patrouillen da", hear_e ~= nil and chase_e ~= nil)
@@ -105,7 +105,7 @@ end
 -- Sicht-Eskalation: Sichtung macht SUSPICIOUS (GELB), gehaltener
 -- Blickkontakt ueber SUSPICION_TIME (1,5 s) eskaliert zu CHASE (ROT).
 do
-local esc_o = minetest.add_entity({x=2000, y=1, z=0}, "tag_agitator:police")
+local esc_o = minetest.add_entity({x=2000, y=1, z=0}, "agitator_tag:police")
 local esc = esc_o and esc_o:get_luaentity()
 check("Eskalation: Test-Patrouille da", esc ~= nil)
 if esc then
@@ -127,7 +127,7 @@ if esc then
   local alarm_txt = nil
   for k, h in pairs(urs) do
     if type(k) == "string" and k:sub(1, 3) == "hud"
-        and type(h) == "table" and h.name == "tag_agitator_alarm" then
+        and type(h) == "table" and h.name == "agitator_tag_alarm" then
       alarm_txt = h.text
     end
   end
@@ -151,7 +151,7 @@ players_by_name["hud_alarm"] = hud_p
 local function alarm_element(p)
   for k, v in pairs(p) do
     if type(k) == "string" and k:sub(1, 3) == "hud"
-        and type(v) == "table" and v.name == "tag_agitator_alarm" then
+        and type(v) == "table" and v.name == "agitator_tag_alarm" then
       return v
     end
   end
@@ -161,7 +161,7 @@ local function alarm_count(p)
   local n = 0
   for k, v in pairs(p) do
     if type(k) == "string" and k:sub(1, 3) == "hud"
-        and type(v) == "table" and v.name == "tag_agitator_alarm" then
+        and type(v) == "table" and v.name == "agitator_tag_alarm" then
       n = n + 1
     end
   end
@@ -175,7 +175,7 @@ check("Alarm: Start GRUEN", el ~= nil
   and el.text:find("Sicher", 1, true) ~= nil and el.number == 0x55ff55,
   tostring(el and el.text))
 
-local cop_o = minetest.add_entity({x=2500, y=1, z=0}, "tag_agitator:police")
+local cop_o = minetest.add_entity({x=2500, y=1, z=0}, "agitator_tag:police")
 local cop = cop_o and cop_o:get_luaentity()
 check("Alarm: Test-Patrouille da", cop ~= nil)
 if cop then
@@ -220,7 +220,7 @@ if cop then
 
   -- Zwei Patrouillen jagen denselben Spieler: gibt EINE auf, darf der
   -- Alarm nicht auf GRUEN zurueckfallen (die andere jagt noch).
-  local cop2_o = minetest.add_entity({x=2500, y=1, z=4}, "tag_agitator:police")
+  local cop2_o = minetest.add_entity({x=2500, y=1, z=4}, "agitator_tag:police")
   local cop2 = cop2_o and cop2_o:get_luaentity()
   if cop2 then
     cop2.waypoints = nil

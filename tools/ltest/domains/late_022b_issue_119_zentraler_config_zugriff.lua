@@ -65,14 +65,14 @@ do
   players_list = {}
   vm_last = nil
   config.police_patrol_speed = 0
-  local cop = minetest.add_entity({x=9100, y=1, z=9100}, "tag_agitator:police")
+  local cop = minetest.add_entity({x=9100, y=1, z=9100}, "agitator_tag:police")
   local ent = cop and cop:get_luaentity()
   local patrol_velocity = nil
   if ent then
     ent.state = "PATROL"
     ent.waypoints = {vector.new(9100, 1, 9110)}
     ent.waypoint_index = 1
-    registered_entities["tag_agitator:police"].on_step(ent, 0.2)
+    registered_entities["agitator_tag:police"].on_step(ent, 0.2)
     patrol_velocity = cop:get_velocity().z
   end
   check("Issue #119: NPC-Patrouillentempo 0 nutzt Default 2.0",
@@ -94,7 +94,7 @@ do
     rectangle_size = vector.distance(pos, waypoints[1])
     return {}
   end
-  local command_ok, command_msg = registered_chatcommands["tag_agitator"].func(
+  local command_ok, command_msg = registered_chatcommands["agitator_tag"].func(
     "urs", "spawn 100 1 200")
   TagAgitator.police.spawn = saved_spawn
   config.patrol_rect_size = saved_rect
@@ -107,9 +107,9 @@ do
   local saved_reinforce = config.police_reinforce_radius
   local saved_spread = config.police_reinforce_spread
   local reinforce_pos = vector.new(9200, 1, 9200)
-  local cop_a = minetest.add_entity(reinforce_pos, "tag_agitator:police")
+  local cop_a = minetest.add_entity(reinforce_pos, "agitator_tag:police")
   local cop_b = minetest.add_entity(vector.new(9205, 1, 9200),
-    "tag_agitator:police")
+    "agitator_tag:police")
   local ent_a = cop_a and cop_a:get_luaentity()
   local ent_b = cop_b and cop_b:get_luaentity()
   if ent_a then ent_a.state = "PATROL" end

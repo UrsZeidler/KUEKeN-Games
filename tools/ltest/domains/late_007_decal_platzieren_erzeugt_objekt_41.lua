@@ -15,7 +15,7 @@ do
   agitator.current_level = nil
   TagAgitator.graffiti.clear_all()
 
-  local decal_name = "tag_agitator:graffiti_decal"
+  local decal_name = "agitator_tag:graffiti_decal"
   local function count_decals()
     local n = 0
     for _, o in ipairs(objects_list) do
@@ -182,7 +182,7 @@ do
   players_list = {puncher}
   players_by_name["puncher15"] = puncher
 
-  local cop_o = minetest.add_entity({x=2500, y=1, z=0}, "tag_agitator:police")
+  local cop_o = minetest.add_entity({x=2500, y=1, z=0}, "agitator_tag:police")
   local cop = cop_o and cop_o:get_luaentity()
   local pas_o = minetest.add_entity({x=2500, y=1, z=4}, "agitator_npcs:passant")
   local pas = pas_o and pas_o:get_luaentity()
@@ -221,7 +221,7 @@ do
     -- ausgeschlossen - kein Alarm, kein Ruf-Sound. Frische Patrouille,
     -- weil cop oben bereits in CHASE ist.
     local cop2_o = minetest.add_entity({x=2500, y=1, z=0},
-      "tag_agitator:police")
+      "agitator_tag:police")
     local cop2 = cop2_o and cop2_o:get_luaentity()
     local state2_before = cop2 and cop2.state or nil
     TagAgitator.captured.start(puncher, 60)

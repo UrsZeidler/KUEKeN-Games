@@ -85,7 +85,7 @@ class DocumentationDriftTests(unittest.TestCase):
         self.assertNotRegex(description, r"\b(?:\d+|Drei|Neun|Zehn) [Ll]evel\b")
 
     def test_setting_defaults_match_config_settingtypes_and_readme(self):
-        config = self.read("mods/tag_agitator/src/config.lua")
+        config = self.read("mods/agitator_tag/src/config.lua")
         call_pattern = re.compile(
             r'get_(int|float|bool|string)\(\s*"([^"]+)"\s*,\s*'
             r'("(?:[^"\\]|\\.)*"|true|false|-?\d+(?:\.\d+)?)\s*\)',
@@ -100,9 +100,9 @@ class DocumentationDriftTests(unittest.TestCase):
         self.assertGreater(len(calls), 0)
 
         settingtypes = {}
-        for line in self.read("mods/tag_agitator/settingtypes.txt").splitlines():
+        for line in self.read("mods/agitator_tag/settingtypes.txt").splitlines():
             parts = line.split()
-            if not parts or not parts[0].startswith("tag_agitator."):
+            if not parts or not parts[0].startswith("agitator_tag."):
                 continue
             kind = next(
                 part for part in parts[1:]
@@ -117,7 +117,7 @@ class DocumentationDriftTests(unittest.TestCase):
         table_pattern = re.compile(
             r"^\| `([^`]+)` \| (int|float|bool|string) \| ([^|]+?) \|"
         )
-        for line in self.read("mods/tag_agitator/README.md").splitlines():
+        for line in self.read("mods/agitator_tag/README.md").splitlines():
             match = table_pattern.match(line)
             if match:
                 key, kind, default = match.groups()
@@ -132,8 +132,8 @@ class DocumentationDriftTests(unittest.TestCase):
 
     def test_spec_constants_match_code(self):
         spec = self.read("docs/TECHNISCHES_SPEC.md")
-        code = self.read("mods/tag_agitator/src/police.lua")
-        code += self.read("mods/tag_agitator/src/police_perception.lua")
+        code = self.read("mods/agitator_tag/src/police.lua")
+        code += self.read("mods/agitator_tag/src/police_perception.lua")
         for name, patterns in SPEC_PATTERNS.items():
             with self.subTest(constant=name):
                 match = re.search(

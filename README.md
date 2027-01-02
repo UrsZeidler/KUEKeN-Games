@@ -36,8 +36,8 @@ erreichbar sind.
 
 Das Spiel ist als eigenständiges Luanti-**Game** (5.17+) gebaut, angelehnt an
 das Amenaza-Beispiel aus dem Luanti Game Jam 2026. Es nutzt die Mod
-`tag_agitator` (Dose, Graffiti, Polizei), die als Kopie unter
-`mods/tag_agitator/` mitgeliefert wird.
+`agitator_tag` (Dose, Graffiti, Polizei), die als Kopie unter
+`mods/agitator_tag/` mitgeliefert wird.
 
 ## Installation
 
@@ -74,7 +74,7 @@ das Amenaza-Beispiel aus dem Luanti Game Jam 2026. Es nutzt die Mod
 - **Ducken (Sneak, Shift):** hinter soliden Blöcken verstecken; die Polizei
   sieht geduckte Spieler nur noch mit reduzierter Sichtweite.
 - **Sprint (E):** gedrückt halten, um schneller zu laufen und wegzukommen
-  (Geschwindigkeit: `tag_agitator.sprint_speed`, Default 1.6×).
+  (Geschwindigkeit: `agitator_tag.sprint_speed`, Default 1.6×).
 - **Übersichtskarte (oben rechts):** Grundriss des Levels aus derselben
   Textkarte wie das Level (von `tools/gen_minimap.py` erzeugt), die Karte
   folgt dem Spieler. Polizisten (rote Punkte) und andere Spieler (blaue
@@ -309,10 +309,10 @@ den Maler ruft).
 **Gefangen = Passant:** Ein geschnappter Spieler verliert die Steuerung und
 wird als Passanten-NPC (in Passanten-Optik, mit gefangen-Balken im HUD) durch
 die Straßen geführt. Befreit wird er, sobald er **an einem gesprühten Symbol
-vorbeikommt** (Radius 3 Blöcke, `tag_agitator.captured_symbol_radius`) –
+vorbeikommt** (Radius 3 Blöcke, `agitator_tag.captured_symbol_radius`) –
 Mitspieler sprühen also gezielt ein Symbol in seine Nähe, um ihn sofort
 freizupumpen. Sonst endet die Absitzzeit von selbst
-(`tag_agitator.captured_time`, Default 3 Minuten).
+(`agitator_tag.captured_time`, Default 3 Minuten).
 
 **Polizist geschlagen = selbst Cop:** Wer eine Patrouille **oder einen
 Spieler-Polizisten** schlägt (Issue #84), wird nicht festgenommen,
@@ -350,7 +350,7 @@ in Luanti eingestellten Sprache (`Einstellungen → Allgemeine
 Einstellungen → Sprache`): auf Deutsch erscheinen die Originaltexte
 (`locale/*.de.tr`), auf Englisch die Übersetzungen aus den
 `locale/*.en.tr`-Dateien der Mods (`agitator_core`, `agitator_nodes`,
-`tag_agitator`). Mit `/agitator status` lässt sich die vom Client
+`agitator_tag`). Mit `/agitator status` lässt sich die vom Client
 gemeldete Sprache prüfen (`Client-Sprache: ...`). Details: Abschnitt 19
 im `docs/TECHNISCHES_SPEC.md`.
 
@@ -366,7 +366,7 @@ Jeder Baustein hat ein eigenes README:
   (Lade-Reihenfolge, Dependencies)
   - [mods/agitator_nodes/README.md](mods/agitator_nodes/README.md) – Stadt-Bausteine
   - [mods/agitator_mapgen/README.md](mods/agitator_mapgen/README.md) – Level-Generator, Kartenformat
-  - [mods/tag_agitator/README.md](mods/tag_agitator/README.md) – Kern-Gameplay: Dose, Graffiti, Polizei, Settings
+  - [mods/agitator_tag/README.md](mods/agitator_tag/README.md) – Kern-Gameplay: Dose, Graffiti, Polizei, Settings
   - [mods/agitator_npcs/README.md](mods/agitator_npcs/README.md) – Passanten
   - [mods/agitator_core/README.md](mods/agitator_core/README.md) – Level-Zustandsmaschine, Menü, HUD
 - [tools/README.md](tools/README.md) – Generatoren und Tests
@@ -387,7 +387,7 @@ mods/agitator_nodes/          – Stadt-Nodes (asphalt, facade, perimeter, ...)
 mods/agitator_mapgen/         – Level-Bau (VoxelManip), LEVELS-Tabelle, Seeds
 mods/agitator_npcs/           – Passanten (person.b3d, sad -> happy nahe Graffiti)
 mods/agitator_core/           – Level-Zustandsmaschine, Timer, HUD, Commands
-mods/tag_agitator/            – Kopie des Mods (Dose, Graffiti, Polizei)
+mods/agitator_tag/            – Kopie des Mods (Dose, Graffiti, Polizei)
 tools/upgrade_city_textures.py – erzeugt die Stadt-Node-Texturen (64px)
 tools/gen_textures.py         – erzeugt Passanten-/Spieler-/Maler-Skins (256px)
 tools/render_police_hires.py  – rendert Polizei-Skin und -Sprite (256px)
@@ -396,9 +396,9 @@ tools/gen_billboards.py       – erzeugt die Propaganda-Werbetafeln (256px)
 
 ## Hinweis zur Mod-Kopie
 
-Die eigenstaendige Mod-Kopie im Repo-Wurzel (`tag_agitator/`, fuer
+Die eigenstaendige Mod-Kopie im Repo-Wurzel (`agitator_tag/`, fuer
 Mineclonia-Tests) ist mit dem ContentDB-Umzug entfernt worden – sie lebt im
-Git-Verlauf weiter. `mods/tag_agitator/` im Spiel ist jetzt die einzige
+Git-Verlauf weiter. `mods/agitator_tag/` im Spiel ist jetzt die einzige
 gepflegte Fassung; Aenderungen nur noch dort – siehe
 `docs/TECHNISCHES_SPEC.md`.
 
@@ -436,10 +436,10 @@ staatliche Poster plus Holz-Rahmen; platziert werden sie zufällig vom
 Mapgen an Hauswänden) und die Charakter-Skins (Passanten, Spieler, Maler,
 Polizei, jeweils 256×256) kommen aus `tools/gen_textures.py` und
 `tools/render_police_hires.py` (Polizei-SVGs liegen in
-`mods/tag_agitator/textures/`). Altstadt-Fachwerk, vier Fensterarten und die
+`mods/agitator_tag/textures/`). Altstadt-Fachwerk, vier Fensterarten und die
 Haustüren kommen aus `tools/gen_altstadt_texturen.py`, die reduzierte
 Plattenbaufassade aus `tools/gen_plattenbau_texturen.py`, Minimap-Texturen aus
 `tools/gen_minimap.py`, Graffiti-Decal/HUD/Spray-Dose im Repo. Die 3D-Modelle
-(`mods/tag_agitator/models/police.b3d`/`.obj`, `mods/agitator_npcs/models/person.b3d`,
+(`mods/agitator_tag/models/police.b3d`/`.obj`, `mods/agitator_npcs/models/person.b3d`,
 `mods/agitator_core/models/agitator_player.b3d`) sind eigene Erstellung und
 unterliegen wie der Code der MIT-Lizenz.

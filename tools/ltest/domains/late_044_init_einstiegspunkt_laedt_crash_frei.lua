@@ -3,7 +3,7 @@
 
 
 do
-  -- Coverage Batch 1e: tag_agitator/init.lua (Einstiegspunkt) — Load-Kette,
+  -- Coverage Batch 1e: agitator_tag/init.lua (Einstiegspunkt) — Load-Kette,
   -- graffiti.load beim Start und persist ueber on_shutdown waren ungesichert.
   -- ALS LETZTER Testblock: das Nachladen registriert Globalsteps doppelt,
   -- danach folgt nur noch die Ergebnis-Ausgabe.
@@ -16,7 +16,7 @@ do
     TagAgitator.graffiti.storage[k] = nil
   end
   local n_shutdown_vorher = #registered_shutdown
-  local ok, err = pcall(dofile, "mods/tag_agitator/init.lua")
+  local ok, err = pcall(dofile, "mods/agitator_tag/init.lua")
   check("Init: Einstiegspunkt laedt crash-frei", ok == true, tostring(err))
   check("Init: Start liest Graffiti-Storage ein (graffiti.load)",
     ok == true and TagAgitator.graffiti.storage[key] ~= nil,

@@ -17,7 +17,7 @@ do
   local function alarm_of(pl)
     for k, v in pairs(pl) do
       if type(k) == "string" and k:sub(1, 3) == "hud"
-          and type(v) == "table" and v.name == "tag_agitator_alarm" then
+          and type(v) == "table" and v.name == "agitator_tag_alarm" then
         return v.text
       end
     end

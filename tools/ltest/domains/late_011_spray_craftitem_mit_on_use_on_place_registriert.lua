@@ -9,7 +9,7 @@ do
   players_list = {sp}
   players_by_name["spraycov"] = sp
   local pt = {type = "node", under = {x=100, y=1, z=101}, above = {x=100, y=1, z=102}}
-  local can = registered_craftitems["tag_agitator:spray_can"]
+  local can = registered_craftitems["agitator_tag:spray_can"]
   check("Spray: Craftitem mit on_use/on_place registriert",
     can ~= nil and type(can.on_use) == "function" and type(can.on_place) == "function",
     tostring(can))
@@ -242,7 +242,7 @@ do
   -- "blocked" (below_def.liquidtype == nil ~= "none"). Wände auf Fuss-
   -- und Kopfhoehe blockieren korrekt. vm_last wird ersetzt; der
   -- nachfolgende Init-Block liest keine Nodes.
-  local police_def = registered_entities["tag_agitator:police"]
+  local police_def = registered_entities["agitator_tag:police"]
   local cobble
   for id, n in pairs(cid_name) do
     if n == "agitator_nodes:cobble" then cobble = id end
@@ -268,7 +268,7 @@ do
 
   -- F1: avoid_side "left" -> Ausweichen nach links (rotate_left feuert).
   wall(5, 6)  -- Wand vor dem Cop (Ziel +Z); links (4,5) bleibt frei
-  local o1 = minetest.add_entity({x=5, y=1, z=5}, "tag_agitator:police")
+  local o1 = minetest.add_entity({x=5, y=1, z=5}, "agitator_tag:police")
   local e1 = o1 and o1:get_luaentity()
   if e1 then
     e1.waypoints = {vector.new(5, 1, 9)}
@@ -294,7 +294,7 @@ do
   wall(6, 5)  -- +X
   wall(5, 4)  -- -Z
   wall(4, 5)  -- -X (Wand +Z aus F1 steht noch)
-  local o2 = minetest.add_entity({x=5, y=1, z=5}, "tag_agitator:police")
+  local o2 = minetest.add_entity({x=5, y=1, z=5}, "agitator_tag:police")
   local e2 = o2 and o2:get_luaentity()
   if e2 then
     e2.waypoints = {vector.new(5, 1, 9)}

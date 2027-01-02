@@ -120,7 +120,7 @@ Textwechsel leuchten mit 7, Pulse zwischen 9 und 6. Entsprechend den UV-Achsen a
 Luanti 5.18.1 läuft die Kachelfolge bei `xp` mit z und bei `xn` entgegen z;
 Bildoben liegt auf y=6, Bildunten auf y=5. Der gemeinsame `fence`-Node ist mit
 `not_sprayable = 1` gegen Besprühen gesperrt. Beide Glasvarianten tragen
-`shop_window = 1` für den stillen Ladenalarm in `tag_agitator`.
+`shop_window = 1` für den stillen Ladenalarm in `agitator_tag`.
 Die Regierungszeichen sind bewusst vom Skin `regierung` abhängig: Die
 K-Außenhülle und alle H-Außenwände verwenden helle `government_wall`,
 `government_stone`, `government_window`, `government_window_lit` und

@@ -6,8 +6,8 @@ Das Spiel besteht aus fünf Mods. Lade-Reihenfolge über `mod.conf`-Dependencies
 |---|---|---|
 | `agitator_nodes` | Stadt-Bausteine: Strassen, Fassaden, Mauern, Laternen, Werbetafeln | – |
 | `agitator_mapgen` | Baut die Level-Inseln aus `levels/level<N>.txt` und setzt Spawns | `agitator_nodes` |
-| `tag_agitator` | Kern-Gameplay: Spraydose, Graffiti, Polizei, Maler, Passanten-Modus, HUD | – (`default` optional) |
-| `agitator_npcs` | Passanten-NPCs (traurig → glücklich am Graffiti) | `agitator_nodes`, `tag_agitator`, `agitator_mapgen` |
+| `agitator_tag` | Kern-Gameplay: Spraydose, Graffiti, Polizei, Maler, Passanten-Modus, HUD | – (`default` optional) |
+| `agitator_npcs` | Passanten-NPCs (traurig → glücklich am Graffiti) | `agitator_nodes`, `agitator_tag`, `agitator_mapgen` |
 | `agitator_core` | Level-Zustandsmaschine: Zeitlimit, Symbol-Ziel, Level-Menü, HUD, Sieg/Niederlage | alle oben |
 
 Details je Mod: `README.md` im jeweiligen Ordner. Technische Fallstricke und
