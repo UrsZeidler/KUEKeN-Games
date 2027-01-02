@@ -1,5 +1,8 @@
 # K-Agitator (KUEKeN Agitator) – Ein Luanti-Spiel
 
+[![ContentDB](https://content.luanti.org/packages/UrsZeidler/k_agitator/shields/title/)](https://content.luanti.org/packages/UrsZeidler/k_agitator/)
+[![ContentDB](https://content.luanti.org/packages/UrsZeidler/k_agitator/shields/downloads/)](https://content.luanti.org/packages/UrsZeidler/k_agitator/)
+
 **Kooperatives Mehrspieler-Spiel:** Untergrund-Agitatoren in einer überwachten
 Stadt. Sprüht gemeinsam mit den Spraydosen die Symbole an Wände, ohne euch von
 den Polizisten erwischen zu lassen. Spieler können einander helfen – absprechen,
