@@ -215,6 +215,8 @@ agitator_mapgen.parse_level_file = parse_level_file
 -- Spawn-/Poster-Logik bleibt zeichen-basiert und unangetastet.
 -- Bewusst NICHT Teil des Skins: freie Material-Zuordnung pro Kartenzeichen
 -- und funktionale Neu-Zeichen.
+-- Skin-Paletten: ground['P'/'C'/'N'/'n'] ist nur noch Nachbar-Beitrag fuer
+-- Spawn-Zellen (Issue #170), die eigene Zelle bekommt den Nachbar-Boden.
 local SKINS = {
 	default = {
 		ground_default = "sidewalk",
@@ -509,6 +511,9 @@ end
 -- Boden fuer Spawn-Zeichen aus den Nachbarzellen ableiten (Issue #170):
 -- nur explizite ground-Mappings zaehlen (Default nicht), Mehrheits-Treffer
 -- gewinnt, bei Gleichstand der erste gefundene; Fallback ist ground_default.
+-- Hinweis: pal.ground['P'/'C'/'N'/'n'] gilt NICHT fuer die eigene Spawn-Zelle
+-- (die nimmt den Nachbar-Boden), wirkt aber als Nachbar-Beitrag; die Eintraege
+-- in den Paletten duerfen deshalb nicht entfernt werden.
 local function neighbor_ground(map, x, z, w, h, pal, cid)
 	local counts = {}
 	local order = {}
