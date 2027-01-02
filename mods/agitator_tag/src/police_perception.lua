@@ -73,7 +73,7 @@ local function visible_player(self, dtime)
 	end
 	-- Bug PR #93 (User-Screenshot): Der Cache lieferte den gerade
 	-- Verhafteten bis zu PERCEPTION_INTERVAL weiter; patrouillierende
-	-- Cops ueberschrieben dessen Capture-Alarm mit "Verdacht".
+	-- Cops ueberschrieben dessen Capture-Alarm mit "Suspicion".
 	-- Gefangene sofort aus dem Cache werfen (der frische Check in
 	-- find_visible_player filtert sie ohnehin).
 	if cached and TagAgitator.captured

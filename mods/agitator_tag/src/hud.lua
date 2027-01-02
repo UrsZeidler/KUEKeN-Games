@@ -493,7 +493,7 @@ function TagAgitator.hud.show_captured(player, fraction, label)
 		y = PROGRESS_BAR_HEIGHT / 8,
 	})
 	-- Label bei Aenderung neu anlegen (Helper set_text, Issue #38);
-	-- der Fallback "Gefangen" gilt jetzt auch beim ersten Anlegen.
+	-- der Fallback "Caught" gilt jetzt auch beim ersten Anlegen.
 	TagAgitator.hud.set_text(player, state, "captured_label",
 		captured_label_def(label or S("Caught")))
 end

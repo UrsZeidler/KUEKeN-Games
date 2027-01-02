@@ -221,7 +221,7 @@ end
 
 function agitator.start_level(level_index)
 	if not agitator_mapgen.LEVELS[level_index] then
-		return false, "Unbekanntes Level: " .. tostring(level_index)
+		return false, S("Unknown level: @1", level_index)
 	end
 	if agitator.reset_grass_alarms then
 		agitator.reset_grass_alarms()
