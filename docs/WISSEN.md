@@ -1156,6 +1156,13 @@ Stand nach dem Fussabdruck-Fix: 736/736 Behavior-Checks und 43/43 Unittests;
 Coverage Funktionen 288/288 (100 %), Zeilen 4548/4587 (99 %). Die 39 bekannten
 Restzeilen sind unveraendert.
 
+## Coverage-Stand 2027-01-02 (vor Release-Tag)
+
+Gemessen auf `main` (ohne offenes PR #175) via `python3 tools/coverage.py`:
+**Funktionen 323/323 (100 %), Zeilen 5751/5791 (99 %) — 40 Restzeilen**,
+Behavior 903/903. Coverage-Modus ist ENV-lokal (`KUEKEN_COVERAGE=1`) und nach
+dem Lauf wieder deaktiviert; normale Testlaeufe bleiben schnell.
+
 Das intensive Re-Review zu Head `4354053` fand kein P2-Korrekturproblem, aber
 eine P3-Testluecke: Das Deaktivieren der exakten Fussabdruck-Assertion blieb
 bisher ohne Testfehler. Ein neuer Invalid-Grid-Test verschiebt deshalb den
