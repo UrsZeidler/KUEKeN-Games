@@ -137,6 +137,30 @@
     if not ok and geometry_bad10 == "none" then geometry_bad10 = detail end
     geometry10 = geometry10 and ok
   end
+   pal10 = mg.skin_palette("regierung")
+  expected_ground10 = function(x, z)
+    local c = map_char10(x, z)
+    if c == "P" or c == "C" or c == "N" or c == "n" then
+      local counts, order = {}, {}
+      for dz = -1, 1 do
+        for dx = -1, 1 do
+          if dx ~= 0 or dz ~= 0 then
+            local g = pal10.ground[map_char10(x + dx, z + dz)]
+            if g then
+              counts[g] = (counts[g] or 0) + 1
+              if counts[g] == 1 then order[#order + 1] = g end
+            end
+          end
+        end
+      end
+      local best, bn = nil, 0
+      for _, g in ipairs(order) do
+        if counts[g] > bn then best, bn = g, counts[g] end
+      end
+      return "agitator_nodes:" .. (best or pal10.ground_default)
+    end
+    return "agitator_nodes:" .. (pal10.ground[c] or pal10.ground_default)
+  end
   h_shell10 = function(x, z)
     if map_char10(x, z) ~= "H" then return false end
     return map_char10(x - 1, z) ~= "H" or map_char10(x + 1, z) ~= "H"
@@ -292,7 +316,7 @@
         end
         geometry_expect10(nm10(x, 5, z) == "air", "S-Luft")
       elseif c == "-" or c == "P" or c == "C" or c == "N" then
-        geometry_expect10(nm10(x, 0, z) == "agitator_nodes:asphalt", "Strasse")
+        geometry_expect10(nm10(x, 0, z) == expected_ground10(x, z), "Boden " .. c)
         geometry_expect10(nm10(x, 1, z) == "air" and nm10(x, 2, z) == "air", "Strassenluft")
       elseif c == "," then
         geometry_expect10(nm10(x, 0, z) == "agitator_nodes:cobble", "Platz")
@@ -300,3 +324,19 @@
       end
     end
   end
+
+  spawn_ground_ok10, spawn_ground_bad10 = true, "none"
+  for z = 0, 255 do
+    for x = 0, 255 do
+      local c = map_char10(x, z)
+      if c == "P" or c == "C" or c == "N" or c == "n" then
+        local ok = nm10(x, 0, z) == expected_ground10(x, z)
+        if not ok and spawn_ground_bad10 == "none" then
+          spawn_ground_bad10 = string.format("%d,%d -> %s", x, z, nm10(x, 0, z))
+        end
+        spawn_ground_ok10 = spawn_ground_ok10 and ok
+      end
+    end
+  end
+  check("Issue #170: Spawn-Boden (P/C/N/n) stammt aus den Nachbarzellen",
+    spawn_ground_ok10, spawn_ground_bad10)

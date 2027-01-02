@@ -20,7 +20,8 @@ Die Level liegen als Textkarten in `levels/level<N>.txt`:
   Gitter auf der äußeren Höhen-12-Kante, `U`/`n` Tunnelweg/Tunnel-Passant,
   `d`/`e`/`f`/`g`/`i`/`j`/`q` überdeckte Tunnelzugänge unter den Stufen
   7–12, `Z` Zaun mit skin-abhängiger Höhe, `C` Polizist-Spawn, `N`/`n`
-  Passant-Spawn, `K` Regierungs-Kubus, `I` Betonsäule, `W` Brunnenwasser,
+  Passant-Spawn, `P` Spieler-Spawn — der Boden aller Spawn-Zeichen wird aus
+  den Nachbarzellen uebernommen (Issue #170), `K` Regierungs-Kubus, `I` Betonsäule, `W` Brunnenwasser,
   `B` Brunnenrand, `A` Regierungs-Warnschild, …). Level 1–6 sind 128×128,
   Level 7 bis 9 sind 192×192 und Level 10 ist 256×256.
 

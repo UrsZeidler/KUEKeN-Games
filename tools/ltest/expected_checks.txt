@@ -843,6 +843,7 @@ Level 10 Regierung: saemtliche Level-Origins ueberlappen nicht
 Level 10 Regierung: 256er-Raster mit elf Rasenbereichen, acht Baeumen und Brunnenring
 Level 10 Regierung: Mittlerer Laengsweg und restliche Wegedurchgaenge frei
 Level 10 Regierung: 30 verteilte Cops, 40 Passanten und positive Routen
+Issue #170: Spawn-Boden (P/C/N/n) stammt aus den Nachbarzellen
 Level 10 Regierung: Regierungsmaterialien, H-Huellen, Nische, Fahnen, Grossbaeume, Brunnen und Schilder zellgenau
 Level 10 Regierung: 22 geschlossene Haustueren an den Strassenseiten
 Level 10 Regierung: Rasen-, Wasser- und vier Warnschild-Nodes mit korrekten Eigenschaften
