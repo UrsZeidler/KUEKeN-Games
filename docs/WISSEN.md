@@ -474,9 +474,8 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
 - **Passanten rufen die Polizei (Issue #15, Review PR #63):** Schlag eines
   Spielers auf einen Passanten loest `TagAgitator.police.alarm_at` aus
   (Maler-Muster, grosser Radius) und spielt `ich_ruf_die_polizei.ogg` bzw.
-  `ich_ruf_die_polizei_w.ogg` aus `tag_agitator/sounds`, sobald der User
-  die Dateien liefert – bis dahin bleibt der Schlag stumm, der Alarm
-  loest trotzdem aus. Wie der Polizei-Hook sind **gefangene Schlager
+  `ich_ruf_die_polizei_w.ogg` aus `tag_agitator/sounds` (Dateien seit
+  PR #174 geliefert). Wie der Polizei-Hook sind **gefangene Schlager
   ausgeschlossen** (Review P1: ein Tarn-Spieler darf im Passanten-Kleid
   keinen Alarm ausloesen). Tarn-Spieler als Schlagopfer sind
   Spieler-Objekte, keine Passanten-Entities: Der Entity-Hook greift bei
@@ -609,11 +608,11 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
   (PRs #171, #172); README-Installation nennt ContentDB als empfohlenen Weg.
   Offen: #152 Release taggen + erste CDB-Release, #153 Submit for Approval,
   #154 oeffentliche Installation verifizieren + Doku abschliessen.
-- **#15 Sounds ausstehend:** Code fuer „Passanten rufen die Polizei" ist
-  gemergt (PR #63, Design siehe oben); es fehlen nur noch die Sound-
-  Dateien `ich_ruf_die_polizei.ogg` bzw. `ich_ruf_die_polizei_w.ogg` in
-  `mods/tag_agitator/sounds/` (User-Lieferung) – bis dahin bleibt der
-  Schlag stumm, der Alarm loest trotzdem aus.
+- **#15 Sounds geliefert:** Code fuer „Passanten rufen die Polizei" ist
+  gemergt (PR #63, Design siehe oben); die Sound-Dateien
+  `ich_ruf_die_polizei.ogg` bzw. `ich_ruf_die_polizei_w.ogg` liegen seit
+  PR #174 in `mods/tag_agitator/sounds/` – der Ruf-Sound spielt, der
+  Fallback im Code bleibt als Absicherung erhalten.
 - **#42 (I18n Chat Server-/Client-Sprache): vom User verworfen**
   (invalide Prämisse, „lassen wir aus") — das GitHub-Issue bleibt offen,
   wird aber nicht bearbeitet; nicht als nächstes Issue aufgreifen.

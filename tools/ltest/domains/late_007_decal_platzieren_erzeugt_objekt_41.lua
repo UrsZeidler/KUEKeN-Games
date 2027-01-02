@@ -200,9 +200,9 @@ do
     check("Passant: Schlag durch Nicht-Spieler ohne Alarm (#15)",
       cop.state == state_before, tostring(cop.state))
 
-    -- Spieler-Schlag: Patrouille geht in CHASE. Der Ruf-Sound bleibt
-    -- ohne gelieferte .ogg stumm (kein Absturz); die Alarm-Sounds der
-    -- Polizei duerfen weiterhin spielen.
+    -- Spieler-Schlag: Patrouille geht in CHASE. Der Ruf-Sound wird
+    -- seit der gelieferten .ogg gespielt (PR #174); die Alarm-Sounds
+    -- der Polizei duerfen weiterhin spielen.
     local sounds_before = #played_sounds
     passant_def.on_punch(pas, puncher)
     check("Passant: Schlag alarmiert die Polizei (#15)",
@@ -213,8 +213,8 @@ do
         call_sound = played_sounds[i].name
       end
     end
-    check("Passant: Ruf-Sound ohne .ogg stumm, crash-frei (#15)",
-      call_sound == nil, tostring(call_sound))
+    check("Passant: Ruf-Sound mit .ogg gespielt (#15)",
+      call_sound ~= nil, tostring(call_sound))
     other_o:remove()
 
     -- Gefangener Schlager (Review PR #63, P1): wie der Polizei-Hook
