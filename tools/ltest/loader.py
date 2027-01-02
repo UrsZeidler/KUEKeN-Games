@@ -51,7 +51,7 @@ class BehaviorLoader:
 
     def set_captured_texture_metadata(self):
         captured_path = os.path.join(
-            self.game_root, "mods", "tag_agitator", "src", "captured.lua"
+            self.game_root, "mods", "agitator_tag", "src", "captured.lua"
         )
         with open(captured_path, encoding="utf-8") as handle:
             captured_src = handle.read()
@@ -59,7 +59,7 @@ class BehaviorLoader:
         texture_dirs = [
             os.path.join(self.game_root, "mods", "agitator_npcs", "textures"),
             os.path.join(self.game_root, "mods", "agitator_core", "textures"),
-            os.path.join(self.game_root, "mods", "tag_agitator", "textures"),
+            os.path.join(self.game_root, "mods", "agitator_tag", "textures"),
         ]
         missing = [
             name for name in names

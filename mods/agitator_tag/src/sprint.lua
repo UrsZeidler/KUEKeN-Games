@@ -5,7 +5,7 @@
 -- wieder ein Teil erholt ist. Rennbalken wie der Spruehbalken, nur
 -- runterzaehlend. Umgesetzt als physics_override-Speed.
 
-local S = minetest.get_translator("tag_agitator")
+local S = minetest.get_translator("agitator_tag")
 local SPRINT_SPEED_DEFAULT = 1.6
 local STAMINA_DEFAULT = 50
 local RECOVER_TIME_DEFAULT = 15

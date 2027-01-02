@@ -1,7 +1,7 @@
 -- luacheck: ignore
 -- Testdomäne: Direkte Locals liegen in der Loader-Umgebung early.
 if painter and painter.route then
-  local pdef_rt = registered_entities["tag_agitator:painter"]
+  local pdef_rt = registered_entities["agitator_tag:painter"]
   local advanced = painter.route_index > 1
   for _ = 1, 60 do
     pdef_rt.on_step(painter, 0.2)
@@ -36,13 +36,13 @@ check("Maler: Polizist ruft per Sound", painter_sound)
 for i = 1, 6 do police_def.on_step(cop2_ent, 0.2) end
 for _, o in ipairs(objects_list) do
   local e = o:get_luaentity()
-  if e.name == "tag_agitator:painter" and not o.removed then
+  if e.name == "agitator_tag:painter" and not o.removed then
     painters_n = painters_n + 1
   end
 end
 check("Maler: kein zweiter Maler", painters_n == 1, tostring(painters_n))
 if painter then
-  local painter_def = registered_entities["tag_agitator:painter"]
+  local painter_def = registered_entities["agitator_tag:painter"]
   local never_in_wall = true
   local painter_leaves = false
   local leave_steps = 0
@@ -219,7 +219,7 @@ if vm_last then
   vm_set(corner.x + 2, 1, corner.z + 3, wall_cid)
   vm_set(corner.x + 1, 1, corner.z + 3, wall_cid)
   local cop_w_o = minetest.add_entity(
-    vector.new(corner.x, 1, corner.z), "tag_agitator:police")
+    vector.new(corner.x, 1, corner.z), "agitator_tag:police")
   local cop_w = cop_w_o and cop_w_o:get_luaentity()
   if cop_w then
     cop_w.waypoints = { vector.new(corner.x, 1, corner.z + 4) }
@@ -265,7 +265,7 @@ check("Weiblich: Maler- und Widerstands-Sound registriert",
 urs:set_hp(20)
 TagAgitator.captured.release(urs, "time")
 TagAgitator.hud.hide_captured(urs)
- cop_f_o = minetest.add_entity({x=6000, y=1, z=0}, "tag_agitator:police")
+ cop_f_o = minetest.add_entity({x=6000, y=1, z=0}, "agitator_tag:police")
  cop_f = cop_f_o and cop_f_o:get_luaentity()
  sounds_before = #played_sounds
 if cop_f then
@@ -291,7 +291,7 @@ TagAgitator.captured.release(urs, "time")
 TagAgitator.hud.hide_captured(urs)
  upos = urs:get_pos()
  cop_l_o = minetest.add_entity(
-  vector.new(upos.x, upos.y, upos.z - 2), "tag_agitator:police")
+  vector.new(upos.x, upos.y, upos.z - 2), "agitator_tag:police")
  cop_l = cop_l_o and cop_l_o:get_luaentity()
  new_logs = 0
 if cop_l then

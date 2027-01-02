@@ -71,7 +71,7 @@ laeuft vor dem Pack-Laden und schreibt nur `agitator_carpet.png`,
     Rechtecke) direkt auf 256x256 und baut `police_front.svg` als
     PIL-Nachbau auf 256x512 nach; `police_skin_f.png` (Polizistin) wird in
     `tools/gen_textures.py` aus der Hi-Res-Variante abgeleitet.
-  - SVG-Quellen in `mods/tag_agitator/textures/` bleiben die Referenz.
+  - SVG-Quellen in `mods/agitator_tag/textures/` bleiben die Referenz.
 - Werbetafeln: `tools/gen_billboards.py` erzeugt die drei Propaganda-Poster
   (256x256, Amtsstil mit Kopfband/Emblem/Fusszeile) und die Holz-Rahmen-
   Textur; Nodes `agitator_nodes:billboard_wall_{zn,zp,xn,xp}_*` (je eine

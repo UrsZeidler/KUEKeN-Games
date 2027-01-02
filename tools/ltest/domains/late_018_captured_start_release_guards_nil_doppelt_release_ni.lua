@@ -93,11 +93,11 @@ do
   -- 3) reapply-Guard (Z691) + Meta-Clear (Z727-728)
   local ok_reapply = pcall(function() cap.reapply(nil) end)
   local p5r = add_player("cap5r", 2000, 1, 2000)
-  p5r:get_meta():set_string("tag_agitator_captured", "999")
-  p5r:get_meta():set_string("tag_agitator_captured_mode", "passant")
+  p5r:get_meta():set_string("agitator_tag_captured", "999")
+  p5r:get_meta():set_string("agitator_tag_captured_mode", "passant")
   cap.reapply(p5r)
-  local meta_raw = p5r:get_meta():get_string("tag_agitator_captured")
-  local meta_mode = p5r:get_meta():get_string("tag_agitator_captured_mode")
+  local meta_raw = p5r:get_meta():get_string("agitator_tag_captured")
+  local meta_mode = p5r:get_meta():get_string("agitator_tag_captured_mode")
   check("Captured reapply: Guard nil + Meta-Clear ohne Zustand",
     ok_reapply and meta_raw == "" and meta_mode == "",
     string.format("ok=%s raw=%s mode=%s", tostring(ok_reapply),

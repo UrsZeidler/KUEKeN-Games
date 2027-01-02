@@ -20,7 +20,7 @@ check("time_left = 480", math.abs(agitator.level.time_left - 480) < 0.001,
 check("symbols = 0", agitator.level.symbols == 0)
 check("Spieler teleportiert", urs.pos.y == agitator.level.spawn_pos.y,
   ("pos=%d,%d,%d"):format(urs.pos.x, urs.pos.y, urs.pos.z))
-check("Dose im Inventar", urs:get_inventory():contains_item("main", "tag_agitator:spray_can"))
+check("Dose im Inventar", urs:get_inventory():contains_item("main", "agitator_tag:spray_can"))
 
 -- Spielerzahl-Hinweis: Karte 1 ist fuer 1-4 Spieler notiert, hier ist
 -- 1 Spieler anwesend -> Info-Zeile, aber keine Warnung.
@@ -43,7 +43,7 @@ check("spawn_pos auf Platte", node_at(
  cops, passants = 0, 0
 for _, o in ipairs(objects_list) do
   local e = o:get_luaentity()
-  if e.name == "tag_agitator:police" then cops = cops + 1 end
+  if e.name == "agitator_tag:police" then cops = cops + 1 end
   if e.name == "agitator_npcs:passant" then passants = passants + 1 end
 end
 check("Cops gespawnt", cops == agitator_mapgen.LEVELS[1].cops, "cops=" .. cops
@@ -53,7 +53,7 @@ check("Passanten gespawnt", passants == agitator_mapgen.LEVELS[1].civilians,
 
 -- Patrouille huepft nicht: stepheight hoch genug fuer Bordsteine, damit
 -- Stufen gegangen statt gesprungen werden (wie bei den Passanten).
- police_def = registered_entities["tag_agitator:police"]
+ police_def = registered_entities["agitator_tag:police"]
  pstep = police_def and police_def.initial_properties
   and police_def.initial_properties.stepheight or 0
 check("Polizist steigt Stufen (stepheight >= 1)", pstep >= 1, "stepheight=" .. tostring(pstep))
@@ -86,7 +86,7 @@ check("Passant: Schwerkraft gesetzt", pass_acc and pass_acc.y < 0,
 
 -- Festhaengen (Stub-Objekt bewegt sich nicht): nach ~1.5 s wird der
 -- Wegpunkt uebersprungen, statt ewig zu zappeln.
- stuck_o = minetest.add_entity({x=1000, y=1, z=1000}, "tag_agitator:police")
+ stuck_o = minetest.add_entity({x=1000, y=1, z=1000}, "agitator_tag:police")
  stuck_ent = stuck_o and stuck_o:get_luaentity()
  stuck_skipped = false
 if stuck_ent then

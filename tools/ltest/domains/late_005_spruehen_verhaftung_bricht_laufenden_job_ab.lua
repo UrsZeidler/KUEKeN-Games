@@ -193,7 +193,7 @@ do
   -- Deterministischer Ausgangszustand: keine Polizei/Passanten mehr da.
   for _, o in ipairs(objects_list) do
     local e = o:get_luaentity()
-    if e and (e.name == "tag_agitator:police"
+    if e and (e.name == "agitator_tag:police"
         or e.name == "agitator_npcs:passant") then
       pcall(function() o:remove() end)
     end
@@ -220,7 +220,7 @@ do
       local e = o:get_luaentity()
       -- der Stub remove() setzt nur das removed-Flag, get_pos() liefert
       -- weiterhin die Position - deshalb explizit filtern
-      if e and e.name == "tag_agitator:police" and not o.removed then
+      if e and e.name == "agitator_tag:police" and not o.removed then
         local p = o:get_pos()
         if p and p.x >= x0 and p.x < x1 then
           n = n + 1

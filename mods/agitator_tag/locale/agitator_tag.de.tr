@@ -1,4 +1,4 @@
-# textdomain: tag_agitator
+# textdomain: agitator_tag
 # German translation (base language: English)
 # Player-visible texts; %d/%s/@1 are placeholders and must be kept.
 Safe=Sicher
@@ -28,11 +28,11 @@ Exhausted=Erschoepft
 Caught=Gefangen
 Caught @1:@2=Gefangen @1:@2
 TagAgitator administration (patrols, graffiti, configuration)=TagAgitator-Verwaltung (Patrouillen, Graffiti, Konfiguration)
-Usage: /tag_agitator spawn <x> <y> <z>=Benutzung: /tag_agitator spawn <x> <y> <z>
+Usage: /agitator_tag spawn <x> <y> <z>=Benutzung: /agitator_tag spawn <x> <y> <z>
 Could not spawn patrol.=Patrouille konnte nicht gespawnt werden.
 Patrol spawned at @1, patrol rectangle @2x@3 nodes.=Patrouille gespawnt bei @1, Patrouillen-Rechteck @2x@3 Nodes.
 Removed @1 graffiti.=@1 Graffiti entfernt.
 Configuration reloaded.=Konfiguration neu geladen.
 Debug mode: @1=Debug-Modus: @1
-Unknown subcommand. Usage: /tag_agitator spawn <x> <y> <z> | cleargraffiti | reload | debug=Unbekannter Subcommand. Benutzung: /tag_agitator spawn <x> <y> <z> | cleargraffiti | reload | debug
+Unknown subcommand. Usage: /agitator_tag spawn <x> <y> <z> | cleargraffiti | reload | debug=Unbekannter Subcommand. Benutzung: /agitator_tag spawn <x> <y> <z> | cleargraffiti | reload | debug
 The policeman calls for reinforcements!=Der Polizist ruft nach Verstaerkung!

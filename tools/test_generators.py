@@ -165,23 +165,23 @@ class DocumentationConsistencyTests(unittest.TestCase):
             return result
 
         game = values("game.conf")
-        mod = values("mods/tag_agitator/mod.conf")
+        mod = values("mods/agitator_tag/mod.conf")
         self.assertEqual(game["min_minetest_version"], "5.17")
         self.assertEqual(mod["min_minetest_version"],
                          game["min_minetest_version"])
         self.assertNotRegex(
-            self.read("mods/tag_agitator/mod.conf"),
+            self.read("mods/agitator_tag/mod.conf"),
             r"(?m)^\s*optional_depends\s*=.*\bdefault\b")
 
     def test_fov_setting_bounds(self):
-        settingtypes = self.read("mods/tag_agitator/settingtypes.txt")
+        settingtypes = self.read("mods/agitator_tag/settingtypes.txt")
         match = re.search(
-            r"(?m)^tag_agitator\.police_fov_deg .* int (\d+) (\d+) (\d+)$",
+            r"(?m)^agitator_tag\.police_fov_deg .* int (\d+) (\d+) (\d+)$",
             settingtypes)
         self.assertIsNotNone(match)
         self.assertEqual(tuple(int(value) for value in match.groups()),
                          (140, 10, 180))
-        self.assertIn("10–180", self.read("mods/tag_agitator/README.md"))
+        self.assertIn("10–180", self.read("mods/agitator_tag/README.md"))
 
     def test_minor_changes_is_linked(self):
         knowledge = self.read("docs/WISSEN.md")
@@ -213,16 +213,16 @@ class DocumentationConsistencyTests(unittest.TestCase):
         )
 
     def test_issue_121_init_and_dead_exports_removed(self):
-        init = self.read("mods/tag_agitator/init.lua")
+        init = self.read("mods/agitator_tag/init.lua")
         self.assertIn("TagAgitator.graffiti.load()", init)
         self.assertNotIn("TagAgitator.graffiti.respawn_all()", init)
-        graffiti = self.read("mods/tag_agitator/src/graffiti.lua")
+        graffiti = self.read("mods/agitator_tag/src/graffiti.lua")
         self.assertIn("minetest.register_globalstep", graffiti)
         self.assertIn("TagAgitator.graffiti.respawn_all()", graffiti)
-        sprint = self.read("mods/tag_agitator/src/sprint.lua")
+        sprint = self.read("mods/agitator_tag/src/sprint.lua")
         self.assertNotIn("speed_for", sprint)
         self.assertIn("sprint_speed()", sprint)
-        perception = self.read("mods/tag_agitator/src/police_perception.lua")
+        perception = self.read("mods/agitator_tag/src/police_perception.lua")
         self.assertNotIn("perceived_dist", perception)
         domain_root = os.path.join(ROOT, "tools", "ltest", "domains")
         behavior = "\n".join(
@@ -1938,9 +1938,9 @@ class SkinGeneratorTests(unittest.TestCase):
                          "veraendert: %s" % ((x, y, current[y][x]),)))
 
     def test_police_female_fallback_reproduces_committed_skin(self):
-        base = os.path.join(ROOT, "mods", "tag_agitator", "textures",
+        base = os.path.join(ROOT, "mods", "agitator_tag", "textures",
                             "police_skin.png")
-        committed = os.path.join(ROOT, "mods", "tag_agitator", "textures",
+        committed = os.path.join(ROOT, "mods", "agitator_tag", "textures",
                                  "police_skin_f.png")
         old_loader = gen_textures._load_png_pixels
         gen_textures._load_png_pixels = lambda _path: None

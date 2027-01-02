@@ -41,7 +41,7 @@ Mechaniken getestet werden. Alle Pfade relativ zum Repo-Root.
 | `make_hud_icons.py` | erzeugt die HUD-Icons (Issue #86) als SVG-Quellen + PNG-Exporte (ohne PIL, `write_png` aus `gen_textures.py`; byte-genau reproduzierbar, Test in `test_generators.py`): `python3 tools/make_hud_icons.py` |
 | `gen_textures.py` | Charakter-Skins (Passanten, Spieler, Maler, Polizei, 256×256) und Ableitungen (`_f`-Varianten); `write_png()` baut die Rohdaten seit dem 256er-Level zeilenweise statt mit quadratisch wachsendem Bytes-Anhängen, bei byteidentischer PNG-Ausgabe |
 | `render_police_hires.py` | hochauflösende Polizei-Skins aus den SVG-Quellen |
-| `mods/tag_agitator/tools/generate_police_b3d.py` | erzeugt `mods/tag_agitator/models/police.b3d` aus `mods/tag_agitator/models/police.obj` |
+| `mods/agitator_tag/tools/generate_police_b3d.py` | erzeugt `mods/agitator_tag/models/police.b3d` aus `mods/agitator_tag/models/police.obj` |
 | `gen_billboards.py` | Propaganda-Werbetafeln (`mods/agitator_nodes/textures/agitator_billboard_*.png`) |
 | `upgrade_city_textures.py` | überträgt ein SharpNet-Texturenpack auf die Stadt-Nodes (Herkunft: `docs/TEXTURE_SOURCES.md`) |
 

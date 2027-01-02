@@ -20,9 +20,9 @@
     players_list = { player10 }
     players_by_name["regierung_grass"] = player10
     local near_obj10 = minetest.add_entity(
-      vector.new(target10.x + 4, 1, target10.z), "tag_agitator:police")
+      vector.new(target10.x + 4, 1, target10.z), "agitator_tag:police")
     local far_obj10 = minetest.add_entity(
-      vector.new(target10.x + 20, 1, target10.z), "tag_agitator:police")
+      vector.new(target10.x + 20, 1, target10.z), "agitator_tag:police")
     local near10 = near_obj10:get_luaentity()
     local far10 = far_obj10:get_luaentity()
     near10.state, far10.state = "PATROL", "PATROL"
@@ -93,7 +93,7 @@
         type = "node", under = spray_under10,
         above = vector.new(target10.x, 1, target10.z),
       }
-      local spray_can10 = registered_craftitems["tag_agitator:spray_can"]
+      local spray_can10 = registered_craftitems["agitator_tag:spray_can"]
       local function start_spray10(point)
         spray_can10.on_use(nil, player10, point)
         return TagAgitator.graffiti.active["regierung_grass"]
@@ -304,7 +304,7 @@
   for index = saved_objects10_final + 1, #objects_list do
     local obj = objects_list[index]
     local ent = obj and obj:get_luaentity()
-    if ent and not obj.removed and ent.name == "tag_agitator:police" then
+    if ent and not obj.removed and ent.name == "agitator_tag:police" then
       started_cops10 = started_cops10 + 1
     end
     if ent and not obj.removed and ent.name == "agitator_npcs:passant" then

@@ -84,7 +84,7 @@ class TestInfrastructureTests(unittest.TestCase):
             self.assertTrue(os.path.isfile(os.path.join(ROOT, path)), path)
         positions = [MOD_FILES.index(path) for path in direct_files]
         self.assertEqual(positions, sorted(positions))
-        self.assertIn("mods/tag_agitator/init.lua", MOD_FILES)
+        self.assertIn("mods/agitator_tag/init.lua", MOD_FILES)
         self.assertIn("mods/agitator_npcs/wander.lua", MOD_FILES)
         self.assertIn("mods/agitator_core/minimap.lua", MOD_FILES)
         behavior = self.read("tools/behavior_test.py")

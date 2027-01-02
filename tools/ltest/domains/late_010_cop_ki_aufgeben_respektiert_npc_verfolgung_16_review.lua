@@ -182,13 +182,13 @@ do
   agitator.level.running = false
   agitator.current_level = nil
 
-  local painter_def = registered_entities["tag_agitator:painter"]
+  local painter_def = registered_entities["agitator_tag:painter"]
   local puncher = make_player("painter16", {x=2500, y=1, z=8})
   players_list = {puncher}
   players_by_name["painter16"] = puncher
-  local cop_o = minetest.add_entity({x=2500, y=1, z=0}, "tag_agitator:police")
+  local cop_o = minetest.add_entity({x=2500, y=1, z=0}, "agitator_tag:police")
   local cop = cop_o and cop_o:get_luaentity()
-  local pain_o = minetest.add_entity({x=2500, y=1, z=4}, "tag_agitator:painter")
+  local pain_o = minetest.add_entity({x=2500, y=1, z=4}, "agitator_tag:painter")
   local pain = pain_o and pain_o:get_luaentity()
   local state_before = cop and cop.state or nil
 
@@ -225,11 +225,11 @@ do
 end
 
 do
-  -- Coverage Batch 1a: /tag_agitator-Command (commands.lua) war komplett
+  -- Coverage Batch 1a: /agitator_tag-Command (commands.lua) war komplett
   -- ungetestet (0% Funktions-Coverage). Alle Subcommands + Fehlerfaelle
   -- ueber den registrierten Handler, Muster wie der /agitator-Test.
-  local cmd = registered_chatcommands["tag_agitator"]
-  check("Cmd: /tag_agitator registriert", cmd ~= nil and type(cmd.func) == "function",
+  local cmd = registered_chatcommands["agitator_tag"]
+  check("Cmd: /agitator_tag registriert", cmd ~= nil and type(cmd.func) == "function",
     tostring(cmd))
   if cmd then
     TagAgitator.graffiti.clear_all()

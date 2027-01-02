@@ -1,7 +1,7 @@
 -- Agitator – Kern
 -- Level-Zustandsmaschine: Level bauen, Spieler teleportieren, Polizei und
 -- Passanten spawnen, Zeitlimit und Symbol-Ziel ueberwachen, HUD-Anzeige,
--- Sieg und Niederlage. Nutzt tag_agitator (Dose, Graffiti, Polizei) und
+-- Sieg und Niederlage. Nutzt agitator_tag (Dose, Graffiti, Polizei) und
 -- agitator_mapgen (Level-Inseln).
 -- HUD-Helper, Spieler-Verwaltung und Level-Menue ausgelagert nach
 -- hud.lua, players.lua bzw. menu.lua (Refactoring, Stufen 1-3 der
@@ -143,7 +143,7 @@ TagAgitator.graffiti.place_graffiti = function(pos, dir, player_name)
 	return ok
 end
 
--- Levelstart/-reset und /tag_agitator cleargraffiti raeumen die gezaehlten
+-- Levelstart/-reset und /agitator_tag cleargraffiti raeumen die gezaehlten
 -- Positionen UND den Score: Nach clear_all sind keine Symbole mehr auf der
 -- Karte - bliebe der Zaehler auf dem alten Stand, zaehlten neu gespruehte
 -- Symbole doppelt und loesten einen vorzeitigen Sieg aus (Issue #37).
@@ -170,12 +170,12 @@ local function remove_old_level_entities(level_index)
 	for _, obj in ipairs(minetest.get_objects_inside_radius(center,
 			math.max(w, h))) do
 		local ent = obj and obj:get_luaentity()
-		if ent and (ent.name == "tag_agitator:police"
+		if ent and (ent.name == "agitator_tag:police"
 				or ent.name == "agitator_npcs:passant"
-				or ent.name == "tag_agitator:painter") then
+				or ent.name == "agitator_tag:painter") then
 			-- Maler-Buchhaltung: ohne clear_summon bliebe der Key
 			-- fuer immer als "unterwegs" markiert.
-			if ent.name == "tag_agitator:painter" and ent.key
+			if ent.name == "agitator_tag:painter" and ent.key
 				and TagAgitator.painter
 				and TagAgitator.painter.clear_summon then
 				TagAgitator.painter.clear_summon(ent.key)
@@ -272,8 +272,8 @@ function agitator.start_level(level_index)
 			player:set_pos(spawn)
 			player:set_hp(20)
 			if not player:get_inventory():contains_item("main",
-					"tag_agitator:spray_can") then
-				player:get_inventory():add_item("main", "tag_agitator:spray_can")
+					"agitator_tag:spray_can") then
+				player:get_inventory():add_item("main", "agitator_tag:spray_can")
 			end
 			update_hud(player)
 		end

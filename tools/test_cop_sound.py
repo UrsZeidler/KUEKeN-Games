@@ -11,8 +11,8 @@ class CopSoundTests(unittest.TestCase):
             return handle.read()
 
     def test_player_cop_uses_shared_sound_machinery(self):
-        cop_ai = self.read("mods/tag_agitator/src/cop_ai.lua")
-        police = self.read("mods/tag_agitator/src/police.lua")
+        cop_ai = self.read("mods/agitator_tag/src/cop_ai.lua")
+        police = self.read("mods/agitator_tag/src/police.lua")
         self.assertNotIn("local function cop_sound", cop_ai)
         self.assertNotIn("COP_SOUND_DIR", cop_ai)
         self.assertNotIn("minetest.sound_play", cop_ai)
@@ -24,7 +24,7 @@ class CopSoundTests(unittest.TestCase):
         self.assertIn('agitator.player_gender(player) == "f"', cop_ai)
 
     def test_player_cop_defaults_preserve_previous_sounds(self):
-        cop_ai = self.read("mods/tag_agitator/src/cop_ai.lua")
+        cop_ai = self.read("mods/agitator_tag/src/cop_ai.lua")
         calls = re.findall(
             r'TagAgitator\.police\.play_state_sound\("([^"]+)",\s*"([^"]*)"',
             cop_ai,

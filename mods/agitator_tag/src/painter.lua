@@ -37,12 +37,12 @@ end
 -- Painter-Skin: eigene Overalls-Textur; fehlt sie, weisser Fallback.
 local painter_texture = "agitator_painter.png"
 local painter_file = io.open(
-	minetest.get_modpath("tag_agitator") .. "/textures/" .. painter_texture, "r")
+	minetest.get_modpath("agitator_tag") .. "/textures/" .. painter_texture, "r")
 if painter_file then
 	painter_file:close()
 else
 	painter_texture = "[combine:16x16:0,0=blank.png^[colorize:#eeeeee:200"
-	minetest.log("warning", "[tag_agitator] textures/agitator_painter.png " ..
+	minetest.log("warning", "[agitator_tag] textures/agitator_painter.png " ..
 		"fehlt – Maler verwendet Fallback-Textur.")
 end
 
@@ -62,7 +62,7 @@ local function start_leaving(self)
 	self.leaving = true
 	self.leave_age = 0
 	set_anim(self, "walk")
-	minetest.log("action", ("[tag_agitator] Maler hat Symbol %s fertig, geht zurueck")
+	minetest.log("action", ("[agitator_tag] Maler hat Symbol %s fertig, geht zurueck")
 		:format(self.key or "?"))
 end
 
@@ -106,11 +106,11 @@ local function paint_symbol(self, sym_pos)
 	if agitator and agitator.remove_symbol then
 		agitator.remove_symbol(sym_pos)
 	end
-	minetest.log("action", ("[tag_agitator] Maler hat Symbol %s entfernt")
+	minetest.log("action", ("[agitator_tag] Maler hat Symbol %s entfernt")
 		:format(self.key))
 end
 
-minetest.register_entity("tag_agitator:painter", {
+minetest.register_entity("agitator_tag:painter", {
 	initial_properties = {
 		physical = true,
 		collide_with_objects = false,
@@ -137,7 +137,7 @@ minetest.register_entity("tag_agitator:painter", {
 		self.anim_name = "stand"
 		self.object:set_acceleration(vector.new(0, -9.81, 0))
 		self.object:set_animation(ANIM_STAND, 15, 0)
-		minetest.log("action", ("[tag_agitator] Maler unterwegs zu Symbol %s")
+		minetest.log("action", ("[agitator_tag] Maler unterwegs zu Symbol %s")
 			:format(self.key or "?"))
 	end,
 
@@ -303,7 +303,7 @@ function TagAgitator.painter.summon_near(pos)
 		return false
 	end
 	summoned[best_key] = true
-	local obj = minetest.add_entity(spawn_pos, "tag_agitator:painter", best_key)
+	local obj = minetest.add_entity(spawn_pos, "agitator_tag:painter", best_key)
 	if not obj then
 		summoned[best_key] = nil
 		return false
@@ -316,12 +316,12 @@ function TagAgitator.painter.summon_near(pos)
 		ent.route = route
 		ent.route_index = 1
 		if not ent.route then
-			minetest.log("action", ("[tag_agitator] Maler: keine Route zu " ..
+			minetest.log("action", ("[agitator_tag] Maler: keine Route zu " ..
 				"Symbol %s - laeuft direkt (Timeout-Fallback)")
 				:format(best_key))
 		end
 	end
-	minetest.log("action", ("[tag_agitator] Polizist ruft Maler zu Symbol %s " ..
+	minetest.log("action", ("[agitator_tag] Polizist ruft Maler zu Symbol %s " ..
 		"(spawn %s)"):format(best_key, minetest.pos_to_string(spawn_pos)))
 	return true
 end

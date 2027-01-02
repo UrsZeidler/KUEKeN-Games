@@ -1,7 +1,7 @@
 -- TagAgitator – Polizei-Patrouillen
 -- Entity mit Zustandsmaschine: PATROL -> SUSPICIOUS -> CHASE -> RETURN.
 
-local S = minetest.get_translator("tag_agitator")
+local S = minetest.get_translator("agitator_tag")
 TagAgitator.police = {}
 
 -- Eigene Registry aller aktiven Patrouillen (Issue #49): die Minimap
@@ -131,7 +131,7 @@ local function parse_sound_list(value)
 end
 
 local function sound_file_exists(name)
-	local path = minetest.get_modpath("tag_agitator") .. "/sounds/" .. name .. ".ogg"
+	local path = minetest.get_modpath("agitator_tag") .. "/sounds/" .. name .. ".ogg"
 	local file = io.open(path, "rb")
 	if file then
 		file:close()
@@ -146,7 +146,7 @@ local function register_sound_list(setting_key, default)
 		if sound_file_exists(name) then
 			TagAgitator.police.sound_available[name] = true
 		else
-			minetest.log("warning", ("[tag_agitator] Sound %q nicht gefunden (sounds/%s.ogg) – " ..
+			minetest.log("warning", ("[agitator_tag] Sound %q nicht gefunden (sounds/%s.ogg) – " ..
 				"Luanti unterstuetzt nur Ogg Vorbis, MP3 wird ignoriert. Sound ist deaktiviert.")
 				:format(name, name))
 		end
@@ -186,13 +186,13 @@ end
 
 TagAgitator.police.play_state_sound = play_state_sound
 
-local model_file = io.open(minetest.get_modpath("tag_agitator") .. "/models/police.b3d", "r")
+local model_file = io.open(minetest.get_modpath("agitator_tag") .. "/models/police.b3d", "r")
 local has_model = model_file ~= nil
 if model_file then
 	model_file:close()
 end
 if not has_model then
-	minetest.log("warning", "[tag_agitator] models/police.b3d fehlt – " ..
+	minetest.log("warning", "[agitator_tag] models/police.b3d fehlt – " ..
 		"Patrouille verwendet Fallback-Sprite ohne Animation.")
 end
 
@@ -237,7 +237,7 @@ local function set_state(self, new_state)
 	self.state = new_state
 	if old_state ~= new_state and TagAgitator.config.get("debug", false) then
 		local pos = self.object:get_pos()
-		minetest.log("action", ("[tag_agitator] Patrouille %s: %s -> %s"):format(
+		minetest.log("action", ("[agitator_tag] Patrouille %s: %s -> %s"):format(
 			pos and minetest.pos_to_string(pos, 1) or "?", tostring(old_state),
 			tostring(new_state)))
 	end
@@ -439,7 +439,7 @@ local function chase_step(self, dtime)
 					minetest.colorize("#ff9900",
 						S("The policeman calls for reinforcements!")))
 			end
-			minetest.log("action", ("[tag_agitator] Verstaerkung gerufen " ..
+			minetest.log("action", ("[agitator_tag] Verstaerkung gerufen " ..
 				"bei %s, %d Patrouille(n) brechen auf")
 				:format(minetest.pos_to_string(call_pos, 1), called))
 			self.search_repick = 0
@@ -554,7 +554,7 @@ local function on_step(self, dtime)
 		if self.status_timer >= STATUS_INTERVAL then
 			self.status_timer = 0
 			local player = self.target
-			minetest.log("action", ("[tag_agitator] Status: state=%s pos=%s yaw=%.2f " ..
+			minetest.log("action", ("[agitator_tag] Status: state=%s pos=%s yaw=%.2f " ..
 				"ziel=%s sichtbar=%s distanz=%s"):format(
 				tostring(self.state),
 				pos and minetest.pos_to_string(pos, 1) or "?",
@@ -594,7 +594,7 @@ local visual_properties = has_model and {
 local POLICE_TEXTURE_M = "police_skin.png"
 local POLICE_TEXTURE_F = "police_skin_f.png"
 
-minetest.register_entity("tag_agitator:police", {
+minetest.register_entity("agitator_tag:police", {
 	initial_properties = visual_properties,
 
 	state = STATE.PATROL,
@@ -613,7 +613,7 @@ minetest.register_entity("tag_agitator:police", {
 		set_animation(self, "stand", STAND_SPEED)
 		TagAgitator.police.active[self.object] = true
 		local pos = self.object:get_pos()
-		minetest.log("action", ("[tag_agitator] Patrouille aktiviert bei %s " ..
+		minetest.log("action", ("[agitator_tag] Patrouille aktiviert bei %s " ..
 			"(visual=%s, modell=%s, texturen=%d): %s"):format(
 			pos and minetest.pos_to_string(pos, 1) or "?",
 			tostring(visual_properties.visual), tostring(has_model),
@@ -699,7 +699,7 @@ local function collect_candidates(pos, radius, exclude)
 	local candidates = {}
 	for _, obj in ipairs(minetest.get_objects_inside_radius(pos, radius)) do
 		local ent = obj and obj:get_luaentity()
-		if ent and ent ~= exclude and ent.name == "tag_agitator:police"
+		if ent and ent ~= exclude and ent.name == "agitator_tag:police"
 				and not (ent.state == STATE.CHASE and ent.target) then
 			candidates[#candidates + 1] = ent
 		end
@@ -723,7 +723,7 @@ function TagAgitator.police.call_reinforcements(pos, radius, spread, exclude)
 		-- nie Verstärkung an. Ruf dann im Alarm-Radius erneut versuchen.
 		candidates = collect_candidates(pos, ALARM_RADIUS, exclude)
 		if #candidates > 0 then
-			minetest.log("action", ("[tag_agitator] Verstaerkung: Ruf-Radius " ..
+			minetest.log("action", ("[agitator_tag] Verstaerkung: Ruf-Radius " ..
 				"erweitert auf %d (keine Patrouille im Umkreis %d)")
 				:format(ALARM_RADIUS, radius))
 		end
@@ -754,7 +754,7 @@ function TagAgitator.police.nearest_patrol_alarm_at(pos)
 	local best, best_dist
 	for obj in pairs(TagAgitator.police.active) do
 		local ent = obj and obj:get_luaentity()
-		if ent and ent.name == "tag_agitator:police"
+		if ent and ent.name == "agitator_tag:police"
 			and ent.state == STATE.PATROL then
 			local obj_pos = obj:get_pos()
 			if obj_pos then
@@ -845,12 +845,12 @@ end
 function TagAgitator.police.spawn(pos, waypoints, patrol_speed)
 	waypoints = waypoints or {}
 	if #waypoints == 0 then
-		minetest.log("warning", "[tag_agitator] spawn(): keine Wegpunkte uebergeben – " ..
+		minetest.log("warning", "[agitator_tag] spawn(): keine Wegpunkte uebergeben – " ..
 			"Patrouille bleibt auf PATROL stehen.")
 	end
-	local obj = minetest.add_entity(pos, "tag_agitator:police")
+	local obj = minetest.add_entity(pos, "agitator_tag:police")
 	if not obj then
-		minetest.log("error", "[tag_agitator] spawn(): Entity konnte nicht erzeugt werden.")
+		minetest.log("error", "[agitator_tag] spawn(): Entity konnte nicht erzeugt werden.")
 		return nil
 	end
 	local luaentity = obj:get_luaentity()
@@ -864,7 +864,7 @@ function TagAgitator.police.spawn(pos, waypoints, patrol_speed)
 		obj:set_properties({ textures = { luaentity.female
 			and POLICE_TEXTURE_F or POLICE_TEXTURE_M } })
 	end
-	minetest.log("action", ("[tag_agitator] Patrouille gespawnt bei %s (visual=%s, " ..
+	minetest.log("action", ("[agitator_tag] Patrouille gespawnt bei %s (visual=%s, " ..
 		"wegpunkte=%d, erster=%s, weiblich=%s)"):format(
 		minetest.pos_to_string(pos), tostring(visual_properties.visual),
 		#waypoints, waypoints[1] and minetest.pos_to_string(waypoints[1]) or "-",

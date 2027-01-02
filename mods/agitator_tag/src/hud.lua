@@ -3,7 +3,7 @@
 -- Fortschrittsbalken waehrend des Spruehens. Icons: SVG-Quellen in
 -- textures/, PNG-Exporte fuer das Engine-HUD (Luanti braucht PNG).
 
-local S = minetest.get_translator("tag_agitator")
+local S = minetest.get_translator("agitator_tag")
 TagAgitator.hud = {}
 
 local players = {}
@@ -33,7 +33,7 @@ local pulse_frame = 1
 local function alarm_icon_def(tex)
 	return {
 		type = "image",
-		name = "tag_agitator_alarm_icon",
+		name = "agitator_tag_alarm_icon",
 		position = { x = 0, y = 1 },
 		offset = { x = 20, y = -20 },
 		alignment = { x = 1, y = -1 },
@@ -47,7 +47,7 @@ end
 local function alarm_def(text, color)
 	return {
 		type = "text",
-		name = "tag_agitator_alarm",
+		name = "agitator_tag_alarm",
 		position = { x = 0, y = 1 },
 		offset = { x = 60, y = -36 },
 		alignment = { x = 1, y = 0 },
@@ -72,7 +72,7 @@ local PROGRESS_STEPS = 20
 local function progress_bg_def()
 	return {
 		type = "image",
-		name = "tag_agitator_progress_bg",
+		name = "agitator_tag_progress_bg",
 		position = { x = 0.5, y = 0.88 },
 		offset = { x = -PROGRESS_BAR_WIDTH / 2, y = 0 },
 		alignment = { x = 1, y = 0 },
@@ -85,7 +85,7 @@ end
 local function progress_fg_def(color)
 	return {
 		type = "image",
-		name = "tag_agitator_progress_fg",
+		name = "agitator_tag_progress_fg",
 		position = { x = 0.5, y = 0.88 },
 		offset = { x = -PROGRESS_BAR_WIDTH / 2, y = 0 },
 		alignment = { x = 1, y = 0 },
@@ -99,7 +99,7 @@ end
 local function progress_label_def(label, color)
 	return {
 		type = "text",
-		name = "tag_agitator_progress_label",
+		name = "agitator_tag_progress_label",
 		position = { x = 0.5, y = 0.88 },
 		offset = { x = 0, y = -24 },
 		alignment = { x = 0, y = 0 },
@@ -117,7 +117,7 @@ local STAMINA_BAR_Y = 0.82
 local function stamina_bg_def()
 	return {
 		type = "image",
-		name = "tag_agitator_stamina_bg",
+		name = "agitator_tag_stamina_bg",
 		position = { x = 0.5, y = STAMINA_BAR_Y },
 		offset = { x = -PROGRESS_BAR_WIDTH / 2, y = 0 },
 		alignment = { x = 1, y = 0 },
@@ -130,7 +130,7 @@ end
 local function stamina_fg_def(color)
 	return {
 		type = "image",
-		name = "tag_agitator_stamina_fg",
+		name = "agitator_tag_stamina_fg",
 		position = { x = 0.5, y = STAMINA_BAR_Y },
 		offset = { x = -PROGRESS_BAR_WIDTH / 2, y = 0 },
 		alignment = { x = 1, y = 0 },
@@ -144,7 +144,7 @@ end
 local function stamina_label_def(label, color)
 	return {
 		type = "text",
-		name = "tag_agitator_stamina_label",
+		name = "agitator_tag_stamina_label",
 		position = { x = 0.5, y = STAMINA_BAR_Y },
 		offset = { x = 0, y = -24 },
 		alignment = { x = 0, y = 0 },
@@ -163,7 +163,7 @@ local CAPTURED_COLOR = 0x66aaff
 local function captured_bg_def()
 	return {
 		type = "image",
-		name = "tag_agitator_captured_bg",
+		name = "agitator_tag_captured_bg",
 		position = { x = 0.5, y = CAPTURED_BAR_Y },
 		offset = { x = -PROGRESS_BAR_WIDTH / 2, y = 0 },
 		alignment = { x = 1, y = 0 },
@@ -176,7 +176,7 @@ end
 local function captured_fg_def()
 	return {
 		type = "image",
-		name = "tag_agitator_captured_fg",
+		name = "agitator_tag_captured_fg",
 		position = { x = 0.5, y = CAPTURED_BAR_Y },
 		offset = { x = -PROGRESS_BAR_WIDTH / 2, y = 0 },
 		alignment = { x = 1, y = 0 },
@@ -190,7 +190,7 @@ end
 local function captured_label_def(label)
 	return {
 		type = "text",
-		name = "tag_agitator_captured_label",
+		name = "agitator_tag_captured_label",
 		position = { x = 0.5, y = CAPTURED_BAR_Y },
 		offset = { x = 0, y = -24 },
 		alignment = { x = 0, y = 0 },
@@ -349,7 +349,7 @@ function TagAgitator.hud.show_progress(player, duration, label, color)
 	TagAgitator.hud.set_text(p, s, "progress_label",
 		progress_label_def(label, color))
 	if TagAgitator.config.get("debug", false) then
-		minetest.log("action", "[tag_agitator] HUD-Fortschritt fuer " .. name ..
+		minetest.log("action", "[agitator_tag] HUD-Fortschritt fuer " .. name ..
 			" angezeigt (Phase: " .. label .. ", " .. duration .. "s)")
 	end
 	for i = 1, PROGRESS_STEPS do

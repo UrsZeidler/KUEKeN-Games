@@ -37,7 +37,7 @@ do
   end
 
   -- Punkt 1: Spawn traegt in die Registry ein, on_deactivate aus.
-  local cop = minetest.add_entity({x=20, y=1, z=12}, "tag_agitator:police")
+  local cop = minetest.add_entity({x=20, y=1, z=12}, "agitator_tag:police")
   check("Polizei-Registry: Spawn traegt ein (#49)",
     TagAgitator.police.active[cop] == true)
   agitator.current_level = 1
@@ -46,7 +46,7 @@ do
     reg_tex ~= nil and count_tex(reg_tex,
       "agitator_core_minimap_dot_police.png") == 1)
   local cop_ent = cop:get_luaentity()
-  local police_def = registered_entities["tag_agitator:police"]
+  local police_def = registered_entities["agitator_tag:police"]
   check("Polizei-Registry: on_deactivate vorhanden (#49)",
     police_def.on_deactivate ~= nil)
   if police_def.on_deactivate then
@@ -234,53 +234,53 @@ do
 
   -- Gefangen-Countdown (show_captured).
   TagAgitator.hud.show_captured(hp, 0.5, "Gefangen 2:41")
-  local ck1, cv1 = find_hud(hp, "tag_agitator_captured_label")
+  local ck1, cv1 = find_hud(hp, "agitator_tag_captured_label")
   check("HUD-Text: Gefangen-Label angelegt (#38)",
     ck1 ~= nil and cv1.text == "Gefangen 2:41", tostring(cv1 and cv1.text))
   TagAgitator.hud.show_captured(hp, 0.4, "Gefangen 2:40")
-  local ck2, cv2 = find_hud(hp, "tag_agitator_captured_label")
+  local ck2, cv2 = find_hud(hp, "agitator_tag_captured_label")
   check("HUD-Text: Gefangen-Label bei Aenderung neu angelegt (#38)",
     ck2 ~= nil and ck2 ~= ck1 and cv2.text == "Gefangen 2:40"
-    and count_hud(hp, "tag_agitator_captured_label") == 1,
+    and count_hud(hp, "agitator_tag_captured_label") == 1,
     tostring(ck1) .. "/" .. tostring(ck2))
   TagAgitator.hud.show_captured(hp, 0.3, "Gefangen 2:40")
-  local ck3 = find_hud(hp, "tag_agitator_captured_label")
+  local ck3 = find_hud(hp, "agitator_tag_captured_label")
   check("HUD-Text: Gefangen-Label bei gleichem Text unveraendert (#38)",
     ck3 == ck2, tostring(ck2) .. "/" .. tostring(ck3))
   -- Nach hide/Show mit demselben Text muss das Element wieder da sein
   -- (Tracking-Reset in hide_captured, sonst legt der Helper nichts an).
   TagAgitator.hud.hide_captured(hp)
   TagAgitator.hud.show_captured(hp, 0.2, "Gefangen 2:40")
-  local ck4, cv4 = find_hud(hp, "tag_agitator_captured_label")
+  local ck4, cv4 = find_hud(hp, "agitator_tag_captured_label")
   check("HUD-Text: Label nach hide/Show trotz gleichem Text da (#38)",
     ck4 ~= nil and cv4.text == "Gefangen 2:40", tostring(cv4 and cv4.text))
   TagAgitator.hud.hide_captured(hp)
   check("HUD-Text: hide_captured entfernt das Label (#38)",
-    count_hud(hp, "tag_agitator_captured_label") == 0)
+    count_hud(hp, "agitator_tag_captured_label") == 0)
 
   -- Sprueh-Fortschritt (show_progress, Label-Updates laufen ueber
   -- minetest.after -> pending-Liste).
   pending = {}
   TagAgitator.hud.show_progress(hp, 2.0, "Spruehen", 0x3cdc3c)
-  local pk1, pv1 = find_hud(hp, "tag_agitator_progress_label")
+  local pk1, pv1 = find_hud(hp, "agitator_tag_progress_label")
   check("HUD-Text: Sprueh-Label angelegt (#38)",
     pk1 ~= nil and pv1.text == "Spruehen", tostring(pv1 and pv1.text))
   local step1 = table.remove(pending, 1)
   step1.f()
-  local pk2, pv2 = find_hud(hp, "tag_agitator_progress_label")
+  local pk2, pv2 = find_hud(hp, "agitator_tag_progress_label")
   check("HUD-Text: Sprueh-Label bei Fortschritt neu angelegt (#38)",
     pk2 ~= nil and pk2 ~= pk1 and pv2.text == "Spruehen 5 %"
-    and count_hud(hp, "tag_agitator_progress_label") == 1,
+    and count_hud(hp, "agitator_tag_progress_label") == 1,
     tostring(pk1) .. "/" .. tostring(pk2) .. " " .. tostring(pv2 and pv2.text))
   for _, f in ipairs(pending) do f.f() end
   pending = {}
-  local pke, pve = find_hud(hp, "tag_agitator_progress_label")
+  local pke, pve = find_hud(hp, "agitator_tag_progress_label")
   check("HUD-Text: Sprueh-Label am Ende bei 100 % (#38)",
     pve ~= nil and pve.text:find("100 %", 1, true) ~= nil,
     tostring(pve and pve.text))
   TagAgitator.hud.hide_progress(hp)
   check("HUD-Text: hide_progress entfernt das Label (#38)",
-    count_hud(hp, "tag_agitator_progress_label") == 0)
+    count_hud(hp, "agitator_tag_progress_label") == 0)
 
   -- Aufraeumen / Zustand restaurieren.
   players_list = saved_players

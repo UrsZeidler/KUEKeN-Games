@@ -259,7 +259,7 @@
 
    removed6p, removal_dist6p, removal_age6p = false, nil, nil
   if painter_entity6 then
-    local painter_def6 = registered_entities["tag_agitator:painter"]
+    local painter_def6 = registered_entities["agitator_tag:painter"]
     for _ = 1, 400 do
       painter_def6.on_step(painter_entity6, 0.2)
       local pos = painter_entity6.object:get_pos()

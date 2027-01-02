@@ -15,7 +15,7 @@ do
   -- Integration (pos += vel*dtime, Kollision stoppt) — der Stub
   -- integriert nicht von selbst. Kein math.random-Verbrauch in diesem
   -- Block (PATROL-Bewegung ist deterministisch).
-  local police_def = registered_entities["tag_agitator:police"]
+  local police_def = registered_entities["agitator_tag:police"]
   local pm = TagAgitator.police_move
   local cobble
   for id, n in pairs(cid_name) do
@@ -58,7 +58,7 @@ do
   end
   local cops_85 = {}
   local function make_cop(x, z)
-    local o = minetest.add_entity({x=x, y=1, z=z}, "tag_agitator:police")
+    local o = minetest.add_entity({x=x, y=1, z=z}, "agitator_tag:police")
     local e = o and o:get_luaentity()
     if e then
       e.state = "PATROL"
@@ -207,7 +207,7 @@ do
   -- der Cop pendelte zwischen Wand und offenem Feld). Der Fix
   -- nimmt die vier Himmelsrichtungen als zusaetzliche Kandidaten
   -- auf (max-dot-Scoring, Details in police_move.lua).
-  local police_def = registered_entities["tag_agitator:police"]
+  local police_def = registered_entities["agitator_tag:police"]
   local cobble
   for id, n in pairs(cid_name) do
     if n == "agitator_nodes:cobble" then cobble = id end
@@ -236,7 +236,7 @@ do
   for _, side in ipairs({"right", "left"}) do
     for z = -10, 10 do
       runs = runs + 1
-      local o = minetest.add_entity({x=2, y=1, z=z}, "tag_agitator:police")
+      local o = minetest.add_entity({x=2, y=1, z=z}, "agitator_tag:police")
       local e = o and o:get_luaentity()
       if e then
         e.state = "PATROL"

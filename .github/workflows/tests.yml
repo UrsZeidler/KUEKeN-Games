@@ -34,7 +34,7 @@ jobs:
         run: pyflakes $(git ls-files '*.py')
 
       - name: Lua-Unit-Test (Detection)
-        run: lua5.4 mods/tag_agitator/tests/detection.lua
+        run: lua5.4 mods/agitator_tag/tests/detection.lua
 
       - name: Behavior-Tests ausfuehren
         run: |

@@ -6,7 +6,7 @@ do
   -- Z98 und Hör-Radius 0 Z237, Verstaerkungsruf (Radius 0 Z895, Escalation
   -- Z901), Verhaftungs-Guards Z946/949/953, spawn-Warnungen Z994/Z999,
   -- Debug-Schicht Z703/Z769 und Sound-Warnung Z133.
-  local police_def = registered_entities["tag_agitator:police"]
+  local police_def = registered_entities["agitator_tag:police"]
   local saved_players = players_list
   local saved_objects_n = #objects_list
   players_list = {}
@@ -28,7 +28,7 @@ do
 
   -- Hören: Geraeusch hinter dem Cop -> Blick dreht hin, Lauf weiter zum
   -- Wegpunkt (Look hat Vorrang vor der Laufrichtung, Guard in face_towards).
-  local oh = minetest.add_entity({x=40, y=1, z=40}, "tag_agitator:police")
+  local oh = minetest.add_entity({x=40, y=1, z=40}, "agitator_tag:police")
   local eh = oh and oh:get_luaentity()
   if eh then
     eh.waypoints = {vector.new(40, 1, 43)}
@@ -70,7 +70,7 @@ do
 
   -- cfg-Default: Hör-Radius nil -> Default 12 greift (Distanz 10 hoert noch)
   local old_radius = TagAgitator.config.police_hearing_radius
-  local oc = minetest.add_entity({x=40, y=1, z=40}, "tag_agitator:police")
+  local oc = minetest.add_entity({x=40, y=1, z=40}, "agitator_tag:police")
   local ec = oc and oc:get_luaentity()
   if ec then
     ec.state = "PATROL"
@@ -96,7 +96,7 @@ do
     {x=-5000, y=1, z=-5000}, 0)
   check("Police Ruf: Radius 0 ruft niemanden", called0 == 0 and female0 == false,
     string.format("called=%s female=%s", tostring(called0), tostring(female0)))
-  local or_ = minetest.add_entity({x=-4960, y=1, z=-5000}, "tag_agitator:police")
+  local or_ = minetest.add_entity({x=-4960, y=1, z=-5000}, "agitator_tag:police")
   local er = or_ and or_:get_luaentity()
   if er then
     er.state = "PATROL"
@@ -121,7 +121,7 @@ do
 
   -- Verhaftungs-Guards: kein Spieler, fremdes Objekt, HP 0, schon gefangen
   local arr_nil = TagAgitator.police.arrest_player(nil)
-  local oa = minetest.add_entity({x=40, y=1, z=44}, "tag_agitator:police")
+  local oa = minetest.add_entity({x=40, y=1, z=44}, "agitator_tag:police")
   local arr_obj = TagAgitator.police.arrest_player(oa)
   check("Police Verhaftung: Guards fuer nil und Nicht-Spieler",
     arr_nil == false and arr_obj == false,
@@ -162,7 +162,7 @@ do
   -- Debug-Schicht: Sichtkegel-Particles + Status-Log (config.debug)
   local old_debug = TagAgitator.config.debug
   TagAgitator.config.debug = true
-  local od = minetest.add_entity({x=100, y=1, z=200}, "tag_agitator:police")
+  local od = minetest.add_entity({x=100, y=1, z=200}, "agitator_tag:police")
   local ed = od and od:get_luaentity()
   if ed then
     ed.state = "PATROL"
@@ -217,7 +217,7 @@ do
   local old_get = minetest.settings.get
 
   minetest.settings.get = function(_, key)
-    if key == "tag_agitator.patrol_rect_size" then return "abc" end
+    if key == "agitator_tag.patrol_rect_size" then return "abc" end
     return nil
   end
   local nlog = #log_lines
@@ -229,7 +229,7 @@ do
     string.format("value=%s", tostring(TagAgitator.config.patrol_rect_size)))
 
   minetest.settings.get = function(_, key)
-    if key == "tag_agitator.police_patrol_speed" then return "abc" end
+    if key == "agitator_tag.police_patrol_speed" then return "abc" end
     return nil
   end
   local nlog2 = #log_lines
@@ -240,13 +240,13 @@ do
     string.format("value=%s", tostring(TagAgitator.config.police_patrol_speed)))
 
   minetest.settings.get = function(_, key)
-    if key == "tag_agitator.enable_hud" then return "true" end
+    if key == "agitator_tag.enable_hud" then return "true" end
     return nil
   end
   TagAgitator.config.reload()
   local bool_true = TagAgitator.config.enable_hud
   minetest.settings.get = function(_, key)
-    if key == "tag_agitator.enable_hud" then return "0" end
+    if key == "agitator_tag.enable_hud" then return "0" end
     return nil
   end
   TagAgitator.config.reload()

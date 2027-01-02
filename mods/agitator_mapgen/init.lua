@@ -45,7 +45,7 @@
 --   ! tageszeit: 0.5   Tageszeit in Engine-Skala 0..1 (0.5 = Mittag;
 --                      0/1 = Mitternacht, Default 0.5)
 --   ! polizei_tempo: 2.0  Patrouillen-Tempo in Nodes/s (ohne Angabe:
---                      globale Config tag_agitator.police_patrol_speed)
+--                      globale Config agitator_tag.police_patrol_speed)
 --   ! skin: industrie  Material-Skin (Issue #104): nur die Node-
 --                      Auswahl aendert sich, die Zeichen behalten ihre
 --                      Funktion. Ohne Angabe gilt "default" (bisheriges
@@ -421,7 +421,7 @@ local function load_levels()
 			tageszeit = math.max(0, math.min(1, num("tageszeit", 0.5))),
 			-- Patrouillen-Tempo der Polizei in Nodes/s (Issue #91).
 			-- Fehlt die Angabe (nil), gilt am Cop die globale Config
-			-- tag_agitator.police_patrol_speed, dann Default 2.0.
+			-- agitator_tag.police_patrol_speed, dann Default 2.0.
 			police_speed = num("polizei_tempo", nil),
 			seed = num("seed", i),
 			house_doors = parsed.meta["house_doors"] or "open",

@@ -12,7 +12,7 @@ do
   local function alarm_label(p)
     for k, h in pairs(p) do
       if type(k) == "string" and k:sub(1, 3) == "hud"
-          and type(h) == "table" and h.name == "tag_agitator_alarm" then
+          and type(h) == "table" and h.name == "agitator_tag_alarm" then
         return h.text
       end
     end
@@ -21,7 +21,7 @@ do
   local function alarm_icon_tex(p)
     for k, h in pairs(p) do
       if type(k) == "string" and k:sub(1, 3) == "hud"
-          and type(h) == "table" and h.name == "tag_agitator_alarm_icon" then
+          and type(h) == "table" and h.name == "agitator_tag_alarm_icon" then
         return h.text
       end
     end
@@ -34,7 +34,7 @@ do
   local vc = make_player("capcache", {x=3300, y=1, z=8})
   players_list[#players_list+1] = vc
   players_by_name["capcache"] = vc
-  local copc_o = minetest.add_entity({x=3300, y=1, z=0}, "tag_agitator:police")
+  local copc_o = minetest.add_entity({x=3300, y=1, z=0}, "agitator_tag:police")
   local copc = copc_o:get_luaentity()
   copc.waypoints = nil
   copc.state = "PATROL"
@@ -69,7 +69,7 @@ do
   players_list[#players_list+1] = fc
   players_by_name["capfilter"] = fc
   fc:set_hp(20)
-  local fcop_o = minetest.add_entity({x=3600, y=1, z=0}, "tag_agitator:police")
+  local fcop_o = minetest.add_entity({x=3600, y=1, z=0}, "agitator_tag:police")
   local fcop = fcop_o:get_luaentity()
   fcop.waypoints = nil
   fcop.state = "PATROL"
@@ -120,7 +120,7 @@ do
     alarm_label(ws) == "Sicher"
       and alarm_icon_tex(ws) == "agitator_hud_sicher.png",
     tostring(alarm_label(ws)))
-  local wsc_o = minetest.add_entity({x=3400, y=1, z=0}, "tag_agitator:police")
+  local wsc_o = minetest.add_entity({x=3400, y=1, z=0}, "agitator_tag:police")
   local wsc = wsc_o:get_luaentity()
   wsc.waypoints = nil
   wsc.state = "PATROL"
@@ -164,7 +164,7 @@ do
   players_list[#players_list+1] = wc
   players_by_name["statecop"] = wc
   for _, cb in ipairs(registered_on_join) do cb(wc) end
-  local punch_o = minetest.add_entity({x=3500, y=1, z=7}, "tag_agitator:police")
+  local punch_o = minetest.add_entity({x=3500, y=1, z=7}, "agitator_tag:police")
   local punch_cop = punch_o:get_luaentity()
   police_def.on_punch(punch_cop, wc)
   check("Zustandswechsel: Schlag auf Cop zeigt Cop-Modus",

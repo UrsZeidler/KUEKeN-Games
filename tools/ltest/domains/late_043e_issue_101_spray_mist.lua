@@ -164,7 +164,7 @@ do
     and (player.bone_overrides == nil or player.bone_overrides["Arm_Right"] == nil)
   check("Issue #101: Spruehphase haelt die Dose ruhig und plant vier zeitversetzte Wolken",
     static_ok and clouds ~= nil and #clouds == 4 and first ~= nil
-      and first:get_luaentity().name == "tag_agitator:spray_cloud"
+      and first:get_luaentity().name == "agitator_tag:spray_cloud"
       and clouds[2].object == nil and clouds[3].object == nil
       and clouds[4].object == nil and job.spray_effect_active == true
       and #objects_list == 1 and #particles_list == 0
@@ -178,7 +178,7 @@ do
   local initial_opacity = cloud_opacity(first)
   local initial_pos = first:get_pos()
   local rotation = first:get_rotation()
-  local entity_def = minetest.registered_entities["tag_agitator:spray_cloud"]
+  local entity_def = minetest.registered_entities["agitator_tag:spray_cloud"]
   local props = entity_def and entity_def.initial_properties
   run_short_timers(11)
   local middle_size = first:get_properties().visual_size.x
@@ -308,7 +308,7 @@ do
       for _, callback in ipairs(registered_on_leave) do
         local info = debug.getinfo(callback, "S")
         if info and info.short_src
-            and info.short_src:find("tag_agitator/src/graffiti.lua", 1, true) then
+            and info.short_src:find("agitator_tag/src/graffiti.lua", 1, true) then
           callback(player)
         end
       end

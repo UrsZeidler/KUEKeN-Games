@@ -16,7 +16,7 @@ local INFO_HUD_COLOR = 0xffffff
 local hud_state = {}
 
 -- Info-Icons (24x24) und Texte in festen Slots ueber der Alarm-Zeile
--- (die Alarm-Zeile von tag_agitator belegt y-Offset -20 bis -52).
+-- (die Alarm-Zeile von agitator_tag belegt y-Offset -20 bis -52).
 local function dose_icon_def()
 	return {
 		type = "image",
@@ -99,7 +99,7 @@ local function update_hud(player)
 	local seconds = math.floor(agitator.level.time_left % 60)
 	-- Zahlen sind sprachneutral; nur das Level-Label wird serverseitig
 	-- in der Client-Sprache aufgeloest (HUD-Texte uebersetzt der
-	-- Client nicht, siehe tag_agitator/hud.lua).
+	-- Client nicht, siehe agitator_tag/hud.lua).
 	local name = player:get_player_name()
 	local info = minetest.get_player_information(name)
 	local lang = info and info.lang_code or ""

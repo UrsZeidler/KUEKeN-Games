@@ -3,16 +3,16 @@ import re
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PREFIX = "tag_agitator."
+PREFIX = "agitator_tag."
 ZERO_KEYS = {
-    "tag_agitator.spray_duration",
-    "tag_agitator.spray_shake_duration",
-    "tag_agitator.spray_cooldown",
-    "tag_agitator.police_sound_gain",
-    "tag_agitator.police_hearing_radius",
-    "tag_agitator.police_reinforce_radius",
-    "tag_agitator.police_reinforce_spread",
-    "tag_agitator.police_call_cooldown",
+    "agitator_tag.spray_duration",
+    "agitator_tag.spray_shake_duration",
+    "agitator_tag.spray_cooldown",
+    "agitator_tag.police_sound_gain",
+    "agitator_tag.police_hearing_radius",
+    "agitator_tag.police_reinforce_radius",
+    "agitator_tag.police_reinforce_spread",
+    "agitator_tag.police_call_cooldown",
 }
 
 
@@ -29,7 +29,7 @@ class ConfigAccessTests(unittest.TestCase):
                     continue
                 path = os.path.join(directory, filename)
                 relative = os.path.relpath(path, ROOT)
-                if relative == "mods/tag_agitator/src/config.lua":
+                if relative == "mods/agitator_tag/src/config.lua":
                     continue
                 yield relative, self.read(relative)
 
@@ -55,7 +55,7 @@ class ConfigAccessTests(unittest.TestCase):
     def test_zero_minimum_settings_document_zero_semantics(self):
         comments = []
         zero_keys = set()
-        for line in self.read("mods/tag_agitator/settingtypes.txt").splitlines():
+        for line in self.read("mods/agitator_tag/settingtypes.txt").splitlines():
             if line.startswith("#"):
                 comments.append(line)
                 continue
@@ -76,7 +76,7 @@ class ConfigAccessTests(unittest.TestCase):
                     self.assertIn("0 =", "\n".join(comments), key)
                     row = next(
                         row for row in self.read(
-                            "mods/tag_agitator/README.md").splitlines()
+                            "mods/agitator_tag/README.md").splitlines()
                         if row.startswith(f"| `{key}` |")
                     )
                     self.assertIn("0 =", row, key)

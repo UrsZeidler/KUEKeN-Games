@@ -10,7 +10,7 @@ do
   -- (Feld schlaegt globale Config, Config schlaegt Default 2.0).
   -- Bewegung in Luft-Welt (vm_last = nil) wie Batch 6c: ueber Boden
   -- waere jede Zelle im Stub "blocked" (liquidtype-Stub-Luecke).
-  local police_def = registered_entities["tag_agitator:police"]
+  local police_def = registered_entities["agitator_tag:police"]
   local saved_plist = players_list
   local saved_vm = vm_last
   local saved_patrol = TagAgitator.config.police_patrol_speed
@@ -31,7 +31,7 @@ do
   -- Default — dreistufig in PATROL, zusaetzlich der RETURN-Zweig.
   local function cop_vel_z91(state, speed_field, speed_cfg)
     TagAgitator.config.police_patrol_speed = speed_cfg
-    local o = minetest.add_entity({x=5100, y=1, z=5100}, "tag_agitator:police")
+    local o = minetest.add_entity({x=5100, y=1, z=5100}, "agitator_tag:police")
     local e = o and o:get_luaentity()
     if not e then return nil end
     e.patrol_speed = speed_field
@@ -85,7 +85,7 @@ do
   for _, obj in ipairs(objects_list) do
     local ent = obj:get_luaentity()
     local pos = obj:get_pos()
-    if not obj.removed and ent and ent.name == "tag_agitator:police"
+    if not obj.removed and ent and ent.name == "agitator_tag:police"
         and pos and pos.x >= 28800 and pos.x < 28928 then
       ent91 = ent
       break

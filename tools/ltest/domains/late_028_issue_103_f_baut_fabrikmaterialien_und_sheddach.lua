@@ -248,9 +248,9 @@ do
     pos = vector.new(6000, 1, 6001), dir = vector.new(0, 0, 1),
   }
   local painter_object_shift = minetest.add_entity(
-    {x=6000, y=1, z=6000}, "tag_agitator:painter", key_shift)
+    {x=6000, y=1, z=6000}, "agitator_tag:painter", key_shift)
   local painter_shift = painter_object_shift:get_luaentity()
-  registered_entities["tag_agitator:painter"].on_step(painter_shift, 0.5)
+  registered_entities["agitator_tag:painter"].on_step(painter_shift, 0.5)
   local painter_pos_shift = painter_object_shift:get_pos()
   check("Issue #103: Maler weicht seitlich aus",
     math.abs(painter_pos_shift.x - 5999.2) < 0.001

@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gen_textures import write_png
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TAG_DIR = os.path.join(ROOT, "mods", "tag_agitator", "textures")
+TAG_DIR = os.path.join(ROOT, "mods", "agitator_tag", "textures")
 CORE_DIR = os.path.join(ROOT, "mods", "agitator_core", "textures")
 
 DARK = "#1a1a1a"

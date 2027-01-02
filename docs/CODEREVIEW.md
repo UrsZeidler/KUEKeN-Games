@@ -10,7 +10,7 @@ das Problem und den Fix. Nach jedem Fix liefen die Verhaltenstests
 
 ## Review-Schritte (Fund → Fix → Commit)
 
-### 1. tag_agitator/graffiti.lua – Abbruch des Sprühvorgangs
+### 1. agitator_tag/graffiti.lua – Abbruch des Sprühvorgangs
 - **Problem:** `cancel_spray(player)` stürzt ab, wenn das Spieler-Objekt
   schon weg ist. Der Globalstep rief `cancel_spray(p)` mit `p = nil` auf
   (Spieler ausgeloggt), der `minetest.after`-Callback `cancel_spray(p or
@@ -24,7 +24,7 @@ das Problem und den Fix. Nach jedem Fix liefen die Verhaltenstests
 - **Tests:** Neu: „Spruehen: Abbruch ohne Spieler-Objekt crash-frei".
 - **Commit:** `bee36e0`
 
-### 2. tag_agitator/captured.lua – Gefangen-HUD bei Strafzeit
+### 2. agitator_tag/captured.lua – Gefangen-HUD bei Strafzeit
 - **Problem:** Bei verlängerter Absitzzeit (+60 s nach Schlag auf einen
   Polizisten) rechnete der HUD-Balken mit der Standard-Dauer weiter – der
   Balken stand die gesamte Zusatzzeit bei 100 %.
@@ -69,7 +69,7 @@ das Problem und den Fix. Nach jedem Fix liefen die Verhaltenstests
   „Manueller Levelstart im Sieg-Fenster ok".
 - **Commit:** `12ac8c3`
 
-### 6. tag_agitator/painter.lua – Maler nicht sichtbar (Spieler-Feedback)
+### 6. agitator_tag/painter.lua – Maler nicht sichtbar (Spieler-Feedback)
 - **Problem:** Der Maler spawnt 18–22 Blöcke vom Symbol und läuft per
   `set_pos`-Schritten mit nur EINEM Seitwärtsschritt bei Blockade. In der
   Stadt blieb er dadurch regelmäßig an der ersten Häuserecke stehen –
@@ -99,15 +99,15 @@ das Problem und den Fix. Nach jedem Fix liefen die Verhaltenstests
   (Bau läuft nur einmal); Haus-Flutfüllung, Tür-Ausschnitt und
   Patrouillen-BFS plausibel; Lobby-Bau korrekt nach
   `register_on_mods_loaded` + `minetest.after(0)` verschoben.
-- **tag_agitator/police.lua:** Zustandsmaschine PATROL → SUSPICIOUS →
+- **agitator_tag/police.lua:** Zustandsmaschine PATROL → SUSPICIOUS →
   CHASE → ARREST → RETURN inkl. Stuck-Erkennung, Ausweichen und
   Alarm-Grace konsistent; Sound-Listen mit `io.open`-Prüfung und
   `_w`-Varianten sauber.
-- **tag_agitator/detection.lua:** FOV/Distanz/Sichtlinie korrekt
+- **agitator_tag/detection.lua:** FOV/Distanz/Sichtlinie korrekt
   (yaw-Konvention −sin/cos, Sneak-Faktor).
-- **tag_agitator/hud.lua:** Generations-Zähler gegen überlappende
+- **agitator_tag/hud.lua:** Generations-Zähler gegen überlappende
   Sprühbalken korrekt; Leaveplayer räumt alle HUD-Elemente ab.
-- **tag_agitator/painter.lua:** Summon-Buchhaltung (ein Maler je Symbol),
+- **agitator_tag/painter.lua:** Summon-Buchhaltung (ein Maler je Symbol),
   Timeout-Übermalen aus der Entfernung, Score-Abbau nur über
   `agitator.remove_symbol` – korrekt.
 - **agitator_nodes/init.lua:** Nicht abbaubare Nodes über Gruppen

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """Rendert die Polizei-Texturen in 4x Aufloesung (256x256 Skin, 256x512
-Front-Sprite) aus den SVG-Quellen in mods/tag_agitator/textures/.
+Front-Sprite) aus den SVG-Quellen in mods/agitator_tag/textures/.
 
 police_skin.svg besteht aus 204 soliden Rechtecken im klassischen
 64x32-MC-Layout (obere Bildhaelfte) und wird direkt geparst und skaliert.
@@ -22,7 +22,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GAME = os.path.dirname(HERE)
-TAG = os.path.join(GAME, "mods", "tag_agitator", "textures")
+TAG = os.path.join(GAME, "mods", "agitator_tag", "textures")
 S = 4
 
 SKIN = (242, 201, 154, 255)

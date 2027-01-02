@@ -7,7 +7,7 @@
 -- Cop-KI und Bewegungs-Helper ausgelagert nach cop_ai.lua
 -- (Refactoring, Muster wie police_move/painter_path/wander.lua).
 
-local S = minetest.get_translator("tag_agitator")
+local S = minetest.get_translator("agitator_tag")
 TagAgitator.captured = {}
 
 -- Cop-KI und Bewegungs-Helper liegen in cop_ai.lua (laedt vor
@@ -228,8 +228,8 @@ function TagAgitator.captured.start(player, extra_seconds, mode)
 	-- Absitzzeit (z. B. +60 s Widerstand) richtig skalieren.
 	captured[name] = { until_ts = until_ts, duration = duration,
 		check_acc = 0, hud_acc = 0, mode = mode }
-	player:get_meta():set_string("tag_agitator_captured", tostring(until_ts))
-	player:get_meta():set_string("tag_agitator_captured_mode", mode)
+	player:get_meta():set_string("agitator_tag_captured", tostring(until_ts))
+	player:get_meta():set_string("agitator_tag_captured_mode", mode)
 	if mode == "cop" then
 		apply_cop_look(player)
 	else
@@ -260,7 +260,7 @@ function TagAgitator.captured.start(player, extra_seconds, mode)
 			S("Caught! Disguised as a pedestrian – free in @1:@2 minutes or run past a symbol.",
 				math.floor(duration / 60), string.format("%02d", math.floor(duration % 60)))))
 	end
-	minetest.log("action", ("[tag_agitator] Spieler %s im Zustand %s bis %d")
+	minetest.log("action", ("[agitator_tag] Spieler %s im Zustand %s bis %d")
 		:format(name, mode, until_ts))
 	return true
 end
@@ -285,8 +285,8 @@ function TagAgitator.captured.release(player, reason)
 	cop_ai.discard_state(st)
 	captured[name] = nil
 	force_release[name] = nil
-	player:get_meta():set_string("tag_agitator_captured", "")
-	player:get_meta():set_string("tag_agitator_captured_mode", "")
+	player:get_meta():set_string("agitator_tag_captured", "")
+	player:get_meta():set_string("agitator_tag_captured_mode", "")
 	apply_player_look(player)
 	player:set_physics_override({ speed = 1.0 })
 	TagAgitator.hud.hide_captured(player)
@@ -296,7 +296,7 @@ function TagAgitator.captured.release(player, reason)
 		text = S("Shift over – you are yourself again.")
 	end
 	minetest.chat_send_player(name, minetest.colorize("#55ff55", text))
-	minetest.log("action", ("[tag_agitator] Spieler %s wieder frei (%s)")
+	minetest.log("action", ("[agitator_tag] Spieler %s wieder frei (%s)")
 		:format(name, reason or "?"))
 	return true
 end
@@ -326,12 +326,12 @@ function TagAgitator.captured.reapply(player)
 		return
 	end
 	local name = player:get_player_name()
-	local raw = player:get_meta():get_string("tag_agitator_captured")
+	local raw = player:get_meta():get_string("agitator_tag_captured")
 	if force_release[name] then
 		force_release[name] = nil
 		if raw ~= "" then
-			player:get_meta():set_string("tag_agitator_captured", "")
-			player:get_meta():set_string("tag_agitator_captured_mode", "")
+			player:get_meta():set_string("agitator_tag_captured", "")
+			player:get_meta():set_string("agitator_tag_captured_mode", "")
 		end
 		return
 	end
@@ -339,7 +339,7 @@ function TagAgitator.captured.reapply(player)
 	if until_ts and os.time() < until_ts then
 		-- Issue #16: der Modus ueberlebt den Rejoin ueber ein zweites
 		-- Meta-Feld (Default "passant" fuer alte Eintraege).
-		local mode = player:get_meta():get_string("tag_agitator_captured_mode")
+		local mode = player:get_meta():get_string("agitator_tag_captured_mode")
 		mode = mode == "cop" and "cop" or "passant"
 		-- Review PR #64 P1 (Re-Review): alten Zustand (mit Cop-KI)
 		-- aufraeumen, bevor er ersetzt wird - sonst bliebe der
@@ -356,11 +356,11 @@ function TagAgitator.captured.reapply(player)
 			TagAgitator.hud.npc_alarm(player)
 		end
 		player:set_physics_override({ speed = 0 })
-		minetest.log("action", ("[tag_agitator] Spieler %s nach Rejoin weiter im Zustand %s")
+		minetest.log("action", ("[agitator_tag] Spieler %s nach Rejoin weiter im Zustand %s")
 			:format(name, mode))
 	elseif raw ~= "" then
-		player:get_meta():set_string("tag_agitator_captured", "")
-		player:get_meta():set_string("tag_agitator_captured_mode", "")
+		player:get_meta():set_string("agitator_tag_captured", "")
+		player:get_meta():set_string("agitator_tag_captured_mode", "")
 	end
 end
 

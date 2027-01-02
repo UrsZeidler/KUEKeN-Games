@@ -15,9 +15,9 @@ do
 local last = #agitator_mapgen.LEVELS
 local origin = agitator_mapgen.level_origin(last)
 local center = vector.offset(origin, 64, 1, 64)
-local cop_win = minetest.add_entity(center, "tag_agitator:police")
+local cop_win = minetest.add_entity(center, "agitator_tag:police")
 local passant_win = minetest.add_entity(center, "agitator_npcs:passant")
-local painter_win = minetest.add_entity(center, "tag_agitator:painter", "(64,1,64)")
+local painter_win = minetest.add_entity(center, "agitator_tag:painter", "(64,1,64)")
 local key_win = "(64,1,64)"
 TagAgitator.painter.is_summoned(key_win)
 TagAgitator.captured.start(urs, 60)
@@ -140,14 +140,14 @@ server_privs["newbie"] = nil
 pending = {}
 agitator.level.running = was_running
 end
-local cf = io.open("mods/tag_agitator/src/config.lua", "r")
+local cf = io.open("mods/agitator_tag/src/config.lua", "r")
 if cf then
   local src = cf:read("*a")
   cf:close()
   for set, def in src:gmatch('get_%w+%("([%w_.]+)",%s*"([^"]*)"%)') do
     if set:find("sound", 1, true) then
       for name in def:gmatch("[^,%s]+") do
-        want_sound("tag_agitator", name)
+        want_sound("agitator_tag", name)
       end
     end
   end
@@ -166,7 +166,7 @@ end
 do
 local tex_dirs = {}
 for _, mod in ipairs({"agitator_core", "agitator_mapgen", "agitator_nodes",
-    "agitator_npcs", "tag_agitator"}) do
+    "agitator_npcs", "agitator_tag"}) do
   tex_dirs[#tex_dirs + 1] = "mods/" .. mod .. "/textures/"
 end
 local function exists(rel)
@@ -181,14 +181,14 @@ local files = {
   "mods/agitator_nodes/init.lua",
   "mods/agitator_mapgen/init.lua", "mods/agitator_npcs/init.lua",
   "mods/agitator_npcs/wander.lua",
-  "mods/tag_agitator/init.lua", "mods/tag_agitator/src/graffiti.lua",
-  "mods/tag_agitator/src/police_move.lua",
-  "mods/tag_agitator/src/police_perception.lua",
-  "mods/tag_agitator/src/police.lua", "mods/tag_agitator/src/hud.lua",
-  "mods/tag_agitator/src/cop_ai.lua",
-  "mods/tag_agitator/src/captured.lua", "mods/tag_agitator/src/painter_path.lua",
-  "mods/tag_agitator/src/painter.lua",
-  "mods/tag_agitator/src/sprint.lua",
+  "mods/agitator_tag/init.lua", "mods/agitator_tag/src/graffiti.lua",
+  "mods/agitator_tag/src/police_move.lua",
+  "mods/agitator_tag/src/police_perception.lua",
+  "mods/agitator_tag/src/police.lua", "mods/agitator_tag/src/hud.lua",
+  "mods/agitator_tag/src/cop_ai.lua",
+  "mods/agitator_tag/src/captured.lua", "mods/agitator_tag/src/painter_path.lua",
+  "mods/agitator_tag/src/painter.lua",
+  "mods/agitator_tag/src/sprint.lua",
 }
 for _, file in ipairs(files) do
   local f = io.open(file, "r")
@@ -206,7 +206,7 @@ for _, file in ipairs(files) do
     end
     for mdl in src:gmatch('"([%w_]+%.b3d)"') do
       if mdl:sub(1, 9) == "agitator_" then
-        if not exists("mods/tag_agitator/models/" .. mdl)
+        if not exists("mods/agitator_tag/models/" .. mdl)
             and not exists("mods/agitator_core/models/" .. mdl)
             and not exists("mods/agitator_npcs/models/" .. mdl) then
           missing[#missing + 1] = mdl
@@ -223,7 +223,7 @@ end
 -- aufloesbar sein.
 do
 local mod_names = {"agitator_core", "agitator_mapgen", "agitator_nodes",
-  "agitator_npcs", "tag_agitator"}
+  "agitator_npcs", "agitator_tag"}
 local mods = {}
 for _, m in ipairs(mod_names) do mods[m] = true end
 for _, m in ipairs(mod_names) do
@@ -246,7 +246,7 @@ end
 do
   local old_get = minetest.settings.get
   minetest.settings.get = function(_, key)
-    if key == "tag_agitator.police_painter_sound" then return "spray_hiss" end
+    if key == "agitator_tag.police_painter_sound" then return "spray_hiss" end
     return nil
   end
   TagAgitator.config.reload()
@@ -295,7 +295,7 @@ do
   end
   local old_get = minetest.settings.get
   minetest.settings.get = function(_, key)
-    if key == "tag_agitator.spawn_pos" then return "1.2.3,4,5" end
+    if key == "agitator_tag.spawn_pos" then return "1.2.3,4,5" end
     return nil
   end
   TagAgitator.config.reload()

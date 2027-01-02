@@ -3,7 +3,7 @@
 do
   -- Coverage Batch 2b: RETURN-Zustand (return_step, police.lua:684, wurde
   -- nie aufgerufen). Gleiche Testwelt wie Batch 2a (vm_last steht noch).
-  local police_def = registered_entities["tag_agitator:police"]
+  local police_def = registered_entities["agitator_tag:police"]
   local saved_players = players_list
   local saved_objects_n = #objects_list
   TagAgitator.graffiti.clear_all()
@@ -17,7 +17,7 @@ do
   players_by_name["returnvic"] = vic
   local old_spawn = TagAgitator.config.spawn_pos
   TagAgitator.config.spawn_pos = {x=2, y=1, z=2}
-  local o1 = minetest.add_entity({x=5, y=1, z=5}, "tag_agitator:police")
+  local o1 = minetest.add_entity({x=5, y=1, z=5}, "agitator_tag:police")
   local e1 = o1 and o1:get_luaentity()
   if e1 then
     e1.waypoints = {vector.new(9, 1, 9)}
@@ -51,7 +51,7 @@ do
   players_by_name["returnvic"] = nil
 
   -- G2: Wegpunkt erreicht (Distanz < 1.0) -> zurueck zu PATROL.
-  local o2 = minetest.add_entity({x=5, y=1, z=8.6}, "tag_agitator:police")
+  local o2 = minetest.add_entity({x=5, y=1, z=8.6}, "agitator_tag:police")
   local e2 = o2 and o2:get_luaentity()
   if e2 then
     e2.waypoints = {vector.new(5, 1, 9)}
@@ -113,7 +113,7 @@ do
   -- sowie RETURN ohne Wegpunkte Z688 und CHASE ohne Ziel Z624.
   -- Eigene Testwelt mit registriertem Wasser-Node; vm_last wird ersetzt
   -- (der nachfolgende Batch-1e-Block liest keine Nodes).
-  local police_def = registered_entities["tag_agitator:police"]
+  local police_def = registered_entities["agitator_tag:police"]
   local saved_players = players_list
   local saved_objects_n = #objects_list
   local saved_vm = vm_last
@@ -146,7 +146,7 @@ do
   vm:write_to_map()
 
   local function spawn_cop(x, z)
-    local o = minetest.add_entity({x=x, y=1, z=z}, "tag_agitator:police")
+    local o = minetest.add_entity({x=x, y=1, z=z}, "agitator_tag:police")
     local e = o and o:get_luaentity()
     if e then
       e.waypoints = {vector.new(x, 1, z + 4)}

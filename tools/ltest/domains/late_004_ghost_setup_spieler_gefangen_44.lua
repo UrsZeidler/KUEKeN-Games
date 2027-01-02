@@ -30,16 +30,16 @@ do
   -- das (noch gesetzte) Spieler-Meta.
   local returning = make_player("ghostgefangener", {x = 70, y = 1, z = 70})
   returning:set_hp(20)
-  returning:get_meta():set_string("tag_agitator_captured",
+  returning:get_meta():set_string("agitator_tag_captured",
     tostring(os.time() - 1))
   players_by_name["ghostgefangener"] = returning
   players_list = { returning }
   TagAgitator.captured.reapply(returning)
   check("Ghost: Rejoin nach Ghost-Abbau ist frei (#44)",
     TagAgitator.captured.is_captured("ghostgefangener") == false
-      and returning:get_meta():get_string("tag_agitator_captured") == "",
+      and returning:get_meta():get_string("agitator_tag_captured") == "",
     "captured=" .. tostring(TagAgitator.captured.is_captured("ghostgefangener"))
-      .. " meta=" .. returning:get_meta():get_string("tag_agitator_captured"))
+      .. " meta=" .. returning:get_meta():get_string("agitator_tag_captured"))
 
   -- Gegengewicht: noch laufende Absitzzeit bleibt offline bestehen
   -- (Eintrag darf nicht voreilig entfernt werden).
@@ -185,7 +185,7 @@ do
   for _, obj in ipairs(objects_list) do
     local ent = obj:get_luaentity()
     local pos = obj:get_pos()
-    if not obj.removed and ent and ent.name == "tag_agitator:police"
+    if not obj.removed and ent and ent.name == "agitator_tag:police"
         and pos and pos.x >= 29400 and pos.x < 29405 then
       cops = cops + 1
     end
@@ -208,9 +208,9 @@ do
       local ent = obj:get_luaentity()
       local pos = obj:get_pos()
       if not obj.removed and ent and pos
-          and (ent.name == "tag_agitator:police"
+          and (ent.name == "agitator_tag:police"
             or ent.name == "agitator_npcs:passant"
-            or ent.name == "tag_agitator:painter")
+            or ent.name == "agitator_tag:painter")
           and pos.x >= 0 and pos.x < 128 and pos.z >= 0 and pos.z < 128 then
         count = count + 1
       end
@@ -245,7 +245,7 @@ end
 review_alarm_text = function(p)
   for k, v in pairs(p) do
     if type(k) == "string" and k:sub(1, 3) == "hud"
-        and type(v) == "table" and v.name == "tag_agitator_alarm" then
+        and type(v) == "table" and v.name == "agitator_tag_alarm" then
       return v.text
     end
   end
@@ -256,8 +256,8 @@ do
   local p = make_player("alarm_suspicious", {x=6600, y=1, z=8})
   players_list[#players_list+1] = p
   players_by_name["alarm_suspicious"] = p
-  local c1o = minetest.add_entity(vector.new(6600, 1, 0), "tag_agitator:police")
-  local c2o = minetest.add_entity(vector.new(6600, 1, 4), "tag_agitator:police")
+  local c1o = minetest.add_entity(vector.new(6600, 1, 0), "agitator_tag:police")
+  local c2o = minetest.add_entity(vector.new(6600, 1, 4), "agitator_tag:police")
   local c1, c2 = c1o:get_luaentity(), c2o:get_luaentity()
   c1.waypoints, c2.waypoints = nil, nil
   c1.state, c2.state = "PATROL", "PATROL"
@@ -283,7 +283,7 @@ do
   local p = make_player("alarm_acquired", {x=6700, y=1, z=8})
   players_list[#players_list+1] = p
   players_by_name["alarm_acquired"] = p
-  local obj = minetest.add_entity(vector.new(6700, 1, 0), "tag_agitator:police")
+  local obj = minetest.add_entity(vector.new(6700, 1, 0), "agitator_tag:police")
   local cop = obj:get_luaentity()
   cop.waypoints = nil
   cop.state = "CHASE"
