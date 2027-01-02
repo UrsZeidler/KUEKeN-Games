@@ -436,8 +436,9 @@ Genutzte externe Grafikquellen (Pflichtangabe):
   Hallentor, Sheddach, alte Mauer (jeweils Firkin). Pro Datei mit Quelle,
   Autor und Lizenz gemappt in `docs/TEXTURE_SOURCES.md`.
 
-- **[Suno](https://suno.com/@derkueken)** – Musik (`menu/theme*.ogg`) und der
-  Ruf-Sound `ich_ruf_den_maler.ogg`, erstellt mit Suno (Premier Plan von
+- **[Suno](https://suno.com/@derkueken)** – Musik (`menu/theme*.ogg`,
+  `mods/agitator_core/sounds/win_theme*.ogg`) und der Ruf-Sound
+  `ich_ruf_den_maler.ogg`, erstellt mit Suno (Premier Plan von
   UrsZeidler, kommerzielle Nutzung gedeckt). Lizenz der übrigen Medien:
   CC BY-SA 4.0.
 

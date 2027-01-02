@@ -70,8 +70,9 @@ Code unter **MIT**.
 
 ## Musik-Credit (Suno)
 
-Die Menü-Musik (`menu/theme.ogg`, `theme.1.ogg`, `theme.2.ogg`)
-und der Ruf-Sound `ich_ruf_den_maler.ogg` wurden mit **Suno** erstellt
+Die Menü-Musik (`menu/theme.ogg`, `theme.1.ogg`, `theme.2.ogg`), die
+Sieg-Musik (`mods/agitator_core/sounds/win_theme.ogg`, `win_theme_1.ogg`,
+`win_theme_2.ogg`) und der Ruf-Sound `ich_ruf_den_maler.ogg` wurden mit **Suno** erstellt
 (Account: https://suno.com/@derkueken, Premier Plan — kommerzielle Nutzung
 gedeckt). Alle übrigen Medien stehen unter CC BY-SA 4.0 (siehe oben).
 
