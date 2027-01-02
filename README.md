@@ -425,10 +425,21 @@ Genutzte externe Grafikquellen (Pflichtangabe):
   (64px) von Sharpik – Lizenz: **Public Domain (Unlicense)**. Daraus stammen
   (teils direkt kopiert, teils als getönte/abgeleitete Varianten) die
   Stadt-Node-Texturen in `mods/agitator_nodes/textures/`: Asphalt,
-  Kopfsteinpflaster, Bürgersteig, Beton, Gras, Baumstamm, Laub, Kies sowie die
+  Kopfsteinpflaster, Bürgersteig, Gras, Baumstamm, Laub sowie die
   Ziegel-Wand-Paletten, Fassaden, Dach, Fenster, Laternen und Straßenmarkierung.
   Details und Regeneration: `docs/TEXTURE_SOURCES.md`,
   `tools/upgrade_city_textures.py`.
+
+- **[Openclipart](https://openclipart.org/)** – Lizenz: **CC0-1.0**. Daraus
+  abgeleitet: Beton (`agitator_concrete.png`, „Concrete texture" von rejon),
+  Schotter/Kies (`agitator_gravel.png`, „Stones" von Firkin), Plattenbaufassade,
+  Hallentor, Sheddach, alte Mauer (jeweils Firkin). Pro Datei mit Quelle,
+  Autor und Lizenz gemappt in `docs/TEXTURE_SOURCES.md`.
+
+- **[Suno](https://suno.com/@derkueken)** – Musik (`menu/theme*.ogg`) und der
+  Ruf-Sound `ich_ruf_den_maler.ogg`, erstellt mit Suno (Premier Plan von
+  UrsZeidler, kommerzielle Nutzung gedeckt). Lizenz der übrigen Medien:
+  CC BY-SA 4.0.
 
 Alles andere ist selbst generiert und benötigt keine Fremdquellen: die
 Propaganda-Werbetafeln (Texturen aus `tools/gen_billboards.py`: drei
@@ -441,5 +452,5 @@ Haustüren kommen aus `tools/gen_altstadt_texturen.py`, die reduzierte
 Plattenbaufassade aus `tools/gen_plattenbau_texturen.py`, Minimap-Texturen aus
 `tools/gen_minimap.py`, Graffiti-Decal/HUD/Spray-Dose im Repo. Die 3D-Modelle
 (`mods/tag_agitator/models/police.b3d`/`.obj`, `mods/agitator_npcs/models/person.b3d`,
-`mods/agitator_core/models/agitator_player.b3d`) sind eigene Erstellung und
+`mods/agitator_core/models/agitator_player.b3d`, `mods/agitator_nodes/models/lobby_banner.obj`) sind eigene Erstellung und
 unterliegen wie der Code der MIT-Lizenz.

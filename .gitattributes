@@ -1,10 +1,9 @@
 # ContentDB-Release: nur spielrelevante Dateien ausliefern (Issue #148).
-# Dev-Ordner, Tests und große Original-Quellen bleiben im Repo.
+# Dev-Ordner und Tests bleiben im Repo; Markdown-Doku (docs/, READMEs,
+# minor-changes.md) wird bewusst mit ausgliefert (CDB-Review).
 /.github export-ignore
 /tools export-ignore
-/docs export-ignore
 /.luacheckrc export-ignore
 /mods/*/tests export-ignore
-/minor-changes.md export-ignore
 # Screenshots nur Provenienz/Doku (Issue #149/#151), nicht ins Release-Archiv
 /screenshots export-ignore
