@@ -54,16 +54,27 @@ Vollständige Herkunftsliste: `docs/TEXTURE_SOURCES.md`.
 
 ## Ausnahme: Openclipart-Texturen (CC0-1.0)
 
-Die von Openclipart-Quellen abgeleiteten Texturen (u. a. die Plattenbaufassade
-`agitator_plattenbau.png` aus „Ribbed concrete 2" von Firkin sowie Beton,
-Schotter, Hallentor, Sheddach und alte Mauer) stehen unter **CC0-1.0**
+Die von Openclipart-Quellen abgeleiteten Texturen (Beton
+`agitator_concrete.png` aus „Concrete texture" von rejon, Schotter/Kies
+`agitator_gravel.png` aus „Stones" von Firkin, die Plattenbaufassade
+`agitator_plattenbau.png` aus „Ribbed concrete 2" von Firkin sowie Hallentor,
+Sheddach und alte Mauer) stehen unter **CC0-1.0**
 (https://creativecommons.org/publicdomain/zero/1.0/). Quellen und Ableitungen:
 `docs/TEXTURE_SOURCES.md`.
 
 ## Modelle
 
-Die 3D-Modelle (`police.b3d`/`.obj`, `person.b3d`, `agitator_player.b3d`) sind
-eigene Erstellung und stehen wie der Code unter **MIT**.
+Die 3D-Modelle (`police.b3d`/`.obj`, `person.b3d`, `agitator_player.b3d`,
+`lobby_banner.obj`) sind eigene Erstellung von UrsZeidler und stehen wie der
+Code unter **MIT**.
+
+## Musik-Credit (Suno)
+
+Die Menü-Musik (`menu/theme.ogg`, `theme.1.ogg`, `theme.2.ogg`), die
+Sieg-Musik (`mods/agitator_core/sounds/win_theme.ogg`, `win_theme_1.ogg`,
+`win_theme_2.ogg`) und der Ruf-Sound `ich_ruf_den_maler.ogg` wurden mit **Suno** erstellt
+(Account: https://suno.com/@derkueken, Premier Plan — kommerzielle Nutzung
+gedeckt). Alle übrigen Medien stehen unter CC BY-SA 4.0 (siehe oben).
 
 ## KI-Offenlegung (ContentDB ai_disclosure: GENERATED)
 
