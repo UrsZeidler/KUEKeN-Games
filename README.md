@@ -14,6 +14,23 @@ erreichbar sind.
 
 ![K-Agitator – Screenshot](screenshot.jpg)
 
+### Eindrücke aus dem nativen Luanti-Test (Issue #149)
+
+**Level-Menü mit Minimap und Start-Button:**
+![Level-Menü](screenshots/level-menu.jpg)
+
+**Level 1 – Industriebrache bei Tag:**
+![Level 1](screenshots/level1-industriebrache.jpg)
+
+**Level 3 – Marktviertel mit Propagandaplakat und Graffiti:**
+![Level 3](screenshots/level3-marktviertel-graffiti.jpg)
+
+**Level 3 – nächtliche Gasse mit Passant:**
+![Level 3 bei Nacht](screenshots/level3-passant-nacht.jpg)
+
+**Level 4 – Nachtlevel mit gesprühtem Symbol:**
+![Level 4 bei Nacht](screenshots/level4-nacht-graffiti.jpg)
+
 Das Spiel ist als eigenständiges Luanti-**Game** (5.17+) gebaut, angelehnt an
 das Amenaza-Beispiel aus dem Luanti Game Jam 2026. Es nutzt die Mod
 `tag_agitator` (Dose, Graffiti, Polizei), die als Kopie unter

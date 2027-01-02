@@ -34,9 +34,10 @@ nur der Dateiname, nicht die Endung.
 
 - `theme.ogg` — vorhanden (Intro-Musik).
 - `icon.png`, `header.png` — vorhanden.
-- Hintergründe — vorhanden, als **JPG** (je ~700 KB statt 2–3 MB als PNG):
-  `background.jpg`, `background.1.jpg`, `background.2.jpg`,
-  `background.3.jpg`. Die Engine sucht pro Endung lückenlos nummerierte
+- Hintergründe — vorhanden, als **JPG**: `background.jpg` bis
+  `background.4.jpg`. Das sind fünf Screenshots aus dem nativen
+  Luanti-Test (Issue #149, Quelle: `screenshots/` im Repo-Root).
+  Die Engine sucht pro Endung lückenlos nummerierte
   Varianten und wählt zufällig; reine JPG-Varianten sind ausreichend,
   ein PNG wird nicht gebraucht.
 - `screenshot.jpg` — vorhanden (Vorschau-Kachel, siehe oben).

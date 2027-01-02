@@ -6,3 +6,5 @@
 /.luacheckrc export-ignore
 /mods/*/tests export-ignore
 /minor-changes.md export-ignore
+# Screenshots nur Provenienz/Doku (Issue #149/#151), nicht ins Release-Archiv
+/screenshots export-ignore
