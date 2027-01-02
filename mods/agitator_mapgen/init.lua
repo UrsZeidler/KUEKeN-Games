@@ -27,10 +27,10 @@
 --   S  Spruehwand (4 Nodes hoch); an F-Toren zusaetzlich Rahmen
 --   T  Baum
 --   L/l  Laterne; l wandnah ohne Mast, mit Tunneldecke auf y=6
---   C  Polizist-Spawn / N/n  Passanten-Spawn (Boden wie Asphalt)
+--   C  Polizist-Spawn / N/n  Passanten-Spawn; P  Spieler-Spawn --
+--   (Boden aller Spawn-Zeichen wird aus den Nachbarzellen uebernommen, #170)
 --   (Werbetafeln haengt der Generator zufaellig an Hauswaende - kein
 --   Karten-Zeichen noetig)
---   P  Spieler-Spawn
 -- Metadaten (optional, eine Angabe je Zeile):
 --   ! zeit: 300        Zeitlimit in Sekunden
 --   ! symbole: 4       noetige Graffiti-Symbole
@@ -501,6 +501,42 @@ local function grid_char(map, x, z)
 	return c
 end
 
+-- Spawn-Zeichen: Spieler P, Polizist C, Passant N/n (Issue #170)
+local function is_spawn_char(c)
+	return c == "P" or c == "C" or c == "N" or c == "n"
+end
+
+-- Boden fuer Spawn-Zeichen aus den Nachbarzellen ableiten (Issue #170):
+-- nur explizite ground-Mappings zaehlen (Default nicht), Mehrheits-Treffer
+-- gewinnt, bei Gleichstand der erste gefundene; Fallback ist ground_default.
+local function neighbor_ground(map, x, z, w, h, pal, cid)
+	local counts = {}
+	local order = {}
+	for dz = -1, 1 do
+		for dx = -1, 1 do
+			if dx ~= 0 or dz ~= 0 then
+				local nx, nz = x + dx, z + dz
+				if nx >= 0 and nx < w and nz >= 0 and nz < h then
+					local g = pal.ground[grid_char(map, nx, nz)]
+					if g then
+						counts[g] = (counts[g] or 0) + 1
+						if counts[g] == 1 then
+							order[#order + 1] = g
+						end
+					end
+				end
+			end
+		end
+	end
+	local best, best_n = nil, 0
+	for _, g in ipairs(order) do
+		if counts[g] > best_n then
+			best, best_n = g, counts[g]
+		end
+	end
+	return cid[best or pal.ground_default]
+end
+
 function agitator_mapgen.is_exterior_wall(level_index, pos)
 	local cfg = agitator_mapgen.LEVELS[level_index]
 	if not cfg then
@@ -849,7 +885,14 @@ function agitator_mapgen.build_level(level_index, on_done, guard)
 				-- Material je Zeichen aus der Skin-Palette (Issue #104); der
 				-- Default-Skin entspricht exakt dem bisherigen Mapping
 				-- (sidewalk/asphalt/cobble/cobble_trim/grass/courtyard/base).
-				local g = cid[pal.ground[c] or pal.ground_default]
+				-- Spawn-Zeichen (P/C/N/n) nehmen den Boden aus den Nachbarzellen
+				-- (Issue #170) statt eines festen Defaults.
+				local g
+				if is_spawn_char(c) then
+					g = neighbor_ground(map, x, z, w, h, pal, cid)
+				else
+					g = cid[pal.ground[c] or pal.ground_default]
+				end
 				set(lx(x), ground_y, lz(z), g)
 				if cfg.skin == "mall" and (c == "A" or c == "E") then
 					set(lx(x), ground_y - 1, lz(z), cid.mall_water)

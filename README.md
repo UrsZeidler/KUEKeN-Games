@@ -126,7 +126,8 @@ das Amenaza-Beispiel aus dem Luanti Game Jam 2026. Es nutzt die Mod
 
 Die Level werden aus Textkarten gelesen: `mods/agitator_mapgen/levels/level<N>.txt`
 beschreibt die Sicht von oben (1 Zeichen = 1 Node, Legende siehe Kopf von
-`mods/agitator_mapgen/init.lua`). Zeitlimit, Symbole, Cops, Passanten, die
+`mods/agitator_mapgen/init.lua`). Spawn-Zeichen (`P`/`C`/`N`/`n`) übernehmen den
+Boden aus ihren Nachbarzellen statt eines festen Defaults (Issue #170). Zeitlimit, Symbole, Cops, Passanten, die
 Spielzahl, für die die Karte ausgelegt ist (`! spieler_min` / `! spieler_max`),
 und die Tageszeit des Levels (`! tageszeit`, 0–1, 0.5 = Mittag; Level 4
 spielt bei Nacht) sowie das Patrouillen-Tempo der Polizei

@@ -602,6 +602,10 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
 
 ### Sonstige offene Punkte (Bestand)
 
+- **#170 Spawn-Boden aus Nachbarschaft:** gefixt – Spawn-Zeichen (P/C/N/n)
+  nehmen den Boden per Mehrheits-Treffer aus den 8 Nachbarzellen (nur explizite
+  ground-Mappings, Fallback ground_default) statt festem Asphalt/Default
+  (`neighbor_ground` in `agitator_mapgen/init.lua`).
 - **ContentDB-Veröffentlichung (#140):** Paket `k_agitator` auf ContentDB angelegt
   (state WIP, 5 Screenshots, Metadaten vollstaendig: Lizenzen inkl. The Unlicense,
   Tags, ai_disclosure GENERATED, dev_state BETA). #149–#151 erledigt

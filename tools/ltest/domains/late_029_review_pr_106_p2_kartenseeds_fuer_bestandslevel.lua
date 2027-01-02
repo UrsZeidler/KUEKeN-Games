@@ -49,8 +49,8 @@ do
   local route2, route3, route4 = route_hash_seed(2),
     route_hash_seed(3), route_hash_seed(4)
   check("Review PR #106 P2: Shift erhaelt Voxel-Geometrie und Routen",
-    geometry2 == 2052678371 and geometry3 == 526787882
-      and geometry4 == 1865919884 and route2 == 598861076
+    geometry2 == 800911709 and geometry3 == 526787882
+      and geometry4 == 323462303 and route2 == 598861076
       and route3 == 1894994976 and route4 == 470504527,
     string.format("geo=%d/%d/%d route=%d/%d/%d",
       geometry2, geometry3, geometry4, route2, route3, route4))
