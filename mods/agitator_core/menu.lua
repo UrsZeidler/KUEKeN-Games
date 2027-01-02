@@ -87,7 +87,7 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 		return false
 	end
 	local name = player:get_player_name()
-	-- Wichtig: Beim Klick auf "Starten" sendet der Client den aktuellen
+	-- Wichtig: Beim Klick auf "Start" sendet der Client den aktuellen
 	-- Dropdown-Wert mit; deshalb zunaechst den Button pruefen. Beim
 	-- Schliessen (Esc) nur aufräumen, nicht neu anzeigen.
 	if fields.start then

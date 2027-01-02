@@ -345,11 +345,11 @@ Level-Menü) schließen nach der Auswahl von selbst.
 
 ## Sprachen
 
-Das Spiel ist zweisprachig: Deutsch und Englisch. Die Sprache folgt der
-in Luanti eingestellten Sprache (`Einstellungen → Allgemeine
-Einstellungen → Sprache`): auf Deutsch erscheinen die Originaltexte
-(`locale/*.de.tr`), auf Englisch die Übersetzungen aus den
-`locale/*.en.tr`-Dateien der Mods (`agitator_core`, `agitator_nodes`,
+Das Spiel ist zweisprachig: Englisch und Deutsch. Die Quelltexte im Code
+sind Englisch (ContentDB-Konvention); die Sprache folgt der in Luanti
+eingestellten Sprache (`Einstellungen → Allgemeine Einstellungen →
+Sprache`): auf Deutsch greifen die Übersetzungen aus den
+`locale/*.de.tr`-Dateien der Mods (`agitator_core`, `agitator_nodes`,
 `agitator_tag`). Mit `/agitator status` lässt sich die vom Client
 gemeldete Sprache prüfen (`Client-Sprache: ...`). Details: Abschnitt 19
 im `docs/TECHNISCHES_SPEC.md`.
