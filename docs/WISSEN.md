@@ -603,6 +603,12 @@ Fallstricke 12.x, Skins/Geschlecht 15, Maler 16 und Polizei-Verhalten 18).
 
 ### Sonstige offene Punkte (Bestand)
 
+- **ContentDB-Veröffentlichung (#140):** Paket `k_agitator` auf ContentDB angelegt
+  (state WIP, 5 Screenshots, Metadaten vollstaendig: Lizenzen inkl. The Unlicense,
+  Tags, ai_disclosure GENERATED, dev_state BETA). #149–#151 erledigt
+  (PRs #171, #172); README-Installation nennt ContentDB als empfohlenen Weg.
+  Offen: #152 Release taggen + erste CDB-Release, #153 Submit for Approval,
+  #154 oeffentliche Installation verifizieren + Doku abschliessen.
 - **#15 Sounds ausstehend:** Code fuer „Passanten rufen die Polizei" ist
   gemergt (PR #63, Design siehe oben); es fehlen nur noch die Sound-
   Dateien `ich_ruf_die_polizei.ogg` bzw. `ich_ruf_die_polizei_w.ogg` in

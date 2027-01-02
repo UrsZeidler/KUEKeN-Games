@@ -38,17 +38,21 @@ das Amenaza-Beispiel aus dem Luanti Game Jam 2026. Es nutzt die Mod
 
 ## Installation
 
-1. Dieses Verzeichnis (Repo-Root, mit `game.conf`) als Ganzes ins `games/`-Verzeichnis der
-   Luanti-Installation kopieren (z. B. `~/.minetest/games/k_agitator`).
-2. Luanti neu starten, neues Spiel „K-Agitator" anlegen (Mapgen wird vom Spiel
+1. **Über ContentDB (empfohlen):** Im Luanti-Hauptmenü auf den Reiter
+   **ContentDB** gehen, nach **„K-Agitator"** suchen und installieren —
+   Paketseite: <https://content.luanti.org/packages/UrsZeidler/k_agitator/>
+2. Alternativ manuell: dieses Verzeichnis (Repo-Root, mit `game.conf`) als
+   Ganzes ins `games/`-Verzeichnis der Luanti-Installation kopieren
+   (z. B. `~/.minetest/games/k_agitator`).
+3. Luanti neu starten, neues Spiel „K-Agitator" anlegen (Mapgen wird vom Spiel
    vorgegeben: `singlenode`, Schaden an, kein Kreativmodus).
-3. Losspielen – die Spraydose bekommt jeder Spieler automatisch. Vor dem
+4. Losspielen – die Spraydose bekommt jeder Spieler automatisch. Vor dem
    ersten Level starten alle Spieler auf der **Lobby** (eine Plattform
    abseits der Level); mit `/agitator start <n>` (Privileg `server`)
    beginnt das Level und alle werden auf die Karte teleportiert. Im
    Server-Betrieb öffnet sich das Level-Menü für privilegierte Spieler
    beim Beitreten auch automatisch (kein Kommando nötig).
-4. **Koop:** das Spiel ist für mehrere Spieler gebaut – als Netzwerk-/Server-
+5. **Koop:** das Spiel ist für mehrere Spieler gebaut – als Netzwerk-/Server-
    Spiel hosten und Freunde einladen. Alle kämpfen im selben Level um das
    gemeinsame Ziel; gegenseitiges Helfen (Zeiten und Orte absprechen,
    ablenken, Deckung geben) ist der Kern.
